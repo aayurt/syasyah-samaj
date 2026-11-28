@@ -160,7 +160,7 @@ const selectedGroupId = useMemo(
     try {
       const [a, g, o] = await Promise.all([
         list<Account>('gl-accounts', { depth: 0, sort: 'name', ...tenantQuery }),
-        list<AccountGroup>('account-groups', { depth: 0, sort: 'name' }),
+        list<AccountGroup>('account-groups', { depth: 1, sort: 'name' }),
         selectedYear
           ? api<{ docs: OpeningBalance[] }>('/opening-balances/for-year', {
               query: { fiscalYear: String(selectedYear.id), ...tenantQuery },
