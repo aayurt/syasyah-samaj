@@ -81,10 +81,15 @@ const typeLabels = useMemo(() => {
 }, [groups, t])
 
 // Derived hierarchy options from loaded account groups
-const accountCategories = useMemo(
-  () => groups.filter((g) => (g.level ?? 0) === 0 && g.type === formClass),
-  [groups, formClass],
-)
+// Class root names for each type
+const CLASS_ROOT_NAMES: Record<AccountType, string> = {
+  asset: 'Assets',
+  liability: 'Liabilities',
+  equity: 'Equity',
+  income: 'Income',
+  expense: 'Expenses',
+}
+
 // Resolve parent id from a group (Payload may return object at depth:1 or raw id)
 const groupParentId = (g: AccountGroup): number | null => {
   const p = g.parent
@@ -92,45 +97,75 @@ const groupParentId = (g: AccountGroup): number | null => {
   return typeof p === 'object' ? p.id : p
 }
 
-// Count of level-1 groups under each category (for badge display)
+// Resolve group id from an account (Payload may return object at depth:1 or raw id)
+const accountGroupId = (a: Account): number | null => {
+  const g = a.group
+  if (g === null || g === undefined) return null
+  return typeof g === 'object' ? g.id : g
+}
+
+// Resolve parent id from an account
+const accountParentId = (a: Account): number | null => {
+  const p = a.parent
+  if (p === null || p === undefined) return null
+  return typeof p === 'object' ? p.id : p
+}
+
+const accountCategories = useMemo(
+  () => {
+    const classRootName = CLASS_ROOT_NAMES[formClass]
+    // Find the class root group (level 0, parent === null)
+    const classRoot = groups.find(
+      (g) => g.type === formClass && g.name === classRootName && groupParentId(g) === null,
+    )
+    if (!classRoot) return []
+    // Categories are groups whose parent is the class root
+    return groups.filter(
+      (g) => g.type === formClass && groupParentId(g) === classRoot.id,
+    )
+  },
+  [groups, formClass],
+)
+
+// Count of root accounts under each category (matches tree view badge)
 const categoryChildCounts = useMemo(
   () =>
     Object.fromEntries(
       accountCategories.map((cat) => [
         String(cat.id),
-        groups.filter(
-          (g) => (g.level ?? 0) === 1 && g.type === formClass && groupParentId(g) === cat.id,
-        ).length,
+        accounts.filter((a) => {
+          const gid = accountGroupId(a)
+          const pid = accountParentId(a)
+          return gid === cat.id && pid === null
+        }).length,
       ]),
     ),
-  [accountCategories, groups, formClass],
+  [accountCategories, accounts],
 )
 const accountGroups = useMemo(
   () =>
-    groups.filter(
-      (g) =>
-        (g.level ?? 0) === 1 &&
-        g.type === formClass &&
-        groupParentId(g) === (formCategory ? Number(formCategory) : null),
-    ),
-  [groups, formClass, formCategory],
+    accounts.filter((a) => {
+      const gid = accountGroupId(a)
+      const pid = accountParentId(a)
+      const catId = formCategory ? Number(formCategory) : null
+      return gid === catId && pid === null
+    }),
+  [accounts, formCategory],
 )
 const accountSubgroups = useMemo(
   () =>
-    groups.filter(
-      (g) =>
-        (g.level ?? 0) >= 2 &&
-        g.type === formClass &&
-        groupParentId(g) === (formGroup ? Number(formGroup) : null),
-    ),
-  [groups, formClass, formGroup],
+    accounts.filter((a) => {
+      const pid = accountParentId(a)
+      const grpId = formGroup ? Number(formGroup) : null
+      return pid === grpId
+    }),
+  [accounts, formGroup],
 )
 
 // Most specific group selected (subgroup > group > category)
-const selectedGroupId = useMemo(
-  () => (formSubgroup ? Number(formSubgroup) : formGroup ? Number(formGroup) : formCategory ? Number(formCategory) : undefined),
-  [formSubgroup, formGroup, formCategory],
-)
+// For saving, the parent account is: subgroup > group > category (as fallback)
+const selectedGroupId = formCategory ? Number(formCategory) : null
+
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { selectedYear } = useFiscalYear()
 
@@ -393,6 +428,7 @@ const selectedGroupId = useMemo(
     return accounts.filter((a) => a.id !== editing && !descendantIds.has(a.id))
   }, [accounts, editing, descendantIds])
   const handleClassChange = (type: AccountType) => {
+    console.log('[Accounts] handleClassChange', { type, currentFormClass: formClass, currentFormCategory: formCategory, currentFormGroup: formGroup, currentFormSubgroup: formSubgroup })
     setFormClass(type)
     setForm((f) => ({ ...f, type }))
     setFormCategory('')
@@ -401,6 +437,7 @@ const selectedGroupId = useMemo(
   }
 
   const handleCategoryChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    console.log('[Accounts] handleCategoryChange', { selectedValue: e.target.value, formClass, formCategory, formGroup, formSubgroup, groups: groups.filter(g => g.type === formClass).map(g => ({ id: g.id, name: g.name, parent: g.parent, level: g.level, type: g.type })) })
     setFormCategory(e.target.value)
     setFormSubgroup('')
     // Auto-fill the account group with the first group under the chosen category
@@ -416,6 +453,7 @@ const selectedGroupId = useMemo(
   }
 
   const handleGroupChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    console.log('[Accounts] handleGroupChange', { selectedValue: e.target.value, formClass, formCategory, formGroup, formSubgroup, groups: groups.filter(g => g.type === formClass).map(g => ({ id: g.id, name: g.name, parent: g.parent, level: g.level, type: g.type })) })
     setFormGroup(e.target.value)
     setFormSubgroup('')
     // Auto-fill the account subgroup with the first subgroup under the chosen group
@@ -432,10 +470,12 @@ const selectedGroupId = useMemo(
   }
 
   const handleSubgroupChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    console.log('[Accounts] handleSubgroupChange', { selectedValue: e.target.value, formClass, formCategory, formGroup, formSubgroup })
     setFormSubgroup(e.target.value)
   }
 
   const handleCreateGroup = async () => {
+    console.log('[Accounts] handleCreateGroup CALLED', { newGroupName, formClass, formCategory, showAddGroup })
     if (!newGroupName.trim() || !formCategory) return
     try {
       const created = await api('/account-groups', {
@@ -461,6 +501,7 @@ const selectedGroupId = useMemo(
   }
 
   const handleCreateSubgroup = async () => {
+    console.log('[Accounts] handleCreateSubgroup CALLED', { newSubgroupName, formClass, formGroup, showAddSubgroup })
     if (!newSubgroupName.trim() || !formGroup) return
     try {
       const parentGroup = groups.find((g) => g.id === Number(formGroup))

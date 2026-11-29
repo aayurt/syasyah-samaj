@@ -7,13 +7,15 @@ import { useTenant } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
 
 const STARTER_GROUPS = [
-  { code: '1000', name: 'Current Assets', type: 'asset' },
-  { code: '2000', name: 'Fixed Assets', type: 'asset' },
-  { code: '3000', name: 'Current Liabilities', type: 'liability' },
-  { code: '4000', name: 'Fixed Liabilities', type: 'liability' },
-  { code: '5000', name: 'Equity', type: 'equity' },
-  { code: '6000', name: 'Income', type: 'income' },
-  { code: '7000', name: 'Expenses', type: 'expense' },
+  { code: '1000', name: 'Current Assets', type: 'asset' as const },
+  { code: '2000', name: 'Fixed Assets', type: 'asset' as const },
+  { code: '3000', name: 'Current Liabilities', type: 'liability' as const },
+  { code: '4000', name: 'Long-term Liabilities', type: 'liability' as const },
+  { code: '5000', name: 'Capital & Reserves / Accumulated Funds', type: 'equity' as const },
+  { code: '6000', name: 'Direct Income', type: 'income' as const },
+  { code: '7000', name: 'Indirect Income', type: 'income' as const },
+  { code: '8000', name: 'Direct Expenses', type: 'expense' as const },
+  { code: '9000', name: 'Indirect Expenses', type: 'expense' as const },
 ]
 
 export interface CoaSetupModalProps {

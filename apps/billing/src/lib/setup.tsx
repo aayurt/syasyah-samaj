@@ -108,7 +108,7 @@ export function useSetupStatus(): SetupStatus {
     // Refresh the counts when a background flush lands too — a newly created
     // account flips the chart step without needing a page reload.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tenantQuery.tenant, cacheVersion])
+  }, [tenantQuery.tenant])
 
   // A failed settings read means "unknown", not "empty company / defaults".
   // Only a CONFIRMED missing step (or a confirmed empty chart) may block.

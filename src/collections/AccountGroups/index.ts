@@ -1,5 +1,5 @@
 import { isAdmin } from '@/access/admin'
-import { isBillingUser } from '@/access/tenantScoped'
+import { isBillingUser, scopedCreate } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
 
 /**
@@ -32,10 +32,10 @@ export const AccountGroups: CollectionConfig = {
     description: 'Classify GL accounts into groups. Supports a parent–child tree.',
   },
   access: {
-    create: isAdmin,
+    create: scopedCreate,
     read: ({ req }) => isBillingUser(req.user),
-    update: isAdmin,
-    delete: isAdmin,
+    update: scopedCreate,
+    delete: scopedCreate,
   },
   hooks: {
     beforeValidate: [

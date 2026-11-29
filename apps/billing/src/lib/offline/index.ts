@@ -552,7 +552,29 @@ export function useSyncState(): OldSyncState {
 
   useEffect(() => {
     void e.init()
-    return e.subscribe(setState)
+    // Only trigger re-render when user-visible sync state values actually change.
+    // cacheVersion is an internal cache-invalidation counter (bumped on every write)
+    // and should NOT cause UI re-renders. We preserve the old cacheVersion even when
+    // other fields change, to prevent downstream effects (e.g. FiscalYearProvider)
+    // from reacting to cacheVersion changes.
+    return e.subscribe((next) => {
+      setState((prev) => {
+        if (
+          prev.online !== next.online ||
+          prev.pending !== next.pending ||
+          prev.conflicts !== next.conflicts ||
+          prev.lastSyncAt !== next.lastSyncAt ||
+          prev.reportsStale !== next.reportsStale ||
+          prev.lastReportSyncAt !== next.lastReportSyncAt ||
+          prev.syncingCount !== next.syncingCount ||
+          prev.nextSyncAt !== next.nextSyncAt
+        ) {
+          // Merge next with prev.cacheVersion to keep cacheVersion stable
+          return { ...next, cacheVersion: prev.cacheVersion }
+        }
+        return prev
+      })
+    })
   }, [e])
 
   return state

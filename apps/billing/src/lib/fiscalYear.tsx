@@ -133,7 +133,7 @@ export function FiscalYearProvider({ children }: { children: React.ReactNode }) 
   // server id) so the list never keeps showing stale `local-*` ids.
   useEffect(() => {
     void refresh()
-  }, [refresh, cacheVersion])
+  }, [refresh])
 
   const selectYear = useCallback(
     (id: number | null) => {

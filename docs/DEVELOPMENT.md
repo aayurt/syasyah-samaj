@@ -195,7 +195,7 @@ git push origin feat/your-feature-name
 ```
 
 ### Chrome DevTools (Vite)
-- Open `http://localhost:5173`
+- Open `https://sysyah.local/app/` (local HTTPS, port 443) or `http://localhost:5173` (Vite dev server)
 - Cmd+Option+I → Sources → Page → webpack:// → src/
 - Set breakpoints in TypeScript source
 

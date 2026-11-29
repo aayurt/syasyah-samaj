@@ -25,7 +25,7 @@ const TYPE_LABELS: Record<AccountType, string> = {
   liability: 'Liabilities',
   equity: 'Equity',
   income: 'Income',
-  expense: 'Expense',
+  expense: 'Expenses',
 }
 
 export default function AccountsTable({
@@ -70,6 +70,13 @@ export default function AccountsTable({
   // Resolve parent id from an account (Payload may return object at depth:1 or raw id)
   const parentIdOf = (a: Account): number | null => {
     const p = a.parent
+    if (p === null || p === undefined) return null
+    return typeof p === 'object' ? p.id : p
+  }
+
+  // Resolve parent id from an account group (groups can nest within groups)
+  const groupParentId = (g: AccountGroup): number | null => {
+    const p = g.parent
     if (p === null || p === undefined) return null
     return typeof p === 'object' ? p.id : p
   }
@@ -251,6 +258,97 @@ export default function AccountsTable({
           )
           if (typeAccts.length === 0 && typeGroups.length === 0) return null
 
+          // Build parent → children map for account groups (groups-within-groups)
+          const childrenByParentGroup = new Map<number | null, AccountGroup[]>()
+          for (const g of typeGroups) {
+            const pid = groupParentId(g)
+            if (!childrenByParentGroup.has(pid)) childrenByParentGroup.set(pid, [])
+            childrenByParentGroup.get(pid)!.push(g)
+          }
+
+          // Root groups only (parent = null) — child groups render recursively under their parent
+          const rootGroups = typeGroups.filter((g) => groupParentId(g) === null)
+
+          // Recursive render for account groups (groups-within-groups tree)
+          const renderGroupTree = (group: AccountGroup, depth: number) => {
+            const groupAccts = typeAccts.filter((a) => {
+              const gid = typeof a.group === 'object' && a.group !== null ? a.group.id : a.group ? Number(a.group) : null
+              return gid === group.id
+            })
+            const groupRoots = groupAccts.filter((a) => !parentIdOf(a))
+            const isCollapsed = isGroupCollapsed(group.id)
+            const groupTotalOpening = groupAccts.reduce(
+              (sum: number, a: Account) => sum + (openings[a.id] ?? a.openingBalance ?? 0),
+              0,
+            )
+            const childGroups = childrenByParentGroup.get(group.id) || []
+
+            return (
+              <React.Fragment key={`group-${group.id}`}>
+                {/* Heading Row */}
+                <tr className="border-b border-slate-100 bg-slate-50/30 hover:bg-slate-50 transition-colors">
+                  <td className="px-4 py-2 font-mono text-xs font-semibold text-slate-600">
+                    {group.code || '—'}
+                  </td>
+                  <td className="px-4 py-2 font-medium text-slate-800">
+                    <div className="flex items-center gap-2" style={{ paddingLeft: depth * 18 }}>
+                      <button
+                        type="button"
+                        onClick={() => toggleGroupCollapse(group.id)}
+                        className="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-900"
+                      >
+                        {isCollapsed ? (
+                          <ChevronRight size={12} className="text-slate-600" />
+                        ) : (
+                          <ChevronDown size={12} className="text-slate-600" />
+                        )}
+                      </button>
+                      <Folder size={12} className="text-amber-500 shrink-0" />
+                      <span>{group.name}</span>
+                      <span className="ml-1 text-[11px] font-normal text-slate-400">
+                        ({groupRoots.length})
+                      </span>
+                    </div>
+                  </td>
+                  <td className="px-4 py-2 text-xs text-slate-500 italic">Heading</td>
+                  <td className="px-4 py-2 text-xs text-slate-500">—</td>
+                  <td className="px-4 py-2 text-xs text-slate-500">—</td>
+                  <td className="px-4 py-2 text-xs text-slate-500">—</td>
+                  <td className="px-4 py-2 text-right font-mono text-xs font-medium text-slate-500">
+                    {groupRoots.length > 0 ? groupTotalOpening.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
+                  </td>
+                  <td className="px-4 py-2 text-right">
+                    <ActionMenu
+                      items={[
+                        {
+                          label: 'Edit',
+                          icon: <Pencil size={13} />,
+                          onClick: () => onEditGroup(group),
+                        },
+                        {
+                          label: 'Delete',
+                          icon: <Trash2 size={13} />,
+                          danger: true,
+                          onClick: () => onDelete(group.id, true),
+                        },
+                      ]}
+                    />
+                  </td>
+                </tr>
+
+                {!isCollapsed && (
+                  <>
+                    {/* Child groups (nested groups-within-groups) */}
+                    {childGroups.map((childGroup) => renderGroupTree(childGroup, depth + 1))}
+
+                    {/* Subheading accounts (roots within group, rendered as collapsible trees) */}
+                    {groupRoots.map((a) => renderTreeRow(a, depth + 1, childrenByParent, openings, onEdit, onDelete, isAccountExpanded, toggleAccountCollapse))}
+                  </>
+                )}
+              </React.Fragment>
+            )
+          }
+
           return (
             <div key={type} className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
               {/* Type Header */}
@@ -260,7 +358,7 @@ export default function AccountsTable({
                   {TYPE_LABELS[type]}
                 </span>
                 <span className="text-xs font-normal text-slate-400">
-                  {typeAccts.length} account{typeAccts.length === 1 ? '' : 's'}
+                  {rootGroups.length} heading{rootGroups.length === 1 ? '' : 's'} · {typeAccts.length} account{typeAccts.length === 1 ? '' : 's'}
                 </span>
               </div>
 
@@ -278,76 +376,8 @@ export default function AccountsTable({
                     </tr>
                   </thead>
                   <tbody>
-                    {/* 1. Group Headings */}
-                    {typeGroups.map((group) => {
-                      const groupAccts = typeAccts.filter((a) => {
-                        const gid = typeof a.group === 'object' && a.group !== null ? a.group.id : a.group ? Number(a.group) : null
-                        return gid === group.id
-                      })
-                      const groupRoots = groupAccts.filter((a) => !parentIdOf(a))
-                      const isCollapsed = isGroupCollapsed(group.id)
-                      const groupTotalOpening = groupAccts.reduce(
-                        (sum, a) => sum + (openings[a.id] ?? a.openingBalance ?? 0),
-                        0,
-                      )
-
-                      return (
-                        <React.Fragment key={`group-${group.id}`}>
-                          {/* Heading Row */}
-                          <tr className="border-b border-slate-100 bg-slate-50/30 hover:bg-slate-50 transition-colors">
-                            <td className="px-4 py-2 font-mono text-xs font-semibold text-slate-600">
-                              {group.code || '—'}
-                            </td>
-                            <td className="px-4 py-2 font-medium text-slate-800">
-                              <button
-                                type="button"
-                                onClick={() => toggleGroupCollapse(group.id)}
-                                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900"
-                              >
-                                {isCollapsed ? (
-                                  <ChevronRight size={14} className="text-slate-400" />
-                                ) : (
-                                  <ChevronDown size={14} className="text-slate-400" />
-                                )}
-                                <Folder size={14} className="text-amber-500 shrink-0" />
-                                <span>{group.name}</span>
-                                <span className="ml-1 text-[11px] font-normal text-slate-400">
-                                  ({groupRoots.length})
-                                </span>
-                              </button>
-                            </td>
-                            <td className="px-4 py-2 text-xs text-slate-500 italic">Heading</td>
-                            <td className="px-4 py-2 text-xs text-slate-500">—</td>
-                            <td className="px-4 py-2 text-xs text-slate-500">—</td>
-                            <td className="px-4 py-2 text-xs text-slate-500">—</td>
-                            <td className="px-4 py-2 text-right font-mono text-xs font-medium text-slate-500">
-                              {groupRoots.length > 0 ? groupTotalOpening.toLocaleString('en-US', { minimumFractionDigits: 2 }) : '—'}
-                            </td>
-                            <td className="px-4 py-2 text-right">
-                              <ActionMenu
-                                items={[
-                                  {
-                                    label: 'Edit',
-                                    icon: <Pencil size={13} />,
-                                    onClick: () => onEditGroup(group),
-                                  },
-                                  {
-                                    label: 'Delete',
-                                    icon: <Trash2 size={13} />,
-                                    danger: true,
-                                    onClick: () => onDelete(group.id, true),
-                                  },
-                                ]}
-                              />
-                            </td>
-                          </tr>
-
-                          {/* Subheading accounts (roots within group, rendered as collapsible trees) */}
-                          {!isCollapsed &&
-                            groupRoots.map((a) => renderTreeRow(a, 0, childrenByParent, openings, onEdit, onDelete, isAccountExpanded, toggleAccountCollapse))}
-                        </React.Fragment>
-                      )
-                    })}
+                    {/* 1. Group Headings (rendered recursively as tree) */}
+                    {rootGroups.map((group) => renderGroupTree(group, 0))}
 
                     {/* 2. Unassigned Root Accounts (no group, no parent) */}
                     {typeAccts
