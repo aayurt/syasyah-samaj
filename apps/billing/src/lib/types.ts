@@ -65,6 +65,7 @@ export interface AccountGroup {
   id: number
   code?: string
   name: string
+  description?: string
   type: AccountType
   parent?: number | AccountGroup | null
   level?: number

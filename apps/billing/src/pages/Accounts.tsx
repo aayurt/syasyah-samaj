@@ -6,6 +6,7 @@ import { downloadCsv } from '../lib/csv'
 import { parseImportFile, validateImportRows, type ValidationError } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
 import ExportModal from '../components/ExportModal'
+import AccountGroupModal from '../components/AccountGroupModal'
 import { pushToast } from '../lib/toast'
 import DataStatus from '../components/DataStatus'
 import AccountsTable from '../components/AccountsTable'
@@ -64,14 +65,17 @@ const [formClass, setFormClass] = useState<AccountType>('asset')
 const [formCategory, setFormCategory] = useState<string>('')
 const [formGroup, setFormGroup] = useState<string>('')
 const [formSubgroup, setFormSubgroup] = useState<string>('')
-const [showAddGroup, setShowAddGroup] = useState(false)
-const [showAddSubgroup, setShowAddSubgroup] = useState(false)
-const [newGroupName, setNewGroupName] = useState('')
-const [newSubgroupName, setNewSubgroupName] = useState('')
 
-// Add Category state
-const [showAddCategory, setShowAddCategory] = useState(false)
-const [newCategoryName, setNewCategoryName] = useState('')
+// Unified modal state for Category/Group/Subgroup create & edit
+const [modalState, setModalState] = useState<{
+  isOpen: boolean
+  mode: 'create' | 'edit'
+  level: 'category' | 'group' | 'subgroup'
+  parentId?: number | null
+  parentName?: string
+  initialData?: AccountGroup | Account
+  accountType?: AccountType
+} | null>(null)
 
 // Class root names for each type (must be before typeLabels useMemo)
 const CLASS_ROOT_NAMES: Record<AccountType, string> = {
@@ -263,10 +267,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setFormCategory('')
     setFormGroup('')
     setFormSubgroup('')
-    setShowAddGroup(false)
-    setShowAddSubgroup(false)
-    setNewGroupName('')
-    setNewSubgroupName('')
+    setModalState(null)
     setShowForm((s) => !s)
   }
 
@@ -508,85 +509,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setFormSubgroup(e.target.value)
   }
 
-  const handleCreateGroup = async () => {
-    console.log('[Accounts] handleCreateGroup CALLED', { newGroupName, formClass, formCategory, showAddGroup })
-    if (!newGroupName.trim() || !formCategory) return
-    try {
-      const created = await api('/account-groups', {
-        method: 'POST',
-        body: {
-          name: newGroupName.trim(),
-          type: formClass,
-          parent: Number(formCategory),
-          level: 1,
-          ...(tenantId ? { tenant: tenantId } : {}),
-        },
-      })
-      setNewGroupName('')
-      setShowAddGroup(false)
-      await load()
-      // Select the newly created group
-      if (created && typeof created === 'object' && 'id' in created) {
-        setFormGroup(String((created as any).id))
-      }
-    } catch (err) {
-      pushToast('error', 'Failed to create group', err instanceof Error ? err.message : String(err))
-    }
-  }
-
-  const handleCreateSubgroup = async () => {
-    console.log('[Accounts] handleCreateSubgroup CALLED', { newSubgroupName, formClass, formGroup, showAddSubgroup })
-    if (!newSubgroupName.trim() || !formGroup) return
-    try {
-      const parentGroup = groups.find((g) => g.id === Number(formGroup))
-      const created = await api('/account-groups', {
-        method: 'POST',
-        body: {
-          name: newSubgroupName.trim(),
-          type: formClass,
-          parent: Number(formGroup),
-          level: (parentGroup?.level ?? 0) + 1,
-          ...(tenantId ? { tenant: tenantId } : {}),
-        },
-      })
-      setNewSubgroupName('')
-      setShowAddSubgroup(false)
-      await load()
-      if (created && typeof created === 'object' && 'id' in created) {
-        setFormSubgroup(String((created as any).id))
-      }
-    } catch (err) {
-      pushToast('error', 'Failed to create subgroup', err instanceof Error ? err.message : String(err))
-    }
-  }
-
-  const handleCreateCategory = async () => {
-    if (!newCategoryName.trim() || !formClass) return
-    try {
-      // Find the class root group (e.g., "Assets" for asset type)
-      const classRootName = CLASS_ROOT_NAMES[formClass]
-      const classRoot = groups.find((g) => g.type === formClass && g.name === classRootName && groupParentId(g) === null)
-      const created = await api('/account-groups', {
-        method: 'POST',
-        body: {
-          name: newCategoryName.trim(),
-          type: formClass,
-          parent: classRoot?.id ?? null,
-          level: 1,
-          ...(tenantId ? { tenant: tenantId } : {}),
-        },
-      })
-      setNewCategoryName('')
-      setShowAddCategory(false)
-      await load()
-      if (created && typeof created === 'object' && 'id' in created) {
-        setFormCategory(String((created as any).id))
-      }
-    } catch (err) {
-      pushToast('error', 'Failed to create category', err instanceof Error ? err.message : String(err))
-    }
-  }
-
   const [searchParams, setSearchParams] = useSearchParams()
   const urlSortKey = searchParams.get('sort') || 'name'
   const urlSortDir = (searchParams.get('dir') as 'asc' | 'desc') || 'asc'
@@ -601,6 +523,22 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       return params
     }, { replace: true })
   }, [setSearchParams])
+
+  // Handle modal success - refresh data and select the created/edited item
+  const handleModalSuccess = useCallback(async (data: AccountGroup | Account) => {
+    await load()
+    // Optionally select the newly created/edited item in the form
+    if (modalState?.mode === 'create') {
+      if (modalState.level === 'category') {
+        setFormCategory(String(data.id))
+      } else if (modalState.level === 'group') {
+        setFormGroup(String(data.id))
+      } else if (modalState.level === 'subgroup') {
+        setFormSubgroup(String(data.id))
+      }
+    }
+    setModalState(null)
+  }, [load, modalState?.level])
 
   const { query, setQuery, sort, toggleSort, visible } = useSortSearch(accounts, {
     searchable: (a) =>
@@ -800,8 +738,16 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
                     <button
                       type="button"
                       onClick={() => {
-                        setShowAddCategory(true)
-                        setNewCategoryName('')
+                        const classRootName = CLASS_ROOT_NAMES[formClass]
+                        const classRoot = groups.find((g) => g.type === formClass && g.name === classRootName && groupParentId(g) === null)
+                        setModalState({
+                          isOpen: true,
+                          mode: 'create',
+                          level: 'category',
+                          parentId: classRoot?.id ?? null,
+                          parentName: classRoot?.name ?? classRootName,
+                          accountType: formClass,
+                        })
                       }}
                       disabled={saving || !formClass}
                       className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -839,8 +785,15 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
                     <button
                       type="button"
                       onClick={() => {
-                        setShowAddGroup(true)
-                        setNewGroupName('')
+                        const selectedCategory = groups.find((g) => g.id === Number(formCategory))
+                        setModalState({
+                          isOpen: true,
+                          mode: 'create',
+                          level: 'group',
+                          parentId: selectedCategory?.id ?? null,
+                          parentName: selectedCategory?.name ?? 'Selected Category',
+                          accountType: formClass,
+                        })
                       }}
                       disabled={saving || !formCategory}
                       className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -878,8 +831,15 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
                     <button
                       type="button"
                       onClick={() => {
-                        setShowAddSubgroup(true)
-                        setNewSubgroupName('')
+                        const selectedGroup = accounts.find((a) => a.id === Number(formGroup))
+                        setModalState({
+                          isOpen: true,
+                          mode: 'create',
+                          level: 'subgroup',
+                          parentId: selectedGroup?.id ?? null,
+                          parentName: selectedGroup?.name ?? 'Selected Group',
+                          accountType: formClass,
+                        })
                       }}
                       disabled={saving || !formGroup}
                       className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -982,132 +942,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
               </select>
             </label>
           </section>
-
-          {/* Inline Add Category form */}
-          {showAddCategory && (
-            <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Add Account Category
-              </h4>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="text-xs text-slate-600">Category Name <span className="text-crimson-600 font-bold ml-0.5">*</span></label>
-                  <input
-                    required
-                    value={newCategoryName}
-                    onChange={(e) => setNewCategoryName(e.target.value)}
-                    placeholder="e.g. Investments"
-                    className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                  />
-                </div>
-                <div className="col-span-2 text-xs text-slate-500">
-                  Will be created under the selected class as a level-1 category.
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddCategory(false)}
-                  disabled={saving}
-                  className="px-3 py-1.5 rounded border border-slate-300 text-slate-600 text-sm hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCreateCategory}
-                  disabled={saving || !newCategoryName.trim() || !formClass}
-                  className="px-3 py-1.5 rounded bg-slate-900 text-white text-sm hover:bg-slate-800 disabled:opacity-50"
-                >
-                  Create Category
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* Inline Add Group form */}
-          {showAddGroup && (
-            <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Add Account Group
-              </h4>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="text-xs text-slate-600">Group Name <span className="text-crimson-600 font-bold ml-0.5">*</span></label>
-                  <input
-                    required
-                    value={newGroupName}
-                    onChange={(e) => setNewGroupName(e.target.value)}
-                    placeholder="e.g. Current Assets"
-                    className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                  />
-                </div>
-                <div className="col-span-2 text-xs text-slate-500">
-                  Will be created under the selected category as a level-1 group.
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddGroup(false)}
-                  disabled={saving}
-                  className="px-3 py-1.5 rounded border border-slate-300 text-slate-600 text-sm hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCreateGroup}
-                  disabled={saving || !newGroupName.trim() || !formCategory}
-                  className="px-3 py-1.5 rounded bg-slate-900 text-white text-sm hover:bg-slate-800 disabled:opacity-50"
-                >
-                  Create Group
-                </button>
-              </div>
-            </section>
-          )}
-
-          {/* Inline Add Subgroup form */}
-          {showAddSubgroup && (
-            <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
-              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Add Account Subgroup
-              </h4>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="col-span-2">
-                  <label className="text-xs text-slate-600">Subgroup Name <span className="text-crimson-600 font-bold ml-0.5">*</span></label>
-                  <input
-                    required
-                    value={newSubgroupName}
-                    onChange={(e) => setNewSubgroupName(e.target.value)}
-                    placeholder="e.g. Bank Accounts"
-                    className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                  />
-                </div>
-                <div className="col-span-2 text-xs text-slate-500">
-                  Will be created under the selected group.
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowAddSubgroup(false)}
-                  disabled={saving}
-                  className="px-3 py-1.5 rounded border border-slate-300 text-slate-600 text-sm hover:bg-slate-50 disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleCreateSubgroup}
-                  disabled={saving || !newSubgroupName.trim() || !formGroup}
-                  className="px-3 py-1.5 rounded bg-slate-900 text-white text-sm hover:bg-slate-800 disabled:opacity-50"
-                >
-                  Create Subgroup
-                </button>
-              </div>
-            </section>
-          )}
 
           <div className="mt-4 flex gap-2">
             <LiquidButton
