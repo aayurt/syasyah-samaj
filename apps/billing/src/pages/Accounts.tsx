@@ -784,7 +784,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
                     ) : (
                       accountGroups.map((grp) => (
                         <option key={grp.id} value={String(grp.id)}>
-                          {grp.name}
+                          {grp.name} ({groupChildCounts[String(grp.id)] ?? 0})
                         </option>
                       ))
                     )}
