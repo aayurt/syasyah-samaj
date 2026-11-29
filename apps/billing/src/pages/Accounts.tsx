@@ -69,6 +69,22 @@ const [showAddSubgroup, setShowAddSubgroup] = useState(false)
 const [newGroupName, setNewGroupName] = useState('')
 const [newSubgroupName, setNewSubgroupName] = useState('')
 
+// Class root names for each type (must be before typeLabels useMemo)
+const CLASS_ROOT_NAMES: Record<AccountType, string> = {
+  asset: 'Assets',
+  liability: 'Liabilities',
+  equity: 'Equity',
+  income: 'Income',
+  expense: 'Expenses',
+}
+
+// Resolve parent id from a group (Payload may return object at depth:1 or raw id)
+const groupParentId = (g: AccountGroup): number | null => {
+  const p = g.parent
+  if (p === null || p === undefined) return null
+  return typeof p === 'object' ? p.id : p
+}
+
 // Translated label for each account type, with count of categories (level-1 groups) under that type
 const typeLabels = useMemo(() => {
   const labels: Record<AccountType, string> = {} as Record<AccountType, string>
@@ -85,21 +101,6 @@ const typeLabels = useMemo(() => {
 }, [groups, t])
 
 // Derived hierarchy options from loaded account groups
-// Class root names for each type
-const CLASS_ROOT_NAMES: Record<AccountType, string> = {
-  asset: 'Assets',
-  liability: 'Liabilities',
-  equity: 'Equity',
-  income: 'Income',
-  expense: 'Expenses',
-}
-
-// Resolve parent id from a group (Payload may return object at depth:1 or raw id)
-const groupParentId = (g: AccountGroup): number | null => {
-  const p = g.parent
-  if (p === null || p === undefined) return null
-  return typeof p === 'object' ? p.id : p
-}
 
 // Resolve group id from an account (Payload may return object at depth:1 or raw id)
 const accountGroupId = (a: Account): number | null => {
