@@ -69,6 +69,10 @@ const [showAddSubgroup, setShowAddSubgroup] = useState(false)
 const [newGroupName, setNewGroupName] = useState('')
 const [newSubgroupName, setNewSubgroupName] = useState('')
 
+// Add Category state
+const [showAddCategory, setShowAddCategory] = useState(false)
+const [newCategoryName, setNewCategoryName] = useState('')
+
 // Class root names for each type (must be before typeLabels useMemo)
 const CLASS_ROOT_NAMES: Record<AccountType, string> = {
   asset: 'Assets',
@@ -556,6 +560,33 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     }
   }
 
+  const handleCreateCategory = async () => {
+    if (!newCategoryName.trim() || !formClass) return
+    try {
+      // Find the class root group (e.g., "Assets" for asset type)
+      const classRootName = CLASS_ROOT_NAMES[formClass]
+      const classRoot = groups.find((g) => g.type === formClass && g.name === classRootName && groupParentId(g) === null)
+      const created = await api('/account-groups', {
+        method: 'POST',
+        body: {
+          name: newCategoryName.trim(),
+          type: formClass,
+          parent: classRoot?.id ?? null,
+          level: 1,
+          ...(tenantId ? { tenant: tenantId } : {}),
+        },
+      })
+      setNewCategoryName('')
+      setShowAddCategory(false)
+      await load()
+      if (created && typeof created === 'object' && 'id' in created) {
+        setFormCategory(String((created as any).id))
+      }
+    } catch (err) {
+      pushToast('error', 'Failed to create category', err instanceof Error ? err.message : String(err))
+    }
+  }
+
   const [searchParams, setSearchParams] = useSearchParams()
   const urlSortKey = searchParams.get('sort') || 'name'
   const urlSortDir = (searchParams.get('dir') as 'asc' | 'desc') || 'asc'
@@ -742,28 +773,43 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
               {/* Account Category (level 0) */}
               <label className="text-sm text-slate-700">
                 Account Category *
-                <select
-                  value={formCategory}
-                  onChange={handleCategoryChange}
-                  disabled={!formClass}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
-                >
-                  <option value="">— select category —</option>
-                  {accountCategories.length === 0 ? (
-                    <option value="__no-categories__" disabled>
-                      No {typeLabels[formClass].toLowerCase()} categories yet
-                    </option>
-                  ) : (
-                    accountCategories.map((cat) => {
-                      const childCount = categoryChildCounts[String(cat.id)] ?? 0
-                      return (
-                        <option key={cat.id} value={String(cat.id)}>
-                          {cat.name} ({childCount})
-                        </option>
-                      )
-                    })
+                <div className="flex flex-col sm:flex-row items-end gap-2">
+                  <select
+                    value={formCategory}
+                    onChange={handleCategoryChange}
+                    disabled={!formClass}
+                    className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
+                  >
+                    <option value="">— select category —</option>
+                    {accountCategories.length === 0 ? (
+                      <option value="__no-categories__" disabled>
+                        No {typeLabels[formClass].toLowerCase()} categories yet
+                      </option>
+                    ) : (
+                      accountCategories.map((cat) => {
+                        const childCount = categoryChildCounts[String(cat.id)] ?? 0
+                        return (
+                          <option key={cat.id} value={String(cat.id)}>
+                            {cat.name} ({childCount})
+                          </option>
+                        )
+                      })
+                    )}
+                  </select>
+                  {formClass && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowAddCategory(true)
+                        setNewCategoryName('')
+                      }}
+                      disabled={saving || !formClass}
+                      className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      + Add
+                    </button>
                   )}
-                </select>
+                </div>
               </label>
 
               {/* Account Group (level 1) */}
@@ -936,6 +982,48 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
               </select>
             </label>
           </section>
+
+          {/* Inline Add Category form */}
+          {showAddCategory && (
+            <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-3">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Add Account Category
+              </h4>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="col-span-2">
+                  <label className="text-xs text-slate-600">Category Name <span className="text-crimson-600 font-bold ml-0.5">*</span></label>
+                  <input
+                    required
+                    value={newCategoryName}
+                    onChange={(e) => setNewCategoryName(e.target.value)}
+                    placeholder="e.g. Investments"
+                    className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+                  />
+                </div>
+                <div className="col-span-2 text-xs text-slate-500">
+                  Will be created under the selected class as a level-1 category.
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowAddCategory(false)}
+                  disabled={saving}
+                  className="px-3 py-1.5 rounded border border-slate-300 text-slate-600 text-sm hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCreateCategory}
+                  disabled={saving || !newCategoryName.trim() || !formClass}
+                  className="px-3 py-1.5 rounded bg-slate-900 text-white text-sm hover:bg-slate-800 disabled:opacity-50"
+                >
+                  Create Category
+                </button>
+              </div>
+            </section>
+          )}
 
           {/* Inline Add Group form */}
           {showAddGroup && (
