@@ -157,6 +157,19 @@ const accountGroups = useMemo(
     }),
   [accounts, formCategory],
 )
+
+// Count of child accounts under each group (matches tree view child badge)
+const groupChildCounts = useMemo(
+  () =>
+    Object.fromEntries(
+      accountGroups.map((grp) => [
+        String(grp.id),
+        accounts.filter((a) => accountParentId(a) === grp.id).length,
+      ]),
+    ),
+  [accountGroups, accounts],
+)
+
 const accountSubgroups = useMemo(
   () =>
     accounts.filter((a) => {
@@ -165,6 +178,18 @@ const accountSubgroups = useMemo(
       return pid === grpId
     }),
   [accounts, formGroup],
+)
+
+// Count of grandchild accounts under each subgroup
+const subgroupChildCounts = useMemo(
+  () =>
+    Object.fromEntries(
+      accountSubgroups.map((sub) => [
+        String(sub.id),
+        accounts.filter((a) => accountParentId(a) === sub.id).length,
+      ]),
+    ),
+  [accountSubgroups, accounts],
 )
 
 // Most specific group selected (subgroup > group > category)
@@ -798,7 +823,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
                     ) : (
                       accountSubgroups.map((sub) => (
                         <option key={sub.id} value={String(sub.id)}>
-                          {sub.name}
+                          {sub.name} ({subgroupChildCounts[String(sub.id)] ?? 0})
                         </option>
                       ))
                     )}
