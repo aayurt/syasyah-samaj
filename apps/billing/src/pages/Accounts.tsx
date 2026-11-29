@@ -69,12 +69,16 @@ const [showAddSubgroup, setShowAddSubgroup] = useState(false)
 const [newGroupName, setNewGroupName] = useState('')
 const [newSubgroupName, setNewSubgroupName] = useState('')
 
-// Translated label for each account type, with count of groups under that type
+// Translated label for each account type, with count of categories (level-1 groups) under that type
 const typeLabels = useMemo(() => {
   const labels: Record<AccountType, string> = {} as Record<AccountType, string>
   for (const type of TYPES) {
     const label = t(TYPE_I18N_KEYS[type])
-    const count = groups.filter((g) => g.type === type).length
+    // Find class root
+    const classRootName = CLASS_ROOT_NAMES[type]
+    const classRoot = groups.find((g) => g.type === type && g.name === classRootName && groupParentId(g) === null)
+    // Count categories: groups whose parent is the class root
+    const count = classRoot ? groups.filter((g) => g.type === type && groupParentId(g) === classRoot.id).length : 0
     labels[type] = `${label} (${count})`
   }
   return labels
