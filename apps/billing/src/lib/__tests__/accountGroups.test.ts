@@ -52,10 +52,10 @@ describe('Account Groups', () => {
 
       expect(groups.length).toBe(8)
 
-      const topLevelGroups = groups.filter((g) => !g.parentId)
+      const topLevelGroups = groups.filter((g) => !g.parent)
       expect(topLevelGroups.length).toBe(5) // Assets, Liabilities, Equity, Income, Expenses
 
-      const childGroups = groups.filter((g) => g.parentId)
+      const childGroups = groups.filter((g) => g.parent)
       expect(childGroups.length).toBe(3) // Current Assets, Fixed Assets, Current Liabilities
     })
 
@@ -71,8 +71,9 @@ describe('Account Groups', () => {
 
       // Each child group's type should match its parent's type
       groups.forEach((group) => {
-        if (group.parentId) {
-          const parent = groups.find((g) => g.id === group.parentId)
+        if (group.parent) {
+          const parentId = typeof group.parent === 'object' ? group.parent.id : group.parent
+          const parent = groups.find((g) => g.id === parentId)
           if (parent) {
             expect(group.type).toBe(parent.type)
           }

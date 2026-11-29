@@ -7,6 +7,7 @@ import { parseImportFile, validateImportRows, type ValidationError } from '../li
 import ImportPreviewModal from '../components/ImportPreviewModal'
 import ExportModal from '../components/ExportModal'
 import AccountGroupModal from '../components/AccountGroupModal'
+import AccountFormModal from '../components/AccountFormModal'
 import { pushToast } from '../lib/toast'
 import DataStatus from '../components/DataStatus'
 import AccountsTable from '../components/AccountsTable'
@@ -51,7 +52,6 @@ export default function Accounts() {
   const [error, setError] = useState('')
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
-  const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
   const [groupToEdit, setGroupToEdit] = useState<AccountGroup | undefined>(undefined)
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[]; rowErrors: ValidationError[] } | null>(null)
@@ -59,6 +59,13 @@ export default function Accounts() {
   const [showCoaSetup, setShowCoaSetup] = useState(false)
   const [seedingCoa, setSeedingCoa] = useState(false)
   const [view, setView] = useState<'tree' | 'table'>('tree')
+
+  // Account form modal state
+  const [accountFormModal, setAccountFormModal] = useState<{
+    isOpen: boolean
+    mode: 'create' | 'edit'
+    initialData?: Account
+  } | null>(null)
 
 // Hierarchy selection state for New / Edit Account form
 const [formClass, setFormClass] = useState<AccountType>('asset')
@@ -268,7 +275,10 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setFormGroup('')
     setFormSubgroup('')
     setModalState(null)
-    setShowForm((s) => !s)
+    setAccountFormModal({
+      isOpen: true,
+      mode: 'create',
+    })
   }
 
   const startEdit = (a: Account) => {
@@ -327,7 +337,11 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setFormGroup(groupHierarchyId)
     setFormSubgroup(subgroupId)
     setEditing(a.id)
-    setShowForm(true)
+    setAccountFormModal({
+      isOpen: true,
+      mode: 'edit',
+      initialData: a,
+    })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -358,7 +372,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       }
       setForm(emptyForm)
       setEditing(null)
-      setShowForm(false)
+      setAccountFormModal(null)
       await load()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : editing ? 'Failed to update account' : 'Failed to create account')
@@ -540,6 +554,13 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setModalState(null)
   }, [load, modalState?.level])
 
+  // Handle Account Form Modal success
+  const handleAccountFormSuccess = useCallback(async (data: Account) => {
+    await load()
+    setAccountFormModal(null)
+    pushToast('success', 'Account ' + data.name + ' ' + (accountFormModal?.mode === 'create' ? 'created' : 'updated'))
+  }, [load, accountFormModal?.mode])
+
   const { query, setQuery, sort, toggleSort, visible } = useSortSearch(accounts, {
     searchable: (a) =>
       [a.name, a.code || '', groupName(a), a.class || ''].join(' '),
@@ -677,293 +698,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
         </p>
       )}
 
-      {showForm && (
-        <form
-          onSubmit={save}
-          className="mt-4 rounded-lg border border-slate-200 bg-white p-5 space-y-6"
-        >
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? 'Edit Account' : 'New Account'}
-          </h3>
-
-          {/* Section 1: Account Classification */}
-          <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              1. Account Classification
-            </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {/* Account Class */}
-              <label className="text-sm text-slate-700">
-                Account Class *
-                <select
-                  value={formClass}
-                  onChange={(e) => handleClassChange(e.target.value as AccountType)}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                >
-                  {TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {typeLabels[t]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {/* Account Category (level 0) */}
-              <label className="text-sm text-slate-700">
-                Account Category *
-                <div className="flex flex-col sm:flex-row items-end gap-2">
-                  <select
-                    value={formCategory}
-                    onChange={handleCategoryChange}
-                    disabled={!formClass}
-                    className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    <option value="">— select category —</option>
-                    {accountCategories.length === 0 ? (
-                      <option value="__no-categories__" disabled>
-                        No {typeLabels[formClass].toLowerCase()} categories yet
-                      </option>
-                    ) : (
-                      accountCategories.map((cat) => {
-                        const childCount = categoryChildCounts[String(cat.id)] ?? 0
-                        return (
-                          <option key={cat.id} value={String(cat.id)}>
-                            {cat.name} ({childCount})
-                          </option>
-                        )
-                      })
-                    )}
-                  </select>
-                  {formClass && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const classRootName = CLASS_ROOT_NAMES[formClass]
-                        const classRoot = groups.find((g) => g.type === formClass && g.name === classRootName && groupParentId(g) === null)
-                        setModalState({
-                          isOpen: true,
-                          mode: 'create',
-                          level: 'category',
-                          parentId: classRoot?.id ?? null,
-                          parentName: classRoot?.name ?? classRootName,
-                          accountType: formClass,
-                        })
-                      }}
-                      disabled={saving || !formClass}
-                      className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      + Add
-                    </button>
-                  )}
-                </div>
-              </label>
-
-              {/* Account Group (level 1) */}
-              <label className="text-sm text-slate-700">
-                Account Group
-                <div className="flex flex-col sm:flex-row items-end gap-2">
-                  <select
-                    value={formGroup}
-                    onChange={handleGroupChange}
-                    disabled={!formCategory}
-                    className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    <option value="">— select category first —</option>
-                    {accountGroups.length === 0 ? (
-                      <option value="__no-groups__" disabled>
-                        No groups under this category
-                      </option>
-                    ) : (
-                      accountGroups.map((grp) => (
-                        <option key={grp.id} value={String(grp.id)}>
-                          {grp.name} ({groupChildCounts[String(grp.id)] ?? 0})
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  {formCategory && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const selectedCategory = groups.find((g) => g.id === Number(formCategory))
-                        setModalState({
-                          isOpen: true,
-                          mode: 'create',
-                          level: 'group',
-                          parentId: selectedCategory?.id ?? null,
-                          parentName: selectedCategory?.name ?? 'Selected Category',
-                          accountType: formClass,
-                        })
-                      }}
-                      disabled={saving || !formCategory}
-                      className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      + Add
-                    </button>
-                  )}
-                </div>
-              </label>
-
-              {/* Account Subgroup (level 2+) */}
-              <label className="text-sm text-slate-700">
-                Account Subgroup
-                <div className="flex flex-col sm:flex-row items-end gap-2">
-                  <select
-                    value={formSubgroup}
-                    onChange={handleSubgroupChange}
-                    disabled={!formGroup}
-                    className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
-                  >
-                    <option value="">— select group first —</option>
-                    {accountSubgroups.length === 0 ? (
-                      <option value="__no-subgroups__" disabled>
-                        No subgroups under this group
-                      </option>
-                    ) : (
-                      accountSubgroups.map((sub) => (
-                        <option key={sub.id} value={String(sub.id)}>
-                          {sub.name} ({subgroupChildCounts[String(sub.id)] ?? 0})
-                        </option>
-                      ))
-                    )}
-                  </select>
-                  {formGroup && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const selectedGroup = accounts.find((a) => a.id === Number(formGroup))
-                        setModalState({
-                          isOpen: true,
-                          mode: 'create',
-                          level: 'subgroup',
-                          parentId: selectedGroup?.id ?? null,
-                          parentName: selectedGroup?.name ?? 'Selected Group',
-                          accountType: formClass,
-                        })
-                      }}
-                      disabled={saving || !formGroup}
-                      className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      + Add
-                    </button>
-                  )}
-                </div>
-              </label>
-            </div>
-          </section>
-
-          {/* Section 2: Ledger Account Details */}
-          <section className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              2. Ledger Account Details
-            </h4>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <label className="text-sm text-slate-700">
-                Name *
-                <input
-                  required
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                />
-              </label>
-              <label className="text-sm text-slate-700">
-                Code
-                <input
-                  value={form.code}
-                  onChange={(e) => setForm({ ...form, code: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                />
-              </label>
-              <label className="text-sm text-slate-700">
-                Class
-                <select
-                  value={form.class}
-                  onChange={(e) => setForm({ ...form, class: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                >
-                  <option value="other">{t('accounts.classOther', 'Other')}</option>
-                  <option value="cash">{t('accounts.classCash', 'Cash')}</option>
-                  <option value="bank">{t('accounts.classBank', 'Bank')}</option>
-                </select>
-              </label>
-              <label className="text-sm text-slate-700">
-                {t('accounts.currency', 'Currency')}
-                <select
-                  value={form.currency}
-                  onChange={(e) => setForm({ ...form, currency: e.target.value as Currency })}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                >
-                  {CURRENCIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="text-sm text-slate-700">
-                Description
-                <textarea
-                  value={form.description || ''}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                  rows={2}
-                />
-              </label>
-            </div>
-          </section>
-
-          {/* Section 3: Parent Account (optional) */}
-          <section className="space-y-3">
-            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              3. Parent Account (optional)
-            </h4>
-            <label className="text-sm text-slate-700">
-              Parent
-              <select
-                value={form.parent}
-                onChange={(e) => setForm({ ...form, parent: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-              >
-                <option value="">— none —</option>
-                {parentOptions.length === 0 ? (
-                  <option value="__no-parents__" disabled>No parent accounts available</option>
-                ) : (
-                  parentOptions.map((a) => {
-                    const depth = accountDepth.get(a.id) ?? 0
-                    return (
-                      <option key={a.id} value={String(a.id)}>
-                        {depth > 0 ? '  '.repeat(depth) + '└─ ' : ''}
-                        {a.code ? `[${a.code}] ` : ''}{a.name}
-                      </option>
-                    )
-                  })
-                )}
-              </select>
-            </label>
-          </section>
-
-          <div className="mt-4 flex gap-2">
-            <LiquidButton
-              type="submit"
-              disabled={saving}
-              variant="accent"
-              size="sm"
-            >
-              {saving ? 'Saving…' : editing ? 'Update' : 'Save'}
-            </LiquidButton>
-            <LiquidButton
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => { setShowForm(false); setEditing(null) }}
-            >
-              Cancel
-            </LiquidButton>
-          </div>
-        </form>
-      )}
-
       <div className="mt-2">
         <DataStatus />
       </div>
@@ -1019,6 +753,37 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
             setImportData(null)
             load()
           }}
+        />
+      )}
+
+      {/* Account Category/Group/Subgroup Modal */}
+      {modalState && (
+        <AccountGroupModal
+          isOpen={modalState.isOpen}
+          onClose={() => setModalState(null)}
+          mode={modalState.mode}
+          level={modalState.level}
+          parentId={modalState.parentId}
+          parentName={modalState.parentName}
+          accountType={modalState.accountType}
+          initialData={modalState.initialData}
+          onSuccess={handleModalSuccess}
+          tenantId={tenantId}
+        />
+      )}
+
+      {/* Account Form Modal (New/Edit Account) */}
+      {accountFormModal && (
+        <AccountFormModal
+          isOpen={accountFormModal.isOpen}
+          onClose={() => setAccountFormModal(null)}
+          mode={accountFormModal.mode}
+          initialData={accountFormModal.initialData}
+          groups={groups}
+          accounts={accounts}
+          onSuccess={handleAccountFormSuccess}
+          tenantId={tenantId}
+          saving={saving}
         />
       )}
     </div>
