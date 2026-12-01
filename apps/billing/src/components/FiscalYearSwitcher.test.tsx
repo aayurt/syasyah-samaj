@@ -11,9 +11,14 @@ import type { FiscalYear } from '../lib/types'
 const useFiscalYearMock = vi.hoisted(() => vi.fn())
 const navigateMock = vi.hoisted(() => vi.fn())
 const refreshMock = vi.hoisted(() => vi.fn())
+const isCentralMock = vi.hoisted(() => ({ value: true }))
 
 vi.mock('../lib/fiscalYear', () => ({
   useFiscalYear: useFiscalYearMock,
+}))
+
+vi.mock('../lib/tenant', () => ({
+  useTenant: () => ({ isCentral: isCentralMock.value }),
 }))
 
 vi.mock('../lib/offline', () => ({
@@ -41,6 +46,7 @@ const years: FiscalYear[] = [
 
 beforeEach(() => {
   vi.clearAllMocks()
+  isCentralMock.value = true
   refreshMock.mockResolvedValue(undefined)
   useFiscalYearMock.mockReturnValue({
     years,
@@ -122,5 +128,11 @@ describe('FiscalYearSwitcher', () => {
     fireEvent.click(screen.getByTitle('Add new fiscal year'))
     expect(screen.getByRole('dialog')).toBeInTheDocument()
     expect(screen.getByText(/Add new fiscal year/i)).toBeInTheDocument()
+  })
+
+  it('hides Add Year for non-central users', () => {
+    isCentralMock.value = false
+    renderSwitcher()
+    expect(screen.queryByTitle('Add new fiscal year')).not.toBeInTheDocument()
   })
 })

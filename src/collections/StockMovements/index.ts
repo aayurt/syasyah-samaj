@@ -7,6 +7,7 @@ import {
 import type { CollectionConfig } from 'payload'
 import { toNum } from '@/utilities/journalValidation'
 import { assignTenant } from '@/utilities/tenantScope'
+import { resolveTransactionFiscalYear } from '@/utilities/fiscalPeriod'
 
 export const StockMovements: CollectionConfig = {
   slug: 'stock-movements',
@@ -24,6 +25,21 @@ export const StockMovements: CollectionConfig = {
   hooks: {
     beforeValidate: [
       assignTenant,
+      async ({ data, req, operation, originalDoc }) => {
+        const d = data as any
+        if (!d) return data
+        const resolution = await resolveTransactionFiscalYear(req.payload, {
+          date: d.date ?? (operation === 'update' && originalDoc ? originalDoc.date : undefined),
+          tenantRef: d.tenant ?? (operation === 'update' && originalDoc ? originalDoc.tenant : null),
+          willPost: true,
+          originalStatus: operation === 'update' ? originalDoc?.status : undefined,
+          originalFiscalYear: operation === 'update' && originalDoc ? originalDoc.fiscalYear : undefined,
+          requestedFiscalYear: d.fiscalYear,
+        })
+        if (resolution.error) throw new Error(resolution.error)
+        if (resolution.fiscalYearId != null) d.fiscalYear = resolution.fiscalYearId
+        return data
+      },
       ({ data }) => {
         const d = data as any
         const qtyIn = toNum(d.qtyIn)
@@ -86,6 +102,15 @@ export const StockMovements: CollectionConfig = {
     {
       name: 'location',
       type: 'text',
+    },
+    {
+      name: 'fiscalYear',
+      type: 'relationship',
+      relationTo: 'fiscal-years',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
     },
     // Illaka scoping — required; auto-assigned from the user's illaka (or C00).
     {

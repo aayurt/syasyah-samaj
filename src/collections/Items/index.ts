@@ -8,6 +8,7 @@ import {
 } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
 import { round2, toNum } from '@/utilities/journalValidation'
+import { resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { computeStockLedger } from '@/utilities/stockValuation'
 import { assignTenant } from '@/utilities/tenantScope'
 import { paginate, parsePagination } from '@/utilities/pagination'
@@ -80,8 +81,14 @@ export const Items: CollectionConfig = {
         }
         const { searchParams } = new URL(req.url || '/')
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
-        const from = searchParams.get('from') || ''
-        const to = searchParams.get('to') || ''
+        // Phase 2: a selected fiscal year is the authoritative period window.
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: searchParams.get('fiscalYear') || undefined,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const from = period.from ? String(period.from).slice(0, 10) : ''
+        const to = period.to ? String(period.to).slice(0, 10) : ''
         const res = await req.payload.find({
           collection: 'items',
           limit: 1000,

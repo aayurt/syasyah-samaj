@@ -806,6 +806,13 @@ export const OpeningBalances: CollectionConfig = {
       relationTo: 'opening-balances',
       admin: { position: 'sidebar' },
     },
+    // Phase 4: links a carry-forward opening balance to the closing batch that generated it.
+    {
+      name: 'closingBatch',
+      type: 'relationship',
+      relationTo: 'closing-batches',
+      admin: { position: 'sidebar' },
+    },
   ],
   hooks: {
     beforeValidate: [

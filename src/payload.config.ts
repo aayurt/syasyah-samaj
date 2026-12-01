@@ -67,6 +67,7 @@ import { PayrollRuns } from './collections/PayrollRuns'
 import { FiscalYears } from './collections/FiscalYears/index'
 import { OpeningBalances } from './collections/OpeningBalances'
 import { OpeningBalanceBatches } from './collections/OpeningBalanceBatches'
+import { ClosingBatches } from './collections/ClosingBatches'
 import { OpeningBalanceLines } from './collections/OpeningBalanceLines'
 import { DataOps } from './collections/DataOps'
 
@@ -179,6 +180,7 @@ export default buildConfig({
     FiscalYears,
     OpeningBalances,
     OpeningBalanceBatches,
+    ClosingBatches,
     OpeningBalanceLines,
     DataOps,
     PayGroups,

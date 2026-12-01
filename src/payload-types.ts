@@ -103,6 +103,7 @@ export interface Config {
     'fiscal-years': FiscalYear;
     'opening-balances': OpeningBalance;
     opening_balance_batches: OpeningBalanceBatch;
+    'closing-batches': ClosingBatch;
     opening_balance_lines: OpeningBalanceLine;
     'data-ops': DataOp;
     'pay-groups': PayGroup;
@@ -172,6 +173,7 @@ export interface Config {
     'fiscal-years': FiscalYearsSelect<false> | FiscalYearsSelect<true>;
     'opening-balances': OpeningBalancesSelect<false> | OpeningBalancesSelect<true>;
     opening_balance_batches: OpeningBalanceBatchesSelect<false> | OpeningBalanceBatchesSelect<true>;
+    'closing-batches': ClosingBatchesSelect<false> | ClosingBatchesSelect<true>;
     opening_balance_lines: OpeningBalanceLinesSelect<false> | OpeningBalanceLinesSelect<true>;
     'data-ops': DataOpsSelect<false> | DataOpsSelect<true>;
     'pay-groups': PayGroupsSelect<false> | PayGroupsSelect<true>;
@@ -1154,6 +1156,10 @@ export interface GlAccount {
    */
   normalBalance?: ('debit' | 'credit') | null;
   /**
+   * Year-end closing role. Marks the equity account that income/expense balances close into. Do not assume one hardcoded account; configure per tenant.
+   */
+  closingRole?: ('none' | 'retained_earnings' | 'accumulated_fund') | null;
+  /**
    * System account — cannot be deleted, re-coded, re-typed or deactivated. Only descriptive fields may be edited.
    */
   isSystem?: boolean | null;
@@ -1234,12 +1240,53 @@ export interface JournalEntry {
   }[];
   createdBy?: (number | null) | User;
   tenant: number | Tenant;
+  fiscalYear?: (number | null) | FiscalYear;
   referenceDoc?: (number | null) | Document;
+  closingBatch?: (number | null) | ClosingBatch;
   /**
    * Shared reference linking both legs of a cross-illaka transfer.
    */
   transferRef?: string | null;
   createdByUser?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Accounting periods. Active years are editable; closed years are read-only.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fiscal-years".
+ */
+export interface FiscalYear {
+  id: number;
+  /**
+   * Stored Bikram Sambat year for this fiscal year. The label is derived from this field.
+   */
+  bs_year?: number | null;
+  /**
+   * Display label, e.g. "2083-84". Auto-generated from bs_year when left empty.
+   */
+  label: string;
+  /**
+   * First day of the fiscal year (AD). Entered as BS in the SPA.
+   */
+  startDate: string;
+  /**
+   * Last day of the fiscal year (AD).
+   */
+  endDate: string;
+  /**
+   * Active = the single working year for new entries (only one per parent company). Open = a non-working period that can be reopened. Closed = read-only; the posting engine refuses new entries in this period.
+   */
+  status: 'active' | 'open' | 'closed';
+  /**
+   * The working year for new entries and voucher numbering. Only one year can be active per tenant.
+   */
+  isActive?: boolean | null;
+  /**
+   * Leave blank for global fiscal years not tied to a specific tenant.
+   */
+  tenant?: (number | null) | Tenant;
   updatedAt: string;
   createdAt: string;
 }
@@ -1341,6 +1388,7 @@ export interface Document {
     | null;
   party?: (number | null) | Party;
   date: string;
+  fiscalYear?: (number | null) | FiscalYear;
   tenant: number | Tenant;
   updatedAt: string;
   createdAt: string;
@@ -1482,6 +1530,81 @@ export interface Party {
   createdAt: string;
 }
 /**
+ * Auditable, idempotent, resumable year-end closing batches across all branches of a parent accounting entity.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "closing-batches".
+ */
+export interface ClosingBatch {
+  id: number;
+  parent: number | Tenant;
+  sourceFiscalYear: number | FiscalYear;
+  successorFiscalYear: number | FiscalYear;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'reversed';
+  initiatedBy?: (number | null) | User;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  reversedAt?: string | null;
+  reversedBy?: (number | null) | User;
+  /**
+   * Stable snapshot of branch IDs captured at initiation.
+   */
+  expectedBranches?:
+    | {
+        id?: number | null;
+      }[]
+    | null;
+  branchResults?:
+    | {
+        branch?: number | null;
+        branchName?: string | null;
+        status?: string | null;
+        error?: string | null;
+        closingJournalEntry?: number | null;
+        carriedAccounts?: number | null;
+        generatedOpeningBalances?:
+          | {
+              id?: number | null;
+            }[]
+          | null;
+        recognizedOpeningBalances?:
+          | {
+              id?: number | null;
+            }[]
+          | null;
+        independentSuccessorOBsPreserved?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  generatedJournalEntries?:
+    | {
+        id?: number | null;
+      }[]
+    | null;
+  generatedOpeningBalances?:
+    | {
+        id?: number | null;
+      }[]
+    | null;
+  reversalReferences?:
+    | {
+        kind?: string | null;
+        originalId?: number | null;
+        reversalId?: number | null;
+        mirrorId?: number | null;
+        id?: number | null;
+      }[]
+    | null;
+  errors?:
+    | {
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Number series for documents. Assign a prefix and format per document type.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1527,6 +1650,10 @@ export interface DocSequence {
    */
   fiscalYear?: (number | null) | FiscalYear;
   /**
+   * Branch (illaka) that owns this sequence. Sequences are isolated per branch.
+   */
+  tenant?: (number | null) | Tenant;
+  /**
    * Internal key (auto-generated: docType:fiscalYear).
    */
   key: string;
@@ -1538,45 +1665,6 @@ export interface DocSequence {
    * Preview of the next document number (read-only, computed).
    */
   nextPreview?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Accounting periods. Active years are editable; closed years are read-only.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "fiscal-years".
- */
-export interface FiscalYear {
-  id: number;
-  /**
-   * Stored Bikram Sambat year for this fiscal year. The label is derived from this field.
-   */
-  bs_year?: number | null;
-  /**
-   * Display label, e.g. "2083-84". Auto-generated from bs_year when left empty.
-   */
-  label: string;
-  /**
-   * First day of the fiscal year (AD). Entered as BS in the SPA.
-   */
-  startDate: string;
-  /**
-   * Last day of the fiscal year (AD).
-   */
-  endDate: string;
-  /**
-   * Active = the single working year for new entries (only one per parent company). Open = a non-working period that can be reopened. Closed = read-only; the posting engine refuses new entries in this period.
-   */
-  status: 'active' | 'open' | 'closed';
-  /**
-   * The working year for new entries and voucher numbering. Only one year can be active per tenant.
-   */
-  isActive?: boolean | null;
-  /**
-   * Leave blank for global fiscal years not tied to a specific tenant.
-   */
-  tenant?: (number | null) | Tenant;
   updatedAt: string;
   createdAt: string;
 }
@@ -1605,6 +1693,7 @@ export interface StockMovement {
    */
   unitCost?: number | null;
   location?: string | null;
+  fiscalYear?: (number | null) | FiscalYear;
   tenant: number | Tenant;
   updatedAt: string;
   createdAt: string;
@@ -2215,6 +2304,10 @@ export interface ExpenseClaim {
    */
   paymentJournalEntry?: number | null;
   tenant: number | Tenant;
+  /**
+   * Parent-owned fiscal year containing the claim date. Set automatically; posted associations are immutable.
+   */
+  fiscalYear?: (number | null) | FiscalYear;
   updatedAt: string;
   createdAt: string;
 }
@@ -2379,6 +2472,7 @@ export interface OpeningBalance {
   rejectionReason?: string | null;
   reversalReason?: string | null;
   sourceBatch?: (number | null) | OpeningBalance;
+  closingBatch?: (number | null) | ClosingBatch;
   updatedAt: string;
   createdAt: string;
 }
@@ -4280,6 +4374,10 @@ export interface PayloadLockedDocument {
         value: number | OpeningBalanceBatch;
       } | null)
     | ({
+        relationTo: 'closing-batches';
+        value: number | ClosingBatch;
+      } | null)
+    | ({
         relationTo: 'opening_balance_lines';
         value: number | OpeningBalanceLine;
       } | null)
@@ -4807,6 +4905,7 @@ export interface GlAccountsSelect<T extends boolean = true> {
   active?: T;
   allowManualPosting?: T;
   normalBalance?: T;
+  closingRole?: T;
   isSystem?: T;
   status?: T;
   financialStatement?: T;
@@ -4844,7 +4943,9 @@ export interface JournalEntriesSelect<T extends boolean = true> {
       };
   createdBy?: T;
   tenant?: T;
+  fiscalYear?: T;
   referenceDoc?: T;
+  closingBatch?: T;
   transferRef?: T;
   createdByUser?: T;
   updatedAt?: T;
@@ -4926,6 +5027,7 @@ export interface DocumentsSelect<T extends boolean = true> {
       };
   party?: T;
   date?: T;
+  fiscalYear?: T;
   tenant?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -4940,6 +5042,7 @@ export interface DocSequencesSelect<T extends boolean = true> {
   prefix?: T;
   format?: T;
   fiscalYear?: T;
+  tenant?: T;
   key?: T;
   lastNumber?: T;
   nextPreview?: T;
@@ -4982,6 +5085,7 @@ export interface StockMovementsSelect<T extends boolean = true> {
   qtyOut?: T;
   unitCost?: T;
   location?: T;
+  fiscalYear?: T;
   tenant?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5332,6 +5436,7 @@ export interface ExpenseClaimsSelect<T extends boolean = true> {
   journalEntry?: T;
   paymentJournalEntry?: T;
   tenant?: T;
+  fiscalYear?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5418,6 +5523,7 @@ export interface OpeningBalancesSelect<T extends boolean = true> {
   rejectionReason?: T;
   reversalReason?: T;
   sourceBatch?: T;
+  closingBatch?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -5432,6 +5538,75 @@ export interface OpeningBalanceBatchesSelect<T extends boolean = true> {
   total_debit?: T;
   total_credit?: T;
   reference?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "closing-batches_select".
+ */
+export interface ClosingBatchesSelect<T extends boolean = true> {
+  parent?: T;
+  sourceFiscalYear?: T;
+  successorFiscalYear?: T;
+  status?: T;
+  initiatedBy?: T;
+  startedAt?: T;
+  completedAt?: T;
+  reversedAt?: T;
+  reversedBy?: T;
+  expectedBranches?:
+    | T
+    | {
+        id?: T;
+      };
+  branchResults?:
+    | T
+    | {
+        branch?: T;
+        branchName?: T;
+        status?: T;
+        error?: T;
+        closingJournalEntry?: T;
+        carriedAccounts?: T;
+        generatedOpeningBalances?:
+          | T
+          | {
+              id?: T;
+            };
+        recognizedOpeningBalances?:
+          | T
+          | {
+              id?: T;
+            };
+        independentSuccessorOBsPreserved?: T;
+        id?: T;
+      };
+  generatedJournalEntries?:
+    | T
+    | {
+        id?: T;
+      };
+  generatedOpeningBalances?:
+    | T
+    | {
+        id?: T;
+      };
+  reversalReferences?:
+    | T
+    | {
+        kind?: T;
+        originalId?: T;
+        reversalId?: T;
+        mirrorId?: T;
+        id?: T;
+      };
+  errors?:
+    | T
+    | {
+        message?: T;
+        id?: T;
+      };
   updatedAt?: T;
   createdAt?: T;
 }

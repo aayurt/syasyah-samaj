@@ -28,6 +28,12 @@ import * as migration_20261117_120000_account_groups_level from './20261117_1200
 import * as migration_20261120_140234_add_is_profit_making_to_billing_settings from './20261120_140234_add_is_profit_making_to_billing_settings';
 import * as migration_20261130_120000_coa_integrity from './20261130_120000_coa_integrity';
 import * as migration_20261201_080000_coa_templates from './20261201_080000_coa_templates';
+import * as migration_20261201_120000_fiscal_year_parent_ownership from './20261201_120000_fiscal_year_parent_ownership';
+import * as migration_20261202_120000_transaction_fiscal_year_persistence from './20261202_120000_transaction_fiscal_year_persistence';
+import * as migration_20261203_120000_branch_scoped_voucher_numbering from './20261203_120000_branch_scoped_voucher_numbering';
+import * as migration_20261204_120000_year_end_closing from './20261204_120000_year_end_closing';
+import * as migration_20261204_180000_year_end_closing_hardening from './20261204_180000_year_end_closing_hardening';
+import * as migration_20261204_200000_year_end_closing_idempotency from './20261204_200000_year_end_closing_idempotency';
 
 export const migrations = [
   {
@@ -179,5 +185,35 @@ export const migrations = [
     up: migration_20261201_080000_coa_templates.up,
     down: migration_20261201_080000_coa_templates.down,
     name: '20261201_080000_coa_templates',
+  },
+  {
+    up: migration_20261201_120000_fiscal_year_parent_ownership.up,
+    down: migration_20261201_120000_fiscal_year_parent_ownership.down,
+    name: '20261201_120000_fiscal_year_parent_ownership',
+  },
+  {
+    up: migration_20261202_120000_transaction_fiscal_year_persistence.up,
+    down: migration_20261202_120000_transaction_fiscal_year_persistence.down,
+    name: '20261202_120000_transaction_fiscal_year_persistence',
+  },
+  {
+    up: migration_20261203_120000_branch_scoped_voucher_numbering.up,
+    down: migration_20261203_120000_branch_scoped_voucher_numbering.down,
+    name: '20261203_120000_branch_scoped_voucher_numbering',
+  },
+  {
+    up: migration_20261204_120000_year_end_closing.up,
+    down: migration_20261204_120000_year_end_closing.down,
+    name: '20261204_120000_year_end_closing',
+  },
+  {
+    up: migration_20261204_180000_year_end_closing_hardening.up,
+    down: migration_20261204_180000_year_end_closing_hardening.down,
+    name: '20261204_180000_year_end_closing_hardening',
+  },
+  {
+    up: migration_20261204_200000_year_end_closing_idempotency.up,
+    down: migration_20261204_200000_year_end_closing_idempotency.down,
+    name: '20261204_200000_year_end_closing_idempotency',
   },
 ];

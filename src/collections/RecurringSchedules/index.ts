@@ -1,5 +1,6 @@
 import { isAdmin } from '@/access/admin'
 import type { CollectionConfig, PayloadRequest } from 'payload'
+import { resolveFiscalYearForDate } from '@/utilities/fiscalPeriod'
 
 const FREQUENCIES = [
   { label: 'Weekly', value: 'weekly' },
@@ -305,6 +306,8 @@ async function generateFromSchedule(
   const tenantId = schedule.tenant
     ? (typeof schedule.tenant === 'object' ? schedule.tenant.id : schedule.tenant)
     : null
+  const fiscalYear = await resolveFiscalYearForDate(req.payload, t, tenantId)
+  const fiscalYearId = fiscalYear ? fiscalYear.id : null
 
   // Resolve party ID
   const partyId = schedule.party
@@ -333,9 +336,9 @@ async function generateFromSchedule(
     const inserted = await pool.query(
       `INSERT INTO documents
          (doc_type, date, party_id, narration, status, tax_rate,
-          net_total, tax_total, gross_total, tenant_id,
+          net_total, tax_total, gross_total, tenant_id, fiscal_year_id,
           created_at, updated_at)
-       VALUES ($1, $2, $3, $4, 'draft', $5, $6, $7, $8, $9, now(), now())
+       VALUES ($1, $2, $3, $4, 'draft', $5, $6, $7, $8, $9, $10, now(), now())
        RETURNING id`,
       [
         docType,
@@ -347,6 +350,7 @@ async function generateFromSchedule(
         taxTotal,
         grossTotal,
         tenantId,
+        fiscalYearId,
       ],
     )
     const docId: number = inserted.rows[0].id

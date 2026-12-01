@@ -29,6 +29,8 @@ type FiscalYearCtx = {
   loading: boolean
   /** Reload years from the server. */
   refresh: () => Promise<void>
+  /** Tenant id used for fiscal-year reads/writes (parent company for illakas). */
+  fyTenantId: string | number | null
 }
 
 const FiscalYearContext = createContext<FiscalYearCtx>({
@@ -39,6 +41,7 @@ const FiscalYearContext = createContext<FiscalYearCtx>({
   setActiveYearOptimistic: () => {},
   loading: true,
   refresh: async () => {},
+  fyTenantId: null,
 })
 
 export function FiscalYearProvider({ children }: { children: React.ReactNode }) {
@@ -174,7 +177,7 @@ export function FiscalYearProvider({ children }: { children: React.ReactNode }) 
 
   return (
     <FiscalYearContext.Provider
-      value={{ years, selectedYear, activeYear, selectYear, setActiveYearOptimistic, loading, refresh }}
+      value={{ years, selectedYear, activeYear, selectYear, setActiveYearOptimistic, loading, refresh, fyTenantId }}
     >
       {children}
     </FiscalYearContext.Provider>

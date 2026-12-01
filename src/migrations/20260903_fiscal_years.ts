@@ -8,7 +8,7 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-    -- 1. fiscal-years collection. `bs_year` is the fiscal year's Bikram
+    -- 1. fiscal-years collection. 'bs_year' is the fiscal year's Bikram
     -- Sambat identity; the label is derived from it.
     CREATE TABLE IF NOT EXISTS "fiscal_years" (
       "id" serial PRIMARY KEY,

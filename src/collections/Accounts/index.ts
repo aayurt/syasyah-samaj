@@ -11,6 +11,7 @@ import { accountTypeOptions } from '../AccountGroups'
 import { validateAccountData } from '@/utilities/accountingValidation'
 import { assertAccountDeletable, assertAccountUpdateAllowed } from '@/utilities/accountIntegrity'
 import { sumPostedByAccount } from '@/utilities/journalSums'
+import { resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { paginate, parsePagination } from '@/utilities/pagination'
 import { parse } from 'csv-parse/sync'
@@ -178,6 +179,10 @@ export const Accounts: CollectionConfig = {
         const accounts = acctRes.docs as any[]
         const where: any = {}
         if (tenant) where.tenant = { equals: tenant }
+        // Phase 2: a selected fiscal year scopes the sums through the persisted
+        // relationship (fiscal_year_id), not date inference.
+        const fiscalYearId = searchParams.get('fiscalYear') || undefined
+        if (fiscalYearId) where.fiscalYear = { equals: Number(fiscalYearId) }
         const sums = await sumPostedByAccount(req.payload, where, true)
         const debitNormal = (t: string) =>
           t === 'asset' || t === 'expense'
@@ -423,12 +428,24 @@ export const Accounts: CollectionConfig = {
         searchParams.set('account', acctId)
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
         if (tenant) searchParams.set('tenant', String(tenant))
+        // Phase 2: the selected fiscal year is the authoritative period; its
+        // stored dates replace any client from/to and filter on fiscal_year_id.
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: searchParams.get('fiscalYear') || undefined,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const dateWhere: any = {}
+        if (period.from) dateWhere.greater_than_equal = period.from
+        if (period.to) dateWhere.less_than_equal = period.to
         const ledgerRes = await req.payload.find({
           collection: 'journal-entries',
           where: {
             status: { equals: 'posted' },
             'lines.account': { equals: acctId },
             ...(tenant ? { tenant: { equals: tenant } } : {}),
+            ...(Object.keys(dateWhere).length ? { date: dateWhere } : {}),
+            ...(period.fiscalYearId ? { fiscalYear: { equals: period.fiscalYearId } } : {}),
           },
           limit: 1000,
           depth: 0,
@@ -890,6 +907,20 @@ export const Accounts: CollectionConfig = {
       ],
       admin: {
         description: 'Normal balance direction. Contra accounts (e.g. Accumulated Depreciation) carry a credit normal balance.',
+      },
+    },
+    {
+      name: 'closingRole',
+      type: 'select',
+      defaultValue: 'none',
+      options: [
+        { label: 'None', value: 'none' },
+        { label: 'Retained Earnings (commercial)', value: 'retained_earnings' },
+        { label: 'Accumulated Fund (non-profit)', value: 'accumulated_fund' },
+      ],
+      admin: {
+        description: 'Year-end closing role. Marks the equity account that income/expense balances close into. Do not assume one hardcoded account; configure per tenant.',
+        position: 'sidebar',
       },
     },
     // ── COA Phase 1: spec §5 account-master fields (additive) ─────────

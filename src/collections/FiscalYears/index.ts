@@ -1,10 +1,12 @@
 import {
-  scopedCreate,
-  scopedDelete,
-  scopedRead,
-  scopedUpdate,
+  isBillingUser,
+  isCentralUser,
+  isIllakaUser,
 } from '@/access/tenantScoped'
-import { isBillingUser } from '@/access/tenantScoped'
+import {
+  resolveAccountingEntityId,
+  resolveUserAccountingEntityId,
+} from '@/utilities/accountingEntity'
 import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
 import { extractID } from '@/utilities/extractID'
@@ -53,10 +55,20 @@ export const FiscalYears: CollectionConfig = {
       'Accounting periods. Active years are editable; closed years are read-only.',
   },
   access: {
-    create: scopedCreate,
-    read: scopedRead,
-    update: scopedUpdate,
-    delete: scopedDelete,
+    // Fiscal years are owned by the parent accounting entity. Branch users may
+    // read their parent's calendar, but only central users can manage it.
+    create: ({ req }) => isCentralUser(req.user),
+    read: async ({ req }) => {
+      if (!req.user) return false
+      if (isCentralUser(req.user)) return true
+      if (isIllakaUser(req.user)) {
+        const parentId = await resolveUserAccountingEntityId(req.payload, req.user)
+        return parentId ? { tenant: { equals: parentId } } : false
+      }
+      return false
+    },
+    update: ({ req }) => isCentralUser(req.user),
+    delete: ({ req }) => isCentralUser(req.user),
   },
   hooks: {
     beforeValidate: [
@@ -122,9 +134,12 @@ export const FiscalYears: CollectionConfig = {
           d.bs_year = bsYearFromAdStart(d.startDate)
         }
 
-        // Resolve tenant
+        // Resolve tenant to the parent accounting entity. Fiscal years are
+        // owned by the parent; branch tenants share the parent calendar.
         const tenantRef = d.tenant ?? (req as any).user?.tenants?.[0]?.tenant
-        const tenantId = tenantRef != null ? extractID(tenantRef) : undefined
+        const resolvedTenantId = await resolveAccountingEntityId(req.payload, tenantRef)
+        if (resolvedTenantId != null) d.tenant = resolvedTenantId
+        const tenantId = resolvedTenantId
         const tenantFilter = tenantId ? { tenant: { equals: tenantId } } : null
 
         // ── 3. BUG-3: Only open/active years may be the working year ─────────

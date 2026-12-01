@@ -433,6 +433,7 @@ export default function Settings() {
     setActiveYearOptimistic,
     loading: fiscalLoading,
     refresh: refreshFiscalYears,
+    fyTenantId: fiscalTenantId,
   } = useFiscalYear()
   const [fyModalOpen, setFyModalOpen] = useState(false)
   const [fySaving, setFySaving] = useState(false)
@@ -1104,7 +1105,7 @@ export default function Settings() {
         pushToast('success', 'Fiscal year updated', fyForm.label || fyForm.startDate)
       } else {
         // ── CREATE ──
-        if (tenantId) body.tenant = Number(tenantId)
+        if (fiscalTenantId ?? tenantId) body.tenant = Number(fiscalTenantId ?? tenantId)
         await api('/fiscal-years', { method: 'POST', body })
         pushToast('success', 'Fiscal year created', fyForm.label || fyForm.startDate)
         if (makeActive) {

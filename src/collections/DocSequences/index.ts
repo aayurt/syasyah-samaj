@@ -1,6 +1,15 @@
 import { isAdmin } from '@/access/admin'
-import { isBillingUser } from '@/access/tenantScoped'
-import type { CollectionConfig, Access } from 'payload'
+import {
+  isBillingUser,
+  isCentralUser,
+  isIllakaUser,
+  scopedCreate,
+  scopedRead,
+  scopedUpdate,
+  scopedDelete,
+  userTenantId,
+} from '@/access/tenantScoped'
+import type { CollectionConfig, Access, PayloadRequest } from 'payload'
 
 /**
  * Document number sequences for voucher numbering.
@@ -66,12 +75,18 @@ export const DocSequences: CollectionConfig = {
     defaultColumns: ['name', 'docType', 'prefix', 'lastNumber', 'updatedAt'],
   },
   access: {
-    create: ({ req }: any) => isBillingUser(req.user),
-    read: ({ req }: any) => isBillingUser(req.user),
-    update: ({ req }: any) => isBillingUser(req.user),
+    create: scopedCreate,
+    read: scopedRead,
+    update: scopedUpdate,
     delete: ({ req, data }: any) => {
       // Only admins can delete; cannot delete if lastNumber > 0 (posted entries exist)
       if (!isAdmin({ req })) return false
+      if (isIllakaUser(req.user)) {
+        const id = userTenantId(req.user)
+        if (!id || (data as any)?.tenant !== id && (data as any)?.tenant?.id !== id) {
+          return false
+        }
+      }
       if ((data as any)?.lastNumber && (data as any).lastNumber > 0) {
         return false
       }
@@ -80,15 +95,24 @@ export const DocSequences: CollectionConfig = {
   },
   hooks: {
     beforeValidate: [
-      ({ data, operation }) => {
+      ({ data, operation, req }) => {
         const d = data as any
         if (!d) return data
 
-        // Auto-generate key from docType + fiscalYear if not set
+        // Force tenant for illaka users (branch isolation).
+        if (req?.user && isIllakaUser(req.user) && !isCentralUser(req.user)) {
+          const id = userTenantId(req.user)
+          if (id != null) d.tenant = id
+        }
+
+        // Auto-generate key from docType + fiscalYear + tenant so sequences
+        // are unique per branch, document type and fiscal year.
         if (!d.key && d.docType) {
-          d.key = d.fiscalYear
-            ? `${d.docType}:${d.fiscalYear}`
-            : `${d.docType}:default`
+          const fy = d.fiscalYear && typeof d.fiscalYear === 'object' ? d.fiscalYear.id : d.fiscalYear
+          const tenant = d.tenant && typeof d.tenant === 'object' ? d.tenant.id : d.tenant
+          d.key = fy
+            ? `${d.docType}:${fy}:${tenant ?? 'org'}`
+            : `${d.docType}:default:${tenant ?? 'org'}`
         }
 
         // Auto-generate name if not provided
@@ -149,6 +173,14 @@ export const DocSequences: CollectionConfig = {
       relationTo: 'fiscal-years',
       admin: {
         description: 'If set, this sequence resets each fiscal year. Leave empty for a global counter.',
+      },
+    },
+    {
+      name: 'tenant',
+      type: 'relationship',
+      relationTo: 'tenants',
+      admin: {
+        description: 'Branch (illaka) that owns this sequence. Sequences are isolated per branch.',
       },
     },
     {

@@ -13,6 +13,8 @@ import { JOURNAL_EPSILON, round2, toNum, validateJournalLines } from '@/utilitie
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { getBillingSettings } from '@/utilities/billingSettings'
 import { assignTenant } from '@/utilities/tenantScope'
+import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
+import { resolveTransactionFiscalYear, resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { paginate, parsePagination } from '@/utilities/pagination'
 
@@ -99,15 +101,21 @@ export const JournalEntries: CollectionConfig = {
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
         const { searchParams } = new URL(req.url || '/')
-        const from = searchParams.get('from') || undefined
-        const to = searchParams.get('to') || undefined
         // Illaka users are forced to their own illaka; central may pass any.
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
+        const fiscalYearId = searchParams.get('fiscalYear') || undefined
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: fiscalYearId,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const { from, to } = period
 
         const where: any = {}
         if (from) where.date = { ...((where.date as object) || {}), greater_than_equal: from }
         if (to) where.date = { ...((where.date as object) || {}), less_than_equal: to }
         if (tenant) where.tenant = { equals: tenant }
+        if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
         const sums = await sumPostedByAccount(req.payload, where, true)
         const ids = [...sums.keys()]
@@ -170,9 +178,14 @@ export const JournalEntries: CollectionConfig = {
         if (!account) {
           return Response.json({ error: 'Missing account parameter' }, { status: 400 })
         }
-        const from = searchParams.get('from') || undefined
-        const to = searchParams.get('to') || undefined
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
+        const fiscalYearId = searchParams.get('fiscalYear') || undefined
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: fiscalYearId,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const { from, to } = period
 
         const where: any = {
           status: { equals: 'posted' },
@@ -181,6 +194,7 @@ export const JournalEntries: CollectionConfig = {
         if (from) where.date = { ...((where.date as object) || {}), greater_than_equal: from }
         if (to) where.date = { ...((where.date as object) || {}), less_than_equal: to }
         if (tenant) where.tenant = { equals: tenant }
+        if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
         const res = await req.payload.find({
           collection: 'journal-entries',
@@ -273,13 +287,19 @@ export const JournalEntries: CollectionConfig = {
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
         const { searchParams } = new URL(req.url || '/')
-        const from = searchParams.get('from') || undefined
-        const to = searchParams.get('to') || undefined
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
+        const fiscalYearId = searchParams.get('fiscalYear') || undefined
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: fiscalYearId,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const { from, to } = period
         const where: any = {}
         if (from) where.date = { ...((where.date as object) || {}), greater_than_equal: from }
         if (to) where.date = { ...((where.date as object) || {}), less_than_equal: to }
         if (tenant) where.tenant = { equals: tenant }
+        if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
         const sums = await sumPostedByAccount(req.payload, where, true)
         const ids = [...sums.keys()]
@@ -369,13 +389,19 @@ export const JournalEntries: CollectionConfig = {
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
         const { searchParams } = new URL(req.url || '/')
-        const from = searchParams.get('from') || undefined
-        const to = searchParams.get('to') || undefined
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
+        const fiscalYearId = searchParams.get('fiscalYear') || undefined
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: fiscalYearId,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const { from, to } = period
         const where: any = {}
         if (from) where.date = { ...((where.date as object) || {}), greater_than_equal: from }
         if (to) where.date = { ...((where.date as object) || {}), less_than_equal: to }
         if (tenant) where.tenant = { equals: tenant }
+        if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
         const sums = await sumPostedByAccount(req.payload, where, true)
         const ids = [...sums.keys()]
@@ -548,13 +574,19 @@ export const JournalEntries: CollectionConfig = {
             { status: 400 },
           )
         }
-        const from = searchParams.get('from') || undefined
-        const to = searchParams.get('to') || undefined
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
+        const fiscalYearId = searchParams.get('fiscalYear') || undefined
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: fiscalYearId,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const { from, to } = period
         const where: any = {}
         if (from) where.date = { ...((where.date as object) || {}), greater_than_equal: from }
         if (to) where.date = { ...((where.date as object) || {}), less_than_equal: to }
         if (tenant) where.tenant = { equals: tenant }
+        if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
         const entries = await req.payload.find({
           collection: 'journal-entries',
@@ -970,6 +1002,25 @@ export const JournalEntries: CollectionConfig = {
   hooks: {
     beforeValidate: [
       assignTenant,
+      // Phase 2: persist the parent-owned fiscal year for every entry. Drafts
+      // get a provisional value that is recalculated when their date changes;
+      // posted entries keep their original period.
+      async ({ data, req, operation, originalDoc }) => {
+        const d = data as any
+        if (!d) return data
+        const original = originalDoc as any
+        const resolution = await resolveTransactionFiscalYear(req.payload, {
+          date: d.date ?? original?.date,
+          tenantRef: d.tenant ?? original?.tenant,
+          willPost: (d.status ?? original?.status) === 'posted',
+          originalStatus: operation === 'update' ? original?.status : undefined,
+          originalFiscalYear: original?.fiscalYear,
+          requestedFiscalYear: d.fiscalYear,
+        })
+        if (resolution.error) throw new Error(resolution.error)
+        if (resolution.fiscalYearId != null) d.fiscalYear = resolution.fiscalYearId
+        return data
+      },
       ({ data, operation, originalDoc }) => {
         if (operation !== 'create' && operation !== 'update') return data
         const d = data as any
@@ -1039,9 +1090,12 @@ export const JournalEntries: CollectionConfig = {
 
         // Closed-year check: resolve the fiscal year containing the entry
         // date (scoped to the entry's tenant) and refuse posting if closed.
-        const tenantId = d.tenant && typeof d.tenant === 'object'
+        // Fiscal years are owned by the parent accounting entity, so resolve
+        // the parent before checking closed periods.
+        const rawTenantId = d.tenant && typeof d.tenant === 'object'
           ? (d.tenant as { id: unknown }).id
           : d.tenant || undefined
+        const tenantId = await resolveAccountingEntityId(req.payload, rawTenantId)
         try {
           const where: any = {
             startDate: { less_than_equal: new Date(d.date).toISOString() },
@@ -1068,9 +1122,31 @@ export const JournalEntries: CollectionConfig = {
         // Legacy freeze: activeFiscalYear.startDate (or the legacy
         // freezeDate) is the earliest date that may be posted.
         let freeze: string | undefined
-        const ref = settings?.activeFiscalYear
-        if (ref != null) {
-          const fyId = ref && typeof ref === 'object' ? (ref as { id: unknown }).id : ref
+        // Prefer the active fiscal year for the parent accounting entity. The
+        // global setting remains a fallback for unmigrated deployments.
+        let fyId = settings?.activeFiscalYear
+          ? (typeof settings.activeFiscalYear === 'object'
+              ? settings.activeFiscalYear.id
+              : settings.activeFiscalYear)
+          : undefined
+        if (fyId == null && tenantId) {
+          try {
+            const activeRes = await req.payload.find({
+              collection: 'fiscal-years',
+              where: {
+                and: [
+                  { tenant: { equals: tenantId } },
+                  { isActive: { equals: true } },
+                ],
+              },
+              limit: 1,
+              depth: 0,
+              overrideAccess: true,
+            })
+            fyId = activeRes.docs?.[0]?.id
+          } catch { /* ignore */ }
+        }
+        if (fyId != null) {
           try {
             const fy = (await req.payload.findByID({
               collection: 'fiscal-years',
@@ -1210,11 +1286,32 @@ export const JournalEntries: CollectionConfig = {
         position: 'sidebar',
       },
     },
+    // Parent-owned fiscal-year period for this entry. Drafts receive a
+    // provisional value; posting persists it and it becomes immutable.
+    {
+      name: 'fiscalYear',
+      type: 'relationship',
+      relationTo: 'fiscal-years',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
     // Link back to the source document that produced this entry (vouchers).
     {
       name: 'referenceDoc',
       type: 'relationship',
       relationTo: 'documents',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    // Link to the closing batch that generated this entry (year-end closing).
+    {
+      name: 'closingBatch',
+      type: 'relationship',
+      relationTo: 'closing-batches',
       admin: {
         position: 'sidebar',
         readOnly: true,

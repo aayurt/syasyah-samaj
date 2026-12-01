@@ -1,0 +1,196 @@
+import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
+
+/**
+ * Resolve the parent-owned fiscal year containing `dateValue` for a tenant.
+ * Returns the fiscal-year document (with id) or null when no configured year
+ * contains the date.
+ */
+export async function resolveFiscalYearForDate(
+  payload: any,
+  dateValue: unknown,
+  tenantRef: unknown,
+): Promise<{ id: number | string; status?: string; label?: string } | null> {
+  const rawTenantId =
+    tenantRef && typeof tenantRef === 'object'
+      ? (tenantRef as { id?: unknown }).id
+      : tenantRef
+  const tenantId = await resolveAccountingEntityId(payload, rawTenantId)
+  if (tenantId == null || tenantId === '' || !dateValue) return null
+
+  const d = new Date(dateValue as any)
+  if (isNaN(d.getTime())) return null
+
+  try {
+    const res = await payload.find({
+      collection: 'fiscal-years',
+      where: {
+        and: [
+          { tenant: { equals: tenantId } },
+          { startDate: { less_than_equal: d.toISOString() } },
+          { endDate: { greater_than_equal: d.toISOString() } },
+        ],
+      },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const fy = res?.docs?.[0]
+    return fy ? { id: fy.id, status: fy.status, label: fy.label } : null
+  } catch {
+    return null
+  }
+}
+
+function idOf(ref: unknown): number | string | null {
+  if (ref == null || ref === '') return null
+  if (typeof ref === 'object') {
+    const id = (ref as { id?: unknown }).id
+    return id == null || id === '' ? null : (id as number | string)
+  }
+  return ref as number | string
+}
+
+export type TransactionFiscalYearResult = {
+  /** Error message to raise, when the write must be rejected. */
+  error?: string
+  /** Fiscal year to persist (null = none configured / none matched). */
+  fiscalYearId?: number | string | null
+  /** True when the association is provisional (draft, recalculated later). */
+  provisional: boolean
+  /** True when an already-posted association was kept as-is. */
+  preserved: boolean
+}
+
+/**
+ * Single source of truth for transaction fiscal-year assignment.
+ *
+ * Rules:
+ *  - A posted record keeps its fiscal year: it is never silently changed, and
+ *    supplying a different one raises an error.
+ *  - Otherwise the fiscal year containing the transaction date is resolved
+ *    through the tenant's parent accounting entity and persisted.
+ *  - Posting into a closed fiscal year is rejected.
+ *  - A date outside every configured fiscal year is rejected.
+ *  - When the tenant has no fiscal years configured, the association stays
+ *    empty (backward-compatible behaviour for fresh installs).
+ */
+export async function resolveTransactionFiscalYear(
+  payload: any,
+  args: {
+    date: unknown
+    tenantRef: unknown
+    willPost: boolean
+    originalStatus?: string | null
+    originalFiscalYear?: unknown
+    requestedFiscalYear?: unknown
+  },
+): Promise<TransactionFiscalYearResult> {
+  const storedId = idOf(args.originalFiscalYear)
+
+  if (args.originalStatus === 'posted') {
+    const requestedId = idOf(args.requestedFiscalYear)
+    if (storedId != null && requestedId != null && String(storedId) !== String(requestedId)) {
+      return {
+        error: 'Posted fiscal-year association cannot be changed.',
+        provisional: false,
+        preserved: false,
+      }
+    }
+    return {
+      fiscalYearId: storedId ?? requestedId,
+      provisional: false,
+      preserved: true,
+    }
+  }
+
+  const fy = await resolveFiscalYearForDate(payload, args.date, args.tenantRef)
+  if (fy) {
+    if (args.willPost && fy.status === 'closed') {
+      return {
+        error: 'Cannot post a transaction to a closed fiscal year.',
+        provisional: false,
+        preserved: false,
+      }
+    }
+    return { fiscalYearId: fy.id, provisional: !args.willPost, preserved: false }
+  }
+
+  if (await hasFiscalYearsForTenant(payload, args.tenantRef)) {
+    return {
+      error: 'Date is outside all configured fiscal years.',
+      provisional: false,
+      preserved: false,
+    }
+  }
+
+  return { fiscalYearId: null, provisional: true, preserved: false }
+}
+
+export type PeriodRange = { from?: string; to?: string; fiscalYearId?: number | string }
+
+/**
+ * Make the fiscal year the authoritative period for a report query.
+ *
+ * When a `fiscalYear` id is supplied the report's date window is taken from
+ * that parent-owned fiscal-year record (not from client-supplied from/to), so
+ * `fiscal_year_id` — not date-range inference — decides which period the
+ * numbers belong to. Callers keep passing plain from/to when no fiscal year
+ * is selected, preserving historical behaviour.
+ */
+export async function resolveReportPeriod(
+  payload: any,
+  options: {
+    fiscalYear?: number | string | null
+    from?: string
+    to?: string
+  },
+): Promise<PeriodRange> {
+  const { fiscalYear, from, to } = options
+  if (fiscalYear == null || fiscalYear === '') return { from, to }
+
+  try {
+    const fy = (await payload.findByID({
+      collection: 'fiscal-years',
+      id: fiscalYear,
+      depth: 0,
+      overrideAccess: true,
+    })) as any
+    if (!fy) return { from, to }
+    return {
+      from: fy.startDate ? new Date(fy.startDate).toISOString() : from,
+      to: fy.endDate ? new Date(fy.endDate).toISOString() : to,
+      fiscalYearId: fy.id,
+    }
+  } catch {
+    return { from, to }
+  }
+}
+
+/**
+ * True when at least one fiscal year is configured for the tenant's parent
+ * accounting entity. Used to distinguish "outside all years" from "no fiscal
+ * years configured yet" during migration/backward-compatible operation.
+ */
+export async function hasFiscalYearsForTenant(
+  payload: any,
+  tenantRef: unknown,
+): Promise<boolean> {
+  const rawTenantId =
+    tenantRef && typeof tenantRef === 'object'
+      ? (tenantRef as { id?: unknown }).id
+      : tenantRef
+  const tenantId = await resolveAccountingEntityId(payload, rawTenantId)
+  if (tenantId == null || tenantId === '') return false
+  try {
+    const res = await payload.find({
+      collection: 'fiscal-years',
+      where: { tenant: { equals: tenantId } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    return (res?.totalDocs ?? res?.docs?.length ?? 0) > 0
+  } catch {
+    return false
+  }
+}

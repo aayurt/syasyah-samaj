@@ -8,6 +8,7 @@ import {
 } from '@/access/tenantScoped'
 import type { CollectionConfig, PayloadRequest } from 'payload'
 import { round2, toNum } from '@/utilities/journalValidation'
+import { resolveTransactionFiscalYear } from '@/utilities/fiscalPeriod'
 
 /**
  * Expense Claims (Manager.io-style).
@@ -81,6 +82,26 @@ export const ExpenseClaims: CollectionConfig = {
         // Compute total from lines
         const lines: any[] = d.lines || []
         d.totalAmount = round2(lines.reduce((s, l) => s + toNum(l.amount), 0))
+        return data
+      },
+      // Phase 2: persist the parent-owned fiscal year of the claim (posting
+      // period follows the claim date, same rule as documents/entries).
+      async ({ data, req, operation, originalDoc }) => {
+        const d = data as any
+        if (!d) return data
+        const original = originalDoc as any
+        const storedStatus = operation === 'update' ? original?.status : undefined
+        const status = d.status ?? storedStatus
+        const resolution = await resolveTransactionFiscalYear(req.payload, {
+          date: d.date ?? original?.date,
+          tenantRef: d.tenant ?? original?.tenant,
+          willPost: status === 'approved' || status === 'reimbursed',
+          originalStatus: storedStatus,
+          originalFiscalYear: original?.fiscalYear,
+          requestedFiscalYear: d.fiscalYear,
+        })
+        if (resolution.error) throw new Error(resolution.error)
+        if (resolution.fiscalYearId != null) d.fiscalYear = resolution.fiscalYearId
         return data
       },
     ],
@@ -479,6 +500,19 @@ export const ExpenseClaims: CollectionConfig = {
       relationTo: 'tenants',
       required: true,
       admin: { position: 'sidebar' },
+    },
+    {
+      name: 'fiscalYear',
+      type: 'relationship',
+      relationTo: 'fiscal-years',
+      hasMany: false,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Parent-owned fiscal year containing the claim date. Set automatically; posted associations are immutable.',
+      },
     },
   ],
 }

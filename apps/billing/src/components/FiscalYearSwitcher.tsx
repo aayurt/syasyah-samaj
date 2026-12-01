@@ -1,5 +1,6 @@
 import { CalendarClock, ChevronDown, Lock, Plus } from 'lucide-react'
 import { useFiscalYear } from '../lib/fiscalYear'
+import { useTenant } from '../lib/tenant'
 import { useState, memo } from 'react'
 import { useT, useLang } from '../lib/i18n'
 import { toNepaliDigits } from '../lib/nepaliNumbers'
@@ -10,6 +11,7 @@ import AddFiscalYearModal from './AddFiscalYearModal'
  */
 function FiscalYearSwitcher() {
   const { years, selectedYear, activeYear, selectYear, refresh, loading } = useFiscalYear()
+  const { isCentral } = useTenant()
   const t = useT()
   const { lang } = useLang()
   const [showAddYear, setShowAddYear] = useState(false)
@@ -74,13 +76,15 @@ function FiscalYearSwitcher() {
             </span>
           )}
         </div>
-        <button
-          onClick={handleAddYearClick}
-          title={t('fy.addYear', 'Add new fiscal year')}
-          className="shrink-0 rounded-full bg-crimson-600 p-1 text-white hover:bg-crimson-700 focus:outline-none focus:ring-1 focus:ring-crimson-500"
-        >
-          <Plus size={14} />
-        </button>
+{isCentral && (
+          <button
+            onClick={handleAddYearClick}
+            title={t('fy.addYear', 'Add new fiscal year')}
+            className="shrink-0 rounded-full bg-crimson-600 p-1 text-white hover:bg-crimson-700 focus:outline-none focus:ring-1 focus:ring-crimson-500"
+          >
+            <Plus size={14} />
+          </button>
+        )}
       </div>
 
       <AddFiscalYearModal

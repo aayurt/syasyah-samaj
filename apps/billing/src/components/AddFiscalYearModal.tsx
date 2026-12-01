@@ -23,7 +23,8 @@ export default function AddFiscalYearModal({
 }: AddFiscalYearModalProps) {
   const t = useT()
   const { tenantId } = useTenant()
-  const { years, refresh, selectYear } = useFiscalYear()
+  const { years, refresh, selectYear, fyTenantId } = useFiscalYear()
+  const fiscalTenantId = fyTenantId ?? tenantId
 
   const [label, setLabel] = useState('')
   const [startDate, setStartDate] = useState('')
@@ -157,13 +158,13 @@ export default function AddFiscalYearModal({
         status: makeActive ? 'active' : status,
         isActive: makeActive,
       }
-      if (tenantId) body.tenant = Number(tenantId)
+      if (fiscalTenantId) body.tenant = Number(fiscalTenantId)
 
       // Create new fiscal year
       await api('/fiscal-years', { method: 'POST', immediate: true, body })
 
       // Fetch created record to get its generated server ID
-      const queryTenant = tenantId ? { tenant: tenantId } : {}
+      const queryTenant = fiscalTenantId ? { tenant: fiscalTenantId } : {}
       const res = await api<{ docs: FiscalYear[] }>('/fiscal-years', {
         query: {
           limit: 1,
@@ -363,9 +364,11 @@ interface FiscalYearInfoSectionProps {
 
 function FiscalYearInfoSection({ years }: FiscalYearInfoSectionProps) {
   const sorted = [...years].sort((a, b) =>
-    String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || '')),
+    String(a.startDate || '').localeCompare(String(b.startDate || '')),
   )
-  const latest = sorted[0]
+  const latest = [...years].sort((a, b) =>
+    String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || '')),
+  )[0]
   const latestLabel = latest?.label || null
   const latestStart = latest?.startDate || null
   const latestEnd = latest?.endDate || null
@@ -378,10 +381,20 @@ function FiscalYearInfoSection({ years }: FiscalYearInfoSectionProps) {
       <div className="space-y-1 leading-relaxed">
         <p>
           Each period should start on the day after the previous one ends. Periods
-          can never touch or overlap, so if a year already exists for{' '}
-          {latestStart ? latestStart.slice(0, 10) : 'this tenant'}, use a
-          start date after it instead.
+          can never touch or overlap, so choose dates that do not intersect any
+          existing period for this tenant.
         </p>
+        {sorted.length > 0 && (
+          <ul className="list-disc pl-4 space-y-0.5">
+            {sorted.map((year) => (
+              <li key={year.id}>
+                {year.label || `FY ${String(year.startDate || '').slice(0, 10)}`}
+                {' '}
+                ({String(year.startDate || '').slice(0, 10)} → {String(year.endDate || '').slice(0, 10)})
+              </li>
+            ))}
+          </ul>
+        )}
         {(latestLabel || latestStart) && (
           <p>
             Latest year so far:{' '}

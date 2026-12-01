@@ -13,6 +13,8 @@ import { getBillingSettingsToggles, getFilteredDocTypeOptions } from '@/utilitie
 import { getPayload } from 'payload'
 import { currentAvco } from '@/utilities/stockValuation'
 import { assignTenant } from '@/utilities/tenantScope'
+import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
+import { resolveTransactionFiscalYear, resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { paginate, parsePagination } from '@/utilities/pagination'
 
@@ -352,8 +354,10 @@ async function findFiscalYearForDate(
 ): Promise<{ id?: number; startDate?: string; endDate?: string; status?: string; label?: string } | null> {
   const d = new Date(dateValue)
   if (isNaN(d.getTime())) return null
-  const tenantId =
+  // Fiscal years are owned by the parent accounting entity.
+  const rawTenantId =
     tenant && typeof tenant === 'object' ? (tenant as { id: unknown }).id : tenant || undefined
+  const tenantId = await resolveAccountingEntityId(payload, rawTenantId)
   try {
     const where: any = {
       startDate: { less_than_equal: d.toISOString() },
@@ -1056,6 +1060,12 @@ async function nextNumber(
 ): Promise<string> {
   const tenantId =
     tenant && typeof tenant === 'object' ? tenant.id : tenant || 'org'
+  const tenantDbId =
+    tenant && typeof tenant === 'object'
+      ? (tenant.id != null && !Number.isNaN(Number(tenant.id)) ? Number(tenant.id) : null)
+      : (tenant != null && !Number.isNaN(Number(tenant)) ? Number(tenant) : null)
+  const fyDbId =
+    fyInfo?.id != null && !Number.isNaN(Number(fyInfo.id)) ? Number(fyInfo.id) : null
   const fyAdYear = fiscalYearOf(dateValue, fyInfo?.startDate)
   const prefix = DOC_PREFIXES[docType] || 'DOC'
   const label = cleanFyLabel(fyInfo?.label) || String(fyAdYear)
@@ -1071,23 +1081,29 @@ async function nextNumber(
     // exists (atomic, race-safe via the single UPSERT).
     const legacyKey = `${docType}:${fyAdYear}:${tenantId}`
     result = await pool.query(
-      `INSERT INTO doc_sequences (key, name, doc_type, last_number, created_at, updated_at)
+      `INSERT INTO doc_sequences (key, name, doc_type, last_number, fiscal_year_id, tenant_id, created_at, updated_at)
        SELECT $1, $3, $4,
               COALESCE((SELECT last_number FROM doc_sequences WHERE key = $2), 0) + 1,
-              now(), now()
+              $5, $6, now(), now()
        ON CONFLICT (key)
-       DO UPDATE SET last_number = doc_sequences.last_number + 1, updated_at = now()
+       DO UPDATE SET last_number = doc_sequences.last_number + 1,
+                     fiscal_year_id = COALESCE(doc_sequences.fiscal_year_id, EXCLUDED.fiscal_year_id),
+                     tenant_id = COALESCE(doc_sequences.tenant_id, EXCLUDED.tenant_id),
+                     updated_at = now()
        RETURNING last_number`,
-      [key, legacyKey, seqName, docType],
+      [key, legacyKey, seqName, docType, fyDbId, tenantDbId],
     )
   } else {
     result = await pool.query(
-      `INSERT INTO doc_sequences (key, name, doc_type, last_number, created_at, updated_at)
-       VALUES ($1, $2, $3, 1, now(), now())
+      `INSERT INTO doc_sequences (key, name, doc_type, last_number, fiscal_year_id, tenant_id, created_at, updated_at)
+       VALUES ($1, $2, $3, 1, $4, $5, now(), now())
        ON CONFLICT (key)
-       DO UPDATE SET last_number = doc_sequences.last_number + 1, updated_at = now()
+       DO UPDATE SET last_number = doc_sequences.last_number + 1,
+                     fiscal_year_id = COALESCE(doc_sequences.fiscal_year_id, EXCLUDED.fiscal_year_id),
+                     tenant_id = COALESCE(doc_sequences.tenant_id, EXCLUDED.tenant_id),
+                     updated_at = now()
        RETURNING last_number`,
-      [key, seqName, docType],
+      [key, seqName, docType, fyDbId, tenantDbId],
     )
   }
   const seq = Number(result.rows[0]?.last_number ?? 0)
@@ -2277,9 +2293,15 @@ export const Documents: CollectionConfig = {
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
         const { searchParams } = new URL(req.url || '/')
-        const from = searchParams.get('from') || undefined
-        const to = searchParams.get('to') || undefined
         const tenant = resolveScopedTenant(req, searchParams.get('tenant'))
+        // Phase 2: the selected fiscal year is the authoritative period; its
+        // stored dates replace any client-supplied from/to window.
+        const period = await resolveReportPeriod(req.payload, {
+          fiscalYear: searchParams.get('fiscalYear') || undefined,
+          from: searchParams.get('from') || undefined,
+          to: searchParams.get('to') || undefined,
+        })
+        const { from, to } = period
 
         const where: any = {
           status: { equals: 'posted' },
@@ -2288,6 +2310,7 @@ export const Documents: CollectionConfig = {
         if (from) where.date = { ...((where.date as object) || {}), greater_than_equal: from }
         if (to) where.date = { ...((where.date as object) || {}), less_than_equal: to }
         if (tenant) where.tenant = { equals: tenant }
+        if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
         const res = await req.payload.find({
           collection: 'documents',
@@ -2463,6 +2486,26 @@ export const Documents: CollectionConfig = {
         ]
         if (refs.length === 0) return data
         await assertAccountsBelongToTenant(req.payload, d.tenant, refs, 'document')
+        return data
+      },
+      // Phase 2: persist the parent-owned fiscal year for the document. Drafts
+      // are provisional and are recalculated when the date changes; posted
+      // documents keep their original period.
+      async ({ data, req, operation, originalDoc }) => {
+        const d = data as any
+        if (!d) return data
+        const original = originalDoc as any
+        const storedStatus = operation === 'update' ? original?.status : undefined
+        const resolution = await resolveTransactionFiscalYear(req.payload, {
+          date: d.date ?? original?.date,
+          tenantRef: d.tenant ?? original?.tenant,
+          willPost: (d.status ?? storedStatus) === 'posted',
+          originalStatus: storedStatus,
+          originalFiscalYear: original?.fiscalYear,
+          requestedFiscalYear: d.fiscalYear,
+        })
+        if (resolution.error) throw new Error(resolution.error)
+        if (resolution.fiscalYearId != null) d.fiscalYear = resolution.fiscalYearId
         return data
       },
       // Closed fiscal year enforcement: a document dated inside a closed
@@ -2824,6 +2867,15 @@ export const Documents: CollectionConfig = {
       required: true,
       admin: {
         position: 'sidebar',
+      },
+    },
+    {
+      name: 'fiscalYear',
+      type: 'relationship',
+      relationTo: 'fiscal-years',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
       },
     },
     {
