@@ -73,6 +73,7 @@ interface ApiOptions extends Omit<RequestInit, 'body'> {
  * "path cannot be queried: tenant" error on collections without a tenant field. */
 const TENANT_SCOPED_COLLECTIONS = new Set([
   'account-groups',
+  'account-mappings',
   'gl-accounts',
   'additional-salaries',
   'audit-logs',

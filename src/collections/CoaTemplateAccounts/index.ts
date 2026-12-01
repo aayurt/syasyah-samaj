@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import type { Payload } from 'payload'
+import { revalidateMappingsForTemplate } from '@/utilities/accountMappingValidation'
 
 /**
  * coa-template-accounts — individual account templates that can be
@@ -26,6 +27,14 @@ export const CoaTemplateAccounts: CollectionConfig = {
     delete: ({ req }: any) => req.user && req.user.role === 'super-admin',
   },
   hooks: {
+    afterChange: [
+      async ({ doc, req }: any) => {
+        try {
+          await revalidateMappingsForTemplate(req.payload, doc?.id)
+        } catch { /* best effort */ }
+        return doc
+      },
+    ],
     beforeValidate: [async ({ data, req }: any) => {
       const d = data as any
       if (!d) return data

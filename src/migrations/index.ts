@@ -34,6 +34,7 @@ import * as migration_20261203_120000_branch_scoped_voucher_numbering from './20
 import * as migration_20261204_120000_year_end_closing from './20261204_120000_year_end_closing';
 import * as migration_20261204_180000_year_end_closing_hardening from './20261204_180000_year_end_closing_hardening';
 import * as migration_20261204_200000_year_end_closing_idempotency from './20261204_200000_year_end_closing_idempotency';
+import * as migration_20261205_120000_account_mappings from './20261205_120000_account_mappings';
 
 export const migrations = [
   {
@@ -215,5 +216,10 @@ export const migrations = [
     up: migration_20261204_200000_year_end_closing_idempotency.up,
     down: migration_20261204_200000_year_end_closing_idempotency.down,
     name: '20261204_200000_year_end_closing_idempotency',
+  },
+  {
+    up: migration_20261205_120000_account_mappings.up,
+    down: migration_20261205_120000_account_mappings.down,
+    name: '20261205_120000_account_mappings',
   },
 ];

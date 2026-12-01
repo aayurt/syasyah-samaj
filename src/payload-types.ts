@@ -104,6 +104,9 @@ export interface Config {
     'opening-balances': OpeningBalance;
     opening_balance_batches: OpeningBalanceBatch;
     'closing-batches': ClosingBatch;
+    'account-mappings': AccountMapping;
+    'coa-template-accounts': CoaTemplateAccount;
+    'coa-template-groups': CoaTemplateGroup;
     opening_balance_lines: OpeningBalanceLine;
     'data-ops': DataOp;
     'pay-groups': PayGroup;
@@ -174,6 +177,9 @@ export interface Config {
     'opening-balances': OpeningBalancesSelect<false> | OpeningBalancesSelect<true>;
     opening_balance_batches: OpeningBalanceBatchesSelect<false> | OpeningBalanceBatchesSelect<true>;
     'closing-batches': ClosingBatchesSelect<false> | ClosingBatchesSelect<true>;
+    'account-mappings': AccountMappingsSelect<false> | AccountMappingsSelect<true>;
+    'coa-template-accounts': CoaTemplateAccountsSelect<false> | CoaTemplateAccountsSelect<true>;
+    'coa-template-groups': CoaTemplateGroupsSelect<false> | CoaTemplateGroupsSelect<true>;
     opening_balance_lines: OpeningBalanceLinesSelect<false> | OpeningBalanceLinesSelect<true>;
     'data-ops': DataOpsSelect<false> | DataOpsSelect<true>;
     'pay-groups': PayGroupsSelect<false> | PayGroupsSelect<true>;
@@ -1203,7 +1209,106 @@ export interface GlAccount {
    * Soft-delete timestamp. Set instead of hard delete when children or ledger activity exist.
    */
   deletedAt?: string | null;
+  /**
+   * COA template account this GL account was cloned from (clone-from-parent). Do not infer from code/name.
+   */
+  sourceTemplateAccount?: (number | null) | CoaTemplateAccount;
   tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Individual account templates. Clone from parent to create new GL accounts.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coa-template-accounts".
+ */
+export interface CoaTemplateAccount {
+  id: number;
+  /**
+   * Template account name
+   */
+  name: string;
+  /**
+   * Account code (unique per tenant)
+   */
+  code: string;
+  /**
+   * Account type
+   */
+  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+  /**
+   * Cash/bank classification
+   */
+  class?: ('cash' | 'bank' | 'other') | null;
+  /**
+   * Template group this account belongs to
+   */
+  parentTemplateGroup?: (number | null) | CoaTemplateGroup;
+  /**
+   * Original account id this template was cloned from
+   */
+  sourceTemplateAccountId?: string | null;
+  /**
+   * Hierarchy level
+   */
+  level?: number | null;
+  /**
+   * Parent tenant
+   */
+  tenant?: (number | null) | Tenant;
+  /**
+   * Display order
+   */
+  sortOrder?: number | null;
+  /**
+   * System template — only descriptive edits allowed
+   */
+  isSystem?: boolean | null;
+  active?: boolean | null;
+  /**
+   * Optional note or heading context
+   */
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Template groups classify template accounts. One group per parent tenant.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coa-template-groups".
+ */
+export interface CoaTemplateGroup {
+  id: number;
+  /**
+   * Group name
+   */
+  name: string;
+  /**
+   * Account type for this group
+   */
+  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+  /**
+   * Parent group for hierarchical tree
+   */
+  parent?: (number | null) | CoaTemplateGroup;
+  /**
+   * Short code for the group (unique per tenant)
+   */
+  code: string;
+  /**
+   * Hierarchy level (0 = root)
+   */
+  level?: number | null;
+  /**
+   * Parent tenant this group belongs to
+   */
+  tenant?: (number | null) | Tenant;
+  /**
+   * Display order within parent group
+   */
+  sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2488,6 +2593,42 @@ export interface OpeningBalanceBatch {
   total_debit: number;
   total_credit: number;
   reference?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-mappings".
+ */
+export interface AccountMapping {
+  id: number;
+  parentTenant: number | Tenant;
+  sourceTenant: number | Tenant;
+  sourceAccount: number | GlAccount;
+  parentTemplateAccount: number | CoaTemplateAccount;
+  scope: 'parent' | 'branch';
+  status: 'active' | 'unmapped' | 'pending-review' | 'rejected' | 'inactive';
+  source: 'template-generated' | 'manually-mapped' | 'auto-suggested' | 'imported';
+  validation?: {
+    typeCompatible?: boolean | null;
+    financialStatementCompatible?: boolean | null;
+    normalBalanceCompatible?: boolean | null;
+    currencyCompatible?: boolean | null;
+    postingEligible?: boolean | null;
+    templateActive?: boolean | null;
+    lastValidatedAt?: string | null;
+  };
+  auditHistory?:
+    | {
+        actor?: string | null;
+        timestamp?: string | null;
+        previousStatus?: string | null;
+        newStatus?: string | null;
+        reason?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  tenant: number | Tenant;
   updatedAt: string;
   createdAt: string;
 }
@@ -4378,6 +4519,18 @@ export interface PayloadLockedDocument {
         value: number | ClosingBatch;
       } | null)
     | ({
+        relationTo: 'account-mappings';
+        value: number | AccountMapping;
+      } | null)
+    | ({
+        relationTo: 'coa-template-accounts';
+        value: number | CoaTemplateAccount;
+      } | null)
+    | ({
+        relationTo: 'coa-template-groups';
+        value: number | CoaTemplateGroup;
+      } | null)
+    | ({
         relationTo: 'opening_balance_lines';
         value: number | OpeningBalanceLine;
       } | null)
@@ -4917,6 +5070,7 @@ export interface GlAccountsSelect<T extends boolean = true> {
   currencyCode?: T;
   effectiveFrom?: T;
   deletedAt?: T;
+  sourceTemplateAccount?: T;
   tenant?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5607,6 +5761,78 @@ export interface ClosingBatchesSelect<T extends boolean = true> {
         message?: T;
         id?: T;
       };
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-mappings_select".
+ */
+export interface AccountMappingsSelect<T extends boolean = true> {
+  parentTenant?: T;
+  sourceTenant?: T;
+  sourceAccount?: T;
+  parentTemplateAccount?: T;
+  scope?: T;
+  status?: T;
+  source?: T;
+  validation?:
+    | T
+    | {
+        typeCompatible?: T;
+        financialStatementCompatible?: T;
+        normalBalanceCompatible?: T;
+        currencyCompatible?: T;
+        postingEligible?: T;
+        templateActive?: T;
+        lastValidatedAt?: T;
+      };
+  auditHistory?:
+    | T
+    | {
+        actor?: T;
+        timestamp?: T;
+        previousStatus?: T;
+        newStatus?: T;
+        reason?: T;
+        id?: T;
+      };
+  tenant?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coa-template-accounts_select".
+ */
+export interface CoaTemplateAccountsSelect<T extends boolean = true> {
+  name?: T;
+  code?: T;
+  type?: T;
+  class?: T;
+  parentTemplateGroup?: T;
+  sourceTemplateAccountId?: T;
+  level?: T;
+  tenant?: T;
+  sortOrder?: T;
+  isSystem?: T;
+  active?: T;
+  description?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coa-template-groups_select".
+ */
+export interface CoaTemplateGroupsSelect<T extends boolean = true> {
+  name?: T;
+  type?: T;
+  parent?: T;
+  code?: T;
+  level?: T;
+  tenant?: T;
+  sortOrder?: T;
   updatedAt?: T;
   createdAt?: T;
 }

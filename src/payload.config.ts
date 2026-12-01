@@ -68,6 +68,9 @@ import { FiscalYears } from './collections/FiscalYears/index'
 import { OpeningBalances } from './collections/OpeningBalances'
 import { OpeningBalanceBatches } from './collections/OpeningBalanceBatches'
 import { ClosingBatches } from './collections/ClosingBatches'
+import { AccountMappings } from './collections/AccountMappings'
+import { CoaTemplateAccounts } from './collections/CoaTemplateAccounts'
+import { CoaTemplateGroups } from './collections/CoaTemplateGroups'
 import { OpeningBalanceLines } from './collections/OpeningBalanceLines'
 import { DataOps } from './collections/DataOps'
 
@@ -181,6 +184,9 @@ export default buildConfig({
     OpeningBalances,
     OpeningBalanceBatches,
     ClosingBatches,
+    AccountMappings,
+    CoaTemplateAccounts,
+    CoaTemplateGroups,
     OpeningBalanceLines,
     DataOps,
     PayGroups,

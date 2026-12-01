@@ -7,6 +7,7 @@ import {
 import { isBillingUser, resolveScopedTenant } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
+import { revalidateMappingsForAccount } from '@/utilities/accountMappingValidation'
 import { accountTypeOptions } from '../AccountGroups'
 import { validateAccountData } from '@/utilities/accountingValidation'
 import { assertAccountDeletable, assertAccountUpdateAllowed } from '@/utilities/accountIntegrity'
@@ -696,7 +697,7 @@ export const Accounts: CollectionConfig = {
             isSystem: tmpl.isSystem || false,
             active: true,
             tenant,
-            sourceTemplateAccountId: String(templateId),
+            sourceTemplateAccount: templateId,
             description: tmpl.description,
           }
 
@@ -758,7 +759,7 @@ export const Accounts: CollectionConfig = {
               parent: acct.parent,
               group: acct.group,
               isSystem: acct.isSystem,
-              sourceTemplateAccountId: acct.sourceTemplateAccountId,
+              sourceTemplateAccount: (acct as any).sourceTemplateAccount,
               tenant: acct.tenant,
             },
           })
@@ -1037,6 +1038,17 @@ export const Accounts: CollectionConfig = {
         position: 'sidebar',
       },
     },
+    // Phase 5.1: template lineage — the COA template account this GL account was cloned from.
+    {
+      name: 'sourceTemplateAccount',
+      type: 'relationship',
+      relationTo: 'coa-template-accounts',
+      admin: {
+        description:
+          'COA template account this GL account was cloned from (clone-from-parent). Do not infer from code/name.',
+        position: 'sidebar',
+      },
+    },
     // Illaka scoping — required; auto-assigned from the user's illaka (or C00).
     {
       name: 'tenant',
@@ -1059,6 +1071,14 @@ export const Accounts: CollectionConfig = {
           originalDoc: originalDoc as unknown as Record<string, unknown>,
         })
         return data
+      },
+    ],
+    afterChange: [
+      async ({ doc, req }) => {
+        try {
+          await revalidateMappingsForAccount(req.payload, doc?.id)
+        } catch { /* best effort */ }
+        return doc
       },
     ],
     beforeDelete: [

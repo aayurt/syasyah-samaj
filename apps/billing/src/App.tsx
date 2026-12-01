@@ -41,6 +41,7 @@ import { authClient, canAccessBilling, useOfflineSession } from './lib/auth'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Accounts from './pages/Accounts'
+import AccountMappings from './pages/AccountMappings'
 import SetupOpeningBalances from './pages/SetupOpeningBalances'
 import Journal from './pages/Journal'
 import TrialBalance from './pages/TrialBalance'
@@ -134,6 +135,7 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
     titleKey: 'nav.masters',
     items: [
       { to: '/accounts', label: 'Accounts', labelKey: 'nav.accounts', icon: FolderTree },
+      { to: '/account-mappings', label: 'Account Mappings', labelKey: 'nav.accountMappings', icon: FolderTree },
       { to: '/opening-balances', label: 'Opening Balances', labelKey: 'nav.openingBalances', icon: Wallet },
       { to: '/membership-types', label: 'Membership Types', labelKey: 'nav.membershipTypes', icon: Users },
     ],
@@ -596,6 +598,7 @@ function Shell({ email }: { email: string }) {
             />
             <Route path="/" element={<Dashboard />} />
             <Route path="/accounts" element={<Accounts />} />
+            <Route path="/account-mappings" element={<AccountMappings />} />
             <Route path="/opening-balances" element={<ErrorBoundary><SetupOpeningBalances /></ErrorBoundary>} />
             <Route path="/transaction-entry" element={<Navigate to="/vouchers/new/journal-voucher" replace />} />
             <Route path="/vouchers" element={<Vouchers />} />
