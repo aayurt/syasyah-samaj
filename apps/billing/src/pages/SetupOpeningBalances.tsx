@@ -100,11 +100,11 @@ export default function SetupOpeningBalances() {
 
   useEffect(() => {
     loadAccounts()
-  }, [loadAccounts, cacheVersion])
+  }, [loadAccounts])
 
   useEffect(() => {
     loadBalances()
-  }, [loadBalances, cacheVersion])
+  }, [loadBalances])
 
   const setAmount = (accountId: number, field: 'debit' | 'credit', raw: string) => {
     if (field === 'debit') {

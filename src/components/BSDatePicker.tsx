@@ -17,8 +17,8 @@
 
 import * as React from "react"
 import * as PopoverPrimitive from "@radix-ui/react-popover"
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react"
-import { formatBsDate, parseBsDate, formatBsDateBS, adToBs, bsToAd, getNepaliMonthName, getEnglishMonthName, BSDate, ADDate } from "@/utilities/bsDateUtils"
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, ChevronDown } from "lucide-react"
+import { formatBsDate, parseBsDate, adToBs, bsToAd, getNepaliMonthName, getEnglishMonthName, BSDate, ADDate } from "@/utilities/bsDateUtils"
 
 interface BSDatePickerProps {
   /** Currently selected BS date (optional, controlled mode) */
@@ -90,9 +90,7 @@ export function BSDatePicker({
   // Generate days grid for the active view
   const calendarGrid = React.useMemo(() => {
     // First day of the targeted BS month
-    const firstDayOfMonth = new BSDate()
-    firstDayOfMonth.year = calendarViewYear
-    firstDayOfMonth.month = calendarViewMonth
+    const firstDayOfMonth: BSDate = { year: calendarViewYear, month: calendarViewMonth, day: 1 }
     // Get the day of week for the 1st of the month
     // Use the AD date for calculation
     const adDate = bsToAd(calendarViewYear, calendarViewMonth, 1)
@@ -104,10 +102,7 @@ export function BSDatePicker({
     let d = 1
     while (true) {
       try {
-        const tempDate = new BSDate()
-        tempDate.year = calendarViewYear
-        tempDate.month = calendarViewMonth
-        tempDate.day = d
+        const tempDate: BSDate = { year: calendarViewYear, month: calendarViewMonth, day: d }
         // Check if the month changed - if so, we've gone past the end
         const tempAd = bsToAd(calendarViewYear, calendarViewMonth, d)
         const tempJsDate = new Date(tempAd.year, tempAd.month, 1)

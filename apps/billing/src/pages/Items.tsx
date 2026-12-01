@@ -8,6 +8,7 @@ import ImportPreviewModal from '../components/ImportPreviewModal'
 import { pushToast } from '../lib/toast'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import ActionMenu from '../components/ActionMenu'
+import Drawer from '../components/Drawer'
 import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
@@ -77,7 +78,7 @@ export default function Items() {
 
   useEffect(() => {
     load()
-  }, [cacheVersion, tenantId])
+  }, [tenantId])
 
   const levelFor = (itemId: number) =>
     levels.find((l) => l.item.id === itemId)
@@ -129,7 +130,7 @@ export default function Items() {
   const openNew = () => {
     setForm(emptyForm)
     setEditing(null)
-    setShowForm((s) => !s)
+    setShowForm(true)
   }
 
   const startEdit = (it: Item) => {
@@ -289,13 +290,17 @@ export default function Items() {
         </div>
       )}
 
-      {showForm && (
-        <form
-          onSubmit={save}
-          className="mt-4 rounded-lg border border-slate-200 bg-white p-5"
-        >
+      <Drawer
+        isOpen={showForm}
+        onClose={() => { setShowForm(false); setEditing(null) }}
+        title={editing ? 'Edit Item' : 'New Item'}
+        subtitle={editing
+          ? 'Modify item details and stock settings.'
+          : 'Create a new inventory or non-inventory item.'}
+      >
+        <form onSubmit={save} className="space-y-4">
           <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? t('common.edit', 'Edit') + ' ' + t('items.title', 'Item') : t('items.newItem', 'New Item')}
+            {editing ? 'Edit Item' : 'New Item'}
           </h3>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <label className="text-sm text-slate-700">
@@ -461,7 +466,7 @@ export default function Items() {
             </LiquidButton>
           </div>
         </form>
-      )}
+      </Drawer>
 
       <div className="mt-2">
         <DataStatus />

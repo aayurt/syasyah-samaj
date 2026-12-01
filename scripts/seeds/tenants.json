@@ -9,5 +9,16 @@
     "description": "Community organization, Yala, Nepal",
     "contactInfo": { "phone": "+977-1-5555555", "email": "info@syasyahsamaj.com" },
     "location": { "address": "Yala, Lalitpur, Nepal" }
+  },
+  {
+    "code": "ABCCOMP",
+    "name": "ABC Company",
+    "slug": "abc-company",
+    "type": "central",
+    "active": true,
+    "enabled": true,
+    "description": "ABC Company parent organization",
+    "contactInfo": { "phone": "+1-555-555-5555", "email": "info@abccompany.com" },
+    "location": { "address": "New York, NY, USA" }
   }
 ]

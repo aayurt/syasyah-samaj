@@ -9,11 +9,14 @@ import path from 'node:path'
 
 const INDEX = path.resolve(__dirname, 'index.ts')
 const source = readFileSync(INDEX, 'utf8')
+const VALIDATION = path.resolve(__dirname, '../../utilities/accountingValidation.ts')
+const validationSource = readFileSync(VALIDATION, 'utf8')
 
 describe('gl-accounts validation', () => {
   it('rejects duplicate account codes within a tenant', () => {
-    expect(source).toContain('Account code "')
-    expect(source).toContain('already exists.')
+    // The field-level rule lives in the centralized validation service.
+    expect(validationSource).toContain('Account code "')
+    expect(validationSource).toContain('already exists in this company.')
   })
 
   it('detects circular parent relationships', () => {
@@ -35,8 +38,17 @@ describe('gl-accounts validation', () => {
     expect(source).toContain("defaultValue: 'debit'")
   })
 
-  it('uses validateAccount in beforeValidate (not the old forbidSelfParent)', () => {
-    expect(source).toContain('beforeValidate: [assignTenant, validateAccount]')
+  it('wires assignTenant, validateAccount and the integrity guards', () => {
+    expect(source).toContain('beforeValidate: [')
+    expect(source).toContain('assignTenant')
+    expect(source).toContain('validateAccount')
+    expect(source).toContain('assertAccountUpdateAllowed')
+    expect(source).toContain('assertAccountDeletable')
     expect(source).not.toContain('forbidSelfParent')
+  })
+
+  it('declares the per-entity unique index on (tenant, code)', () => {
+    expect(source).toContain("fields: ['tenant', 'code']")
+    expect(source).toContain('unique: true')
   })
 })

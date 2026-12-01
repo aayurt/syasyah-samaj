@@ -57,17 +57,21 @@ beforeEach(() => {
   apiMock.mockImplementation(async (url: string, options?: { method?: string }) => handler(url, options))
 })
 
-/** Pick the document type from the grid buttons.
- * The party field only renders after a type is chosen, so select first, then wait. */
+/** The header type switcher. The type is chosen from a grouped <select>, so the
+ * form must be opened with a type in the URL (`/vouchers/new?type=…`). */
 async function chooseType(value: string) {
-  const labelByType: Record<string, string> = {
-    'sales-order': 'Sales Order',
-    'purchase-order': 'Purchase Order',
-    'sales-invoice': 'Sales Invoice',
-  }
-  const label = labelByType[value] || value
-  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}$`, 'i') }))
+  fireEvent.change(screen.getByLabelText(/transaction type/i), { target: { value } })
   await waitFor(() => screen.getByPlaceholderText(/Search for party/i), { timeout: 5000 })
+}
+
+/** Render the entry form at a typed URL (no type = the type chooser screen). */
+function renderForm(initialType = 'journal-voucher') {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  return import('./VoucherForm').then(({ default: VoucherForm }) => {
+    renderWithProviders(<VoucherForm mode="create" />, {
+      initialPath: `/vouchers/new?type=${initialType}`,
+    })
+  })
 }
 
 /** Open the party dropdown and pick Himal Builders. */
@@ -125,17 +129,15 @@ async function fillLine() {
 }
 
 describe('VoucherForm — order document types', () => {
-  it('offers Sales Order and Purchase Order as type buttons', async () => {
-    const { default: VoucherForm } = await import('./VoucherForm')
-    renderWithProviders(<VoucherForm mode="create" />)
+  it('offers Sales Order and Purchase Order in the type switcher', async () => {
+    await renderForm()
 
-    expect(screen.getByRole('button', { name: /Sales Order/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Purchase Order/i })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Sales Order$/i })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /^Purchase Order$/i })).toBeInTheDocument()
   })
 
   it('confirms a sales order instead of posting it', async () => {
-    const { default: VoucherForm } = await import('./VoucherForm')
-    renderWithProviders(<VoucherForm mode="create" />)
+    await renderForm()
 
     await chooseType('sales-order')
     await chooseParty()
@@ -156,8 +158,7 @@ describe('VoucherForm — order document types', () => {
   })
 
   it('still posts an ordinary voucher (no regression)', async () => {
-    const { default: VoucherForm } = await import('./VoucherForm')
-    renderWithProviders(<VoucherForm mode="create" />)
+    await renderForm()
 
     await chooseType('sales-invoice')
     await chooseParty()
@@ -174,8 +175,7 @@ describe('VoucherForm — order document types', () => {
 
   it('shows an error when the draft save fails', async () => {
     failSave = true
-    const { default: VoucherForm } = await import('./VoucherForm')
-    renderWithProviders(<VoucherForm mode="create" />)
+    await renderForm()
 
     await chooseType('sales-order')
     await chooseParty()

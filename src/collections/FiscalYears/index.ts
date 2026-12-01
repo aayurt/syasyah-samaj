@@ -10,7 +10,7 @@ import { assignTenant } from '@/utilities/tenantScope'
 import { extractID } from '@/utilities/extractID'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { round2, toNum } from '@/utilities/journalValidation'
-import { adYearLabel } from './bsYear'
+import { adYearLabel, bsYearFromAdStart, labelFromBsYear } from './bsYear'
 
 /**
  * Fiscal years for the billing module.
@@ -20,6 +20,10 @@ import { adYearLabel } from './bsYear'
  * per tenant is flagged `isActive` — the "working year" used for voucher
  * numbering and new entries.
  *
+ * The server now stores the fiscal year's Bikram Sambat identity as `bs_year`,
+ * so the canonical label is derived from that field instead of being guessed
+ * from the AD start date.
+ *
  * Defect fixes applied:
  * - [BUG-1] Date validation rejects invalid dates (e.g. 2082-03-32)
  * - [BUG-3] Only open fiscal years may be set as working year
@@ -28,8 +32,14 @@ import { adYearLabel } from './bsYear'
  * - [NEW]   Span validation warns if year is not ~365 days
  */
 
-function fallbackLabel(adStart: string | Date): string {
-  return adYearLabel(adStart)
+function bestLabel(d: any): string {
+  if (Number.isFinite(Number(d.bs_year))) {
+    const fromBs = labelFromBsYear(Number(d.bs_year))
+    if (fromBs) return fromBs
+  }
+  const fromAd = labelFromBsYear(bsYearFromAdStart(d.startDate))
+  if (fromAd) return fromAd
+  return adYearLabel(d.startDate)
 }
 
 export const FiscalYears: CollectionConfig = {
@@ -94,11 +104,22 @@ export const FiscalYears: CollectionConfig = {
         }
 
         // ── 2. Auto-generate label ─────────────────────────────────────
-        if (!d.label && d.startDate) {
-          d.label = fallbackLabel(d.startDate)
+        if (!d.label) {
+          // Prefer the supplied BS year; fall back to the AD start date.
+          const bsYear = Number(d.bs_year) || bsYearFromAdStart(d.startDate)
+          const fromBs = labelFromBsYear(bsYear)
+          if (fromBs) {
+            d.label = fromBs
+          } else {
+            const fromAd = labelFromBsYear(bsYearFromAdStart(d.startDate))
+            d.label = fromAd || adYearLabel(d.startDate)
+          }
         }
         if (!d.label) {
           throw new Error('Fiscal year needs a label (or a start date to generate one).')
+        }
+        if (d.bs_year == null && d.startDate) {
+          d.bs_year = bsYearFromAdStart(d.startDate)
         }
 
         // Resolve tenant
@@ -210,16 +231,14 @@ export const FiscalYears: CollectionConfig = {
         }
         const tenantId = fy.tenant != null ? (typeof fy.tenant === 'object' ? fy.tenant.id : fy.tenant) : undefined
 
-        // The next period must exist to receive the carried balances.
-        const dayAfter = new Date(new Date(fy.endDate).getTime() + 86_400_000)
-          .toISOString()
-          .slice(0, 10)
+        // The successor period is the next year for the same tenant whose
+        // stored BS identity is exactly one greater.
         const nextRes = await req.payload.find({
           collection: 'fiscal-years',
           where: {
             and: [
               { tenant: { equals: tenantId } },
-              { startDate: { equals: dayAfter } },
+              { bs_year: { equals: (Number(fy.bs_year) || 0) + 1 } },
             ],
           },
           limit: 1,
@@ -229,7 +248,7 @@ export const FiscalYears: CollectionConfig = {
         if (!nextYear) {
           return Response.json(
             {
-              error: `Create the next fiscal year first — it must start on ${dayAfter} (the day after ${fy.label || ''} ends).`,
+              error: `Create the next fiscal year first — it must be BS ${Number(fy.bs_year) || '?'} → ${Number(fy.bs_year) + 1} (the year after ${fy.label || ''}).`,
             },
             { status: 400 },
           )
@@ -350,11 +369,18 @@ export const FiscalYears: CollectionConfig = {
   ],
   fields: [
     {
+      name: 'bs_year',
+      type: 'number',
+      admin: {
+        description: 'Stored Bikram Sambat year for this fiscal year. The label is derived from this field.',
+      },
+    },
+    {
       name: 'label',
       type: 'text',
       required: true,
       admin: {
-        description: 'Display label, e.g. "2083-84". Auto-generated from the start date if left empty.',
+        description: 'Display label, e.g. "2083-84". Auto-generated from bs_year when left empty.',
       },
     },
     {

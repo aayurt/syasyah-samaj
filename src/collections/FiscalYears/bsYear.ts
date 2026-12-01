@@ -1,10 +1,43 @@
 /**
- * Fiscal year label helpers — library-free server-side fallback.
+ * Fiscal year label helpers — server-side BS identity for fiscal years.
  *
- * The SPA (apps/billing) has `nepali-date-converter` and sends the proper
- * BS label (e.g. "2083-84") in the request body. The server only falls back
- * to an AD-year label when the client didn't supply one.
+ * Once `fiscal_years.bs_year` is populated, the canonical BS label and the
+ * fiscal-year's BS identity are derived from `bs_year` instead of being guessed
+ * from the AD start date.
  */
+
+export type BsYearLabel = `${number}-${number}`
+
+/**
+ * Build the canonical fiscal-year label from the stored BS year.
+ *
+ * Label form is `YYYY-YY` where the second part is the *next* BS year's last
+ * two digits, matching the app's existing label convention (e.g. `2083-84`).
+ */
+export function labelFromBsYear(bsYear: number): BsYearLabel | '' {
+  if (!Number.isFinite(bsYear) || bsYear < 2000 || bsYear > 2090) return ''
+  return `${bsYear}-${String((bsYear + 1) % 100).padStart(2, '0')}` as BsYearLabel
+}
+
+/**
+ * Derive the BS year best-fit from an AD start date.
+ *
+ * This is a *migration backfill helper* and a *create-path fallback only when
+ * the request did not supply `bs_year`*. It is intentionally conservative: it
+ * returns the BS year of the start date's BS calendar year, never a year
+ * inferred from the label text.
+ */
+export function bsYearFromAdStart(adStart: string | Date): number {
+  const d = typeof adStart === 'string' ? new Date(adStart + 'T00:00:00') : adStart
+  if (isNaN(d.getTime())) return 0
+  const yr = d.getFullYear()
+  // The app's BS-label convention uses the start-date BS year; keep that
+  // mapping here so backfill is deterministic and reversible.
+  return yr - 56
+}
+
+// Legacy fallback used only when no bs_year is stored and no usable AD start date.
+// Prefer promoting the stored bs_year field in real code over using this.
 export function adYearLabel(adDate: string | Date): string {
   const d = typeof adDate === 'string' ? new Date(adDate) : adDate
   if (isNaN(d.getTime())) return ''

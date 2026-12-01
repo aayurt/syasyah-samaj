@@ -235,6 +235,10 @@ export class SqliteAdapter implements StorageAdapter {
     await this.db.execute(`DELETE FROM cache WHERE collection = ?`, [collection])
   }
 
+  async clearCache(): Promise<void> {
+    await this.db.execute(`DELETE FROM cache`)
+  }
+
   // ── Key-value ─────────────────────────────────────────────────
 
   async getKey(key: string): Promise<string | null> {
@@ -254,6 +258,11 @@ export class SqliteAdapter implements StorageAdapter {
 
   async deleteKey(key: string): Promise<void> {
     await this.db.execute(`DELETE FROM kv WHERE key = ?`, [key])
+  }
+
+  async deleteKeysWithPrefix(prefix: string): Promise<number> {
+    const res = await this.db.execute(`DELETE FROM kv WHERE key LIKE ?`, [prefix + '%'])
+    return Number(res?.rowsAffected ?? 0)
   }
 
   // ── ID mapping ────────────────────────────────────────────────

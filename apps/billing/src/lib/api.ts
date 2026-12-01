@@ -67,19 +67,42 @@ interface ApiOptions extends Omit<RequestInit, 'body'> {
   skipToast?: boolean
 }
 
-/** Collections that are global/org-wide and do not possess a `tenant` field. */
-const NON_TENANT_COLLECTIONS = new Set([
-  'membership-types',
-  'doc-sequences',
-  'categories',
-  'notifications',
-  'favorites',
-  'tickets',
-  'messages',
-  'timeline',
-  'tenants',
-  'gl-accounts',
+/** Collections that possess a `tenant` field and can be tenant-scoped.
+ * Only these collections get `where[tenant][equals]` when a `tenant` query
+ * param is passed. All other collections are excluded to avoid Payload's
+ * "path cannot be queried: tenant" error on collections without a tenant field. */
+const TENANT_SCOPED_COLLECTIONS = new Set([
   'account-groups',
+  'gl-accounts',
+  'additional-salaries',
+  'audit-logs',
+  'bank-statements',
+  'employees',
+  'expense-claims',
+  'fiscal-years',
+  'fixed-assets',
+  'flexible-benefit-returns',
+  'items',
+  'journal-entries',
+  'loan-types',
+  'loans',
+  'pay-groups',
+  'payroll-component-accounts',
+  'payroll-periods',
+  'payroll-run-employees',
+  'payroll-runs',
+  'payroll-slips',
+  'parties',
+  'recurring-schedules',
+  'salary-components',
+  'salary-structure-assignments',
+  'salary-structure-flexible-benefits',
+  'salary-structures',
+  'stock-movements',
+  'tax-exemption-declarations',
+  'tax-types',
+  'opening_balance_batches',
+  'opening-balances',
 ])
 
 async function doFetch<T>(path: string, options: ApiOptions): Promise<T> {
@@ -125,7 +148,7 @@ async function doFetch<T>(path: string, options: ApiOptions): Promise<T> {
     // Emit both so selecting an illaka filters plain collection lists too,
     // provided the collection is tenant-scoped.
     const t = query.tenant
-    if (t !== undefined && t !== '' && !NON_TENANT_COLLECTIONS.has(slug)) {
+    if (t !== undefined && t !== '' && TENANT_SCOPED_COLLECTIONS.has(slug)) {
       url.searchParams.set('where[tenant][equals]', String(t))
     }
   }
@@ -236,6 +259,14 @@ function writeGlobalsCache(data: unknown): void {
   try {
     localStorage.setItem(GS_KEY, JSON.stringify({ data, ts: Date.now() }))
   } catch { /* quota exceeded — ignore */ }
+}
+
+/** Drop the cached globals so the next read goes to the server. */
+export function clearGlobalsCache(): void {
+  try {
+    localStorage.removeItem(GS_KEY)
+    localStorage.removeItem(GS_PROTECT_KEY)
+  } catch { /* ignore */ }
 }
 
 /** Mark fields as locally-written so background merges skip them. */

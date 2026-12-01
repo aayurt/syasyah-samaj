@@ -8,7 +8,7 @@
  * @param settings - The billing settings document (or partial with toggle fields)
  * @returns Filtered list of DOC_TYPE_OPTIONS where toggles are enabled
  */
-import type { DOC_TYPE_OPTIONS } from '@/collections/DocSequences'
+import { DOC_TYPE_OPTIONS } from '@/collections/DocSequences'
 
 export interface BillingSettingsToggles {
   receiptVoucherEnabled?: boolean

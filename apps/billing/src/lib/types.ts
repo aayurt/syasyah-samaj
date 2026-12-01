@@ -374,6 +374,7 @@ export interface FiscalYear {
   endDate?: string | null
   status?: 'active' | 'open' | 'closed' | null
   isActive?: boolean | null
+  bs_year?: number | null
   tenant?: number | { id: number } | null
 }
 

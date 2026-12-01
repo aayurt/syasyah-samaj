@@ -157,7 +157,7 @@ export default function RecentActivity() {
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load recent activity')
     } finally { setLoading(false) }
-  }, [cacheVersion, tenantId, tenantQuery])
+  }, [tenantId, tenantQuery])
 
   useEffect(() => { load() }, [load])
 

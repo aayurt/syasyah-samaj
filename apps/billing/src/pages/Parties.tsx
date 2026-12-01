@@ -8,6 +8,7 @@ import ImportPreviewModal from '../components/ImportPreviewModal'
 import { pushToast } from '../lib/toast'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import ActionMenu from '../components/ActionMenu'
+import Drawer from '../components/Drawer'
 import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
@@ -78,12 +79,12 @@ export default function Parties() {
 
   useEffect(() => {
     load()
-  }, [cacheVersion, tenantId])
+  }, [tenantId])
 
   const openNew = () => {
     setForm(emptyForm)
     setEditing(null)
-    setShowForm((s) => !s)
+    setShowForm(true)
   }
 
   const startEdit = (p: Party) => {
@@ -277,13 +278,17 @@ export default function Parties() {
         </p>
       )}
 
-      {showForm && (
-        <form
-          onSubmit={save}
-          className="mt-4 rounded-lg border border-slate-200 bg-white p-5"
-        >
+      <Drawer
+        isOpen={showForm}
+        onClose={() => { setShowForm(false); setEditing(null) }}
+        title={editing ? 'Edit Party' : 'New Party'}
+        subtitle={editing
+          ? 'Modify party details and AR/AP account assignments.'
+          : 'Create a new customer, vendor, or both.'}
+      >
+        <form onSubmit={save} className="space-y-4">
           <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? t('parties.editParty', 'Edit Party') : t('parties.createParty', 'New Party')}
+            {editing ? 'Edit Party' : 'New Party'}
           </h3>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
             <label className="text-sm text-slate-700">
@@ -416,7 +421,7 @@ export default function Parties() {
             </LiquidButton>
           </div>
         </form>
-      )}
+      </Drawer>
 
       {loading && parties.length === 0 ? (
         <TableSkeleton />

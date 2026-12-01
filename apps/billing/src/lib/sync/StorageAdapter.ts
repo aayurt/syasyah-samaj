@@ -65,6 +65,9 @@ export interface StorageAdapter {
   /** Clear all cached data for a collection */
   clearCollection(collection: string): Promise<void>
 
+  /** Clear every cached document, for every collection */
+  clearCache(): Promise<void>
+
   // ── Key-value store ──────────────────────────────────────────
 
   /** Get a key-value pair */
@@ -75,6 +78,10 @@ export interface StorageAdapter {
 
   /** Delete a key */
   deleteKey(key: string): Promise<void>
+
+  /** Delete every key-value entry whose key starts with `prefix`.
+   *  Returns the number of entries removed. */
+  deleteKeysWithPrefix(prefix: string): Promise<number>
 
   // ── ID mapping (local → server) ──────────────────────────────
 

@@ -143,7 +143,10 @@ async function resetSequences(payload: Payload, tenant: string): Promise<number>
 
 async function bumpEpoch(payload: Payload): Promise<number> {
   const settings = await getBillingSettings(payload)
-  const next = toNum(settings?.dataEpoch) + 1
+  // Wall-clock, not an increment: a TRUNCATE-based reset (scripts/reset-local.ts)
+  // removes the settings row, so a counter would restart at 1 — below what
+  // browsers already recorded, making the change invisible to them.
+  const next = Math.max(Date.now(), toNum(settings?.dataEpoch) + 1)
   await payload.updateGlobal({
     slug: 'billing-settings',
     data: { dataEpoch: next },
@@ -801,7 +804,7 @@ async function ensureChart(
     const { parentCode, ...dataWithoutParentCode } = entry
     const createdAcct = await payload.create({
       collection: 'gl-accounts',
-      data: { ...dataWithoutParentCode, group: groupIds[a.group], parent: parentId, normalBalance: entry.normalBalance as 'debit' | 'credit' | null | undefined, tenant: tid },
+      data: { ...dataWithoutParentCode, group: groupIds[a.group], parent: parentId, normalBalance: normalBalance as 'debit' | 'credit', tenant: tid },
       draft: true,
       overrideAccess: true,
     })
@@ -933,7 +936,7 @@ async function ensureFiscalYear(payload: Payload, tenant: string): Promise<numbe
     })
     if (existing.docs[0]?.id) return existing.docs[0].id as number
 
-    const start = new Date('2026-07-16T00:00:00.000Z')
+    const start = new Date('2026-07-17T00:00:00.000Z')
     const end = new Date('2027-07-15T00:00:00.000Z')
     const created = await payload.create({
       collection: 'fiscal-years',
@@ -941,6 +944,7 @@ async function ensureFiscalYear(payload: Payload, tenant: string): Promise<numbe
         label: '2083-84',
         startDate: start.toISOString(),
         endDate: end.toISOString(),
+        bs_year: 2083,
         status: 'active',
         isActive: true,
         tenant: tid,

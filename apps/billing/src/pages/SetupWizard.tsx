@@ -52,9 +52,11 @@ import type {
 import { SetupContextBar } from './SetupWizard/components/SetupContextBar'
 import { SetupRail } from './SetupWizard/components/SetupRail'
 import { SetupMetrics } from './SetupWizard/components/SetupMetrics'
+import { SetupBoard } from './SetupWizard/components/SetupBoard'
 import { CompanyDirectory } from './SetupWizard/components/CompanyDirectory'
 import { CompanyCreatorModal } from './SetupWizard/components/CompanyCreatorModal'
 import { SubCompanyModal } from './SetupWizard/components/SubCompanyModal'
+import { CompanySelector } from '../features/company'
 import { SeedTableStep } from './SetupWizard/components/SeedTableStep'
 import { FiscalYearStep } from './SetupWizard/components/FiscalYearStep'
 import { ChildrenCompanySection } from './SetupWizard/components/ChildrenCompanySection'
@@ -94,6 +96,7 @@ export default function SetupWizard() {
   // Children Company toggle and choice flow
   const [enableChildrenCompanies, setEnableChildrenCompanies] = useState<boolean>(false)
   const [showPostSaveChoiceModal, setShowPostSaveChoiceModal] = useState<boolean>(false)
+  const [selectedParentId, setSelectedParentId] = useState<string | null>(null)
 
   // Fact counts
   const [chartCount, setChartCount] = useState<number | null>(null)
@@ -388,6 +391,15 @@ export default function SetupWizard() {
     window.dispatchEvent(new Event('billing-settings-changed'))
     void refreshFacts()
   }
+
+  // Listen for seed completion from SetupBoard to refresh counts
+  useEffect(() => {
+    const onSeedComplete = () => {
+      void refreshFacts()
+    }
+    window.addEventListener('setup:refresh-facts', onSeedComplete)
+    return () => window.removeEventListener('setup:refresh-facts', onSeedComplete)
+  }, [refreshFacts])
 
   // Check duplicate parent company name
   const isDuplicateParentName = useMemo(() => {
@@ -852,21 +864,37 @@ export default function SetupWizard() {
         (() => {
           const bs = adToBsString(fy.startDate)
           const bsYear = bs ? Number(bs.slice(0, 4)) : null
-          return bsYear ? `${bsYear}-${String(bsYear + 1).slice(2)}` : `FY ${fy.startDate}`
+          const bsYearFromLabel = fy.label ? Number(fy.label.slice(0, 4)) || null : null
+          const usedBsYear = bsYear || bsYearFromLabel
+          if (usedBsYear) {
+            return `${usedBsYear}-${String((usedBsYear + 1) % 100).padStart(2, '0')}`
+          }
+          return `FY ${fy.startDate}`
         })()
-
-      const created = await api<FiscalYear>('/fiscal-years', {
-        method: 'POST',
-        immediate: true,
-        body: {
-          label,
-          startDate: fy.startDate,
-          endDate: fy.endDate,
-          status: 'active',
-          isActive: true,
-          ...(fyTenantId ? { tenant: Number(fyTenantId) } : {}),
-        },
-      })
+      let created
+      {
+        const bs = adToBsString(fy.startDate)
+        const bsYear = bs ? Number(bs.slice(0, 4)) : null
+        const bsYearFromLabel = fy.label ? Number(fy.label.slice(0, 4)) || null : null
+                  const resolvedBsYear = bsYear || bsYearFromLabel
+          created = await api<FiscalYear>('/fiscal-years', {
+            method: 'POST',
+            immediate: true,
+            body: {
+              label,
+              startDate: fy.startDate,
+              endDate: fy.endDate,
+              status: 'active',
+              isActive: true,
+              bs_year: resolvedBsYear ?? undefined,
+              ...(fyTenantId ? { tenant: Number(fyTenantId) } : {}),
+            },
+          })
+      }
+      if (!created) {
+        setError('Failed to create fiscal year')
+        return
+      }
       await api('/globals/billing-settings', {
         method: 'POST',
         immediate: true,
@@ -960,6 +988,7 @@ export default function SetupWizard() {
           startDate: draft.startDate,
           endDate: draft.endDate,
           status: draft.status,
+          bs_year: Number(draft.label.slice(0, 4)) || undefined,
         },
       })
       bumpGlobals()
@@ -1110,64 +1139,24 @@ export default function SetupWizard() {
 
   // 2. Consolidated view / No tenant selected
   if (!isIllaka && !tenantId) {
-    if (parentCompanies.length === 0 || showCompanyCreator) {
-      return (
-        <CompanyCreatorModal
-          open={true}
-          isFirstCompany={parentCompanies.length === 0}
-          editingCompany={editingCompany}
-          formData={newCompany}
-          setFormData={setNewCompany}
-          creating={creatingCompany}
-          error={companyCreatorError}
-          parentCompanies={parentCompanies}
-          onClose={() => {
-            setShowCompanyCreator(false)
-            setEditingCompany(null)
-            setCompanyCreatorError('')
-          }}
-          onSubmit={handleCreateParentCompany}
-        />
-      )
-    }
-
+    // Use the unified CompanySelector in embedded mode
     return (
-      <CompanyDirectory
-        parentCompanies={parentCompanies}
-        allTenants={allTenantsList}
-        isSuperAdmin={isSuperAdmin}
-        onSelectTenant={(id, autoAdvance) => {
-          setTenantId(id)
-          if (autoAdvance) {
-            setStepIdx(1)
-          }
+      <CompanySelector
+        mode="embedded"
+        selectedCompanyId={selectedParentId}
+        selectedParentId={selectedParentId}
+        onSelect={(company) => {
+          setTenantId(company.id)
+          setStepIdx(1)
         }}
-        onAddParentCompany={() => {
-          setEditingCompany(null)
-          setNewCompany({ name: '', code: '', pan: '', contact: '', email: '', address: '' })
-          setCompanyCreatorError('')
-          setShowCompanyCreator(true)
+        onSelectParent={(parentId) => {
+          // When a parent is selected, navigate into it to see children
+          setSelectedParentId(parentId)
         }}
-        onEditParentCompany={(parent) => {
-          setEditingCompany(parent)
-          setNewCompany({
-            name: parent.name,
-            code: parent.code,
-            pan: parent.pan || '',
-            contact: parent.contactInfo?.phone || '',
-            email: parent.contactInfo?.email || '',
-            address: parent.location?.address || '',
-          })
-          setShowCompanyCreator(true)
-        }}
-        onDeleteParentCompany={deleteParentCompany}
-        onAddSubCompany={(parent) => {
-          setTenantId(parent.id)
-          setSubCompanyForm({ name: '', code: '', type: 'illaka', active: true, slug: '', pan: '' })
-          setEditingSubCompany(null)
-          setSubCompanyError('')
-          setSubCompanyModalOpen(true)
-        }}
+        showCreateButton={isSuperAdmin}
+        allowCreateParent={isSuperAdmin}
+        title={t('setup.selectCompany', 'Select Company to Onboard & Configure')}
+        subtitle={t('setup.selectCompanyDesc', 'Choose a company below to configure its profile, fiscal periods, and accounts, or create a new parent company.')}
       />
     )
   }
@@ -1203,6 +1192,19 @@ export default function SetupWizard() {
         </div>
       )}
 
+      {/* Escape hatch: a user sent here by the setup gate must be able to get
+          back to the app (posting stays gated) instead of being trapped. */}
+      <div className="mb-2 flex justify-end">
+        <button
+          type="button"
+          onClick={finish}
+          className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+        >
+          <span>{t('setup.finishLater', "I'll finish later")}</span>
+          <ArrowRight size={12} />
+        </button>
+      </div>
+
       {/* Active Organization Context Bar */}
       <SetupContextBar
         activeTenant={activeTenant}
@@ -1212,14 +1214,15 @@ export default function SetupWizard() {
         onSwitchAll={() => setTenantId('')}
       />
 
-      {/* Progress: numbered rail */}
-      <SetupRail
+      {/* Progress: board layout */}
+      <SetupBoard
         requiredSteps={REQUIRED_STEPS}
         optionalSteps={OPTIONAL_STEPS}
         satisfied={satisfied}
         stepIdx={stepIdx}
         busy={busy}
         onSelectStep={(idx) => setStepIdx(idx)}
+        tenantId={tenantId}
       />
 
       {/* Metric cards */}

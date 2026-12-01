@@ -99,4 +99,22 @@ export default defineConfig(({ command }) => ({
       },
     },
   },
+  build: {
+    outDir: 'dist',
+    sourcemap: true,
+    rollupOptions: {
+      output: {
+        manualChunks: (id) => {
+          // Split company selection feature into its own chunk
+          if (id.includes('features/company/')) {
+            return 'vendor-company'
+          }
+          // Split off large vendor libraries
+          if (id.includes('node_modules')) {
+            return 'vendor'
+          }
+        },
+      },
+    },
+  },
 }))

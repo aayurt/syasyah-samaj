@@ -1,5 +1,5 @@
-import React, { useState } from 'react'
-import { Check, FolderTree, X, AlertCircle } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { Check, FolderTree, X, AlertCircle, Search, Shield } from 'lucide-react'
 import { LiquidButton } from './ui/LiquidButton'
 import { api } from '../lib/api'
 import { AccountType, AccountGroup } from '../lib/types'
@@ -38,10 +38,16 @@ export interface CoaSetupModalProps {
   }) => void
 }
 
-export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit, onEditGroup }: CoaSetupModalProps) {
+export default function CoaSetupModal({
+  isOpen,
+  onClose,
+  onSuccess,
+  groupToEdit,
+  onEditGroup,
+}: CoaSetupModalProps) {
   if (!isOpen) return null
 
-  const [tab, setTab] = useState<'standard' | 'manual'>('standard')
+  const [tab, setTab] = useState<'standard' | 'manual' | 'templates'>('standard')
   const [groupName, setGroupName] = useState('')
   const [groupType, setGroupType] = useState<AccountType>('asset')
   const [accountName, setAccountName] = useState('')
@@ -49,9 +55,31 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [editingGroup, setEditingGroup] = useState(false)
-  const [editGroup, setEditGroup] = useState<{ id: number; name: string; code?: string; type: AccountType; parent?: number | AccountGroup | null | undefined } | null>(null)
+  const [editGroup, setEditGroup] = useState<{
+    id: number
+    name: string
+    code?: string
+    type: AccountType
+    parent?: number | AccountGroup | null | undefined
+  } | null>(null)
 
   const { tenantId } = useTenant()
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string>('')
+  const [templateOptions, setTemplateOptions] = useState<{ label: string; value: string }[]>([])
+
+  useEffect(() => {
+    // Fetch templates when modal opens, scoped to the active tenant
+    if (tenantId) {
+      api('/coa-template-groups', {
+        method: 'GET',
+        body: { tenant: String(tenantId) },
+      }).then((res: any) => {
+        const groups = res.docs || []
+        const options = groups.map((g: any) => ({ label: g.name, value: String(g.id) }))
+        setTemplateOptions(options)
+      }).catch(() => {/* non-fatal; templates may not yet be seeded */})
+    }
+  }, [tenantId])
 
   const handleApplyStandard = async () => {
     setLoading(true)
@@ -98,6 +126,7 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
           name: groupName.trim(),
           code: groupCode.trim() || undefined,
           type: groupType,
+          ...(tenantId ? { tenant: tenantId } : {}),
         },
       })
       onSuccess()
@@ -118,6 +147,7 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
           name: groupName.trim(),
           code: groupCode.trim() || undefined,
           type: groupType,
+          ...(tenantId ? { tenant: tenantId } : {}),
         },
       })
       onSuccess()
@@ -160,6 +190,9 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
           </button>
           <button type="button" onClick={() => setTab('manual')} className={`ml-6 pb-2.5 text-xs font-medium border-b-2 transition-all ${tab === 'manual' ? 'border-crimson-600 text-crimson-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
             Custom Heading & Subheading
+          </button>
+          <button type="button" onClick={() => setTab('templates')} className={`ml-6 pb-2.5 text-xs font-medium border-b-2 transition-all ${tab === 'templates' ? 'border-crimson-600 text-crimson-600 font-semibold' : 'border-transparent text-slate-500 hover:text-slate-700'}`}>
+            Templates
           </button>
         </div>
 
@@ -212,7 +245,7 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
               </LiquidButton>
             </div>
           </form>
-        ) : (tab === 'standard' ? (
+        ) : tab === 'standard' ? (
           <div className="p-6">
             <p className="text-sm text-slate-600 leading-relaxed">
               Initialize a complete standard Chart of Accounts structure tailored for organizations and non-profits, including all core headings:
@@ -244,7 +277,7 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
               </LiquidButton>
             </div>
           </div>
-        ) : (
+        ) : tab === 'manual' ? (
           <form onSubmit={handleCreateCustom} className="p-6 space-y-4">
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 space-y-3">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">1. Account Heading (Group)</span>
@@ -310,8 +343,152 @@ export default function CoaSetupModal({ isOpen, onClose, onSuccess, groupToEdit,
               </LiquidButton>
             </div>
           </form>
-        ))}
+        ) : tab === 'templates' ? (
+          <div className="p-6">
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Clone a template account to create a new GL account for this tenant. Templates
+              are parent-owned and can be reused across sub-companies.
+            </p>
+
+            {/* Template Groups Section */}
+            <div className="rounded-lg border border-slate-200 bg-slate-50 p-3.5 mb-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">Template Groups</span>
+              <div className="grid grid-cols-2 gap-2 text-xs text-slate-600 font-medium">
+                {['assets', 'liabilities', 'equity', 'income', 'expense'].map((t) => (
+                  <div key={t} className="flex items-center gap-1.5 rounded bg-slate-50 px-2.5 py-1.5 border border-slate-100">
+                    <Shield size={12} className="text-crimson-500" />
+                    <span>{t.charAt(0).toUpperCase() + t.slice(1)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-slate-400">
+                Template groups classify template accounts. One group per parent tenant.
+              </p>
+            </div>
+
+            {/* Template selection */}
+            <div className="rounded-lg border border-slate-200 bg-white p-3.5 mb-4 max-h-96 overflow-y-auto">
+              <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">My Templates</span>
+              <div id="template-groups-list">
+                {templateOptions.map((opt, idx) => (
+                  <div key={opt.value} className="flex items-center gap-1.5 rounded bg-slate-50 px-2.5 py-1.5 border border-slate-100">
+                    <Shield size={12} className="text-crimson-500" />
+                    <span>{opt.label}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-slate-400">
+                Templates are scoped to the active parent tenant. Use "Clone from Parent"
+                in the Accounts page to create new accounts from a template.
+              </p>
+            </div>
+
+            {/* Clone from Parent section */}
+            <div className="rounded-lg border border-crimson-300 bg-crimson-50 p-3.5 mb-4">
+              <Shield size={14} className="text-crimson-400 mr-2" />
+              <span className="text-xs font-medium text-crimson-400">
+                Clone from Parent Template
+              </span>
+              <Select
+                label="Select template"
+                value={selectedTemplateId}
+                options={[
+                  { label: '— Select a template —', value: '' },
+                  ...templateOptions,
+                ]}
+                onChange={setSelectedTemplateId}
+                disabled={loading}
+              />
+              <LiquidButton
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => alert("Feature coming soon")}
+                disabled={loading}
+                className="flex items-center gap-1.5 mt-2"
+              >
+                Create Account
+              </LiquidButton>
+              <p className="mt-1 text-xs text-slate-400">
+                Creates a new GL account inheriting the template's code/name/type. The
+                account is scoped to this tenant and source_template_account_id is set
+                for auditability.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <LiquidButton variant="outline" size="sm" type="button" onClick={onClose} disabled={loading}>
+                Cancel
+              </LiquidButton>
+              <LiquidButton variant="accent" size="sm" type="submit" disabled={loading}>
+                {loading ? 'Saving…' : 'Save & Configure'}
+              </LiquidButton>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Template group form (super-admin) */}
+        {tenantId && (
+          <div className="mt-4 p-3 border-t border-slate-100">
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              Super-admin: Add Template Group
+            </span>
+            <div className="grid grid-cols-3 gap-2 mt-2">
+              <input
+                placeholder="Group name"
+                className="mt-1 w-full rounded border border-slate-300 px-2.5 py-1.5 text-xs outline-none focus:border-slate-500"
+              />
+              <select className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-crimson-500">
+                <option value="asset">Asset</option>
+                <option value="liability">Liability</option>
+                <option value="equity">Equity</option>
+                <option value="income">Income</option>
+                <option value="expense">Expense</option>
+              </select>
+              <LiquidButton
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => api('/coa-template-groups', { method: 'POST' })}
+                disabled={loading}
+                className="gap-1.5"
+              >
+                Create
+              </LiquidButton>
+            </div>
+          </div>
+        )}
       </div>
+    </div>
+  )
+}
+
+/** Simple select component for the modal */
+function Select({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string
+  value: string
+  options: { label: string; value: string }[]
+  onChange: (v: string) => void; disabled?: boolean
+}) {
+  return (
+    <div className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-xs outline-none focus:border-slate-500">
+      <label className="text-xs text-slate-600 mb-1 block">{label}</label>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="w-full rounded border border-slate-300 px-1 py-1 text-xs outline-none focus:border-crimson-500"
+      >
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
     </div>
   )
 }

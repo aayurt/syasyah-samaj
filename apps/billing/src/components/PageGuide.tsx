@@ -8,6 +8,9 @@ interface PageGuideProps {
   tips?: string[]
   badge?: string
   storageKey?: string
+  /** Start collapsed when the user has no stored preference for this page.
+   *  Data-entry screens use this so guidance never pushes the form down. */
+  defaultMinimized?: boolean
 }
 
 export default function PageGuide({
@@ -16,14 +19,16 @@ export default function PageGuide({
   tips = [],
   badge = 'Quick Tutorial & Helper',
   storageKey,
+  defaultMinimized = false,
 }: PageGuideProps) {
   const { enabled } = useTooltips()
   const [minimized, setMinimized] = useState(() => {
-    if (!storageKey) return false
+    if (!storageKey) return defaultMinimized
     try {
-      return localStorage.getItem(`guide-min-${storageKey}`) === 'true'
+      const stored = localStorage.getItem(`guide-min-${storageKey}`)
+      return stored === null ? defaultMinimized : stored === 'true'
     } catch {
-      return false
+      return defaultMinimized
     }
   })
 

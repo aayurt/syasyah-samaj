@@ -76,6 +76,10 @@ export class SyncEngine {
      *  applied / custom actions succeeded) — lets the wrapper bump its cache
      *  version so cache-first pages re-read instead of holding stale ids. */
     private onCacheChanged?: () => void,
+    /** Company context headers (`x-active-company-id`, …). The server rejects
+     *  sync requests without an active company, so flushing is skipped until
+     *  one is selected. */
+    private getCompanyHeaders: () => Record<string, string> = () => ({}),
   ) {
     if (cacheKey) this._cacheKey = cacheKey
   }
@@ -395,6 +399,11 @@ export class SyncEngine {
    * the same entry twice (double-posted vouchers).
    */
   private async flush(): Promise<SyncResult> {
+    // Sync is company-scoped: the server rejects requests without an active
+    // company. Stay queued (without backoff) until a company is selected.
+    if (!this.getCompanyHeaders()['x-active-company-id']) {
+      return { serverTime: new Date().toISOString(), applied: [], conflicts: [], changes: [] }
+    }
     // Web Locks only exist in browsers (tab-level dedupe); outside a browser
     // (Node/Tauri headless, tests) flush directly — same behavior as before.
     const locks =
@@ -496,7 +505,7 @@ export class SyncEngine {
     try {
       res = await fetch(`${this.apiBase}/api/sync`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...this.getCompanyHeaders() },
         credentials: 'include',
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(30_000),
@@ -752,6 +761,26 @@ export class SyncEngine {
   /** Mark a collection as pulled (cache is populated) */
   async markPulled(slug: string): Promise<void> {
     await this.storage.setKey(`pulled:${slug}`, '1')
+  }
+
+  /**
+   * Drop every cached read, the `pulled:` freshness markers, the pull cursor
+   * and the local→server id map.
+   *
+   * Used when the server announces (via `billing-settings.dataEpoch`) that its
+   * data changed out-of-band — a reset or seed from another device. Cached
+   * lists would otherwise keep serving rows the server has already deleted,
+   * and a `lastSyncAt` cursor from before the wipe would hide the deletions
+   * from the next pull. The outbox is intentionally kept: queued writes are
+   * user data, and they surface as conflicts if their rows are gone.
+   */
+  async clearLocalData(): Promise<void> {
+    await this.storage.clearCache()
+    await this.storage.deleteKeysWithPrefix('pulled:')
+    await this.storage.deleteKey('lastSyncAt')
+    await this.storage.setIdMap({})
+    this.lastSyncAt = null
+    this.onCacheChanged?.()
   }
 
   /** Invalidate a collection's cache so next read hits the server */

@@ -8,7 +8,8 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-    -- 1. fiscal-years collection
+    -- 1. fiscal-years collection. `bs_year` is the fiscal year's Bikram
+    -- Sambat identity; the label is derived from it.
     CREATE TABLE IF NOT EXISTS "fiscal_years" (
       "id" serial PRIMARY KEY,
       "label" varchar NOT NULL,
@@ -16,10 +17,13 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
       "end_date" timestamp(3) with time zone NOT NULL,
       "status" varchar DEFAULT 'active',
       "is_active" boolean DEFAULT false,
+      "bs_year" integer NOT NULL DEFAULT 0,
       "tenant_id" integer,
       "created_at" timestamp(3) with time zone NOT NULL DEFAULT now(),
       "updated_at" timestamp(3) with time zone NOT NULL DEFAULT now()
     );
+    CREATE INDEX IF NOT EXISTS "fiscal_years_bs_year_idx" ON "fiscal_years" ("bs_year");
+
     CREATE INDEX IF NOT EXISTS "fiscal_years_tenant_id_idx" ON "fiscal_years" ("tenant_id");
     CREATE INDEX IF NOT EXISTS "fiscal_years_created_at_idx" ON "fiscal_years" ("created_at");
     CREATE INDEX IF NOT EXISTS "fiscal_years_start_date_idx" ON "fiscal_years" ("start_date");

@@ -82,7 +82,7 @@ export default function Journal() {
 
   useEffect(() => {
     load()
-  }, [cacheVersion, tenantId])
+  }, [tenantId])
 
   const totals = useMemo(() => {
     let debit = 0

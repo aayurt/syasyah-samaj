@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { list, useSyncState } from './api'
 import { useCachedGlobals } from './useCachedGlobals'
 import { useFiscalYear } from './fiscalYear'
-import { useTenantQuery } from './tenant'
+import { useTenant, useTenantQuery } from './tenant'
 import type { Account, BillingSettings, Document } from './types'
 
 /**
@@ -71,8 +71,11 @@ export function useSetupStatus(): SetupStatus {
     loading: settingsLoading,
     failed: settingsFailed,
   } = useCachedGlobals<BillingSettings>('/globals/billing-settings')
-  const { years } = useFiscalYear()
+  const { years, loading: yearsLoading } = useFiscalYear()
   const tenantQuery = useTenantQuery()
+  const { tenants, tenantId: setupTenantId } = useTenant()
+  const currentSetupTenant = tenants.find((t) => String(t.id) === String(setupTenantId)) || null
+  const tenantHasName = currentSetupTenant && (currentSetupTenant.name || '').trim().length > 0
   const { cacheVersion } = useSyncState()
   // null = count still unknown (loading or every attempt failed).
   const [accountCount, setAccountCount] = useState<number | null>(null)
@@ -114,8 +117,9 @@ export function useSetupStatus(): SetupStatus {
   // Only a CONFIRMED missing step (or a confirmed empty chart) may block.
   const settingsKnown = settingsLoading === false && !settingsFailed
   const company =
-    !settingsKnown ? null
-      : Boolean(settings?.companyName && settings.companyName.trim().length > 0)
+    !settingsKnown
+      ? null
+      : Boolean(settings?.companyName && settings.companyName.trim().length > 0) || tenantHasName
   const defaults = !settingsKnown
     ? null
     : CORE_DEFAULTS.every((k) => settings && settings[k] != null)
@@ -143,10 +147,14 @@ export function useSetupStatus(): SetupStatus {
   // Unknown (null) inputs never count as missing, so a transient read blip
   // cannot lock the books.
   const complete = inUse || missingCount === 0
-  // Loading until the settings and both counts have resolved (counts retry
-  // with backoff on failure). While loading, forms must NOT disable posting
-  // on data that is still unknown.
-  const loading = settingsLoading || accountCount === null || docCount === null
+  // Loading until the settings, the fiscal years and both counts have resolved
+  // (counts retry with backoff on failure). While loading, forms must NOT
+  // disable posting and the setup gate must NOT report a step as missing on
+  // data that is still unknown — e.g. an empty `years` array during the first
+  // fiscal-year read used to flash "Create a fiscal year" and bounce users
+  // who already had one.
+  const loading =
+    settingsLoading || yearsLoading || accountCount === null || docCount === null
 
   return {
     loading,

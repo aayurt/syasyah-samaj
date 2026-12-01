@@ -38,6 +38,7 @@ import TransactionLine, { subledgerSelectorForAccount } from '../components/Tran
 import EntryCard from '../components/EntryCard'
 import VoucherNotesCard from '../components/VoucherNotesCard'
 import PageGuide from '../components/PageGuide'
+import NewTransactionChooser from '../components/NewTransactionChooser'
 import { useBalanceSnap } from '../components/BalanceBar'
 import { api, fmt, useSyncState } from '../lib/api'
 import { useT } from '../lib/i18n'
@@ -349,6 +350,86 @@ export const DOC_TYPE_GUIDES: Record<string, { title: string; description: strin
   },
 }
 
+/* ── Document type switcher (compact, in the page header) ─────── */
+
+const CATEGORY_ORDER: { key: string; labelKey: string; label: string; dot: string }[] = [
+  { key: 'sales', labelKey: 'voucherType.catSales', label: 'Sales', dot: 'bg-crimson-500' },
+  { key: 'purchase', labelKey: 'voucherType.catPurchase', label: 'Purchase', dot: 'bg-blue-500' },
+  { key: 'cash', labelKey: 'voucherType.catCash', label: 'Cash & Bank', dot: 'bg-amber-500' },
+  { key: 'stock', labelKey: 'voucherType.catStock', label: 'Stock', dot: 'bg-emerald-500' },
+  { key: 'journal', labelKey: 'voucherType.catJournal', label: 'Adjustments', dot: 'bg-violet-500' },
+]
+
+const CATEGORY_DOT: Record<string, string> = Object.fromEntries(
+  CATEGORY_ORDER.map((c) => [c.key, c.dot]),
+)
+
+/** True when the form holds input that only makes sense for the currently
+ *  selected document type (item lines / journal lines). Switching type then
+ *  needs a confirmation before the type-specific drafts are cleared. */
+type TypeDependentLine = Partial<Record<
+  'item' | 'description' | 'unit' | 'qty' | 'rate' | 'amount' | 'account' | 'subAccount',
+  string | number | null | undefined
+>>
+type TypeDependentJLine = Partial<Record<
+  'account' | 'debit' | 'credit' | 'memo',
+  string | number | null | undefined
+>>
+
+export function hasTypeDependentInput(
+  lines: readonly TypeDependentLine[],
+  journalLines: readonly TypeDependentJLine[],
+): boolean {
+  const filled = (v: unknown) => String(v ?? '').trim() !== ''
+  return (
+    lines.some((l) => [l.item, l.description, l.unit, l.qty, l.rate, l.amount, l.account, l.subAccount].some(filled)) ||
+    journalLines.some((l) => [l.account, l.debit, l.credit, l.memo].some(filled))
+  )
+}
+
+/** Grouped type select used in the header (and as a compact row in embedded
+ *  mode). Replaces the 14-tile grid that used to sit above the form fields. */
+function DocTypeSwitcher({
+  docType,
+  labels,
+  onChange,
+}: {
+  docType: DocType
+  labels: Record<string, string>
+  onChange: (dt: DocType) => void
+}) {
+  const t = useT()
+  return (
+    <label className="flex items-center gap-2">
+      <span className="hidden text-xs font-medium text-slate-500 sm:inline">
+        {t('voucherType.label', 'Type')}
+      </span>
+      <span
+        className={`h-2 w-2 shrink-0 rounded-full ${CATEGORY_DOT[DOC_TYPE_META[docType]?.category || 'journal']}`}
+        aria-hidden="true"
+      />
+      <select
+        aria-label={t('voucherType.selectLabel', 'Transaction type')}
+        value={docType}
+        onChange={(e) => onChange(e.target.value as DocType)}
+        className="max-w-[220px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-800 outline-none focus:border-slate-500"
+      >
+        {CATEGORY_ORDER.map((cat) => {
+          const options = Object.entries(DOC_TYPE_META).filter(([, m]) => m.category === cat.key)
+          if (options.length === 0) return null
+          return (
+            <optgroup key={cat.key} label={t(cat.labelKey, cat.label)}>
+              {options.map(([dt, m]) => (
+                <option key={dt} value={dt}>{labels[dt] || m.shortLabel}</option>
+              ))}
+            </optgroup>
+          )
+        })}
+      </select>
+    </label>
+  )
+}
+
 type Props = {
   mode: 'create' | 'edit'
   embedded?: boolean
@@ -474,15 +555,19 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       .then((l) => { if (alive) setLevels(l.docs) })
       .catch(() => { })
     return () => { alive = false }
-  }, [tenantId, cacheVersion])
+  }, [tenantId])
   const [saving, setSaving] = useState(false)
   const [posted, setPosted] = useState(false)
   const [error, setError] = useState('')
   const [simplifiedInv, setSimplifiedInv] = useState({ enabled: true, threshold: 5000 })
   // Amount-in-words in Nepali (print/preview) — from BillingSettings.
   const [nepaliWordsOnPrint, setNepaliWordsOnPrint] = useState(false)
-  // Whether the org is profit-making — gates VAT on sales/purchase invoices.
-  const [isProfitMaking, setIsProfitMaking] = useState(true)
+  // The non-profit / VAT profile is stored on the parent organisation, so VAT
+  // gating follows the active company's parent instead of global settings.
+  const orgTenant = activeTenant?.parentId
+    ? tenants.find((t) => String(t.id) === String(activeTenant.parentId)) ?? activeTenant
+    : activeTenant
+  const vatApplies = !(orgTenant?.isNonProfit === true && orgTenant?.vatEnabled === false)
   /** In-words line honoring the nepaliWordsOnPrintEnabled toggle. */
   const amountInWordsFor = (n: number): string =>
     nepaliWordsOnPrint ? numberToNepaliWords(n) : amountInWords(n)
@@ -511,6 +596,21 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const [attachmentUrl, setAttachmentUrl] = useState('')
   const [lines, setLines] = useState<LineDraft[]>([emptyLine()])
   const [journalLines, setJournalLines] = useState<JLineDraft[]>([emptyJLine(), emptyJLine()])
+
+  /** Changing type mid-entry used to silently strand the lines typed for the
+   *  previous type. Confirm first, then clear the type-specific drafts. */
+  const requestDocTypeChange = (next: DocType) => {
+    if (next === docType) return
+    if (hasTypeDependentInput(lines, journalLines)) {
+      const ok = window.confirm(
+        t('voucherType.discardLines', 'Switching type will discard the lines you entered. Continue?'),
+      )
+      if (!ok) return
+      setLines([emptyLine()])
+      setJournalLines([emptyJLine(), emptyJLine()])
+    }
+    updateDocType(next)
+  }
   const [paymentMethod, setPaymentMethod] = useState('bank')
   const [bankAccount, setBankAccount] = useState('')
   const [cashAccountId, setCashAccountId] = useState('')
@@ -561,6 +661,16 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const [manualNumber, setManualNumber] = useState('')
   const [nextNumberPreview, setNextNumberPreview] = useState('')
 
+  // The type chooser navigates /vouchers/new → /vouchers/new/<type> without
+  // remounting this component, so adopt the type from the URL when it changes.
+  useEffect(() => {
+    if (mode === 'edit') return
+    const next = (searchParams.get('type') as DocType | null) || (urlDocType as DocType | undefined)
+    if (!next || next === docType) return
+    setDocType(next)
+    setInvoicePrefix(DOC_PREFIXES[next] || 'INV')
+  }, [urlDocType, searchParams, mode, docType])
+
   // Add party popup
   const [showPartyPopup, setShowPartyPopup] = useState(false)
   const [newPartyName, setNewPartyName] = useState('')
@@ -605,7 +715,6 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           threshold: s.simplifiedInvoiceThreshold || 5000,
         })
         setNepaliWordsOnPrint(!!s.nepaliWordsOnPrintEnabled)
-        setIsProfitMaking(!!s.isProfitMaking)
       })
       .catch(() => { })
   }, [])
@@ -814,8 +923,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   }, [globalDiscountEnabled, globalDiscountMode, globalDiscountValue, lineTotals])
 
   const vatTotal = useMemo(() => {
-    // Non-profit-making organisations do not charge VAT.
-    if (!isProfitMaking) return 0
+    // Non-profit organisations that are not VAT-registered do not charge VAT.
+    if (!vatApplies) return 0
     let total = 0
     const taxable = lineTotals - globalDiscountAmount
     for (const tl of taxLines) {
@@ -830,7 +939,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       return docCalc.taxTotal
     }
     return total
-  }, [taxLines, taxTypes, lineTotals, globalDiscountAmount, docCalc.taxTotal, isProfitMaking])
+  }, [taxLines, taxTypes, lineTotals, globalDiscountAmount, docCalc.taxTotal, vatApplies])
 
   const tdsAutoAmount = lineTotals > 0 && tdsRate > 0 ? (lineTotals * tdsRate) / 100 : 0
   const tdsAmount = tdsAmountManual ? Number(tdsAmountManual) || 0 : tdsAutoAmount
@@ -960,8 +1069,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       })
     }
     const allTaxLines = [...taxLines]
-    // Non-profit-making organisations do not charge VAT — skip all tax lines.
-    if (!isProfitMaking) {
+    // Organisations without VAT — skip all tax lines.
+    if (!vatApplies) {
       allTaxLines.length = 0
     }
     // If no explicit additive tax lines were added at document level, aggregate line-level taxes
@@ -1108,6 +1217,19 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   }
 
   /* ── Render ─────────────────────────────────────────────────── */
+  // No type in the URL: ask which transaction to create before showing a form.
+  // Typed entry points (dashboard quick actions, invoice → receipt) keep their
+  // direct URL and skip this screen.
+  if (mode === 'create' && !embedded && !id && !urlDocType && !urlType) {
+    return (
+      <NewTransactionChooser
+        types={Object.entries(DOC_TYPE_META)}
+        onPick={(dt) => navigate(`/vouchers/new/${dt}?type=${dt}`, { replace: true })}
+        onCancel={() => navigate('/vouchers')}
+      />
+    )
+  }
+
   return (
     <div className="w-full pb-28">
       {/* ── Header ──────────────────────────────────────────── */}
@@ -1118,6 +1240,17 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             <h1 className="text-lg font-semibold text-slate-900">
               {mode === 'edit' ? `${t('common.edit', 'Edit')} ${meta}` : t('vouchers.newTransaction', 'New Transaction')}
             </h1>
+            {mode === 'create' ? (
+              <DocTypeSwitcher docType={docType} labels={docTypeLabels} onChange={requestDocTypeChange} />
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
+                <span
+                  className={`h-2 w-2 rounded-full ${CATEGORY_DOT[DOC_TYPE_META[docType]?.category || 'journal']}`}
+                  aria-hidden="true"
+                />
+                {meta}
+              </span>
+            )}
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-xs">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -1142,6 +1275,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       <div className="mb-4">
         <PageGuide
           storageKey={`voucher-form-${docType}`}
+          defaultMinimized
           title={DOC_TYPE_GUIDES[docType]?.title || `${docTypeLabels[docType] || 'Transaction'} Helper`}
           description={DOC_TYPE_GUIDES[docType]?.description || 'Create and record financial transactions with automated double-entry ledger posting and audit trails.'}
           tips={DOC_TYPE_GUIDES[docType]?.tips || [
@@ -1153,43 +1287,21 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
         />
       </div>
 
-      {/* ── Doc Type Cards ── */}
-      {/* ── Transaction Type (inline on the same page) ── */}
-      {mode === 'create' && (
-        <div className="rounded-lg border border-slate-200 bg-white px-5 py-3">
-          <div className="flex items-center gap-2 mb-3">
-            <span className="text-xs uppercase tracking-wider font-semibold text-slate-400">
-              Transaction Type
-            </span>
-            <span className="text-sm font-semibold text-slate-800">{docTypeLabels[docType] || docType}</span>
-          </div>
-          {/* Doc type grid — icon buttons, active one highlighted */}
-          <div className="flex flex-wrap gap-2">
-            {Object.entries(DOC_TYPE_META).map(([dt, m]) => (
-              <button
-                key={dt}
-                onClick={() => updateDocType(dt as DocType)}
-                className={`flex flex-col items-center gap-1.5 rounded border w-28 px-3 py-2.5 text-sm transition-colors ${docType === dt
-                  ? m.activeClasses
-                  : m.inactiveClasses
-                  }`}
-              >
-                {m.icon}
-                <span className={`leading-tight ${m.textClasses}`}>{m.shortLabel}</span>
-              </button>
-            ))}
-          </div>
-          <p className="mt-1 text-xs text-slate-500">
-            Pick a type — it stays in the URL ({`type=${docType}`}) and survives refresh.
-          </p>
+      {/* ── Transaction type ── */}
+      {/* The 14-tile type grid used to live here and pushed the fields below the
+          fold. The type is chosen on /vouchers/new (or by the entry point's
+          URL); once a form is open, the header switcher changes it. Embedded
+          forms (All Transactions → New tab) get the compact row instead. */}
+      {mode === 'create' && embedded && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5">
+          <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            {t('voucherType.label', 'Type')}
+          </span>
+          <DocTypeSwitcher docType={docType} labels={docTypeLabels} onChange={requestDocTypeChange} />
         </div>
       )}
       <>
 
-        {/* ── Required Field Checklist ────────────────────────── */}
-        <div className="mt-3 rounded-lg border border-slate-200 bg-white px-5 py-3">
-          <RequiredChecklist items={requiredFields} />
-        </div>
 
         {/* ── Top Row: Invoice No / Date / Party / Currency ──────── */}
         <div className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
@@ -1467,8 +1579,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     </div>
                   )}
 
-                  {/* Tax — hidden for non-profit-making organisations */}
-                  {isProfitMaking && (
+                  {/* Tax — hidden for organisations that do not charge VAT */}
+                  {vatApplies && (
                     <>
                       <div className="flex items-center justify-between py-2.5">
                         <button type="button" onClick={() => setTaxSectionOpen((o) => !o)}
@@ -2021,6 +2133,9 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
         <div className="fixed bottom-0 left-0 right-0 border-t border-slate-200 bg-white/95 backdrop-blur px-6 py-3 print:hidden z-40">
           <div className="w-full flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
+              <div className="hidden max-w-[380px] lg:block">
+                <RequiredChecklist items={requiredFields} />
+              </div>
               <button type="button" onClick={() => navigate('/vouchers')}
                 className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">
                 {t('common.cancel', 'Cancel')}

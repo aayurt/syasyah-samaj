@@ -156,7 +156,7 @@ export default function OrganisationLoginForm() {
 
       // Role-based routing
       if (activePortal === 'accounting') {
-        router.push('/app')
+        router.push('/select-company')
       } else if (activePortal === 'coordinator') {
         router.push('/portal/coordinator')
       } else {
@@ -399,7 +399,7 @@ export default function OrganisationLoginForm() {
               {content.coordinatorDeskLink}
             </Link>
             <Link
-              href="/app"
+              href="/select-company"
               className="px-2.5 py-1 bg-white dark:bg-stone-900 border border-stone-300 dark:border-stone-700 rounded font-medium text-stone-800 dark:text-stone-200 hover:border-stone-900 dark:hover:border-stone-100 hover:text-black dark:hover:text-white transition-colors"
             >
               {content.dhukuCashierLink}

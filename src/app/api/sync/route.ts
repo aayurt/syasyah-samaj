@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
+import { getCurrentUser } from '@/lib/auth/getCurrentUser'
+import { isCentralUser } from '@/access/tenantScoped'
+import { getUserTenantIDs } from '@/utilities/getUserTenantIDs'
 
 /**
  * Unified sync endpoint: batch push operations + pull server changes.
@@ -8,6 +11,12 @@ import config from '@payload-config'
  * POST /api/sync
  * Body: { lastSyncAt?: string, operations?: SyncOperation[] }
  * Response: { serverTime, applied[], conflicts[], changes[] }
+ *
+ * Company Context: Requests must carry x-active-company-id (the middleware copies
+ * it to x-verified-active-company-id). Because the id is client-supplied, this
+ * handler authorises it against the session: central roles may use any company,
+ * illaka-scoped users only the tenants assigned to them. All operations are then
+ * scoped to that company to prevent cross-company data access.
  */
 
 interface SyncOperation {
@@ -47,6 +56,32 @@ const ALLOWED_COLLECTIONS = new Set([
 
 const MAX_BATCH_SIZE = 100
 
+// Collections that are scoped to a specific company (tenant)
+// These must have a 'tenant' field that references the Tenants collection
+const TENANT_SCOPED_COLLECTIONS = new Set([
+  'documents',
+  'journal-entries',
+  'parties',
+  'items',
+  'gl-accounts',
+  'account-groups',
+  'stock-movements',
+  'tax-types',
+  'members',
+  'membership-types',
+  'recurring-schedules',
+  'expense-claims',
+  'fiscal-years',
+  'opening-balances',
+  'doc-sequences',
+])
+
+// Collections that are global (not tenant-scoped)
+const GLOBAL_COLLECTIONS = new Set([
+  'tenants',
+  'audit-logs',
+])
+
 export async function POST(req: NextRequest) {
   let payload: any
   try {
@@ -55,13 +90,35 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Server unavailable' }, { status: 503 })
   }
 
+  // Extract verified company context from middleware headers
+  // These headers are set by middleware after validating the client-provided headers
+  const verifiedActiveCompanyId = req.headers.get('x-verified-active-company-id')
+
+  // Server-side validation: require verified company context
+  if (!verifiedActiveCompanyId) {
+    return NextResponse.json(
+      { error: 'Active company context required. Please select a company first.' },
+      { status: 403 }
+    )
+  }
+
   // Auth check — require a logged-in billing user
-  const user = (req as any).user || (req as any).cookies?.get?.('better-auth.session_token')
-  // Payload injects req.user via the middleware; for Next.js App Router
-  // custom routes we need to check the session cookie ourselves.
-  // We'll rely on the session cookie being validated by Payload's auth
-  // middleware on the parent layout. If that doesn't apply, the overrideAccess
-  // calls below still enforce collection-level access via hooks.
+  const user = await getCurrentUser()
+  if (!user) {
+    return NextResponse.json({ error: 'Authentication required' }, { status: 401 })
+  }
+
+  // The company header is client-supplied, so authorise it against the session.
+  // Central roles may use any company; everyone else only their own tenants.
+  if (!isCentralUser(user as any)) {
+    const allowedCompanyIds = getUserTenantIDs(user as any).map((id) => String(id))
+    if (!allowedCompanyIds.includes(String(verifiedActiveCompanyId))) {
+      return NextResponse.json(
+        { error: 'Access denied for this company' },
+        { status: 403 },
+      )
+    }
+  }
 
   let body: { lastSyncAt?: string; operations?: SyncOperation[] }
   try {
@@ -104,6 +161,41 @@ export async function POST(req: NextRequest) {
       results.conflicts.push({ index: i, reason: `Unknown op: ${op.op}` })
       continue
     }
+
+    // Validate tenant scoping for tenant-scoped collections
+    // Client-provided data must match the verified active company
+    if (TENANT_SCOPED_COLLECTIONS.has(op.collection) && op.data) {
+      const dataTenantId = op.data.tenant
+      if (dataTenantId && String(dataTenantId) !== String(verifiedActiveCompanyId)) {
+        results.conflicts.push({
+          index: i,
+          reason: `Operation targets company ${dataTenantId} but active company is ${verifiedActiveCompanyId}. Cross-company operations are not allowed.`,
+        })
+        continue
+      }
+    }
+
+    // For update/delete operations, validate the target document belongs to the active company
+    if (TENANT_SCOPED_COLLECTIONS.has(op.collection) && op.id && ['update', 'delete'].includes(op.op)) {
+      try {
+        const existing = await payload.findByID({
+          collection: op.collection,
+          id: op.id,
+          depth: 0,
+          overrideAccess: true,
+        })
+        if (existing?.tenant && String(existing.tenant) !== String(verifiedActiveCompanyId)) {
+          results.conflicts.push({
+            index: i,
+            reason: `Document ${op.id} belongs to company ${existing.tenant} but active company is ${verifiedActiveCompanyId}. Access denied.`,
+          })
+          continue
+        }
+      } catch {
+        // If we can't verify, let the operation proceed but it will fail in processOperation
+        // if the document doesn't exist or access is denied
+      }
+    }
   }
 
   // ── 2. Process operations in a single transaction ──────────────────
@@ -123,7 +215,18 @@ export async function POST(req: NextRequest) {
           if (results.conflicts.some((c) => c.index === i)) continue
 
           try {
-            const result = await processOperation(payload, op, txnId)
+            // Inject verified company context into operation data for create operations
+            let processedOp = op
+            if (op.op === 'create' && TENANT_SCOPED_COLLECTIONS.has(op.collection) && op.data) {
+              processedOp = {
+                ...op,
+                data: {
+                  ...op.data,
+                  tenant: verifiedActiveCompanyId, // Force tenant to verified active company
+                },
+              }
+            }
+            const result = await processOperation(payload, processedOp, txnId)
             results.applied.push({ index: i, ...result })
           } catch (err: any) {
             results.conflicts.push({
@@ -180,6 +283,7 @@ export async function POST(req: NextRequest) {
   }
 
   // ── 3. Pull changes since lastSyncAt ──────────────────────────────
+  // Scope all queries to the verified active company
 
   if (body.lastSyncAt) {
     const changeCollections = [
@@ -201,11 +305,19 @@ export async function POST(req: NextRequest) {
 
     for (const slug of changeCollections) {
       try {
+        // Build where clause scoped to verified active company
+        const whereClause: any = {
+          updatedAt: { greater_than: body.lastSyncAt },
+        }
+
+        // Add tenant filter for tenant-scoped collections
+        if (TENANT_SCOPED_COLLECTIONS.has(slug)) {
+          whereClause.tenant = { equals: verifiedActiveCompanyId }
+        }
+
         const res = await payload.find({
           collection: slug as any,
-          where: {
-            updatedAt: { greater_than: body.lastSyncAt },
-          },
+          where: whereClause,
           limit: 500,
           depth: 0,
           sort: 'updatedAt',

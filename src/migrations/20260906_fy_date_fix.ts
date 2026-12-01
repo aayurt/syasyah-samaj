@@ -16,6 +16,10 @@ import { MigrateUpArgs, MigrateDownArgs, sql } from '@payloadcms/db-postgres'
  * known-wrong value, verified against the label's true fiscal year
  * (start = Shrawan 1 of the label year; end = Asar 31 = day before Shrawan 1
  * of the following year). Idempotent: re-running changes nothing.
+ *
+ * Note: a later migration (2026-09-XX) adds a nullable `bs_year` integer column
+ * to `fiscal_years` so the server carries the Bikram Sambat identity of a fiscal
+ * year as first-class data instead of guessing it from the AD start date.
  */
 export async function up({ db }: MigrateUpArgs): Promise<void> {
   // Rows verified against the BS calendar on 2026-09-06:
@@ -35,6 +39,21 @@ export async function up({ db }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
     UPDATE "fiscal_years" SET "start_date" = '2026-07-17 00:00:00+00', "end_date" = '2027-07-15 00:00:00+00', "updated_at" = now()
     WHERE "id" = 1 AND "start_date" = '2026-07-16 00:00:00+00';
+  `)
+
+  // Populate `bs_year` for the rows touched above from their now-correct AD
+  // start dates. The 2078-79 row is left untouched on purpose: its label
+  // (2078-79) does not match the AD-start BS convention used here, so its
+  // bs_year stays null until a later explicit update if needed.
+  await db.execute(sql`
+    UPDATE "fiscal_years"
+    SET "bs_year" = (EXTRACT(YEAR FROM "start_date")::integer - 56), "updated_at" = now()
+    WHERE "bs_year" = 0
+      AND "id" IN (
+        SELECT "id" FROM "fiscal_years"
+        WHERE "label" IN ('2081-82', '2083-84')
+          AND "start_date" IS NOT NULL
+      )
   `)
 }
 

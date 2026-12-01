@@ -13,6 +13,7 @@ import { getBillingSettingsToggles, getFilteredDocTypeOptions } from '@/utilitie
 import { getPayload } from 'payload'
 import { currentAvco } from '@/utilities/stockValuation'
 import { assignTenant } from '@/utilities/tenantScope'
+import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { paginate, parsePagination } from '@/utilities/pagination'
 
 import { DOC_TYPE_OPTIONS } from "../DocSequences/index"
@@ -77,7 +78,7 @@ type DocLine = {
   item?: string | null
 }
 
-function recomputeTotals(d: any, settings?: any) {
+function recomputeTotals(d: any, vatEnabled: boolean) {
   const lines: DocLine[] = d.lines || []
   if (lines.length === 0) {
     // When called from the local API (req.payload.create()), Payload 3.x
@@ -101,10 +102,11 @@ function recomputeTotals(d: any, settings?: any) {
   }
   const lineSum = round2(net)
 
-  // Non-profit-making organisations do not charge VAT on sales or purchases —
-  // skip all tax computation so gross == net and no tax ledger legs post.
-  // Also skip if tax types are disabled for profit-making organisations.
-  if (settings && (settings.isProfitMaking === false || settings.taxTypeEnabled === false)) {
+  // Non-profit-making organisations that are not VAT-registered do not charge
+  // VAT on sales or purchases — skip all tax computation so gross == net and
+  // no tax ledger legs post. The profile is resolved per organisation from the
+  // document's tenant (see resolveVatEnabled).
+  if (!vatEnabled) {
     d.taxLines = []
     d.taxRate = 0
     d.taxTotal = 0
@@ -240,6 +242,59 @@ async function getSettings(payload: PayloadRequest['payload']) {
   } catch {
     return {}
   }
+}
+
+/** Tenant relationship values arrive as an id or a populated doc. */
+function relationshipId(value: any): any {
+  if (value == null) return null
+  if (typeof value === 'object') return value.id ?? null
+  if (typeof value === 'string' && value.trim() !== '' && !Number.isNaN(Number(value))) {
+    return Number(value)
+  }
+  return value
+}
+
+/**
+ * Whether VAT applies to a document's tenant.
+ *
+ * The non-profit / VAT profile lives on the parent company itself
+ * (Tenants.isNonProfit / vatEnabled), not in the global billing settings, so it
+ * is resolved per organisation: a branch inherits its parent's profile.
+ * Documents with no tenant fall back to the legacy global flags.
+ */
+async function resolveVatEnabled(
+  payload: PayloadRequest['payload'],
+  tenantRef: any,
+): Promise<boolean> {
+  try {
+    const tenantId = relationshipId(tenantRef)
+    if (tenantId != null) {
+      let tenant = (await payload.findByID({
+        collection: 'tenants',
+        id: tenantId,
+        depth: 0,
+        overrideAccess: true,
+      })) as any
+      const parentId = relationshipId(tenant?.parent)
+      if (parentId != null) {
+        tenant =
+          ((await payload.findByID({
+            collection: 'tenants',
+            id: parentId,
+            depth: 0,
+            overrideAccess: true,
+          })) as any) ?? tenant
+      }
+      if (tenant) {
+        // Profit-making orgs always charge VAT; non-profits only when registered.
+        return !(tenant.isNonProfit === true && tenant.vatEnabled === false)
+      }
+    }
+  } catch {
+    // Fall through to the legacy global settings.
+  }
+  const settings = await getSettings(payload)
+  return !(settings?.isProfitMaking === false || settings?.taxTypeEnabled === false)
 }
 
 /**
@@ -2396,6 +2451,20 @@ export const Documents: CollectionConfig = {
     ],
     beforeValidate: [
       assignTenant,
+      // Cross-entity isolation: every account a document posts to (line items
+      // or journal lines) must belong to the document's own legal entity.
+      async ({ data, req }) => {
+        const d = data as any
+        const lines = Array.isArray(d?.lines) ? d.lines : []
+        const journalLines = Array.isArray(d?.journalLines) ? d.journalLines : []
+        const refs = [
+          ...lines.map((line: any) => line?.account),
+          ...journalLines.map((line: any) => line?.account),
+        ]
+        if (refs.length === 0) return data
+        await assertAccountsBelongToTenant(req.payload, d.tenant, refs, 'document')
+        return data
+      },
       // Closed fiscal year enforcement: a document dated inside a closed
       // year cannot be created or edited. The active (working) year and any
       // other open year remain editable.
@@ -2411,7 +2480,7 @@ export const Documents: CollectionConfig = {
         }
         return data
       },
-      async ({ data, operation, req }) => {
+      async ({ data, operation, originalDoc, req }) => {
         if (operation !== 'create' && operation !== 'update') return data
         const d = data as any
         if (d.docType === 'journal-voucher') {
@@ -2443,8 +2512,11 @@ export const Documents: CollectionConfig = {
         // Skip recomputeTotals for local API calls where arrays aren't flattened;
         // totals must be pre-supplied by the caller (see Members pay-fee endpoint).
         if (d.lines && d.lines.length > 0) {
-          const settings = await getSettings(req.payload)
-          recomputeTotals(d, settings)
+          const vatEnabled = await resolveVatEnabled(
+            req.payload,
+            d.tenant ?? (originalDoc as any)?.tenant,
+          )
+          recomputeTotals(d, vatEnabled)
         }
         return data
       },
@@ -2554,6 +2626,215 @@ export const Documents: CollectionConfig = {
         condition: (_) => true,  // Always show, options will be filtered
       },
       options: DOC_TYPE_OPTIONS
-    }
+    },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'draft',
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'Posted', value: 'posted' },
+        { label: 'Void', value: 'void' },
+      ],
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'number',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'journalEntry',
+      type: 'relationship',
+      relationTo: 'journal-entries',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'narration',
+      type: 'textarea',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'orderStatus',
+      type: 'select',
+      options: [
+        { label: 'Pending', value: 'pending' },
+        { label: 'Confirmed', value: 'confirmed' },
+        { label: 'Cancelled', value: 'cancelled' },
+        { label: 'Partial', value: 'partial' },
+      ],
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'confirmedAt',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'cancelledAt',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'postedAt',
+      type: 'date',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'voidedItems',
+      type: 'array',
+      fields: [
+        { name: 'itemIndex', type: 'number' },
+        { name: 'quantity', type: 'number' },
+        { name: 'reason', type: 'text' },
+        { name: 'reversalEntryId', type: 'text' },
+        { name: 'voidedAt', type: 'date' },
+        { name: 'voidedBy', type: 'text' },
+      ],
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'voidedAmount',
+      type: 'number',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'referenceTo',
+      type: 'relationship',
+      relationTo: 'documents',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'referenceToDocType',
+      type: 'select',
+      options: DOC_TYPE_OPTIONS,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'netTotal',
+      type: 'number',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'taxTotal',
+      type: 'number',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'taxRate',
+      type: 'number',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'taxLines',
+      type: 'array',
+      fields: [
+        { name: 'name', type: 'text' },
+        { name: 'rate', type: 'number' },
+        { name: 'amount', type: 'number' },
+        { name: 'baseAmount', type: 'number' },
+        { name: 'nature', type: 'select', options: [{ label: 'Additive', value: 'additive' }, { label: 'Inclusive', value: 'inclusive' }, { label: 'Withholding', value: 'withholding' }] },
+      ],
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'grossTotal',
+      type: 'number',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
+    {
+      name: 'lines',
+      type: 'array',
+      fields: [
+        { name: 'description', type: 'text' },
+        { name: 'qty', type: 'number' },
+        { name: 'rate', type: 'number' },
+        { name: 'amount', type: 'number' },
+        { name: 'item', type: 'relationship', relationTo: 'items' },
+        { name: 'taxRate', type: 'number' },
+        { name: 'taxAmount', type: 'number' },
+        { name: 'account', type: 'relationship', relationTo: 'gl-accounts' },
+      ],
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'party',
+      type: 'relationship',
+      relationTo: 'parties',
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'date',
+      type: 'date',
+      required: true,
+      admin: {
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'tenant',
+      type: 'relationship',
+      relationTo: 'tenants',
+      required: true,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+      },
+    },
   ]
 }

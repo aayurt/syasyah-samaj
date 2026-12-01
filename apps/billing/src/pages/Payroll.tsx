@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Banknote, Plus, Trash2, Users } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import Drawer from '../components/Drawer'
 import { todayAD } from '../lib/nepaliDate'
 import { pushToast } from '../lib/toast'
 import type { Account, Employee, PayrollRun } from '../lib/types'
@@ -327,26 +328,29 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               <Users size={18} className="text-slate-500" />
               Employee roster
             </h2>
-            {!showForm && (
-              <button
-                onClick={() => {
-                  setForm(emptyForm())
-                  setFormError('')
-                  setShowForm(true)
-                }}
-                className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700"
-              >
-                <Plus size={15} />
-                New employee
-              </button>
-            )}
+            <button
+              onClick={() => {
+                setForm(emptyForm())
+                setFormError('')
+                setShowForm(true)
+              }}
+              className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700"
+            >
+              <Plus size={15} />
+              New employee
+            </button>
           </div>
 
-          {showForm && (
+          <Drawer
+            isOpen={showForm}
+            onClose={() => { setShowForm(false); setFormError(''); setForm(emptyForm()); }}
+            title="New Employee"
+            subtitle="Add a new employee to the payroll roster."
+          >
             <form
               data-testid="employee-form"
               onSubmit={(e) => e.preventDefault()}
-              className="mb-4 space-y-4 rounded-lg border border-slate-200 bg-white p-4"
+              className="space-y-4"
             >
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <label className="block text-sm">
@@ -581,7 +585,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                 </button>
               </div>
             </form>
-          )}
+          </Drawer>
 
           {/* Roster table */}
           {employees.length === 0 ? (

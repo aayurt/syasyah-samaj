@@ -26,6 +26,8 @@ import * as migration_20261117_100000_coa_account_master_fields from './20261117
 import * as migration_20261117_110000_coa_opening_balance_batches_lines from './20261117_110000_coa_opening_balance_batches_lines';
 import * as migration_20261117_120000_account_groups_level from './20261117_120000_account_groups_level';
 import * as migration_20261120_140234_add_is_profit_making_to_billing_settings from './20261120_140234_add_is_profit_making_to_billing_settings';
+import * as migration_20261130_120000_coa_integrity from './20261130_120000_coa_integrity';
+import * as migration_20261201_080000_coa_templates from './20261201_080000_coa_templates';
 
 export const migrations = [
   {
@@ -167,5 +169,15 @@ export const migrations = [
     up: migration_20261120_140234_add_is_profit_making_to_billing_settings.up,
     down: migration_20261120_140234_add_is_profit_making_to_billing_settings.down,
     name: '20261120_140234_add_is_profit_making_to_billing_settings'
+  },
+  {
+    up: migration_20261130_120000_coa_integrity.up,
+    down: migration_20261130_120000_coa_integrity.down,
+    name: '20261130_120000_coa_integrity',
+  },
+  {
+    up: migration_20261201_080000_coa_templates.up,
+    down: migration_20261201_080000_coa_templates.down,
+    name: '20261201_080000_coa_templates',
   },
 ];

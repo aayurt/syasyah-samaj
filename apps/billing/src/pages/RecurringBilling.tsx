@@ -7,6 +7,7 @@ import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import type { RecurringSchedule, RecurringFrequency, DocType, Party } from '../lib/types'
+import Drawer from '../components/Drawer'
 import SearchSelect from '../components/SearchSelect'
 
 const FREQ_OPTIONS: { value: RecurringFrequency; label: string }[] = [
@@ -194,7 +195,7 @@ export default function RecurringBilling() {
           {t('recurringBilling.title', 'Recurring Billing')}
         </h1>
         <button
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => { setShowForm(true); resetForm(); setError('') }}
           className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
         >
           <Plus size={14} />
@@ -203,9 +204,14 @@ export default function RecurringBilling() {
       </div>
 
       {/* ── Create form ────────────────────────────────────── */}
-      {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-lg border border-slate-200 bg-white p-5">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">{t('recurringBilling.newSchedule', 'New Recurring Schedule')}</h3>
+      <Drawer
+        isOpen={showForm}
+        onClose={() => { setShowForm(false); resetForm(); setError('') }}
+        title="New Recurring Schedule"
+        subtitle="Create a template that auto-generates invoices on a schedule."
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <h3 className="mb-3 text-sm font-semibold text-slate-700">New Recurring Schedule</h3>
           {error && (
             <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
           )}
@@ -304,11 +310,11 @@ export default function RecurringBilling() {
               className="inline-flex h-[42px] items-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50">
               {submitting ? t('msg.saving', 'Creating…') : t('recurringBilling.newSchedule', 'Create Schedule')}
             </button>
-            <button type="button" onClick={() => { setShowForm(false); resetForm() }}
+            <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }}
               className="text-sm text-slate-500 hover:text-slate-700">{t('common.cancel', 'Cancel')}</button>
           </div>
         </form>
-      )}
+      </Drawer>
 
       {/* ── Schedule list ──────────────────────────────────── */}
       <div className="rounded-lg border border-slate-200 bg-white">

@@ -159,9 +159,9 @@ export function parseBsDate(bsDateStr: string): BSDate | null {
   const match = bsDateStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   if (!match) return null;
   
-  const year = parseInt(match[1], 10);
-  const month = parseInt(match[2], 10);
-  const day = parseInt(match[3], 10);
+  const year = parseInt(match[1]!, 10);
+  const month = parseInt(match[2]!, 10);
+  const day = parseInt(match[3]!, 10);
   
   if (month < 1 || month > 12 || day < 1 || day > 31) return null;
   

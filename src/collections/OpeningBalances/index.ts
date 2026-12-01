@@ -6,6 +6,7 @@ import {
 } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
+import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { resolveScopedTenant, isCentralUser } from '@/access/tenantScoped'
 import { isBillingUser } from '@/access/tenantScoped'
 import { toNum, round2 } from '@/utilities/journalValidation'
@@ -807,6 +808,21 @@ export const OpeningBalances: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeValidate: [assignTenant, rejectClosedYear],
+    beforeValidate: [
+      assignTenant,
+      rejectClosedYear,
+      // The account being opened must belong to the same legal entity.
+      async ({ data, req }) => {
+        const d = data as any
+        if (!d?.account) return data
+        await assertAccountsBelongToTenant(
+          req.payload,
+          d.tenant,
+          [d.account],
+          'opening balance',
+        )
+        return data
+      },
+    ],
   },
 }

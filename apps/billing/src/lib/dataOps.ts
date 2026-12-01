@@ -1,7 +1,5 @@
-import { useEffect, useRef } from 'react'
-import { api, getEngine } from './api'
-import { useCachedGlobals } from './useCachedGlobals'
-import type { BillingSettings } from './types'
+import { useEffect } from 'react'
+import { api, clearGlobalsCache, getEngine } from './api'
 
 /**
  * Data Management helpers — cleanup + demo seeding.
@@ -183,35 +181,83 @@ export async function runSeedSelective(
   return res
 }
 
+const EPOCH_POLL_MS = 60_000
+
+/** Guard against a second reload while one is already in flight. */
+let reloadScheduled = false
+
 /**
- * Cross-device invalidation: when `billing-settings.dataEpoch` bumps (someone
- * ran cleanup / seeded demo data elsewhere), drop locally cached transaction
- * lists so the next read re-pulls from the server. Harmless on every-day
- * settings saves — dataEpoch only moves on data operations.
+ * Cross-device / cross-session invalidation.
+ *
+ * `billing-settings.dataEpoch` identifies the server's current data
+ * generation. In-app data operations (cleanup / reset / seed) and out-of-band
+ * resets (`scripts/reset-local.ts`) move it forward.
+ *
+ * When a browser sees an epoch that differs from the one its caches were
+ * built from — *any* difference, including a lower value, which is what a
+ * TRUNCATE-based reset looks like — it drops the whole offline read cache,
+ * the `lastSyncAt` pull cursor and the cached globals, then reloads. Without
+ * this the cache-first lists keep rendering rows the server has already
+ * deleted, and a pre-wipe cursor hides the deletions from the next pull.
+ *
+ * The epoch is read with a bare `fetch` (no-store) so none of the caches in
+ * front of it — the globals localStorage cache, IndexedDB reads — can hide
+ * the change. The outbox is deliberately left alone: queued writes are user
+ * data and surface as conflicts if their rows are gone.
  */
 export function useDataEpochWatcher(): void {
-  const { data: settings } = useCachedGlobals<BillingSettings>('/globals/billing-settings')
-  const seen = useRef<string | null>(null)
-
   useEffect(() => {
-    const server = Number(settings?.dataEpoch ?? 0)
-    const localRaw = localStorage.getItem(EPOCH_KEY)
-    const local = localRaw === null ? null : Number(localRaw)
-    // First observed value just initialises the marker — never invalidate on
-    // cold start (the cache is already current).
-    if (seen.current === null) {
-      seen.current = String(local ?? server)
-      localStorage.setItem(EPOCH_KEY, String(local ?? server))
-      return
+    let cancelled = false
+
+    const check = async () => {
+      try {
+        const res = await fetch('/api/globals/billing-settings?depth=0', {
+          credentials: 'include',
+          cache: 'no-store',
+        })
+        if (!res.ok) return
+        const body = (await res.json()) as { dataEpoch?: number | string | null }
+        const rawEpoch = body?.dataEpoch
+        if (rawEpoch === undefined || rawEpoch === null) return
+
+        const server = String(rawEpoch)
+        const local = localStorage.getItem(EPOCH_KEY)
+
+        // First sighting: adopt the server generation — nothing to clear.
+        if (local === null) {
+          localStorage.setItem(EPOCH_KEY, server)
+          return
+        }
+        if (local === server || cancelled || reloadScheduled) return
+
+        // The data generation changed: this browser's cache belongs to a
+        // different data set. Record the new epoch first so a reload can
+        // never loop, then wipe local state and re-bootstrap from the server.
+        reloadScheduled = true
+        localStorage.setItem(EPOCH_KEY, server)
+        clearGlobalsCache()
+        try {
+          await getEngine().clearLocalData()
+        } catch {
+          /* reload anyway — the server is the source of truth */
+        }
+        window.location.reload()
+      } catch {
+        /* offline or transient error — retry on the next tick */
+      }
     }
-if (local !== null && server > local) {
-      localStorage.setItem(EPOCH_KEY, String(server))
-      // Clear both unscoped and current-tenant-scoped read caches so the next
-      // render re-pulls the post-operation data from the server.
-      const engine = getEngine() as unknown as { invalidate: (c: string, t?: string) => Promise<void>; _tenant?: string }
-      const tenant = typeof engine._tenant === 'string' && engine._tenant ? engine._tenant : undefined
-      void invalidateCollections(DATA_COLLECTIONS, tenant)
+
+    void check()
+    const timer = setInterval(() => { void check() }, EPOCH_POLL_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void check()
     }
-    seen.current = String(server)
-  }, [settings?.dataEpoch])
+    document.addEventListener('visibilitychange', onVisible)
+
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
 }

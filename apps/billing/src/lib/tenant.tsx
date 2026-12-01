@@ -26,6 +26,12 @@ export type TenantOption = {
   pan?: string
   parent?: string | { id: string | number; name?: string; code?: string } | null
   parentId?: string | null
+  /** Parent orgs: may this company have sub-companies? Defaults to true. */
+  allowSubCompanies?: boolean
+  /** Parent orgs: non-profit organisation (drives VAT on invoices). */
+  isNonProfit?: boolean
+  /** Non-profits only: include VAT on sales & purchase invoices. */
+  vatEnabled?: boolean
   contactInfo?: {
     phone?: string
     email?: string
@@ -172,6 +178,9 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
             parentId,
             contactInfo: t.contactInfo || null,
             location: t.location || null,
+            allowSubCompanies: t.allowSubCompanies ?? true,
+            isNonProfit: t.isNonProfit ?? false,
+            vatEnabled: t.vatEnabled ?? true,
           }
         })
         setTenants(opts)

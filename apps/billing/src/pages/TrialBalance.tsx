@@ -61,7 +61,7 @@ export default function TrialBalance() {
 
   useEffect(() => {
     load()
-  }, [cacheVersion, online, tenantId])
+  }, [online, tenantId])
 
   const openVoucher = async (docId: number | string | null | undefined) => {
     if (!docId) return

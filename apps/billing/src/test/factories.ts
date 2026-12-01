@@ -338,10 +338,10 @@ export function createMockDataSet(count: number = 10) {
 export function createMockCoAHierarchy() {
   const groups: AccountGroup[] = [
     createMockAccountGroup({ id: 1, code: '1', name: 'Assets', type: 'asset' }),
-    createMockAccountGroup({ id: 2, code: '11', name: 'Current Assets', type: 'asset', parentId: 1 }),
-    createMockAccountGroup({ id: 3, code: '12', name: 'Fixed Assets', type: 'asset', parentId: 1 }),
+    createMockAccountGroup({ id: 2, code: '11', name: 'Current Assets', type: 'asset', parent: 1 }),
+    createMockAccountGroup({ id: 3, code: '12', name: 'Fixed Assets', type: 'asset', parent: 1 }),
     createMockAccountGroup({ id: 4, code: '2', name: 'Liabilities', type: 'liability' }),
-    createMockAccountGroup({ id: 5, code: '21', name: 'Current Liabilities', type: 'liability', parentId: 4 }),
+    createMockAccountGroup({ id: 5, code: '21', name: 'Current Liabilities', type: 'liability', parent: 4 }),
     createMockAccountGroup({ id: 6, code: '3', name: 'Equity', type: 'equity' }),
     createMockAccountGroup({ id: 7, code: '4', name: 'Income', type: 'income' }),
     createMockAccountGroup({ id: 8, code: '5', name: 'Expenses', type: 'expense' }),

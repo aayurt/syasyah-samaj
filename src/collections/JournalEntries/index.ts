@@ -1,18 +1,60 @@
 import {
   isBillingUser,
+  isCentralUser,
   resolveScopedTenant,
   scopedCreate,
   scopedDelete,
   scopedRead,
   scopedUpdate,
 } from '@/access/tenantScoped'
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Payload } from 'payload'
 import { ValidationError } from 'payload'
 import { JOURNAL_EPSILON, round2, toNum, validateJournalLines } from '@/utilities/journalValidation'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { getBillingSettings } from '@/utilities/billingSettings'
 import { assignTenant } from '@/utilities/tenantScope'
+import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { paginate, parsePagination } from '@/utilities/pagination'
+
+/** Code of the per-illaka inter-illaka clearing account. */
+const INTER_ILLAKA_CLEARING_CODE = '1999'
+
+/**
+ * Clearing account for one side of an inter-illaka transfer: the illaka's own
+ * code-1999 account so the leg balances inside its own books, falling back to
+ * the org-wide default in billing settings (and failing loudly when neither
+ * exists, rather than posting a leg against a foreign tenant's account).
+ */
+async function resolveInterIllakaClearingId(
+  payload: Payload,
+  tenantId: number | string,
+  label: string,
+): Promise<number> {
+  const own = await payload.find({
+    collection: 'gl-accounts',
+    where: {
+      and: [
+        { tenant: { equals: tenantId } },
+        { code: { equals: INTER_ILLAKA_CLEARING_CODE } },
+      ],
+    },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const account = (own.docs as any[])[0]
+  if (account) return Number(account.id)
+
+  const settings = (await payload.findGlobal({ slug: 'billing-settings', depth: 0 })) as any
+  const fallback = settings?.interIllakaClearingAccount
+  if (fallback) {
+    return Number(typeof fallback === 'object' ? fallback.id : fallback)
+  }
+
+  throw new Error(
+    `No inter-illaka clearing account for ${label}: create account ${INTER_ILLAKA_CLEARING_CODE} in its chart of accounts (or set interIllakaClearingAccount in billing settings).`,
+  )
+}
 
 function vErr(message: string): ValidationError {
   return new ValidationError({
@@ -639,8 +681,13 @@ export const JournalEntries: CollectionConfig = {
       path: '/transfers',
       method: 'post',
       handler: async (req) => {
-        if (!isBillingUser(req.user)) {
-          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        // Matches the UI gate: only central roles may move money across
+        // illakas. An illaka login must not be able to call this directly.
+        if (!isCentralUser(req.user)) {
+          return Response.json(
+            { error: 'Only central users can post inter-illaka transfers.' },
+            { status: 403 },
+          )
         }
         try {
           const body = (await req.json!()) as {
@@ -665,26 +712,21 @@ export const JournalEntries: CollectionConfig = {
           const date = body.date || new Date().toISOString().slice(0, 10)
           const ref = `TXF-${Date.now().toString(36)}`
           const narration = body.narration || `Cross-illaka transfer ${amount}`
-          const pool = (req.payload.db as any).pool
+          // Resolve each side's clearing account up front so a missing one
+          // fails before any leg is written.
+          const clearingFromId = await resolveInterIllakaClearingId(
+            req.payload,
+            body.fromTenant,
+            `the from illaka (tenant ${body.fromTenant})`,
+          )
+          const clearingToId = await resolveInterIllakaClearingId(
+            req.payload,
+            body.toTenant,
+            `the to illaka (tenant ${body.toTenant})`,
+          )
           const txn = await req.payload.db.beginTransaction()
           const txId = txn ?? undefined
           try {
-            const settings = (await req.payload.findGlobal({
-              slug: 'billing-settings',
-              depth: 0,
-            })) as any
-            const clearingId = settings?.interIllakaClearingAccount
-              ? Number(
-                  typeof settings.interIllakaClearingAccount === 'object'
-                    ? settings.interIllakaClearingAccount.id
-                    : settings.interIllakaClearingAccount,
-                )
-              : null
-            if (!clearingId) {
-              throw new Error(
-                'Configure interIllakaClearingAccount in billing settings before transferring.',
-              )
-            }
             // Leg 1: fromTenant credits its account, debits the clearing account.
             const je1 = await req.payload.create({
               collection: 'journal-entries',
@@ -696,7 +738,7 @@ export const JournalEntries: CollectionConfig = {
                 transferRef: ref,
                 lines: [
                   { account: Number(body.fromAccount), credit: amount },
-                  { account: clearingId, debit: amount },
+                  { account: clearingFromId, debit: amount },
                 ],
               } as any,
               req: { transactionID: txId, overrideAccess: true } as any,
@@ -713,7 +755,7 @@ export const JournalEntries: CollectionConfig = {
                 transferRef: ref,
                 lines: [
                   { account: Number(body.toAccount), debit: amount },
-                  { account: clearingId, credit: amount },
+                  { account: clearingToId, credit: amount },
                 ],
               } as any,
               req: { transactionID: txId, overrideAccess: true } as any,
@@ -758,8 +800,11 @@ export const JournalEntries: CollectionConfig = {
       path: '/transfers/:ref/void',
       method: 'post',
       handler: async (req) => {
-        if (!isBillingUser(req.user)) {
-          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        if (!isCentralUser(req.user)) {
+          return Response.json(
+            { error: 'Only central users can reverse inter-illaka transfers.' },
+            { status: 403 },
+          )
         }
         const ref = req.routeParams?.ref as string
         if (!ref) {
@@ -811,12 +856,14 @@ export const JournalEntries: CollectionConfig = {
               })
               reversals.push(rev.id)
             }
-            // Mark originals as voided
+            // Mark originals as voided. The status transition to `void` is
+            // what beforeChange allows — a narration-only update of a posted
+            // entry is rejected as an edit.
             for (const leg of legs) {
               await req.payload.update({
                 collection: 'journal-entries',
                 id: String(leg.id),
-                data: { narration: `[VOID] ${leg.narration || ''}` },
+                data: { narration: `[VOID] ${leg.narration || ''}`, status: 'void' },
                 req: { transactionID: txId, overrideAccess: true } as any,
                 overrideAccess: true,
               })
@@ -923,10 +970,31 @@ export const JournalEntries: CollectionConfig = {
   hooks: {
     beforeValidate: [
       assignTenant,
-      ({ data, operation }) => {
+      ({ data, operation, originalDoc }) => {
         if (operation !== 'create' && operation !== 'update') return data
-        const lines = (data as any)?.lines as JournalLine[] | null | undefined
-        validateLines(lines)
+        const d = data as any
+        // Partial updates (void / reopen / status changes) carry no `lines`.
+        // Validate the stored lines instead of rejecting the update for a
+        // missing array — otherwise every workflow update fails on this hook.
+        if (operation === 'update' && d?.lines === undefined) {
+          validateLines((originalDoc as any)?.lines as JournalLine[] | null | undefined)
+          return data
+        }
+        validateLines(d?.lines as JournalLine[] | null | undefined)
+        return data
+      },
+      // Cross-entity isolation: a posted line can only touch GL accounts that
+      // belong to the entry's own legal entity.
+      async ({ data, req }) => {
+        const d = data as any
+        const lines = Array.isArray(d?.lines) ? d.lines : []
+        if (lines.length === 0) return data
+        await assertAccountsBelongToTenant(
+          req.payload,
+          d.tenant,
+          lines.map((line: any) => line?.account),
+          'journal entry',
+        )
         return data
       },
     ],

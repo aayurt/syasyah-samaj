@@ -9,6 +9,7 @@ import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
 import { accountTypeOptions } from '../AccountGroups'
 import { validateAccountData } from '@/utilities/accountingValidation'
+import { assertAccountDeletable, assertAccountUpdateAllowed } from '@/utilities/accountIntegrity'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { paginate, parsePagination } from '@/utilities/pagination'
@@ -146,6 +147,14 @@ export const Accounts: CollectionConfig = {
     update: scopedUpdate,
     delete: scopedDelete,
   },
+  // Account codes are unique per legal entity, never globally. Postgres
+  // enforces it so two concurrent creates cannot slip past the hook check.
+  indexes: [
+    {
+      fields: ['tenant', 'code'],
+      unique: true,
+    },
+  ],
   endpoints: [
     {
       // Net balance per account from posted journal entries plus opening
@@ -615,6 +624,130 @@ export const Accounts: CollectionConfig = {
         } catch (err) {
           return Response.json({ error: err instanceof Error ? err.message : 'Import failed' }, { status: 400 })
         }
+      }
+    },
+    // ── POST /api/gl-accounts/clone-from-parent ─────────────────────
+    // Clone a template account into a new GL account under the current tenant.
+    // The new account inherits the template's code/name/type/class, gets
+    // source_template_account_id set, and is scoped to the caller's tenant.
+    {
+      path: '/clone-from-parent',
+      method: 'post',
+      handler: async (req) => {
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        try {
+          const body = (await req.json?.()) as any
+          const templateId = body.templateId
+          const parentId = body.parentId // optional: parent account id for the clone
+          if (!templateId) {
+            return Response.json({ error: 'templateId is required.' }, { status: 400 })
+          }
+
+          // Fetch the template account
+          const template = await req.payload.findByID({
+            collection: 'coa-template-accounts',
+            id: templateId,
+            depth: 0,
+            overrideAccess: true,
+          })
+          if (!template.docs || template.docs.length === 0) {
+            return Response.json({ error: 'Template account not found.' }, { status: 400 })
+          }
+          const tmpl = template.docs[0] as any
+
+          // Resolve tenant: user's illaka if available, else require explicit
+          let tenant = resolveScopedTenant(req, body.tenant)
+          if (!tenant) {
+            // Try to get from user's illaka membership
+            const user = req.user as any
+            if (user && user.tenants && user.tenants.length > 0) {
+              tenant = Number(user.tenants[0].tenant)
+            }
+          }
+          if (!tenant) {
+            return Response.json({ error: 'tenant is required.' }, { status: 400 })
+          }
+
+          // Build the new account data from the template
+          const data: any = {
+            code: tmpl.code,
+            name: tmpl.name,
+            type: tmpl.type,
+            class: tmpl.class || 'other',
+            isSystem: tmpl.isSystem || false,
+            active: true,
+            tenant,
+            sourceTemplateAccountId: String(templateId),
+            description: tmpl.description,
+          }
+
+          // Resolve parent if provided (creates a sub-account)
+          if (parentId) {
+            const parentAcct = await req.payload.findByID({
+              collection: 'gl-accounts',
+              id: parentId,
+              depth: 0,
+              overrideAccess: true,
+            })
+            if (parentAcct.docs && parentAcct.docs.length > 0) {
+              const parent = parentAcct.docs[0] as any
+              data.parent = parent.id
+              // Compute level from parent chain
+              let level = 0
+              let cursor: any = parent.parent
+              let hops = 0
+              while (cursor != null && hops < 50) {
+                level++
+                if (!cursor.parent) break
+                cursor = cursor.parent
+                hops++
+              }
+              data.level = Number(parent.level) + 1
+            }
+          }
+
+          // Resolve group if the template has one (via template group)
+          if (tmpl.parentTemplateGroup) {
+            const group = await req.payload.findByID({
+              collection: 'coa-template-groups',
+              id: tmpl.parentTemplateGroup,
+              depth: 0,
+              overrideAccess: true,
+            })
+            if (group.docs && group.docs.length > 0) {
+              const g = group.docs[0] as any
+              data.group = g.id
+            }
+          }
+
+          // Create the new account
+          const acct = await req.payload.create({
+            collection: 'gl-accounts',
+            data,
+            overrideAccess: true,
+          } as any)
+
+          return Response.json({
+            message: 'Account cloned successfully.',
+            account: {
+              id: acct.id,
+              code: acct.code,
+              name: acct.name,
+              type: acct.type,
+              class: acct.class,
+              level: acct.level,
+              parent: acct.parent,
+              group: acct.group,
+              isSystem: acct.isSystem,
+              sourceTemplateAccountId: acct.sourceTemplateAccountId,
+              tenant: acct.tenant,
+            },
+          })
+        } catch (err: any) {
+          return Response.json({ error: err.message || 'Clone failed' }, { status: 400 })
+        }
       },
     },
     // ── GET /api/gl-accounts/export ──────────────────────────────────
@@ -763,6 +896,16 @@ export const Accounts: CollectionConfig = {
     // company <-> tenant mapping: spec company_id == existing tenant.
     // Audit reuses existing audit-logs (entityType='account') — no dup table.
     {
+      name: 'isSystem',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description:
+          'System account — cannot be deleted, re-coded, re-typed or deactivated. Only descriptive fields may be edited.',
+        position: 'sidebar',
+      },
+    },
+    {
       name: 'status',
       type: 'select',
       defaultValue: 'active',
@@ -872,6 +1015,32 @@ export const Accounts: CollectionConfig = {
     },
   ],
   hooks: {
-    beforeValidate: [assignTenant, validateAccount],
+    beforeValidate: [
+      assignTenant,
+      validateAccount,
+      // Phase 2 — what an account *is* cannot change once it has activity.
+      async (args) => {
+        const { data, req, operation, originalDoc } = args
+        if (operation !== 'update' || !originalDoc || !data) return data
+        await assertAccountUpdateAllowed(req.payload, {
+          id: originalDoc.id,
+          data: data as Record<string, unknown>,
+          originalDoc: originalDoc as unknown as Record<string, unknown>,
+        })
+        return data
+      },
+    ],
+    beforeDelete: [
+      async (args) => {
+        const { id, req } = args
+        const doc =
+          (args as { doc?: Record<string, unknown> }).doc ??
+          ((await req.payload
+            .findByID({ collection: 'gl-accounts', id, depth: 0, overrideAccess: true })
+            .catch(() => null)) as Record<string, unknown> | null)
+        if (!doc) return
+        await assertAccountDeletable(req.payload, doc as any)
+      },
+    ],
   },
 }

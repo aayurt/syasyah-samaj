@@ -1,58 +1,47 @@
-import type { CollectionBeforeValidateHook, PayloadRequest } from 'payload'
+import type { CollectionBeforeValidateHook } from 'payload'
 
 /**
  * P1 illaka scoping — tenant assignment on write.
  *
  * The illaka field keeps its wire name `tenant`. This hook runs on every
  * scoped collection (accounts, documents, journal-entries, parties, items,
- * stock-movements) so the field can be `required` without breaking callers
- * that don't send it (the billing SPA, the posting engine).
+ * stock-movements, …) so the field can be `required` without breaking callers
+ * that don't send it.
  *
- * Resolution order:
- *   1. If the write already carries `tenant`, keep it (central users may pick
- *      an illaka; enforcement of "can only write to your own" is the next P1
- *      step, the access hooks).
- *   2. Otherwise, if the requesting user has a `tenants` array, use their
- *      first assigned illaka.
- *   3. Otherwise (central / super-admin / system), use the C00 central row,
- *      creating it lazily the first time so `required` never blocks writes.
+ * Policy (Phase 1 — strict tenant isolation):
+ *   - Illaka-scoped users are hard-scoped: their own illaka always wins.
+ *   - Every create must carry an explicit `tenant`. There is **no** silent
+ *     fallback to C00 / the first central tenant: an unscoped write is a bug
+ *     (or an attack surface), so it fails with a clear message instead of
+ *     landing in somebody else's books.
+ *   - Updates keep the record's existing company. Moving a record between
+ *     legal entities is a migration, never an ordinary write.
+ *
+ * System jobs (seeds, migrations, the posting engine) are plain Payload local
+ * API calls and are no weaker for this: they already know which entity they
+ * are writing to, and must pass that entity explicitly.
  */
-export async function resolveTenantId(
-  payload: PayloadRequest['payload'],
-): Promise<number | string | undefined> {
-  const found = await payload.find({
-    collection: 'tenants',
-    where: {
-      or: [
-        { code: { equals: 'C00' } },
-        { code: { equals: 'SYASYAJ' } },
-        { type: { equals: 'central' } },
-      ],
-    },
-    limit: 1,
-    depth: 0,
-  })
-  if (found.docs[0]?.id) return found.docs[0].id as number | string
 
-  const created = await payload.create({
-    collection: 'tenants',
-    data: {
-      code: 'C00',
-      name: 'Central Organization',
-      type: 'central',
-      slug: 'central-organization',
-      enabled: false,
-    },
-    overrideAccess: true,
-  })
-  return created.id as number | string
+export const TENANT_REQUIRED_MESSAGE =
+  'A company (tenant) is required for every accounting record. ' +
+  'Select the company that owns this record, or pass it explicitly from the system job that writes it.'
+
+/** Normalise a relationship value (id, populated doc, or empty) to a string id. */
+function tenantIdOf(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value === 'object') {
+    const id = (value as { id?: unknown }).id
+    return id === null || id === undefined ? null : String(id)
+  }
+  return String(value)
 }
 
-/** Assign the tenant on create/update when the write doesn't provide one. */
+/** Assign the tenant on create/update, or reject the write without one. */
 export const assignTenant: CollectionBeforeValidateHook = async ({
   data,
   req,
   operation,
+  originalDoc,
 }) => {
   if (operation !== 'create' && operation !== 'update') return data
   if (!data) return data
@@ -61,35 +50,48 @@ export const assignTenant: CollectionBeforeValidateHook = async ({
   const user = req.user as
     | {
         role?: string
-        tenants?: { tenant?: number | string }[]
+        tenants?: { tenant?: number | string | { id?: number | string } }[]
       }
     | null
     | undefined
-
-  const first = user?.tenants?.[0]
-  const assigned = first?.tenant
 
   // Illaka-scoped users are hard-scoped: their writes always carry their own
   // illaka, even if the request tries to pass a different one. The collection
   // access hooks additionally block reads/updates across illakas.
   if (user && user.role && isIllakaRole(user.role)) {
+    const assigned = user.tenants?.[0]?.tenant
     if (assigned) {
       d.tenant = assigned
       return data
     }
     // Illaka role without an assignment can't write anywhere — let required
-    // validation fail rather than silently scoping to C00.
+    // validation fail rather than silently scoping the row to anybody.
     delete d.tenant
     return data
   }
 
-  // Keep an explicitly provided tenant for central roles (super-admin / admin
-  // / central-*): they manage all books and may post into any illaka.
-  if (d.tenant) return data
+  const provided = tenantIdOf(d.tenant)
+  const current = tenantIdOf((originalDoc as { tenant?: unknown } | undefined)?.tenant)
 
-  // Central roles and system writes default to the C00 central row.
-  const id = await resolveTenantId(req.payload)
-  if (id) d.tenant = id
+  if (operation === 'create') {
+    if (!provided) throw new Error(TENANT_REQUIRED_MESSAGE)
+    return data
+  }
+
+  if (provided) {
+    if (current && provided !== current) {
+      throw new Error(
+        'A record cannot be moved to another company. Void or reverse it and record a new entry in the correct company.',
+      )
+    }
+    return data
+  }
+
+  // Update without an explicit tenant: the row keeps the company it already
+  // had. Normalise it onto `data` so later validation hooks (account
+  // ownership, required-field checks) see the row's company too.
+  if (!current) throw new Error(TENANT_REQUIRED_MESSAGE)
+  d.tenant = current
   return data
 }
 

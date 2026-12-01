@@ -213,6 +213,12 @@ export class IndexedDbAdapter implements StorageAdapter {
     await done
   }
 
+  async clearCache(): Promise<void> {
+    const { store, done } = await this.store('cache', 'readwrite')
+    store.clear()
+    await done
+  }
+
   // ── Key-value ─────────────────────────────────────────────────
 
   async getKey(key: string): Promise<string | null> {
@@ -234,6 +240,27 @@ export class IndexedDbAdapter implements StorageAdapter {
     const { store, done } = await this.store('kv', 'readwrite')
     store.delete(key)
     await done
+  }
+
+  async deleteKeysWithPrefix(prefix: string): Promise<number> {
+    const { store, done } = await this.store('kv', 'readwrite')
+    let removed = 0
+    const req = store.openCursor()
+    await new Promise<void>((resolve, reject) => {
+      req.onsuccess = () => {
+        const cursor = req.result
+        if (!cursor) return resolve()
+        const rec = cursor.value as { key: string }
+        if (rec.key.startsWith(prefix)) {
+          cursor.delete()
+          removed++
+        }
+        cursor.continue()
+      }
+      req.onerror = () => reject(req.error)
+    })
+    await done
+    return removed
   }
 
   // ── ID mapping ────────────────────────────────────────────────

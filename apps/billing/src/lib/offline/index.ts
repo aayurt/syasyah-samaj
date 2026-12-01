@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { getCompanyContextHeaders } from '../companyHeaders'
 import { SyncEngine as NewSyncEngine } from '../sync/SyncEngine'
 import type { StorageAdapter } from '../sync/StorageAdapter'
 import { IndexedDbAdapter } from '../sync/adapters/IndexedDbAdapter'
@@ -83,6 +84,11 @@ class CompatibilityEngine {
     this._tenant = tenant
   }
 
+  /** Company-scoped request headers for /api/sync. */
+  private companyHeaders(): Record<string, string> {
+    return getCompanyContextHeaders(this._tenant || undefined)
+  }
+
   private async ensure(): Promise<NewSyncEngine> {
     if (this.inner) return this.inner
     if (this.initPromise) {
@@ -103,6 +109,7 @@ class CompatibilityEngine {
         () => {
           this._cacheVersion++
         },
+        () => this.companyHeaders(),
       )
       await this.inner.init()
     })()
@@ -426,11 +433,22 @@ class CompatibilityEngine {
     this._cacheVersion++
   }
 
+  /** Drop all cached reads + the pull cursor (server data generation changed). */
+  async clearLocalData(): Promise<void> {
+    const engine = await this.ensure()
+    await engine.clearLocalData()
+    this._cacheVersion++
+  }
+
   /**
    * Pull only: single POST /api/sync with no outgoing ops.
    * Returns the number of changed documents.
    */
   async pull(tenant?: string): Promise<number> {
+    // Company-scoped endpoint: without an active company the server rejects
+    // the request, so there is nothing to pull.
+    const companyHeaders = this.companyHeaders()
+    if (!companyHeaders['x-active-company-id']) return 0
     // BackgroundSync calls pull() on mount and every 5 minutes expecting a
     // push+pull. When the outbox has entries, delegate to the engine so
     // queued writes are not stranded until the 60s periodic sync.
@@ -452,7 +470,7 @@ class CompatibilityEngine {
       }
       const res = await fetch('/api/sync', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...companyHeaders },
         credentials: 'include',
         body: JSON.stringify(body),
       })

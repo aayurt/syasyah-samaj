@@ -1,15 +1,44 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Access } from 'payload'
 
 import { sendFCMTopicNotification } from '@/utilities/sendFCMNotification'
 import { isAdmin } from '@/access/admin'
 import { updateAndDeleteAccess } from './access/updateAndDelete'
+import { getUserTenantIDs } from '@/utilities/getUserTenantIDs'
+import { CENTRAL_ROLES } from '@/access/tenantScoped'
+
+/**
+ * Read access for Tenants collection.
+ * Central users see all; other users see only their assigned tenants.
+ */
+const tenantReadAccess: Access = ({ req }) => {
+  if (!req?.user) return false
+
+  const user = req.user
+  const userRoles = user?.role ? [user.role] : []
+  const isCentralUser = userRoles.some((r) => CENTRAL_ROLES.has(r))
+
+  // Central users (super-admin, admin, central-*) see all tenants
+  if (isCentralUser) return true
+
+  // Other users see only their assigned tenants
+  const tenantIds = getUserTenantIDs(user)
+  if (tenantIds.length > 0) {
+    return {
+      id: {
+        in: tenantIds,
+      },
+    }
+  }
+
+  return false
+}
 
 export const Tenants: CollectionConfig = {
   slug: 'tenants',
   access: {
     create: isAdmin,
     delete: updateAndDeleteAccess,
-    read: () => true,
+    read: tenantReadAccess,
     update: updateAndDeleteAccess,
   },
   labels: {
@@ -35,39 +64,100 @@ export const Tenants: CollectionConfig = {
 
         const currentId = originalDoc?.id || (data as any)?.id || (req as any)?.id || (req as any)?.routeParams?.id || (req as any)?.params?.id
 
-        // If updating an existing doc and the name has not changed, skip uniqueness check
+        // Turning the hierarchy off while sub-companies exist would orphan
+        // them (they disappear from the picker but keep their data).
+        if (operation === 'update' && currentId && data.allowSubCompanies === false) {
+          const { totalDocs } = await req.payload.count({
+            collection: 'tenants',
+            where: { parent: { equals: currentId } },
+            overrideAccess: true,
+          })
+          if (totalDocs > 0) {
+            throw new Error(
+              `This company still has ${totalDocs} sub-company${totalDocs === 1 ? '' : 'ies'}. Remove or reassign them before turning off sub-companies.`,
+            )
+          }
+        }
+
+        // If updating an existing doc and the name has not changed, skip the
+        // uniqueness check — but never skip the hierarchy / permission rules.
+        let nameChanged = true
         if (operation === 'update' && originalDoc?.name) {
           const origName = typeof originalDoc.name === 'string' ? originalDoc.name.trim() : (originalDoc.name as any)?.en?.trim() || ''
-          if (origName.toLowerCase() === name.toLowerCase()) {
-            return data
-          }
+          nameChanged = origName.toLowerCase() !== name.toLowerCase()
         }
 
         const type = data.type || originalDoc?.type || 'illaka'
         const parent = data.parent !== undefined ? data.parent : originalDoc?.parent
         const isParent = type === 'central' || (!parent && type !== 'illaka')
 
-        if (isParent) {
-          const existing = await req.payload.find({
-            collection: 'tenants',
-            where: {
-              type: { equals: 'central' },
-            },
-            limit: 100,
-            depth: 0,
-          })
-          const conflict = existing.docs.find((doc) => {
-            if (currentId && String(doc.id) === String(currentId)) return false
-            const docName = typeof doc.name === 'string' ? doc.name.trim() : (doc.name as any)?.en?.trim() || ''
-            return docName.toLowerCase() === name.toLowerCase()
-          })
-          if (conflict) {
-            throw new Error(`A parent company with the name "${name}" already exists. Parent company names must be unique.`)
+        // Parent companies, and the organisation-wide profile on them
+        // (non-profit / VAT / sub-companies), are super-admin only for now.
+        // Local API calls (seeds, migrations) have no req.user and are exempt.
+        if (req.user && (req.user as any).role !== 'super-admin') {
+          if (isParent && operation === 'create') {
+            throw new Error('Only a super-admin can create a parent company.')
           }
-        } else if (parent && operation === 'create') {
-          // If creating a child company, ensure the parent company has Account Groups and Chart of Accounts configured
+          if (isParent && operation === 'update' && originalDoc) {
+            // Compare against each field's default so a partial payload (or an
+            // older row with nulls) is not mistaken for a change.
+            const nextAllow = data.allowSubCompanies === undefined ? undefined : data.allowSubCompanies !== false
+            const nextNonProfit = data.isNonProfit === undefined ? undefined : data.isNonProfit === true
+            const nextVat = data.vatEnabled === undefined ? undefined : data.vatEnabled !== false
+            const profileChanged =
+              (nextAllow !== undefined && nextAllow !== (originalDoc.allowSubCompanies !== false)) ||
+              (nextNonProfit !== undefined && nextNonProfit !== (originalDoc.isNonProfit === true)) ||
+              (nextVat !== undefined && nextVat !== (originalDoc.vatEnabled !== false))
+            if (profileChanged) {
+              throw new Error(
+                'Only a super-admin can change a parent company’s organisation profile (non-profit / VAT / sub-companies).',
+              )
+            }
+          }
+        }
+
+        if (isParent) {
+          if (nameChanged) {
+            const existing = await req.payload.find({
+              collection: 'tenants',
+              where: {
+                type: { equals: 'central' },
+              },
+              limit: 100,
+              depth: 0,
+            })
+            const conflict = existing.docs.find((doc) => {
+              if (currentId && String(doc.id) === String(currentId)) return false
+              const docName = typeof doc.name === 'string' ? doc.name.trim() : (doc.name as any)?.en?.trim() || ''
+              return docName.toLowerCase() === name.toLowerCase()
+            })
+            if (conflict) {
+              throw new Error(`A parent company with the name "${name}" already exists. Parent company names must be unique.`)
+            }
+          }
+        } else if (parent) {
+          // A parent can opt out of the hierarchy entirely (single-company org).
           const parentId = typeof parent === 'object' ? (parent as any)?.id : parent
           if (parentId) {
+            const parentDoc = await req.payload
+              .findByID({ collection: 'tenants', id: parentId, depth: 0, overrideAccess: true })
+              .catch(() => null)
+            if (parentDoc && (parentDoc as any).allowSubCompanies === false) {
+              throw new Error(
+                'This parent company is set up to work on its own and cannot have sub-companies. Enable "Allow sub-companies" on the parent first.',
+              )
+            }
+            // The hierarchy is two levels deep: parent company → branches
+            // (illakas). A branch can never own sub-companies of its own.
+            if (parentDoc && (parentDoc as any).type !== 'central') {
+              throw new Error(
+                'Sub-companies can only belong to a parent company. A branch (illaka) cannot have its own sub-companies.',
+              )
+            }
+          }
+
+          // If creating a child company, ensure the parent company has Account Groups and Chart of Accounts configured
+          if (parentId && operation === 'create') {
             const [parentGroups, parentAccounts] = await Promise.all([
               req.payload.find({
                 collection: 'account-groups',
@@ -182,6 +272,37 @@ export const Tenants: CollectionConfig = {
       },
     },
     {
+      name: 'allowSubCompanies',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        description:
+          'When off, this parent company works alone — no sub-companies can be created under it.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'isNonProfit',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description:
+          'Non-profit organisation. Sets the org profile used for VAT on sales and purchase invoices.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'vatEnabled',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        condition: (data: any) => data?.isNonProfit === true,
+        description:
+          'Include VAT on invoices. Only for non-profits registered for VAT; profit-making organisations always charge VAT.',
+        position: 'sidebar',
+      },
+    },
+    {
       name: 'description',
       type: 'text',
       localized: true
@@ -257,6 +378,43 @@ export const Tenants: CollectionConfig = {
       },
       defaultValue: false,
       index: true,
+    },
+    {
+      name: 'accountGroupsConfigured',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Whether account groups (account types) have been configured for this company.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'chartOfAccountsConfigured',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Whether chart of accounts has been configured for this company.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'fiscalYearConfigured',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        description: 'Whether fiscal year has been configured for this company.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'accountingReady',
+      type: 'ui',
+      admin: {
+        position: 'sidebar',
+        components: {
+          Field: '@/components/fields/AccountingReadyField',
+        },
+      },
     },
     {
       name: 'location',

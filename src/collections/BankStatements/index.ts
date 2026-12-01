@@ -9,6 +9,7 @@ import {
 import type { CollectionConfig } from 'payload'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { assignTenant } from '@/utilities/tenantScope'
+import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { parse } from 'csv-parse/sync'
 
 /**
@@ -108,6 +109,21 @@ export const BankStatements: CollectionConfig = {
             return Response.json({ error: 'Missing account (bank GL account id)' }, { status: 400 })
           }
           const tenant = resolveScopedTenant(req, body.tenant)
+          if (!tenant) {
+            return Response.json(
+              { error: 'A company is required to import a bank statement.' },
+              { status: 400 },
+            )
+          }
+          // The bank account must belong to the same legal entity.
+          try {
+            await assertAccountsBelongToTenant(req.payload, tenant, [account], 'bank statement')
+          } catch (err) {
+            return Response.json(
+              { error: err instanceof Error ? err.message : 'Invalid account' },
+              { status: 400 },
+            )
+          }
 
           let rows: any[]
           if (typeof body.csv === 'string' && body.csv.trim()) {
@@ -145,7 +161,7 @@ export const BankStatements: CollectionConfig = {
                 reference: r.reference,
                 amount: r.amount,
               })),
-              ...(tenant ? { tenant } : {}),
+              tenant,
             } as any,
           })
           return Response.json({ statement, importedRows: rows.length })

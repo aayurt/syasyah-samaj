@@ -23,6 +23,7 @@ import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import ActionMenu from '../components/ActionMenu'
+import Drawer from '../components/Drawer'
 import { TableSkeleton } from '../components/Skeleton'
 
 /** One row of the asset register, as returned by GET /fixed-assets/register. */
@@ -182,7 +183,7 @@ export default function FixedAssetsPage() {
 
   useEffect(() => {
     load()
-  }, [cacheVersion, tenantId, load])
+  }, [tenantId, load])
 
   const [searchParams, setSearchParams] = useSearchParams()
   const urlSortKey = searchParams.get('sort') || 'name'
@@ -529,12 +530,17 @@ export default function FixedAssetsPage() {
         ))}
       </div>
 
-      {showForm && (
-        <form onSubmit={save} className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
+      <Drawer
+        isOpen={showForm}
+        onClose={() => { setShowForm(false); setEditing(null) }}
+        title={editing != null ? 'Edit Fixed Asset' : 'New Fixed Asset'}
+        subtitle={editing != null
+          ? 'Modify asset details and depreciation settings.'
+          : 'Create a new fixed asset for the register.'}
+      >
+        <form onSubmit={save} className="space-y-4">
           <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing != null
-              ? `${t('common.edit', 'Edit')} ${t('fixedAssets.title', 'Fixed Asset')}`
-              : t('fixedAssets.newAsset', 'New Fixed Asset')}
+            {editing != null ? 'Edit Fixed Asset' : 'New Fixed Asset'}
           </h3>
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <label className="text-sm text-slate-700">
@@ -645,7 +651,7 @@ export default function FixedAssetsPage() {
             </label>
           </div>
           <div className="mt-3 flex items-center justify-end gap-2">
-            <LiquidButton type="button" variant="outline" size="sm" onClick={() => setShowForm(false)}>
+            <LiquidButton type="button" variant="outline" size="sm" onClick={() => { setShowForm(false); setEditing(null) }}>
               {t('common.cancel', 'Cancel')}
             </LiquidButton>
             <LiquidButton type="submit" variant="accent" size="sm" disabled={saving}>
@@ -653,7 +659,7 @@ export default function FixedAssetsPage() {
             </LiquidButton>
           </div>
         </form>
-      )}
+      </Drawer>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
         <SearchBox

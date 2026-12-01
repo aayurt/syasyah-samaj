@@ -324,7 +324,7 @@ export const BillingSettings: GlobalConfig = {
           },
           validate: (args: any) => {
             if (args.data?.isProfitMaking === false) {
-              return { error: 'Tax type is not applicable for non-profit organisations' }
+              return 'Tax type is not applicable for non-profit organisations'
             }
             return true
           },

@@ -41,7 +41,7 @@ export default function AddFiscalYearModal({
     if (years.length > 0) {
       // Find the latest year by endDate or startDate
       const sorted = [...years].sort((a, b) =>
-        String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || ''))
+        String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || '')),
       )
       const latest = sorted[0]
 
@@ -126,9 +126,11 @@ export default function AddFiscalYearModal({
 
     const overlap = findOverlappingFiscalYear(startDate, endDate, years)
     if (overlap) {
-      const overlapLabel = overlap.label || `FY ${overlap.startDate}`
+      const overlapConnectiveText = overlap.endDate
+        ? ` overlaps with existing year "${overlap.label || `FY ${overlap.startDate}`}" (${overlap.startDate} to ${overlap.endDate}). Fiscal year periods cannot touch or overlap.`
+        : ` overlaps with existing year "${overlap.label || `FY ${overlap.startDate}`}" (${overlap.startDate}). Fiscal year periods cannot touch or overlap.`
       setError(
-        `Fiscal year duration overlaps with existing fiscal year "${overlapLabel}" (${overlap.startDate} to ${overlap.endDate}). Fiscal year periods cannot touch or overlap.`
+        `This fiscal year duration${overlapConnectiveText}`
       )
       return
     }
@@ -232,6 +234,11 @@ export default function AddFiscalYearModal({
             <X size={18} />
           </button>
         </div>
+
+        {/* Info section: explains how fiscal years relate to each other.
+            Rendered as its own component (not an inline IIFE) so the existing
+            periods are listed and the no-overlap rule is stated up front. */}
+        {years.length > 0 && <FiscalYearInfoSection years={years} />}
 
         {error && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
@@ -345,6 +352,49 @@ export default function AddFiscalYearModal({
             </LiquidButton>
           </div>
         </form>
+      </div>
+    </div>
+  )
+}
+
+interface FiscalYearInfoSectionProps {
+  years: FiscalYear[]
+}
+
+function FiscalYearInfoSection({ years }: FiscalYearInfoSectionProps) {
+  const sorted = [...years].sort((a, b) =>
+    String(b.endDate || b.startDate || '').localeCompare(String(a.endDate || a.startDate || '')),
+  )
+  const latest = sorted[0]
+  const latestLabel = latest?.label || null
+  const latestStart = latest?.startDate || null
+  const latestEnd = latest?.endDate || null
+
+  return (
+    <div className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
+      <div className="font-semibold uppercase tracking-wider text-slate-600 mb-1">
+        Fiscal year order
+      </div>
+      <div className="space-y-1 leading-relaxed">
+        <p>
+          Each period should start on the day after the previous one ends. Periods
+          can never touch or overlap, so if a year already exists for{' '}
+          {latestStart ? latestStart.slice(0, 10) : 'this tenant'}, use a
+          start date after it instead.
+        </p>
+        {(latestLabel || latestStart) && (
+          <p>
+            Latest year so far:{' '}
+            {latestLabel || `FY ${latestStart?.slice(0, 10) || '—'}`}{' '}
+            ({latestStart?.slice(0, 10) || '—'} → {latestEnd?.slice(0, 10) || '—'}).
+          </p>
+        )}
+        <p className="pt-1 border-t border-slate-200/60">
+          Newer years are only closed after their own period is complete. You do
+          not need to create the next fiscal year to close an earlier one —
+          create the successor first if the year you are closing needs a successor
+          for year-end carry-forward.
+        </p>
       </div>
     </div>
   )

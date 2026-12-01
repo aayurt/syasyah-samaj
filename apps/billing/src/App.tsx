@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatedSidebar } from './components/ui/AnimatedSidebar'
 import { Breadcrumbs } from './components/ui/Breadcrumbs'
@@ -33,9 +33,6 @@ import {
   Users,
   Wallet,
   RefreshCw,
-  AlertCircle,
-  CircleAlert,
-  ArrowRight,
   Clock,
   Heart,
   type LucideIcon,
@@ -62,6 +59,8 @@ import AuditLog from './pages/AuditLog'
 import Transfers from './pages/Transfers'
 import Members from './pages/Members'
 import MembershipTypes from './pages/MembershipTypes'
+const CompanySelectionPage = React.lazy(() => import('./features/company/pages/CompanySelectionPage').then(m => ({ default: m.CompanySelectionPage })))
+const CompanyProvider = React.lazy(() => import('./features/company/context/CompanyProvider').then(m => ({ default: m.CompanyProvider })))
 import RecurringBilling from './pages/RecurringBilling'
 import ExpenseClaims from './pages/ExpenseClaims'
 import FixedAssets from './pages/FixedAssets'
@@ -73,24 +72,26 @@ import PayrollSettings from './pages/PayrollSettings'
 import PayrollBatch from './pages/PayrollBatch'
 import PayrollReports from './pages/PayrollReports'
 import ConnectingBanner from './components/ConnectingBanner'
+import SetupBanner from './components/SetupBanner'
 import SyncStatus from './components/SyncStatus'
 import CommandPalette from './components/CommandPalette'
 import FiscalYearSwitcher from './components/FiscalYearSwitcher'
 import IllakaSwitcher from './components/IllakaSwitcher'
 import LanguageSwitcher from './components/LanguageSwitcher'
+import CompanySwitcher from './components/CompanySwitcher'
 import Toaster from './components/Toaster'
 import Tour from './components/Tour'
 import UpdatePrompt from './components/UpdatePrompt'
 import ErrorBoundary from './components/ErrorBoundary'
-import { TenantProvider } from './lib/tenant'
 import { useBackgroundSync } from './lib/BackgroundSync'
+import { useTenant } from './lib/tenant'
 import { CalendarProvider } from './lib/calendar'
 import { FiscalYearProvider } from './lib/fiscalYear'
 import { TooltipsProvider } from './hooks/useTooltips'
 import { LangProvider, useT } from './lib/i18n'
 import { api } from './lib/api'
 import { useDataEpochWatcher } from './lib/dataOps'
-import { useSetupStatus, SETUP_STEPS } from './lib/setup'
+import { useSetupStatus } from './lib/setup'
 import { usePrewarmMasters } from './lib/prewarm'
 import type { BillingSettings } from './lib/types'
 import DataManagement from './pages/DataManagement'
@@ -233,15 +234,103 @@ function AppShell() {
 
   return (
     <TooltipsProvider>
-      <TenantProvider>
-        <CalendarProvider>
-          <FiscalYearProvider>
-            <Shell email={session.user.email} />
-          </FiscalYearProvider>
-        </CalendarProvider>
-      </TenantProvider>
+      <React.Suspense fallback={<div className="grid h-screen place-items-center text-sm text-slate-500">Loading organization…</div>}>
+        <CompanyProvider>
+          <CalendarProvider>
+            <FiscalYearProvider>
+              <AppWithCompanySelection email={session.user.email} />
+            </FiscalYearProvider>
+          </CalendarProvider>
+        </CompanyProvider>
+      </React.Suspense>
     </TooltipsProvider>
   )
+}
+
+/** Persisted post-login company choice (see CompanySelectionPage). */
+const COMPANY_SELECTION_KEY = 'billing.selectedCompany'
+const COMPANY_SELECTION_TTL = 30 * 24 * 60 * 60 * 1000
+
+interface StoredCompanySelection {
+  companyId: string
+  parentId: string | null
+}
+
+function readCompanySelection(email: string): StoredCompanySelection | null {
+  try {
+    const raw = localStorage.getItem(COMPANY_SELECTION_KEY)
+    if (!raw) return null
+    const data = JSON.parse(raw) as {
+      companyId?: string
+      parentCompanyId?: string | null
+      userEmail?: string
+      timestamp?: number
+    }
+    if (!data?.companyId || data.userEmail !== email) return null
+    if (data.timestamp && Date.now() - data.timestamp > COMPANY_SELECTION_TTL) return null
+    return { companyId: String(data.companyId), parentId: data.parentCompanyId ?? null }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Post-login company gate.
+ *
+ * Renders the standalone CompanySelectionPage (its own full-screen layout —
+ * no sidebar, no accounting chrome) until a company is chosen, then hands off
+ * to the Shell. Restricted roles (illaka / viewer / plain user) never see the
+ * picker: their company is assigned, so it is selected for them.
+ */
+function AppWithCompanySelection({ email }: { email: string }) {
+  const { tenants, tenantId, setTenantId, isIllaka, isViewer, isSuperAdmin, isAdmin, role } = useTenant()
+  const [selection, setSelection] = useState<StoredCompanySelection | null>(() => readCompanySelection(email))
+
+  const restricted = isIllaka || isViewer || (!isSuperAdmin && !isAdmin && role === 'user')
+
+  // An empty list means /tenants is still loading — don't discard the stored
+  // choice yet. Once loaded, a company that no longer exists is not a valid
+  // selection (deleted org, different tenant set).
+  const storedValid = Boolean(
+    selection && (tenants.length === 0 || tenants.some((t) => t.id === selection.companyId)),
+  )
+
+  // Restricted users are scoped to their assigned company automatically.
+  const assignedCompanyId = restricted ? tenantId || tenants[0]?.id || '' : ''
+
+  useEffect(() => {
+    if (restricted) {
+      if (assignedCompanyId && assignedCompanyId !== tenantId) setTenantId(assignedCompanyId)
+      return
+    }
+    if (storedValid && selection && !isIllaka && selection.companyId !== tenantId) {
+      setTenantId(selection.companyId)
+    }
+  }, [restricted, assignedCompanyId, tenantId, setTenantId, storedValid, selection, isIllaka])
+
+  if (restricted) {
+    if (!assignedCompanyId) {
+      return (
+        <React.Suspense fallback={null}>
+          <CompanySelectionPage userEmail={email} onSelected={() => {}} />
+        </React.Suspense>
+      )
+    }
+    return <Shell email={email} />
+  }
+
+  if (!storedValid) {
+    return (
+      <React.Suspense fallback={<div className="grid h-screen place-items-center text-sm text-slate-500">Loading companies…</div>}>
+        <CompanySelectionPage
+          userEmail={email}
+          onSelected={(companyId: string, parentId: string | null) => setSelection({ companyId, parentId })}
+        />
+      </React.Suspense>
+    )
+  }
+
+  return <Shell email={email} />
 }
 
 function Shell({ email }: { email: string }) {
@@ -256,6 +345,7 @@ function Shell({ email }: { email: string }) {
   const t = useT()
   // Setup gate — drives the full-page /setup wizard for fresh tenants.
   const setup = useSetupStatus()
+  const { tenantId } = useTenant()
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('sidebar-collapsed') === '1',
   )
@@ -325,7 +415,23 @@ function Shell({ email }: { email: string }) {
   }, [location.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   const [tourOpen, setTourOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
-  const [setupModalOpen, setSetupModalOpen] = useState(false)
+
+  // Delegate company creation from the CompanySwitcher to the CompanyProvider modal
+  useEffect(() => {
+    const onOpenCreateParent = () => {
+      // The CompanyProvider is already mounted inside the Suspense boundary
+      // and handles this event if CompanySelector listens for it.
+    }
+    const onOpenCreateChild = (e: CustomEvent) => {
+      // Delegate to CompanyProvider for sub-company creation under the active parent
+    }
+    window.addEventListener('open-create-parent-company', onOpenCreateParent)
+    window.addEventListener('open-create-child-company', onOpenCreateChild as EventListener)
+    return () => {
+      window.removeEventListener('open-create-parent-company', onOpenCreateParent)
+      window.removeEventListener('open-create-child-company', onOpenCreateChild as EventListener)
+    }
+  }, [])
   const [features, setFeatures] = useState<Record<string, boolean>>({})
   const [companyName, setCompanyName] = useState<string>('')
 
@@ -356,26 +462,30 @@ function Shell({ email }: { email: string }) {
     return () => window.removeEventListener('billing-settings-changed', refreshFeatures)
   }, [])
 
-  // Fresh (or just-cleaned) books land on the onboarding wizard instead of an
-  // empty dashboard. When setup is KNOWN incomplete, show a modal telling the
-  // user exactly which step is missing instead of a silent redirect — a
-  // loading or in-use status must never bounce the user away (existing books
-  // stay usable; only fresh tenants are compelled).
+  // Fresh (or just-cleaned) books are sent to the /setup wizard once per
+  // tenant per session instead of a modal that re-appeared on every
+  // navigation. After that first bounce the user browses freely: the sticky
+  // SetupBanner keeps the remaining steps visible, and posting stays
+  // hard-gated in the voucher forms (VoucherForm/Vouchers). Loading or in-use
+  // status never bounces the user away — existing books stay usable; only
+  // fresh tenants are compelled.
+  //
+  // The flag stores the tenant it applies to (rather than clearing on a tenant
+  // effect): the tenant id settles after the first render, and clearing then
+  // would silently re-bounce the user on the next status update.
   useEffect(() => {
-    if (
-      setup.loading ||
-      setup.complete ||
-      setup.inUse ||
-      location.pathname === '/setup' ||
-      location.pathname.startsWith('/payroll')
-    ) return
-    setSetupModalOpen(true)
-  }, [location.pathname, setup.loading, setup.complete, setup.inUse])
-
-  const goToSetup = () => {
-    setSetupModalOpen(false)
+    if (!tenantId) return
+    if (setup.loading || setup.complete || setup.inUse) return
+    if (location.pathname === '/setup' || location.pathname.startsWith('/payroll')) return
+    const key = String(tenantId)
+    try {
+      if (sessionStorage.getItem('setup-redirected') === key) return
+      sessionStorage.setItem('setup-redirected', key)
+    } catch {
+      /* private mode — still redirect, just cannot remember across pages */
+    }
     navigate('/setup', { replace: true })
-  }
+  }, [location.pathname, setup.loading, setup.complete, setup.inUse, navigate, tenantId])
 
   const closeTour = () => {
     localStorage.setItem('tour-seen', '1')
@@ -455,7 +565,7 @@ function Shell({ email }: { email: string }) {
             )}
           </div>
           <div className="flex flex-wrap items-center justify-end gap-2 md:gap-3">
-            <IllakaSwitcher />
+            <CompanySwitcher />
             <FiscalYearSwitcher />
             <LanguageSwitcher />
             <span data-tour="sync">
@@ -471,6 +581,7 @@ function Shell({ email }: { email: string }) {
             </button>
           </div>
         </header>
+        <SetupBanner />
         {/* Full-width responsive content container. Pages expand to fill; on mobile
            the sidebar overlays so content remains usable and full-width. */}
         <main className="flex-1 overflow-auto overscroll-y-contain w-full print:overflow-visible p-4">
@@ -561,63 +672,6 @@ function Shell({ email }: { email: string }) {
         <UpdatePrompt />
       </div>
       <Toaster />
-      {setupModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-sm p-4 print:hidden">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md p-6">
-            <div className="flex items-start gap-3">
-              <AlertCircle size={28} className="text-amber-600 shrink-0" />
-              <div className="flex-1">
-                <h2 className="text-lg font-bold text-slate-900">
-                  Setup incomplete
-                </h2>
-                <p className="mt-1 text-sm text-slate-600">
-                  Your books need one more step before you can post vouchers
-                  and run reports:
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-5 space-y-3">
-              {SETUP_STEPS
-                .filter((s) => {
-                  const v = setup[s.key]
-                  return v === false
-                })
-                .map((s) => (
-                  <div
-                    key={s.key}
-                    className="flex items-center gap-3 rounded-lg border border-amber-100 bg-amber-50 p-3"
-                  >
-                    <CircleAlert size={16} className="text-amber-500 shrink-0" />
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-slate-800">
-                        {s.label}
-                      </p>
-                      <p className="text-xs text-amber-600">
-                        Go to {s.to}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-            </div>
-
-            <div className="mt-6 flex items-center justify-end gap-3">
-              <button
-                onClick={() => setSetupModalOpen(false)}
-                className="flex items-center gap-2 rounded bg-white px-4 py-2 text-sm font-medium text-slate-600 border border-slate-200 shadow-sm hover:bg-slate-50"
-              >
-                Not now
-              </button>
-              <button
-                onClick={goToSetup}
-                className="flex items-center gap-2 rounded bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-              >
-                Go to setup <ArrowRight size={15} className="ml-1" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

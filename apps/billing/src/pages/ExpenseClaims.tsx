@@ -6,6 +6,7 @@ import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import { todayAD } from '../lib/nepaliDate'
 import type { ExpenseClaim, Party, Account } from '../lib/types'
+import Drawer from '../components/Drawer'
 import SearchSelect from '../components/SearchSelect'
 
 const STATUS_COLORS: Record<string, string> = {
@@ -173,7 +174,7 @@ export default function ExpenseClaims() {
           <Receipt size={18} className="mr-1.5 inline text-slate-400" />
           {t('expenseClaims.title', 'Expense Claims')}
         </h1>
-        <button onClick={() => setShowForm(!showForm)}
+        <button onClick={() => { setError(''); setShowForm(true) }}
           className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700">
           <Plus size={14} /> {t('expenseClaims.newClaim', 'New Claim')}
         </button>
@@ -211,9 +212,14 @@ export default function ExpenseClaims() {
       </div>
 
       {/* ── Create form ──────────────────────────────────────── */}
-      {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-lg border border-slate-200 bg-white p-5">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">{t('expenseClaims.newClaim', 'New Expense Claim')}</h3>
+      <Drawer
+        isOpen={showForm}
+        onClose={() => { setShowForm(false); resetForm(); setError('') }}
+        title="New Expense Claim"
+        subtitle="Enter claimant details, expense lines, and total amount."
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <h3 className="mb-3 text-sm font-semibold text-slate-700">New Expense Claim</h3>
           {error && <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             <div>
@@ -286,10 +292,10 @@ export default function ExpenseClaims() {
               className="inline-flex h-[42px] items-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50">
               {submitting ? t('msg.saving', 'Creating…') : t('expenseClaims.newClaim', 'Create Claim')}
             </button>
-            <button type="button" onClick={() => { setShowForm(false); resetForm() }} className="text-sm text-slate-500 hover:text-slate-700">{t('common.cancel', 'Cancel')}</button>
+            <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }} className="text-sm text-slate-500 hover:text-slate-700">{t('common.cancel', 'Cancel')}</button>
           </div>
         </form>
-      )}
+      </Drawer>
 
       {/* ── Claims list ──────────────────────────────────────── */}
       <div className="rounded-lg border border-slate-200 bg-white">

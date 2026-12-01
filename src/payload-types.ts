@@ -391,6 +391,18 @@ export interface Tenant {
    * Whether the illaka is active for accounting.
    */
   active?: boolean | null;
+  /**
+   * When off, this parent company works alone — no sub-companies can be created under it.
+   */
+  allowSubCompanies?: boolean | null;
+  /**
+   * Non-profit organisation. Sets the org profile used for VAT on sales and purchase invoices.
+   */
+  isNonProfit?: boolean | null;
+  /**
+   * Include VAT on invoices. Only for non-profits registered for VAT; profit-making organisations always charge VAT.
+   */
+  vatEnabled?: boolean | null;
   description?: string | null;
   coverImage?: (number | null) | Media;
   /**
@@ -419,6 +431,18 @@ export interface Tenant {
    * If checked, logging in is not required to read. Useful for building public pages.
    */
   allowPublicRead?: boolean | null;
+  /**
+   * Whether account groups (account types) have been configured for this company.
+   */
+  accountGroupsConfigured?: boolean | null;
+  /**
+   * Whether chart of accounts has been configured for this company.
+   */
+  chartOfAccountsConfigured?: boolean | null;
+  /**
+   * Whether fiscal year has been configured for this company.
+   */
+  fiscalYearConfigured?: boolean | null;
   /**
    * Ilaka location details
    */
@@ -1130,6 +1154,10 @@ export interface GlAccount {
    */
   normalBalance?: ('debit' | 'credit') | null;
   /**
+   * System account — cannot be deleted, re-coded, re-typed or deactivated. Only descriptive fields may be edited.
+   */
+  isSystem?: boolean | null;
+  /**
    * Active = new transactions allowed. Inactive/Blocked/Archived = no new postings; history remains readable.
    */
   status: 'active' | 'inactive' | 'blocked' | 'archived';
@@ -1242,6 +1270,179 @@ export interface Document {
         | 'donation-receipt'
       )
     | null;
+  status?: ('draft' | 'posted' | 'void') | null;
+  number?: string | null;
+  journalEntry?: (number | null) | JournalEntry;
+  narration?: string | null;
+  orderStatus?: ('pending' | 'confirmed' | 'cancelled' | 'partial') | null;
+  confirmedAt?: string | null;
+  cancelledAt?: string | null;
+  postedAt?: string | null;
+  voidedItems?:
+    | {
+        itemIndex?: number | null;
+        quantity?: number | null;
+        reason?: string | null;
+        reversalEntryId?: string | null;
+        voidedAt?: string | null;
+        voidedBy?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  voidedAmount?: number | null;
+  referenceTo?: (number | null) | Document;
+  referenceToDocType?:
+    | (
+        | 'sales-quote'
+        | 'sales-order'
+        | 'sales-invoice'
+        | 'purchase-order'
+        | 'purchase-invoice'
+        | 'receipt-voucher'
+        | 'payment-voucher'
+        | 'journal-voucher'
+        | 'contra'
+        | 'contra-voucher'
+        | 'credit-note'
+        | 'debit-note'
+        | 'petty-cash-voucher'
+        | 'grn'
+        | 'delivery-challan'
+        | 'membership-receipt'
+        | 'donation-receipt'
+      )
+    | null;
+  netTotal?: number | null;
+  taxTotal?: number | null;
+  taxRate?: number | null;
+  taxLines?:
+    | {
+        name?: string | null;
+        rate?: number | null;
+        amount?: number | null;
+        baseAmount?: number | null;
+        nature?: ('additive' | 'inclusive' | 'withholding') | null;
+        id?: string | null;
+      }[]
+    | null;
+  grossTotal?: number | null;
+  lines?:
+    | {
+        description?: string | null;
+        qty?: number | null;
+        rate?: number | null;
+        amount?: number | null;
+        item?: (number | null) | Item;
+        taxRate?: number | null;
+        taxAmount?: number | null;
+        account?: (number | null) | GlAccount;
+        id?: string | null;
+      }[]
+    | null;
+  party?: (number | null) | Party;
+  date: string;
+  tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "items".
+ */
+export interface Item {
+  id: number;
+  /**
+   * SKU / item code.
+   */
+  code?: string | null;
+  name: string;
+  /**
+   * Unit of measure (pc, kg, box, litre…).
+   */
+  unit?: string | null;
+  /**
+   * AVCO is implemented; FIFO is planned.
+   */
+  valuationMethod: 'avco' | 'fifo';
+  /**
+   * Alert when on-hand stock drops below this.
+   */
+  reorderLevel?: number | null;
+  /**
+   * Starting quantity. Valued at the purchase price.
+   */
+  openingStock?: number | null;
+  /**
+   * Default selling price.
+   */
+  salePrice?: number | null;
+  /**
+   * Default purchase cost — also values the opening stock.
+   */
+  purchasePrice?: number | null;
+  /**
+   * Inventory items track stock; non-inventory items do not.
+   */
+  itemType: 'inventory' | 'non-inventory';
+  /**
+   * GL account credited on sales of this item.
+   */
+  salesAccount?: (number | null) | GlAccount;
+  /**
+   * GL account debited on purchases of this item.
+   */
+  purchaseAccount?: (number | null) | GlAccount;
+  /**
+   * Default tax code applied on sales of this item.
+   */
+  salesTaxCode?: (number | null) | TaxType;
+  /**
+   * Default tax code applied on purchases of this item.
+   */
+  purchaseTaxCode?: (number | null) | TaxType;
+  /**
+   * Default description pre-filled on transaction lines.
+   */
+  defaultDescription?: string | null;
+  active?: boolean | null;
+  tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Configurable taxes (VAT, GST, TDS…). The posting engine resolves each tax to its own sales/purchase ledger account.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tax-types".
+ */
+export interface TaxType {
+  id: number;
+  /**
+   * Short code, e.g. VAT, GST-18, TDS-2.
+   */
+  code: string;
+  /**
+   * Display name, e.g. Output VAT, Input TDS.
+   */
+  name: string;
+  /**
+   * additive = VAT/GST added to net; inclusive = baked into gross; withholding = TDS deducted from the payment.
+   */
+  nature: 'additive' | 'inclusive' | 'withholding';
+  /**
+   * Percentage rate (0–100).
+   */
+  rate: number;
+  /**
+   * Output tax / TDS receivable ledger (used when this tax applies to sales).
+   */
+  salesAccount?: (number | null) | GlAccount;
+  /**
+   * Input tax / TDS payable ledger (used when this tax applies to purchases).
+   */
+  purchaseAccount?: (number | null) | GlAccount;
+  active?: boolean | null;
+  tenant: number | Tenant;
   updatedAt: string;
   createdAt: string;
 }
@@ -1349,7 +1550,11 @@ export interface DocSequence {
 export interface FiscalYear {
   id: number;
   /**
-   * Display label, e.g. "2083-84". Auto-generated from the start date if left empty.
+   * Stored Bikram Sambat year for this fiscal year. The label is derived from this field.
+   */
+  bs_year?: number | null;
+  /**
+   * Display label, e.g. "2083-84". Auto-generated from bs_year when left empty.
    */
   label: string;
   /**
@@ -1372,107 +1577,6 @@ export interface FiscalYear {
    * Leave blank for global fiscal years not tied to a specific tenant.
    */
   tenant?: (number | null) | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "items".
- */
-export interface Item {
-  id: number;
-  /**
-   * SKU / item code.
-   */
-  code?: string | null;
-  name: string;
-  /**
-   * Unit of measure (pc, kg, box, litre…).
-   */
-  unit?: string | null;
-  /**
-   * AVCO is implemented; FIFO is planned.
-   */
-  valuationMethod: 'avco' | 'fifo';
-  /**
-   * Alert when on-hand stock drops below this.
-   */
-  reorderLevel?: number | null;
-  /**
-   * Starting quantity. Valued at the purchase price.
-   */
-  openingStock?: number | null;
-  /**
-   * Default selling price.
-   */
-  salePrice?: number | null;
-  /**
-   * Default purchase cost — also values the opening stock.
-   */
-  purchasePrice?: number | null;
-  /**
-   * Inventory items track stock; non-inventory items do not.
-   */
-  itemType: 'inventory' | 'non-inventory';
-  /**
-   * GL account credited on sales of this item.
-   */
-  salesAccount?: (number | null) | GlAccount;
-  /**
-   * GL account debited on purchases of this item.
-   */
-  purchaseAccount?: (number | null) | GlAccount;
-  /**
-   * Default tax code applied on sales of this item.
-   */
-  salesTaxCode?: (number | null) | TaxType;
-  /**
-   * Default tax code applied on purchases of this item.
-   */
-  purchaseTaxCode?: (number | null) | TaxType;
-  /**
-   * Default description pre-filled on transaction lines.
-   */
-  defaultDescription?: string | null;
-  active?: boolean | null;
-  tenant: number | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Configurable taxes (VAT, GST, TDS…). The posting engine resolves each tax to its own sales/purchase ledger account.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tax-types".
- */
-export interface TaxType {
-  id: number;
-  /**
-   * Short code, e.g. VAT, GST-18, TDS-2.
-   */
-  code: string;
-  /**
-   * Display name, e.g. Output VAT, Input TDS.
-   */
-  name: string;
-  /**
-   * additive = VAT/GST added to net; inclusive = baked into gross; withholding = TDS deducted from the payment.
-   */
-  nature: 'additive' | 'inclusive' | 'withholding';
-  /**
-   * Percentage rate (0–100).
-   */
-  rate: number;
-  /**
-   * Output tax / TDS receivable ledger (used when this tax applies to sales).
-   */
-  salesAccount?: (number | null) | GlAccount;
-  /**
-   * Input tax / TDS payable ledger (used when this tax applies to purchases).
-   */
-  purchaseAccount?: (number | null) | GlAccount;
-  active?: boolean | null;
-  tenant: number | Tenant;
   updatedAt: string;
   createdAt: string;
 }
@@ -4703,6 +4807,7 @@ export interface GlAccountsSelect<T extends boolean = true> {
   active?: T;
   allowManualPosting?: T;
   normalBalance?: T;
+  isSystem?: T;
   status?: T;
   financialStatement?: T;
   postingAllowed?: T;
@@ -4770,6 +4875,58 @@ export interface PartiesSelect<T extends boolean = true> {
  */
 export interface DocumentsSelect<T extends boolean = true> {
   docType?: T;
+  status?: T;
+  number?: T;
+  journalEntry?: T;
+  narration?: T;
+  orderStatus?: T;
+  confirmedAt?: T;
+  cancelledAt?: T;
+  postedAt?: T;
+  voidedItems?:
+    | T
+    | {
+        itemIndex?: T;
+        quantity?: T;
+        reason?: T;
+        reversalEntryId?: T;
+        voidedAt?: T;
+        voidedBy?: T;
+        id?: T;
+      };
+  voidedAmount?: T;
+  referenceTo?: T;
+  referenceToDocType?: T;
+  netTotal?: T;
+  taxTotal?: T;
+  taxRate?: T;
+  taxLines?:
+    | T
+    | {
+        name?: T;
+        rate?: T;
+        amount?: T;
+        baseAmount?: T;
+        nature?: T;
+        id?: T;
+      };
+  grossTotal?: T;
+  lines?:
+    | T
+    | {
+        description?: T;
+        qty?: T;
+        rate?: T;
+        amount?: T;
+        item?: T;
+        taxRate?: T;
+        taxAmount?: T;
+        account?: T;
+        id?: T;
+      };
+  party?: T;
+  date?: T;
+  tenant?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4856,6 +5013,9 @@ export interface TenantsSelect<T extends boolean = true> {
   parent?: T;
   type?: T;
   active?: T;
+  allowSubCompanies?: T;
+  isNonProfit?: T;
+  vatEnabled?: T;
   description?: T;
   coverImage?: T;
   enabled?: T;
@@ -4874,6 +5034,9 @@ export interface TenantsSelect<T extends boolean = true> {
       };
   slug?: T;
   allowPublicRead?: T;
+  accountGroupsConfigured?: T;
+  chartOfAccountsConfigured?: T;
+  fiscalYearConfigured?: T;
   location?:
     | T
     | {
@@ -5221,6 +5384,7 @@ export interface EmployeesSelect<T extends boolean = true> {
  * via the `definition` "fiscal-years_select".
  */
 export interface FiscalYearsSelect<T extends boolean = true> {
+  bs_year?: T;
   label?: T;
   startDate?: T;
   endDate?: T;

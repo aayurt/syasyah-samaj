@@ -187,7 +187,7 @@ export function ReportTrendChart({
               </div>
 
               {/* Bar columns */}
-              <div className="flex w-full items-end justify-center gap-1">
+              <div className="flex h-full w-full items-end justify-center gap-1">
                 <div
                   className={`w-3.5 sm:w-5 rounded-t-sm transition-all duration-300 ${primaryColor}`}
                   style={{ height: `${primH}%`, minHeight: primH > 0 ? 3 : 0 }}

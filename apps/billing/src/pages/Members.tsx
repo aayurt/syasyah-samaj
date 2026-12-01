@@ -981,7 +981,7 @@ export default function Members() {
 
   useEffect(() => {
     loadMembers()
-  }, [loadMembers, cacheVersion, tenantId])
+  }, [loadMembers, tenantId])
 
   // Load membership types for the create form
   useEffect(() => {

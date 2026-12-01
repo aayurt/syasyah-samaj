@@ -383,34 +383,9 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
   const remove = async (id: number, isGroup = false) => {
     if (!window.confirm('Delete this account?')) return
     try {
-      // Check for dependencies before deleting
-      const balanceDep = await api<{ count: number }>('/gl-accounts/balances', {
-        query: { depth: 0, 'account[id][equals]': String(id) },
-      })
-      const openingDep = await api<{ count: number }>('/opening-balances/for-year', {
-        query: { depth: 0, 'account[id][equals]': String(id), fiscalYear: String(selectedYear?.id) },
-      })
-      const hasDep = (balanceDep.count || 0) > 0 || (openingDep.count || 0) > 0
-      if (hasDep) {
-        setError(
-          'Cannot delete account — it is referenced by posted journal entries or opening balances. Remove those first.'
-        )
-        return
-      }
-      // Groups with child accounts cannot be deleted — move or delete
-      // the sub-items first so no account is left pointing at a dead group.
-      if (isGroup) {
-        const children = accounts.filter((a) => {
-          const g = a.group
-          return g && (typeof g === 'object' ? g.id === id : g === id)
-        })
-        if (children.length > 0) {
-          setError(
-            `Cannot delete heading — ${children.length} account${children.length === 1 ? '' : 's'} still assigned to it. Move or delete them first.`
-          )
-          return
-        }
-      }
+      // The server owns these protections: it rejects deletions of accounts that
+      // have children, journal activity, opening balances, document references
+      // or a system role. Surface its explanation rather than guessing here.
       // Queued to the offline outbox — flushes on reconnect when offline.
       await api(isGroup ? `/account-groups/${id}` : `/gl-accounts/${id}`, { method: 'DELETE' })
       await load()

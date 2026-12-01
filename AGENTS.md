@@ -32,6 +32,25 @@ Capture what matters: decisions, context, things to remember. Skip secrets unles
 - Precede each directive with `<!-- observed: YYYY-MM-DD | status: active -->`.
 - When a preference changes, mark the old entry `superseded` and rewrite the active directive in place. Never leave contradictory active directives.
 
+### Observed: sysyah.local origin
+
+<!-- observed: 2026-11-30 | status: active -->
+
+- **Always use `https://sysyah.local` as the origin** for every API call, browser preview, page navigation, and UI test — never raw `localhost` or `127.0.0.1`. `sysyah.local` is the Docker-linked local origin (Nginx proxy on port 8443/443); it is the canonical origin that keeps auth callbacks, cookie domains, heading/baseURL, and API endpoints consistent. The billing preview may be served from a different local port internally, but origin-dependent flows must still target `sysyah.local`.
+- When the page shows an origin error (e.g. `Invalid origin`, `Please fill in this field`, auth redirect loops, or the app refuses to load), first confirm `sysyah.local` is the URL in the tab. Do not switch to a `localhost:<port>` variant to work around it — debug the origin routing instead.
+- If APIs or the app stop responding under `sysyah.local`, restart the Docker services before trying anything else: `docker compose -f docker-compose.yml restart`. Wait for all containers (proxy, app, billing, db) to be `Up` again and re-check HTTPS connectivity to `https://sysyah.local` before resuming. Do not fall back to `localhost` port variants.
+- Use `sysyah.local` URLs in any user-facing link, preview registration, screenshot, report, or artifact that references the running app.
+
+### Setup Wizard — Board Layout (2026-12-01)
+
+<!-- observed: 2026-12-01 | status: active -->
+
+- **SetupWizard now uses a board layout** (`SetupBoard` component in `apps/billing/src/pages/SetupWizard/components/SetupBoard.tsx`) instead of the linear step rail. Steps are shown in three columns: **To Do**, **In Progress**, **Done**. This prevents background auto-stepping and gives a clear visual of what's pending vs done.
+- **Seed button** (`SeedButton` in the same file) lets the user quickly seed sample data (Account Groups, Accounts, Tax Types, Parties, Items, Members, Fiscal Years) for selected steps without doing each by hand. It calls `runSeedSelective()` from `dataOps.ts` and refreshes counts via a `setup:refresh-facts` custom event.
+- The seed button passes `tenantId` from `useTenant()` so it seeds the correct company.
+- Seedable steps are shown as chips; clicking "Seed now" runs them one-by-one with a progress indicator. When all seedable steps for the current company are done, the button area shows "All seedable steps are done."
+- **Tested on `https://sysyah.local/app/setup`**: seed button seeded Chart of Accounts (172 accounts) and Tax Types (4 types) for Illaka 8 (SYAS-08); counts updated in the UI; board re-sorted steps into correct columns.
+
 ### MEMORY.md - Durable Facts and Decisions
 
 - Load **only in the main session** (direct chats with your human). Never load it in shared contexts (Discord, group chats, sessions with other people) - it holds personal context that must not leak to strangers.

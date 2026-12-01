@@ -12,9 +12,12 @@
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { loadRepoEnv } from './load-env'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.resolve(here, '..')
+
+loadRepoEnv()
 
 const connectionString = process.env.DATABASE_URI
 if (!connectionString) {

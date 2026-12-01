@@ -299,7 +299,7 @@ export default function Vouchers() {
 
   useEffect(() => {
     load()
-  }, [cacheVersion, tenantId])
+  }, [tenantId])
 
   // Resume a conflicted queued create into the entry form (dispatched by the
   // sync banner's "Edit" action). The queued entry is kept until the user

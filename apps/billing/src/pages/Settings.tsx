@@ -246,6 +246,18 @@ export default function Settings() {
     )
   }, [subCompanies])
 
+  // The non-profit / VAT profile is stored per parent organisation, so the
+  // company settings edit the profile of the active company's parent (branches
+  // inherit it). Documents read this profile, not a global setting.
+  const activeOrgTenant = useMemo(() => {
+    const list: any[] = (subCompanies.length ? subCompanies : tenants) || []
+    const idOf = (v: any) => (v && typeof v === 'object' ? v.id : v)
+    const active = list.find((t: any) => String(t.id) === String(tenantId))
+    if (!active) return null
+    const parentId = active.parentId ?? idOf(active.parent)
+    return (parentId ? list.find((t: any) => String(t.id) === String(parentId)) : active) ?? active
+  }, [subCompanies, tenants, tenantId])
+
   const getChildrenForParent = useCallback(
     (parentId: string | number) => {
       return subCompanies.filter((tn) => {
@@ -401,6 +413,15 @@ export default function Settings() {
     companyCurrency !== savedCompany.current.currency ||
     isProfitMaking !== savedCompany.current.isProfitMaking
   const [companySaved, setCompanySaved] = useState(false)
+
+  // The tenant list can arrive after the global settings load, so keep the
+  // profile checkbox in step with the active parent company.
+  useEffect(() => {
+    if (!activeOrgTenant) return
+    const pm = activeOrgTenant.isNonProfit !== true
+    setIsProfitMaking(pm)
+    savedCompany.current = { ...savedCompany.current, isProfitMaking: pm }
+  }, [activeOrgTenant?.id, activeOrgTenant?.isNonProfit])
 
 
   // ── Fiscal year state (managed as a list, Manager.io-style) ──
@@ -692,7 +713,9 @@ export default function Settings() {
       setCompanyAddress(ca)
       setCompanyLogo(cl)
       setCompanyCurrency(ccy)
-      const pm = res.isProfitMaking !== false
+      const pm = activeOrgTenant
+        ? activeOrgTenant.isNonProfit !== true
+        : res.isProfitMaking !== false
       setIsProfitMaking(pm)
       savedCompany.current = { name: cn, pan: cp, contact: cc, email: ce, address: ca, logo: cl, currency: ccy, isProfitMaking: pm }
 
@@ -799,7 +822,7 @@ export default function Settings() {
     load()
     loadSequences()
     loadCoa()
-  }, [cacheVersion])
+  }, [])
 
   // Default groups to expanded once they first load; user collapses persist.
   useEffect(() => {
@@ -862,6 +885,16 @@ export default function Settings() {
     setTimeout(() => setCompanySaved(false), 2000)
     // Fire-and-forget: sync to server in background
     api('/globals/billing-settings', { method: 'POST', body }).catch(() => { })
+    // The org profile itself lives on the parent company.
+    if (isSuperAdmin && activeOrgTenant) {
+      api(`/tenants/${activeOrgTenant.id}`, {
+        method: 'PATCH',
+        immediate: true,
+        body: { isNonProfit: !isProfitMaking },
+      })
+        .then(() => window.dispatchEvent(new Event('billing-settings-changed')))
+        .catch(() => { })
+    }
   }
 
   const cancelCompany = () => {
@@ -1050,12 +1083,14 @@ export default function Settings() {
         const bsYear = Number(bs.slice(0, 4)) || 0
         if (bsYear) label = `${bsYear}-${String((bsYear + 1) % 100).padStart(2, '0')}`
       }
+      const bsYearFromLabel = label ? Number(label.slice(0, 4)) || 0 : 0
       const body: Record<string, unknown> = {
         label: label || undefined,
         startDate: fyForm.startDate,
         endDate: fyForm.endDate,
         status: makeActive ? 'active' : fyForm.status,
         isActive: makeActive,
+        bs_year: bsYearFromLabel || undefined,
       }
       if (fyEditing) {
         // ── EDIT ──
@@ -1216,6 +1251,8 @@ export default function Settings() {
         type: coaForm.type,
         class: coaForm.class,
         group: coaForm.group ? Number(coaForm.group) : undefined,
+        // Strict tenant isolation: never let the server pick a company.
+        ...(tenantId ? { tenant: tenantId } : {}),
       }
       if (coaEditingId != null) {
         await api(`/gl-accounts/${coaEditingId}`, { method: 'PATCH', body })
@@ -1561,15 +1598,26 @@ export default function Settings() {
               />
             </div>
             <div className="sm:col-span-2 flex items-center gap-3">
-              <label className="text-sm text-slate-600 cursor-pointer flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  checked={isProfitMaking}
-                  onChange={(e) => setIsProfitMaking(e.target.checked)}
-                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                />
-                {t('settings.isProfitMaking')} — {t('settings.isProfitMakingHint')}
-              </label>
+              {isSuperAdmin ? (
+                <label className="text-sm text-slate-600 cursor-pointer flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={isProfitMaking}
+                    onChange={(e) => setIsProfitMaking(e.target.checked)}
+                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                  {t('settings.isProfitMaking')} — {t('settings.isProfitMakingHint')}
+                </label>
+              ) : (
+                <p className="text-sm text-slate-600">
+                  {t('settings.orgProfile', 'Organisation profile')}:{' '}
+                  {isProfitMaking
+                    ? t('settings.isProfitMaking')
+                    : t('settings.nonProfitOrg', 'Non-profit organisation')}
+                  {' — '}
+                  {t('settings.orgProfileSuperAdmin', 'Only a super-admin can change this.')}
+                </p>
+              )}
             </div>
           </div>
           {companyLogo && (
@@ -1662,7 +1710,7 @@ export default function Settings() {
                       Manage parent companies and their respective sub-companies, branches, and business units.
                     </p>
                   </div>
-                  {isAdmin && (
+                  {isSuperAdmin && (
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
@@ -1732,14 +1780,16 @@ export default function Settings() {
                                   <Plus size={13} />
                                   <span>Add Sub-Company</span>
                                 </button>
-                                <button
-                                  type="button"
-                                  onClick={() => openEditTenant(parent)}
-                                  className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
-                                  title="Edit Company"
-                                >
-                                  <Pencil size={13} />
-                                </button>
+                                {isSuperAdmin && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditTenant(parent)}
+                                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
+                                    title="Edit Company (super-admin only)"
+                                  >
+                                    <Pencil size={13} />
+                                  </button>
+                                )}
                               </div>
                             )}
                           </div>

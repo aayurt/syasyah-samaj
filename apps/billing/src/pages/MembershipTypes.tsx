@@ -4,6 +4,7 @@ import { api, useSyncState, fmt } from '../lib/api'
 import { useT } from '../lib/i18n'
 import { downloadCsv } from '../lib/csv'
 import { pushToast } from '../lib/toast'
+import Drawer from '../components/Drawer'
 import SearchBox from '../components/SearchBox'
 
 type MembershipType = {
@@ -35,7 +36,7 @@ export default function MembershipTypes() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { load() }, [cacheVersion])
+  useEffect(() => { load() }, [])
 
   const filtered = search
     ? types.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()))
@@ -105,7 +106,7 @@ export default function MembershipTypes() {
           </button>
           <SearchBox value={search} onChange={setSearch} placeholder={t('membershipTypes.searchPlaceholder', 'Search types…')} />
           <button
-            onClick={() => { setShowForm(!showForm); setEditing(null); setForm(emptyForm) }}
+            onClick={() => { setEditing(null); setForm(emptyForm); setShowForm(true) }}
             className="inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
           >
             <Plus size={14} />
@@ -114,10 +115,15 @@ export default function MembershipTypes() {
         </div>
       </div>
 
-      {showForm && (
-        <form onSubmit={handleSubmit} className="rounded-lg border border-slate-200 bg-white p-5">
+      <Drawer
+        isOpen={showForm}
+        onClose={() => { setShowForm(false); setEditing(null); setForm(emptyForm) }}
+        title={editing ? 'Edit Membership Type' : 'New Membership Type'}
+        subtitle={editing ? 'Modify membership type details.' : 'Create a new membership type.'}
+      >
+        <form onSubmit={handleSubmit} className="space-y-4">
           <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? t('membershipTypes.editType', 'Edit Membership Type') : t('membershipTypes.newType', 'New Membership Type')}
+            {editing ? 'Edit Membership Type' : 'New Membership Type'}
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <input
@@ -162,7 +168,7 @@ export default function MembershipTypes() {
             </div>
           </div>
         </form>
-      )}
+      </Drawer>
 
       {loading && types.length === 0 ? (
         <div className="py-12 text-center text-sm text-slate-400">{t('common.loading', 'Loading…')}</div>

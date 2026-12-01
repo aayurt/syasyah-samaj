@@ -38,6 +38,33 @@ export const AccountGroups: CollectionConfig = {
     delete: scopedCreate,
   },
   hooks: {
+    // A heading that still owns child headings or accounts cannot be deleted:
+    // that would orphan them. The server decides, not the UI.
+    beforeDelete: [
+      async ({ id, req }) => {
+        const [childGroups, childAccounts] = await Promise.all([
+          req.payload.count({
+            collection: 'account-groups',
+            where: { parent: { equals: id } },
+            overrideAccess: true,
+          }),
+          req.payload.count({
+            collection: 'gl-accounts',
+            where: { group: { equals: id } },
+            overrideAccess: true,
+          }),
+        ])
+        const blockers: string[] = []
+        if (childGroups.totalDocs > 0) blockers.push(`${childGroups.totalDocs} child heading(s)`)
+        if (childAccounts.totalDocs > 0) blockers.push(`${childAccounts.totalDocs} account(s)`)
+        if (blockers.length > 0) {
+          throw new Error(
+            `Cannot delete this account heading: it still contains ${blockers.join(' and ')}. ` +
+              'Move or delete them first.',
+          )
+        }
+      },
+    ],
     beforeValidate: [
       async ({ data, req }) => {
         const d = data as any
