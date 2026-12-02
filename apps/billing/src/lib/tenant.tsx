@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { authClient } from './auth'
 import { api } from './api'
 
@@ -10,6 +10,9 @@ import { api } from './api'
  */
 
 const STORAGE_KEY = 'billing.tenant'
+const SELECTION_KEY = 'billing.selectedCompany'
+/** Fired after a central user switches company (selection storage rewritten). */
+export const TENANT_CHANGED_EVENT = 'billing-tenant-changed'
 
 export function getActiveTenantId(): string {
   if (typeof window === 'undefined') return ''
@@ -212,11 +215,35 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('billing-settings-changed', handleChanged)
   }, [isCentral])
 
-  const setTenantId = (id: string) => {
-    if (isIllaka) return // locked — no-op
-    setTenantIdRaw(id)
-    localStorage.setItem(STORAGE_KEY, id)
-  }
+  const setTenantId = useCallback(
+    (id: string) => {
+      if (isIllaka) return // locked — no-op
+      setTenantIdRaw(id)
+      localStorage.setItem(STORAGE_KEY, id)
+      // Keep the persisted post-login selection in sync so the company gate in
+      // App does not revert an explicit switcher change, and so company-scoped
+      // headers (`x-parent-company-id`) match the newly active company.
+      const info = tenants.find((t) => t.id === id)
+      if (info) {
+        try {
+          const email = session?.user?.email
+          localStorage.setItem(
+            SELECTION_KEY,
+            JSON.stringify({
+              companyId: id,
+              parentCompanyId: info.parentId ? String(info.parentId) : null,
+              ...(email ? { userEmail: email } : {}),
+              timestamp: Date.now(),
+            }),
+          )
+        } catch {
+          /* storage full — in-memory selection still works */
+        }
+        window.dispatchEvent(new Event(TENANT_CHANGED_EVENT))
+      }
+    },
+    [isIllaka, tenants, session],
+  )
 
   // Keep the sync engine's cache key mapper in sync with the current tenant.
   useEffect(() => {
@@ -243,6 +270,7 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       tenantId,
+      setTenantId,
       tenants,
       isCentral,
       isIllaka,

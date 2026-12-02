@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/App.tsx": {
-    "mtime": 1796235852.6475112,
-    "ast_hash": "bf4ef6b22f5f278359cad7882d2290f3",
+    "mtime": 1796237966.2408519,
+    "ast_hash": "6ccd1347105da55cdbbca21dbb512b65",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AIWorkspaceModal.tsx": {
@@ -1815,8 +1815,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/tenant.tsx": {
-    "mtime": 1796033550.0501416,
-    "ast_hash": "7e2323e5cd135fdc74cbfb3551599dd6",
+    "mtime": 1796237963.475371,
+    "ast_hash": "f344953a7c24a6ecfec85c39bd58ea72",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/toast.ts": {
@@ -6902,6 +6902,16 @@
   "memory/2026-07-16.md": {
     "mtime": 1796235518.0373044,
     "ast_hash": "10971ae3c26cdfa82a625e86e6207868",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/tenantSelection.test.tsx": {
+    "mtime": 1796238003.9069827,
+    "ast_hash": "d387ece546974589b46cc08ef560eb78",
+    "semantic_hash": ""
+  },
+  "memory/2026-12-03.md": {
+    "mtime": 1796236464.172664,
+    "ast_hash": "e0b79f5c5d221516c7ecc657a0990d13",
     "semantic_hash": ""
   }
 }

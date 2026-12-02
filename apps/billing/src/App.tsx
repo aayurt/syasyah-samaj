@@ -91,7 +91,7 @@ import Tour from './components/Tour'
 import UpdatePrompt from './components/UpdatePrompt'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useBackgroundSync } from './lib/BackgroundSync'
-import { useTenant } from './lib/tenant'
+import { useTenant, TENANT_CHANGED_EVENT } from './lib/tenant'
 import { CalendarProvider } from './lib/calendar'
 import { FiscalYearProvider } from './lib/fiscalYear'
 import { TooltipsProvider } from './hooks/useTooltips'
@@ -306,6 +306,14 @@ function AppWithCompanySelection({ email }: { email: string }) {
   const storedValid = Boolean(
     selection && (tenants.length === 0 || tenants.some((t) => t.id === selection.companyId)),
   )
+
+  // An explicit switch (top-bar company switcher) rewrites the persisted
+  // selection — re-read it so this gate does not snap the user back.
+  useEffect(() => {
+    const onChanged = () => setSelection(readCompanySelection(email))
+    window.addEventListener(TENANT_CHANGED_EVENT, onChanged)
+    return () => window.removeEventListener(TENANT_CHANGED_EVENT, onChanged)
+  }, [email])
 
   // Restricted users are scoped to their assigned company automatically.
   const assignedCompanyId = restricted ? tenantId || tenants[0]?.id || '' : ''
