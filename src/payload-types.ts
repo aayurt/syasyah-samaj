@@ -1178,6 +1178,29 @@ export interface GlAccount {
    */
   financialStatement?: ('balance-sheet' | 'income-statement') | null;
   /**
+   * Balance-sheet / P&L presentation section. Nullable until classified; must agree with financialStatement when both are set.
+   */
+  statementSection?:
+    | (
+        | 'current_asset'
+        | 'non_current_asset'
+        | 'contra_asset'
+        | 'current_liability'
+        | 'non_current_liability'
+        | 'equity_capital'
+        | 'equity_retained_earnings'
+        | 'equity_accumulated_fund'
+        | 'equity_other'
+        | 'income'
+        | 'contra_income'
+        | 'cost_of_sales'
+        | 'contra_cost_of_sales'
+        | 'operating_expense'
+        | 'other_income'
+        | 'other_expense'
+      )
+    | null;
+  /**
    * Whether direct journal postings are allowed. Non-posting accounts are headings/control accounts.
    */
   postingAllowed?: boolean | null;
@@ -1267,6 +1290,41 @@ export interface CoaTemplateAccount {
   isSystem?: boolean | null;
   active?: boolean | null;
   /**
+   * Financial statement classification (mirrors gl-accounts).
+   */
+  financialStatement?: ('balance-sheet' | 'income-statement') | null;
+  /**
+   * Balance-sheet / P&L presentation section (mirrors gl-accounts).
+   */
+  statementSection?:
+    | (
+        | 'current_asset'
+        | 'non_current_asset'
+        | 'contra_asset'
+        | 'current_liability'
+        | 'non_current_liability'
+        | 'equity_capital'
+        | 'equity_retained_earnings'
+        | 'equity_accumulated_fund'
+        | 'equity_other'
+        | 'income'
+        | 'contra_income'
+        | 'cost_of_sales'
+        | 'contra_cost_of_sales'
+        | 'operating_expense'
+        | 'other_income'
+        | 'other_expense'
+      )
+    | null;
+  /**
+   * Normal balance direction (mirrors gl-accounts).
+   */
+  normalBalance?: ('debit' | 'credit') | null;
+  /**
+   * Currency code (mirrors gl-accounts).
+   */
+  currencyCode?: string | null;
+  /**
    * Optional note or heading context
    */
   description?: string | null;
@@ -1324,6 +1382,10 @@ export interface JournalEntry {
    */
   narration?: string | null;
   status: 'draft' | 'posted' | 'void';
+  /**
+   * True when this journal entry was generated from an opening-balance batch.
+   */
+  isOpenBalanceEntry?: boolean | null;
   postedAt?: string | null;
   /**
    * Marked by bank reconciliation when a matching bank-statement row is found.
@@ -2562,6 +2624,7 @@ export interface OpeningBalance {
    */
   amount?: number | null;
   postedToJournal?: boolean | null;
+  postedJournalEntry?: (number | null) | JournalEntry;
   tenant: number | Tenant;
   status: 'draft' | 'approved' | 'posted' | 'reversed' | 'rejected';
   createdBy?: (number | null) | User;
@@ -2616,6 +2679,10 @@ export interface AccountMapping {
     currencyCompatible?: boolean | null;
     postingEligible?: boolean | null;
     templateActive?: boolean | null;
+    sectionCompatible?: boolean | null;
+    contraCompatible?: boolean | null;
+    legacyTypeTolerated?: boolean | null;
+    classificationUnresolved?: boolean | null;
     lastValidatedAt?: string | null;
   };
   auditHistory?:
@@ -5062,6 +5129,7 @@ export interface GlAccountsSelect<T extends boolean = true> {
   isSystem?: T;
   status?: T;
   financialStatement?: T;
+  statementSection?: T;
   postingAllowed?: T;
   controlAccount?: T;
   reconciliationRequired?: T;
@@ -5083,6 +5151,7 @@ export interface JournalEntriesSelect<T extends boolean = true> {
   date?: T;
   narration?: T;
   status?: T;
+  isOpenBalanceEntry?: T;
   postedAt?: T;
   cleared?: T;
   clearedAt?: T;
@@ -5662,6 +5731,7 @@ export interface OpeningBalancesSelect<T extends boolean = true> {
   fiscalYear?: T;
   amount?: T;
   postedToJournal?: T;
+  postedJournalEntry?: T;
   tenant?: T;
   status?: T;
   createdBy?: T;
@@ -5785,6 +5855,10 @@ export interface AccountMappingsSelect<T extends boolean = true> {
         currencyCompatible?: T;
         postingEligible?: T;
         templateActive?: T;
+        sectionCompatible?: T;
+        contraCompatible?: T;
+        legacyTypeTolerated?: T;
+        classificationUnresolved?: T;
         lastValidatedAt?: T;
       };
   auditHistory?:
@@ -5817,6 +5891,10 @@ export interface CoaTemplateAccountsSelect<T extends boolean = true> {
   sortOrder?: T;
   isSystem?: T;
   active?: T;
+  financialStatement?: T;
+  statementSection?: T;
+  normalBalance?: T;
+  currencyCode?: T;
   description?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -416,6 +416,31 @@ export const OpeningBalances: CollectionConfig = {
           })
 
           if (approved.totalDocs === 0) {
+            // Idempotency: if a posted batch already exists with a linked
+            // journal entry, treat as already-posted rather than erroring.
+            const alreadyPosted = await req.payload.find({
+              collection: 'opening-balances',
+              where: {
+                and: [
+                  { fiscalYear: { equals: body.fiscalYear } },
+                  { tenant: { equals: body.tenant } },
+                  { status: { equals: 'posted' } },
+                ],
+              },
+              limit: 1,
+              depth: 0,
+              overrideAccess: true,
+            })
+            const linkedJe = (alreadyPosted.docs as any[]).find((d) => d.postedJournalEntry)
+            if (linkedJe) {
+              return Response.json({
+                message: 'Opening balances already posted.',
+                posted: alreadyPosted.totalDocs,
+                journalId: linkedJe.postedJournalEntry,
+                status: 'posted',
+                alreadyPosted: true,
+              })
+            }
             return Response.json({ error: 'No approved opening balances found for this fiscal year.' }, { status: 400 })
           }
 
@@ -467,6 +492,7 @@ export const OpeningBalances: CollectionConfig = {
                 status: 'posted',
                 tenant: body.tenant,
                 lines,
+                isOpenBalanceEntry: true,
               } as any,
               overrideAccess: true,
             })
@@ -479,6 +505,7 @@ export const OpeningBalances: CollectionConfig = {
                 data: {
                   status: 'posted',
                   postedToJournal: true,
+                  postedJournalEntry: journal.id,
                   postedBy: userId,
                   postedAt: now,
                   updatedBy: userId,
@@ -604,7 +631,7 @@ export const OpeningBalances: CollectionConfig = {
             })
 
             // Create the mirror reversal record so the ledger stays complete.
-            await req.payload.create({
+            const reversalMirror = await req.payload.create({
               collection: 'opening-balances',
               data: {
                 account: doc.account,
@@ -613,6 +640,7 @@ export const OpeningBalances: CollectionConfig = {
                 tenant: body.tenant,
                 status: 'posted',
                 postedToJournal: true,
+                postedJournalEntry: reversalJournal.id,
                 postedBy: userId,
                 postedAt: now,
                 sourceBatch: doc.id,
@@ -621,6 +649,7 @@ export const OpeningBalances: CollectionConfig = {
               } as any,
               overrideAccess: true,
             })
+            void reversalMirror
 
             reversed++
           }
@@ -712,6 +741,15 @@ export const OpeningBalances: CollectionConfig = {
       name: 'postedToJournal',
       type: 'checkbox',
       defaultValue: false,
+      admin: { position: 'sidebar' },
+    },
+    // Phase 5.2.1.2 provenance: explicit link to the journal entry generated
+    // when this opening-balance batch was posted. Replaces date-based
+    // inference. Null for unposted or unresolved historical records.
+    {
+      name: 'postedJournalEntry',
+      type: 'relationship',
+      relationTo: 'journal-entries',
       admin: { position: 'sidebar' },
     },
     // Illaka scoping — required; auto-assigned from the user's illaka (or C00).

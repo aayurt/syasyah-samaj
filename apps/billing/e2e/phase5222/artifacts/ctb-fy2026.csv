@@ -1,0 +1,25 @@
+Section,Account,Code,Opening Dr,Opening Cr,Period Dr,Period Cr,Closing Dr,Closing Cr
+Mapped,Member Dues — consolidated,ACT-T200,0,0,0,2520,0,2520
+  Source,Branch A2 Dues,ACC-A2-DUES,0,0,0,370,0,370
+  Source,Parent Dues,ACC-P-DUES,0,0,0,1450,0,1450
+  Source,Branch A1 Dues,ACC-A1-DUES,0,0,0,700,0,700
+Mapped,Cash — consolidated,ACT-T100,0,0,1750,0,1750,0
+  Source,Branch A2 Cash,ACC-A2-CASH,0,0,250,0,250,0
+  Source,Branch A1 Cash,ACC-A1-CASH,0,0,500,0,500,0
+  Source,Parent Cash,ACC-P-CASH,0,0,1000,0,1000,0
+Unmapped,Branch A1 Unmapped Expense,ACC-A1-UNM,0,0,200,0,200,0
+Unmapped,Parent Unmapped Expense,ACC-P-UNM,0,0,300,0,300,0
+Exception (inactive-mapping),Parent Inactive Mapping,ACC-P-EXC1,0,0,150,0,150,0
+Exception (invalid-mapping),Branch A2 Invalid Mapping,ACC-A2-EXC2,0,0,120,0,120,0
+Total (all),Grand total,,0,0,2520,2520,2520,2520
+
+Metadata
+Parent tenant,41
+Selected tenants,"41, 43, 42"
+Branch scope,All branches
+Fiscal year,32
+From,2026-01-01T00:00:00.000+05:45
+To,2026-12-31T00:00:00.000+05:45
+Balanced,yes
+Reconciled,yes
+Generated at,2026-12-02T10:33:04.892Z

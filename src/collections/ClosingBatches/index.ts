@@ -2,6 +2,7 @@ import {
   isBillingUser,
   isCentralUser,
   isIllakaUser,
+  userTenantId,
 } from '@/access/tenantScoped'
 import {
   resolveAccountingEntityId,
@@ -11,6 +12,10 @@ import type { CollectionConfig } from 'payload'
 import { extractID } from '@/utilities/extractID'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { round2, toNum } from '@/utilities/journalValidation'
+import {
+  computeClosingReadiness,
+  evaluateClosingCandidates,
+} from '@/utilities/closingReadiness'
 
 type BranchState = {
   branch: number
@@ -310,9 +315,28 @@ export const ClosingBatches: CollectionConfig = {
               const closingAcctRes = await req.payload.find({
                 collection: 'gl-accounts',
                 where: { and: [{ tenant: { equals: branchId } }, { closingRole: { equals: closingRole } }] },
-                limit: 1, depth: 0, overrideAccess: true,
+                limit: 50, depth: 0, overrideAccess: true,
               })
-              const closingAccount = closingAcctRes.docs?.[0] as any
+              // Phase 5.3.1 — reuse the readiness rules instead of taking the
+              // first matching row: exactly one expected-role account, equity,
+              // active, posting-eligible, matching section and tenant.
+              const closingReadiness = evaluateClosingCandidates({
+                tenant: branch,
+                expectedRole: closingRole,
+                accounts: closingAcctRes.docs ?? [],
+              })
+              if (!closingReadiness.ready || !closingReadiness.closingAccount) {
+                const detail = closingReadiness.checks
+                  .filter((c) => !c.ok)
+                  .map((c) => `${c.code}: ${c.detail}`)
+                  .join('; ')
+                throw new Error(`Branch ${branch.name}: no GL account configured with closing role '${closingRole}'.${detail ? ` ${detail}` : ''}`)
+              }
+              const closingAccount = await req.payload.findByID({
+                collection: 'gl-accounts',
+                id: closingReadiness.closingAccount.id,
+                depth: 0, overrideAccess: true,
+              }).catch(() => null) as any
               if (!closingAccount) throw new Error(`Branch ${branch.name}: no GL account configured with closing role '${closingRole}'.`)
 
               st.status = 'validated'
@@ -680,7 +704,82 @@ export const ClosingBatches: CollectionConfig = {
           return Response.json({ error: (err as Error).message || 'Reopen failed' }, { status: 400 })
         }
       },
+    },    {
+      // Phase 5.3.1 — read-only closing readiness for the parent accounting
+      // entity and every selected branch. No writes: never creates, selects or
+      // reassigns a closing account.
+      path: '/readiness',
+      method: 'get',
+      handler: async (req) => {
+        if (!isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        try {
+          const { searchParams } = new URL(req.url || '/')
+          const requested = searchParams.get('tenant')
+          const central = isCentralUser(req.user)
+          const userEntity = await resolveUserAccountingEntityId(req.payload, req.user)
+
+          let parentId: number | string | undefined
+          if (requested) {
+            parentId = requested
+          } else if (central) {
+            parentId = userEntity as any
+          } else {
+            parentId = userTenantId(req.user) as any
+          }
+          if (parentId == null) {
+            return Response.json({ error: 'tenant is required.' }, { status: 400 })
+          }
+
+          if (central && requested && userEntity != null) {
+            const requestedTenant = (await req.payload
+              .findByID({ collection: 'tenants', id: requested, depth: 0, overrideAccess: true })
+              .catch(() => null)) as any
+            const requestedParent = requestedTenant?.parent
+              ? extractID(requestedTenant.parent)
+              : requestedTenant?.id
+            if (
+              requestedParent != null &&
+              String(requestedParent) !== String(userEntity) &&
+              String(requestedTenant?.id) !== String(userEntity)
+            ) {
+              return Response.json(
+                { error: 'Forbidden: tenant is outside your accounting entity.' },
+                { status: 403 },
+              )
+            }
+          }
+          if (!central) {
+            const own = userTenantId(req.user)
+            if (own != null && String(parentId) !== String(own) && String(parentId) !== String(userEntity)) {
+              return Response.json(
+                { error: 'Forbidden: branch users may only read their own entity.' },
+                { status: 403 },
+              )
+            }
+          }
+
+          const branchIds = searchParams
+            .getAll('branch')
+            .flatMap((v) => v.split(','))
+            .map((v) => v.trim())
+            .filter(Boolean)
+
+          const report = await computeClosingReadiness(req.payload, {
+            parentId: parentId as any,
+            branchIds: branchIds.length ? branchIds : undefined,
+          })
+          return Response.json(report)
+        } catch (error: any) {
+          return Response.json(
+            { error: error?.message ? String(error.message) : 'Readiness check failed.' },
+            { status: 400 },
+          )
+        }
+      },
     },
+
   ],
   fields: [
     { name: 'parent', type: 'relationship', relationTo: 'tenants', required: true, admin: { position: 'sidebar' } },

@@ -18,7 +18,7 @@ async function q(sql: string, params: any[] = []) {
 beforeAll(async () => {
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    PoolCtor = require('pg').Pool
+    PoolCtor = (await import('pg')).Pool
   } catch {
     PoolCtor = null
   }
@@ -121,3 +121,4 @@ describe('Phase 4.2 PostgreSQL integration', () => {
     expect(col.rowCount).toBe(1)
   })
 })
+export {}

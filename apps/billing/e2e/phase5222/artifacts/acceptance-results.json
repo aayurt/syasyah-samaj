@@ -1,0 +1,667 @@
+{
+  "ranAt": "2026-12-02T10:34:44.039Z",
+  "origin": "https://sysyah.local",
+  "sections": [
+    "main",
+    "filters",
+    "states",
+    "ledger",
+    "exports",
+    "permissions",
+    "cache"
+  ],
+  "total": 91,
+  "passed": 91,
+  "failed": 0,
+  "pageErrors": [],
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 500 (Internal Server Error)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: net::ERR_FAILED",
+    "Failed to load resource: the server responded with a status of 401 (Unauthorized)",
+    "Failed to load resource: net::ERR_FAILED"
+  ],
+  "results": [
+    {
+      "id": "M01",
+      "section": "main",
+      "title": "central super-admin signs in against the live API",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M02",
+      "section": "main",
+      "title": "central user can choose the consolidated (all-data) scope",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M03",
+      "section": "main",
+      "title": "central user sees the consolidated report navigation",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M04",
+      "section": "main",
+      "title": "report page opens for a central user",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M05",
+      "section": "main",
+      "title": "page fetched the report from the live consolidated API",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M10.ui",
+      "section": "main",
+      "title": "Mapped subtotal matches API (0.00 / 0.00 / 1,750.00 / 2,520.00 / 1,750.00 / 2,520.00)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M10.fixture",
+      "section": "main",
+      "title": "Mapped subtotal matches the persisted fixture",
+      "ok": true,
+      "detail": "fixture 0.00 / 0.00 / 1,750.00 / 2,520.00 / 1,750.00 / 2,520.00 vs api 0.00 / 0.00 / 1,750.00 / 2,520.00 / 1,750.00 / 2,520.00"
+    },
+    {
+      "id": "M11.ui",
+      "section": "main",
+      "title": "Unmapped subtotal matches API (0.00 / 0.00 / 500.00 / 0.00 / 500.00 / 0.00)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M11.fixture",
+      "section": "main",
+      "title": "Unmapped subtotal matches the persisted fixture",
+      "ok": true,
+      "detail": "fixture 0.00 / 0.00 / 500.00 / 0.00 / 500.00 / 0.00 vs api 0.00 / 0.00 / 500.00 / 0.00 / 500.00 / 0.00"
+    },
+    {
+      "id": "M12.ui",
+      "section": "main",
+      "title": "Exceptions subtotal matches API (0.00 / 0.00 / 270.00 / 0.00 / 270.00 / 0.00)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M12.fixture",
+      "section": "main",
+      "title": "Exceptions subtotal matches the persisted fixture",
+      "ok": true,
+      "detail": "fixture 0.00 / 0.00 / 270.00 / 0.00 / 270.00 / 0.00 vs api 0.00 / 0.00 / 270.00 / 0.00 / 270.00 / 0.00"
+    },
+    {
+      "id": "M13.ui",
+      "section": "main",
+      "title": "Grand total matches API (0.00 / 0.00 / 2,520.00 / 2,520.00 / 2,520.00 / 2,520.00)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M13.fixture",
+      "section": "main",
+      "title": "Grand total matches the persisted fixture",
+      "ok": true,
+      "detail": "fixture 0.00 / 0.00 / 2,520.00 / 2,520.00 / 2,520.00 / 2,520.00 vs api 0.00 / 0.00 / 2,520.00 / 2,520.00 / 2,520.00 / 2,520.00"
+    },
+    {
+      "id": "M14.balanced",
+      "section": "main",
+      "title": "balanced state rendered (expected in balance)",
+      "ok": true,
+      "detail": "ok=true bad=false"
+    },
+    {
+      "id": "M14.reconciled",
+      "section": "main",
+      "title": "reconciled state rendered independently (expected reconciled)",
+      "ok": true,
+      "detail": "reconOk=true warnings=false"
+    },
+    {
+      "id": "M15",
+      "section": "main",
+      "title": "all six financial columns are present",
+      "ok": true,
+      "detail": "account | opening dr | opening cr | period dr | period cr | closing dr | closing cr"
+    },
+    {
+      "id": "M16",
+      "section": "main",
+      "title": "metadata shows fiscal year and every consolidated tenant",
+      "ok": true,
+      "detail": "selected tenants: 41, 43, 42"
+    },
+    {
+      "id": "M17",
+      "section": "main",
+      "title": "expanded state shows the source accounts with tenant scope",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "M18",
+      "section": "main",
+      "title": "expanded source amounts add up to the mapped template totals",
+      "ok": true,
+      "detail": "rows=6 sums=0.00 / 0.00 / 1,750.00 / 2,520.00 / 1,750.00 / 2,520.00 mapped=0.00 / 0.00 / 1,750.00 / 2,520.00 / 1,750.00 / 2,520.00"
+    },
+    {
+      "id": "F01.ui",
+      "section": "filters",
+      "title": "Grand total matches API (0.00 / 0.00 / 700.00 / 700.00 / 700.00 / 700.00)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F01.fixture",
+      "section": "filters",
+      "title": "Grand total matches the persisted fixture",
+      "ok": true,
+      "detail": "fixture 0.00 / 0.00 / 700.00 / 700.00 / 700.00 / 700.00 vs api 0.00 / 0.00 / 700.00 / 700.00 / 700.00 / 700.00"
+    },
+    {
+      "id": "F02",
+      "section": "filters",
+      "title": "branch filter narrows the report metadata to that tenant",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F03",
+      "section": "filters",
+      "title": "branch-scoped totals differ from the consolidated totals",
+      "ok": true,
+      "detail": "branch=700 all=2520"
+    },
+    {
+      "id": "F04",
+      "section": "filters",
+      "title": "clearing the branch restores consolidated totals",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F05",
+      "section": "filters",
+      "title": "date range is sent as from/to filters",
+      "ok": true,
+      "detail": "{\"fiscalYear\":\"32\",\"from\":\"2026-02-01\",\"to\":\"2026-02-03\",\"tenant\":\"41\",\"includeUnmapped\":\"true\",\"where[tenant][equals]\":\"41\"}"
+    },
+    {
+      "id": "F06.ui",
+      "section": "filters",
+      "title": "Grand total matches API (0.00 / 0.00 / 1,500.00 / 1,500.00 / 1,500.00 / 1,500.00)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F07",
+      "section": "filters",
+      "title": "a narrowed date range filters the reported postings",
+      "ok": true,
+      "detail": "range=[0,0,1500,1500,1500,1500] full=[0,0,2520,2520,2520,2520]"
+    },
+    {
+      "id": "F08",
+      "section": "filters",
+      "title": "unmapped section is hidden when Include unmapped is off",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F09",
+      "section": "filters",
+      "title": "grand total is invariant to the unmapped display toggle",
+      "ok": true,
+      "detail": "off=0,0,2520,2520,2520,2520"
+    },
+    {
+      "id": "F10",
+      "section": "filters",
+      "title": "balance state is invariant to the unmapped display toggle",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F11",
+      "section": "filters",
+      "title": "branch comparison view renders per-tenant rows",
+      "ok": true,
+      "detail": "rows=3"
+    },
+    {
+      "id": "F12",
+      "section": "filters",
+      "title": "comparison total equals the consolidated grand total",
+      "ok": true,
+      "detail": "[\"Consolidated total\",\"0.00\",\"0.00\",\"2,520.00\",\"2,520.00\",\"0.00\",\"0.00\"]"
+    },
+    {
+      "id": "F13",
+      "section": "filters",
+      "title": "per-tenant period debits add up to the consolidated total",
+      "ok": true,
+      "detail": "2520 vs 2520"
+    },
+    {
+      "id": "F14",
+      "section": "filters",
+      "title": "branch comparison shows the expected per-tenant breakdown",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "F15",
+      "section": "filters",
+      "title": "switching back to consolidated view restores the table",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "S33.api",
+      "section": "states",
+      "title": "FY2027 API state is balanced=true, reconciled=false",
+      "ok": true,
+      "detail": "got balanced=true reconciled=false"
+    },
+    {
+      "id": "S33.balanced",
+      "section": "states",
+      "title": "balanced state rendered (expected in balance)",
+      "ok": true,
+      "detail": "ok=true bad=false"
+    },
+    {
+      "id": "S33.reconciled",
+      "section": "states",
+      "title": "reconciled state rendered independently (expected unreconciled)",
+      "ok": true,
+      "detail": "reconOk=false warnings=true"
+    },
+    {
+      "id": "S33.warn",
+      "section": "states",
+      "title": "FY2027 integrity warning text is visible",
+      "ok": true,
+      "detail": "Opening balance 32 is unresolved (postedToJournal=true but no postedJournalEntry link)."
+    },
+    {
+      "id": "S34.api",
+      "section": "states",
+      "title": "FY2028 API state is balanced=false, reconciled=true",
+      "ok": true,
+      "detail": "got balanced=false reconciled=true"
+    },
+    {
+      "id": "S34.balanced",
+      "section": "states",
+      "title": "balanced state rendered (expected out of balance)",
+      "ok": true,
+      "detail": "ok=false bad=true"
+    },
+    {
+      "id": "S34.reconciled",
+      "section": "states",
+      "title": "reconciled state rendered independently (expected reconciled)",
+      "ok": true,
+      "detail": "reconOk=true warnings=false"
+    },
+    {
+      "id": "S35.api",
+      "section": "states",
+      "title": "FY2029 API state is balanced=false, reconciled=false",
+      "ok": true,
+      "detail": "got balanced=false reconciled=false"
+    },
+    {
+      "id": "S35.balanced",
+      "section": "states",
+      "title": "balanced state rendered (expected out of balance)",
+      "ok": true,
+      "detail": "ok=false bad=true"
+    },
+    {
+      "id": "S35.reconciled",
+      "section": "states",
+      "title": "reconciled state rendered independently (expected unreconciled)",
+      "ok": true,
+      "detail": "reconOk=false warnings=true"
+    },
+    {
+      "id": "S35.warn",
+      "section": "states",
+      "title": "FY2029 integrity warning text is visible",
+      "ok": true,
+      "detail": "Opening balance 35 is unresolved (postedToJournal=true but no postedJournalEntry link)."
+    },
+    {
+      "id": "S40",
+      "section": "states",
+      "title": "no combination of balance/reconciliation state is conflated",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "S41",
+      "section": "states",
+      "title": "empty fiscal year renders an explicit empty state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "S42",
+      "section": "states",
+      "title": "empty fiscal year renders a zeroed grand total",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "S43",
+      "section": "states",
+      "title": "loading state replaces the previous figures with a skeleton",
+      "ok": true,
+      "detail": "skeleton=true staleRow=false"
+    },
+    {
+      "id": "S44",
+      "section": "states",
+      "title": "report recovers after the loading state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "S45",
+      "section": "states",
+      "title": "API error state is displayed without stale report data",
+      "ok": true,
+      "detail": "error=true tableGone=true"
+    },
+    {
+      "id": "S46",
+      "section": "states",
+      "title": "report recovers after the error state",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "S47",
+      "section": "states",
+      "title": "a late response for an older branch filter cannot overwrite newer results",
+      "ok": true,
+      "detail": "query={\"fiscalYear\":\"32\",\"from\":\"2026-01-01T00:00:00.000Z\",\"to\":\"2026-12-31T00:00:00.000Z\",\"branch\":\"43\",\"tenant\":\"41\",\"includeUnmapped\":\"true\",\"where[tenant][equals]\":\"41\"}"
+    },
+    {
+      "id": "L01",
+      "section": "ledger",
+      "title": "source account row is clickable after expanding a mapped account",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "L02",
+      "section": "ledger",
+      "title": "ledger drill-down targets the source account id",
+      "ok": true,
+      "detail": "{\"account\":\"676\",\"tenant\":\"42\",\"fiscalYear\":\"32\",\"from\":\"2026-01-01T00:00:00.000+05:45\",\"to\":\"2026-12-31T00:00:00.000+05:45\",\"where[tenant][equals]\":\"42\"}"
+    },
+    {
+      "id": "L03",
+      "section": "ledger",
+      "title": "ledger drill-down uses the source account tenant, not the active company",
+      "ok": true,
+      "detail": "tenant=42"
+    },
+    {
+      "id": "L04",
+      "section": "ledger",
+      "title": "ledger drill-down carries the report fiscal year and period",
+      "ok": true,
+      "detail": "{\"account\":\"676\",\"tenant\":\"42\",\"fiscalYear\":\"32\",\"from\":\"2026-01-01T00:00:00.000+05:45\",\"to\":\"2026-12-31T00:00:00.000+05:45\",\"where[tenant][equals]\":\"42\"}"
+    },
+    {
+      "id": "L05",
+      "section": "ledger",
+      "title": "ledger renders the branch source-account postings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E01",
+      "section": "exports",
+      "title": "CSV contains exactly one header row",
+      "ok": true,
+      "detail": "headers=1"
+    },
+    {
+      "id": "E02",
+      "section": "exports",
+      "title": "CSV includes mapped, unmapped, exception and source-account rows",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E03",
+      "section": "exports",
+      "title": "CSV includes all six grand totals",
+      "ok": true,
+      "detail": "Total (all),Grand total,,0,0,2520,2520,2520,2520"
+    },
+    {
+      "id": "E04",
+      "section": "exports",
+      "title": "CSV includes fiscal-year/date metadata and branch scope",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E05",
+      "section": "exports",
+      "title": "CSV records balance and reconciliation status",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E06",
+      "section": "exports",
+      "title": "CSV carries integrity warnings for an unreconciled year",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E07",
+      "section": "exports",
+      "title": "CSV records the unreconciled status",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E10",
+      "section": "exports",
+      "title": "PDF includes the expanded source accounts",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E11",
+      "section": "exports",
+      "title": "PDF includes all six grand totals",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E12",
+      "section": "exports",
+      "title": "PDF includes fiscal-year and branch-scope metadata",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E13",
+      "section": "exports",
+      "title": "PDF records balance and reconciliation status",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E14",
+      "section": "exports",
+      "title": "PDF includes integrity warnings",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E15",
+      "section": "exports",
+      "title": "PDF records the unreconciled status",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E16",
+      "section": "exports",
+      "title": "Print is wired to the current report",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "E17",
+      "section": "exports",
+      "title": "printable report contains the warning + fiscal metadata",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "P01",
+      "section": "permissions",
+      "title": "branch user does not see the consolidated report navigation item",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "P02",
+      "section": "permissions",
+      "title": "branch user cannot open the page directly (route guard)",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "P03",
+      "section": "permissions",
+      "title": "the consolidated API denies a branch user independently of the UI guard",
+      "ok": true,
+      "detail": "status=403 body={\"error\":\"Forbidden\"}"
+    },
+    {
+      "id": "P03b",
+      "section": "permissions",
+      "title": "ledger API allows the branch user its own tenant",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "id": "P03c",
+      "section": "permissions",
+      "title": "ledger API never returns another tenant's postings to a branch user",
+      "ok": true,
+      "detail": "{\"explicit\":{\"status\":200,\"branchA2\":false,\"sample\":\"{\\\"docs\\\":[],\\\"total\\\":0,\\\"hasMore\\\":false,\\\"limit\\\":null,\\\"offset\\\":0,\\\"closingBalance\\\":0}\"},\"implicit\":{\"status\":200,\"branchA2\":false,\"sample\":\"{\\\"docs\\\":[],\\\"total\\\":0,\\\"hasMore\\\":false,\\\"limit\\\":null,\\\"offset\\\":0,\\\"closingBalance\\\":0}\"}}"
+    },
+    {
+      "id": "P04",
+      "section": "permissions",
+      "title": "a central (non-super-admin) user is authorized by the API",
+      "ok": true,
+      "detail": "status=200"
+    },
+    {
+      "id": "P05",
+      "section": "permissions",
+      "title": "central role without branch visibility is held at the company picker (documented tenancy limitation)",
+      "ok": true,
+      "detail": "\"Syasyah Samaj Billing\\nसाइन आउट\\nफेर्नु\\n1. Parent company\\n2. Company\\nChoose a company\\n\\nAcceptance Central A\\n\\nAll Acceptance Central A data\\nCreate a sub-company first to continue\\n\\nNo sub-companies yet\\n\\nA\""
+    },
+    {
+      "id": "C01",
+      "section": "cache",
+      "title": "the report snapshot is cached under the request query",
+      "ok": true,
+      "detail": "report:1uu7cbb"
+    },
+    {
+      "id": "C02",
+      "section": "cache",
+      "title": "the persisted snapshot carries parent A totals",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "C03",
+      "section": "cache",
+      "title": "cached parent A report is served when the report request fails",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "id": "C04",
+      "section": "cache",
+      "title": "a filter combination that was never cached does not reuse an incompatible snapshot",
+      "ok": true,
+      "detail": "Offline — this report has not been synced yet."
+    },
+    {
+      "id": "C05",
+      "section": "cache",
+      "title": "the cached snapshot keeps reconciliation status and integrity warnings",
+      "ok": true,
+      "detail": "warnings=1"
+    },
+    {
+      "id": "C06",
+      "section": "cache",
+      "title": "a branch-filtered report is cached under its own key, not the all-branch key",
+      "ok": true,
+      "detail": "report:e2b72b vs report:1uu7cbb"
+    },
+    {
+      "id": "C07",
+      "section": "cache",
+      "title": "the cached branch report is served offline with branch scope intact",
+      "ok": true,
+      "detail": "[\"42\"]"
+    },
+    {
+      "id": "C08",
+      "section": "cache",
+      "title": "the parent B report is cached under its own parent scope",
+      "ok": true,
+      "detail": "report:lmc0jq"
+    },
+    {
+      "id": "C09",
+      "section": "cache",
+      "title": "switching parents does not overwrite the parent A snapshot",
+      "ok": true,
+      "detail": "parentA cache parent=41"
+    },
+    {
+      "id": "C10",
+      "section": "cache",
+      "title": "parent B offline read serves parent B data, never parent A data",
+      "ok": true,
+      "detail": "parent=44"
+    }
+  ]
+}

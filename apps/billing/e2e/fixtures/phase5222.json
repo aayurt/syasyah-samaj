@@ -1,0 +1,1073 @@
+{
+  "generatedAt": "2026-12-02T10:23:59.181Z",
+  "origin": "https://sysyah.local",
+  "users": {
+    "superA": {
+      "id": 24,
+      "email": "acc.super.a@test.local",
+      "password": "password1234",
+      "tenant": "ACC-A"
+    },
+    "superB": {
+      "id": 25,
+      "email": "acc.super.b@test.local",
+      "password": "password1234",
+      "tenant": "ACC-B"
+    },
+    "centralA": {
+      "id": 26,
+      "email": "acc.central.a@test.local",
+      "password": "password1234",
+      "tenant": "ACC-A"
+    },
+    "centralB": {
+      "id": 27,
+      "email": "acc.central.b@test.local",
+      "password": "password1234",
+      "tenant": "ACC-B"
+    },
+    "branchA1": {
+      "id": 28,
+      "email": "acc.branch.a1@test.local",
+      "password": "password1234",
+      "tenant": "ACC-A1"
+    }
+  },
+  "tenants": {
+    "parentA": {
+      "id": 41,
+      "code": "ACC-A"
+    },
+    "branchA1": {
+      "id": 42,
+      "code": "ACC-A1"
+    },
+    "branchA2": {
+      "id": 43,
+      "code": "ACC-A2"
+    },
+    "parentB": {
+      "id": 44,
+      "code": "ACC-B"
+    },
+    "branchB1": {
+      "id": 45,
+      "code": "ACC-B1"
+    }
+  },
+  "fiscalYears": {
+    "fy2026": 32,
+    "fy2027": 33,
+    "fy2028": 34,
+    "fy2029": 35,
+    "fy2030": 36,
+    "fyB": 37
+  },
+  "reports": {
+    "fy2026": {
+      "consolidated": {
+        "mapped": [
+          {
+            "templateAccount": {
+              "id": 19,
+              "code": "ACT-T200",
+              "name": "Member Dues — consolidated",
+              "type": "liability"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 2520,
+            "closingDebit": 0,
+            "closingCredit": 2520,
+            "sourceAccounts": [
+              {
+                "id": 679,
+                "code": "ACC-A2-DUES",
+                "name": "Branch A2 Dues",
+                "tenant": 43,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 370,
+                "closingDebit": 0,
+                "closingCredit": 370
+              },
+              {
+                "id": 672,
+                "code": "ACC-P-DUES",
+                "name": "Parent Dues",
+                "tenant": 41,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 1450,
+                "closingDebit": 0,
+                "closingCredit": 1450
+              },
+              {
+                "id": 676,
+                "code": "ACC-A1-DUES",
+                "name": "Branch A1 Dues",
+                "tenant": 42,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 700,
+                "closingDebit": 0,
+                "closingCredit": 700
+              }
+            ]
+          },
+          {
+            "templateAccount": {
+              "id": 18,
+              "code": "ACT-T100",
+              "name": "Cash — consolidated",
+              "type": "asset"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 1750,
+            "periodCredit": 0,
+            "closingDebit": 1750,
+            "closingCredit": 0,
+            "sourceAccounts": [
+              {
+                "id": 678,
+                "code": "ACC-A2-CASH",
+                "name": "Branch A2 Cash",
+                "tenant": 43,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 250,
+                "periodCredit": 0,
+                "closingDebit": 250,
+                "closingCredit": 0
+              },
+              {
+                "id": 675,
+                "code": "ACC-A1-CASH",
+                "name": "Branch A1 Cash",
+                "tenant": 42,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 500,
+                "periodCredit": 0,
+                "closingDebit": 500,
+                "closingCredit": 0
+              },
+              {
+                "id": 671,
+                "code": "ACC-P-CASH",
+                "name": "Parent Cash",
+                "tenant": 41,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 1000,
+                "periodCredit": 0,
+                "closingDebit": 1000,
+                "closingCredit": 0
+              }
+            ]
+          }
+        ],
+        "unmapped": [
+          {
+            "account": {
+              "id": 677,
+              "code": "ACC-A1-UNM",
+              "name": "Branch A1 Unmapped Expense",
+              "type": "asset",
+              "tenant": 42
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 200,
+            "periodCredit": 0,
+            "closingDebit": 200,
+            "closingCredit": 0
+          },
+          {
+            "account": {
+              "id": 673,
+              "code": "ACC-P-UNM",
+              "name": "Parent Unmapped Expense",
+              "type": "asset",
+              "tenant": 41
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 300,
+            "periodCredit": 0,
+            "closingDebit": 300,
+            "closingCredit": 0
+          }
+        ],
+        "exceptions": [
+          {
+            "type": "inactive-mapping",
+            "account": {
+              "id": 674,
+              "code": "ACC-P-EXC1",
+              "name": "Parent Inactive Mapping",
+              "tenant": 41
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 150,
+            "periodCredit": 0,
+            "closingDebit": 150,
+            "closingCredit": 0
+          },
+          {
+            "type": "invalid-mapping",
+            "account": {
+              "id": 680,
+              "code": "ACC-A2-EXC2",
+              "name": "Branch A2 Invalid Mapping",
+              "tenant": 43
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 120,
+            "periodCredit": 0,
+            "closingDebit": 120,
+            "closingCredit": 0
+          }
+        ],
+        "totals": {
+          "mapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 1750,
+            "periodCredit": 2520,
+            "closingDebit": 1750,
+            "closingCredit": 2520
+          },
+          "unmapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 500,
+            "periodCredit": 0,
+            "closingDebit": 500,
+            "closingCredit": 0
+          },
+          "exceptions": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 270,
+            "periodCredit": 0,
+            "closingDebit": 270,
+            "closingCredit": 0
+          },
+          "all": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 2520,
+            "periodCredit": 2520,
+            "closingDebit": 2520,
+            "closingCredit": 2520
+          }
+        },
+        "balanced": true
+      },
+      "perTenant": [
+        {
+          "tenant": 41,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 1450,
+          "periodCredit": 1450,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 43,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 370,
+          "periodCredit": 370,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 42,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 700,
+          "periodCredit": 700,
+          "closingDebit": 0,
+          "closingCredit": 0
+        }
+      ],
+      "branchComparison": null,
+      "integrityWarnings": [],
+      "reconciled": true,
+      "metadata": {
+        "parentTenant": 41,
+        "selectedTenants": [
+          41,
+          43,
+          42
+        ],
+        "branchTenants": [
+          43,
+          42
+        ],
+        "fiscalYear": 32,
+        "from": "2026-01-01T00:00:00.000+05:45",
+        "to": "2026-12-31T00:00:00.000+05:45",
+        "generatedAt": "2026-12-02T10:23:33.223Z"
+      }
+    },
+    "fy2027": {
+      "consolidated": {
+        "mapped": [
+          {
+            "templateAccount": {
+              "id": 18,
+              "code": "ACT-T100",
+              "name": "Cash — consolidated",
+              "type": "asset"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 800,
+            "periodCredit": 0,
+            "closingDebit": 800,
+            "closingCredit": 0,
+            "sourceAccounts": [
+              {
+                "id": 671,
+                "code": "ACC-P-CASH",
+                "name": "Parent Cash",
+                "tenant": 41,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 800,
+                "periodCredit": 0,
+                "closingDebit": 800,
+                "closingCredit": 0
+              }
+            ]
+          },
+          {
+            "templateAccount": {
+              "id": 19,
+              "code": "ACT-T200",
+              "name": "Member Dues — consolidated",
+              "type": "liability"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 800,
+            "closingDebit": 0,
+            "closingCredit": 800,
+            "sourceAccounts": [
+              {
+                "id": 672,
+                "code": "ACC-P-DUES",
+                "name": "Parent Dues",
+                "tenant": 41,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 800,
+                "closingDebit": 0,
+                "closingCredit": 800
+              }
+            ]
+          }
+        ],
+        "unmapped": [],
+        "exceptions": [],
+        "totals": {
+          "mapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 800,
+            "periodCredit": 800,
+            "closingDebit": 800,
+            "closingCredit": 800
+          },
+          "unmapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "exceptions": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "all": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 800,
+            "periodCredit": 800,
+            "closingDebit": 800,
+            "closingCredit": 800
+          }
+        },
+        "balanced": true
+      },
+      "perTenant": [
+        {
+          "tenant": 41,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 800,
+          "periodCredit": 800,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 43,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 0,
+          "periodCredit": 0,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 42,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 0,
+          "periodCredit": 0,
+          "closingDebit": 0,
+          "closingCredit": 0
+        }
+      ],
+      "branchComparison": null,
+      "integrityWarnings": [
+        "Opening balance 32 is unresolved (postedToJournal=true but no postedJournalEntry link)."
+      ],
+      "reconciled": false,
+      "metadata": {
+        "parentTenant": 41,
+        "selectedTenants": [
+          41,
+          43,
+          42
+        ],
+        "branchTenants": [
+          43,
+          42
+        ],
+        "fiscalYear": 33,
+        "from": "2027-01-01T00:00:00.000+05:45",
+        "to": "2027-12-31T00:00:00.000+05:45",
+        "generatedAt": "2026-12-02T10:23:38.425Z"
+      }
+    },
+    "fy2028": {
+      "consolidated": {
+        "mapped": [
+          {
+            "templateAccount": {
+              "id": 18,
+              "code": "ACT-T100",
+              "name": "Cash — consolidated",
+              "type": "asset"
+            },
+            "openingDebit": 1000,
+            "openingCredit": 0,
+            "periodDebit": 600,
+            "periodCredit": 0,
+            "closingDebit": 1600,
+            "closingCredit": 0,
+            "sourceAccounts": [
+              {
+                "id": 671,
+                "code": "ACC-P-CASH",
+                "name": "Parent Cash",
+                "tenant": 41,
+                "openingDebit": 1000,
+                "openingCredit": 0,
+                "periodDebit": 600,
+                "periodCredit": 0,
+                "closingDebit": 1600,
+                "closingCredit": 0
+              }
+            ]
+          },
+          {
+            "templateAccount": {
+              "id": 19,
+              "code": "ACT-T200",
+              "name": "Member Dues — consolidated",
+              "type": "liability"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 600,
+            "closingDebit": 0,
+            "closingCredit": 600,
+            "sourceAccounts": [
+              {
+                "id": 672,
+                "code": "ACC-P-DUES",
+                "name": "Parent Dues",
+                "tenant": 41,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 600,
+                "closingDebit": 0,
+                "closingCredit": 600
+              }
+            ]
+          }
+        ],
+        "unmapped": [],
+        "exceptions": [],
+        "totals": {
+          "mapped": {
+            "openingDebit": 1000,
+            "openingCredit": 0,
+            "periodDebit": 600,
+            "periodCredit": 600,
+            "closingDebit": 1600,
+            "closingCredit": 600
+          },
+          "unmapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "exceptions": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "all": {
+            "openingDebit": 1000,
+            "openingCredit": 0,
+            "periodDebit": 600,
+            "periodCredit": 600,
+            "closingDebit": 1600,
+            "closingCredit": 600
+          }
+        },
+        "balanced": false
+      },
+      "perTenant": [
+        {
+          "tenant": 41,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 600,
+          "periodCredit": 600,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 43,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 0,
+          "periodCredit": 0,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 42,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 0,
+          "periodCredit": 0,
+          "closingDebit": 0,
+          "closingCredit": 0
+        }
+      ],
+      "branchComparison": null,
+      "integrityWarnings": [],
+      "reconciled": true,
+      "metadata": {
+        "parentTenant": 41,
+        "selectedTenants": [
+          41,
+          43,
+          42
+        ],
+        "branchTenants": [
+          43,
+          42
+        ],
+        "fiscalYear": 34,
+        "from": "2028-01-01T00:00:00.000+05:45",
+        "to": "2028-12-31T00:00:00.000+05:45",
+        "generatedAt": "2026-12-02T10:23:43.629Z"
+      }
+    },
+    "fy2029": {
+      "consolidated": {
+        "mapped": [
+          {
+            "templateAccount": {
+              "id": 18,
+              "code": "ACT-T100",
+              "name": "Cash — consolidated",
+              "type": "asset"
+            },
+            "openingDebit": 500,
+            "openingCredit": 0,
+            "periodDebit": 700,
+            "periodCredit": 0,
+            "closingDebit": 1200,
+            "closingCredit": 0,
+            "sourceAccounts": [
+              {
+                "id": 671,
+                "code": "ACC-P-CASH",
+                "name": "Parent Cash",
+                "tenant": 41,
+                "openingDebit": 500,
+                "openingCredit": 0,
+                "periodDebit": 700,
+                "periodCredit": 0,
+                "closingDebit": 1200,
+                "closingCredit": 0
+              }
+            ]
+          },
+          {
+            "templateAccount": {
+              "id": 19,
+              "code": "ACT-T200",
+              "name": "Member Dues — consolidated",
+              "type": "liability"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 700,
+            "closingDebit": 0,
+            "closingCredit": 700,
+            "sourceAccounts": [
+              {
+                "id": 672,
+                "code": "ACC-P-DUES",
+                "name": "Parent Dues",
+                "tenant": 41,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 700,
+                "closingDebit": 0,
+                "closingCredit": 700
+              }
+            ]
+          }
+        ],
+        "unmapped": [],
+        "exceptions": [],
+        "totals": {
+          "mapped": {
+            "openingDebit": 500,
+            "openingCredit": 0,
+            "periodDebit": 700,
+            "periodCredit": 700,
+            "closingDebit": 1200,
+            "closingCredit": 700
+          },
+          "unmapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "exceptions": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "all": {
+            "openingDebit": 500,
+            "openingCredit": 0,
+            "periodDebit": 700,
+            "periodCredit": 700,
+            "closingDebit": 1200,
+            "closingCredit": 700
+          }
+        },
+        "balanced": false
+      },
+      "perTenant": [
+        {
+          "tenant": 41,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 700,
+          "periodCredit": 700,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 43,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 0,
+          "periodCredit": 0,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 42,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 0,
+          "periodCredit": 0,
+          "closingDebit": 0,
+          "closingCredit": 0
+        }
+      ],
+      "branchComparison": null,
+      "integrityWarnings": [
+        "Opening balance 35 is unresolved (postedToJournal=true but no postedJournalEntry link)."
+      ],
+      "reconciled": false,
+      "metadata": {
+        "parentTenant": 41,
+        "selectedTenants": [
+          41,
+          43,
+          42
+        ],
+        "branchTenants": [
+          43,
+          42
+        ],
+        "fiscalYear": 35,
+        "from": "2029-01-01T00:00:00.000+05:45",
+        "to": "2029-12-31T00:00:00.000+05:45",
+        "generatedAt": "2026-12-02T10:23:48.818Z"
+      }
+    },
+    "fy2026BranchA1": {
+      "consolidated": {
+        "mapped": [
+          {
+            "templateAccount": {
+              "id": 19,
+              "code": "ACT-T200",
+              "name": "Member Dues — consolidated",
+              "type": "liability"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 700,
+            "closingDebit": 0,
+            "closingCredit": 700,
+            "sourceAccounts": [
+              {
+                "id": 676,
+                "code": "ACC-A1-DUES",
+                "name": "Branch A1 Dues",
+                "tenant": 42,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 700,
+                "closingDebit": 0,
+                "closingCredit": 700
+              }
+            ]
+          },
+          {
+            "templateAccount": {
+              "id": 18,
+              "code": "ACT-T100",
+              "name": "Cash — consolidated",
+              "type": "asset"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 500,
+            "periodCredit": 0,
+            "closingDebit": 500,
+            "closingCredit": 0,
+            "sourceAccounts": [
+              {
+                "id": 675,
+                "code": "ACC-A1-CASH",
+                "name": "Branch A1 Cash",
+                "tenant": 42,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 500,
+                "periodCredit": 0,
+                "closingDebit": 500,
+                "closingCredit": 0
+              }
+            ]
+          }
+        ],
+        "unmapped": [
+          {
+            "account": {
+              "id": 677,
+              "code": "ACC-A1-UNM",
+              "name": "Branch A1 Unmapped Expense",
+              "type": "asset",
+              "tenant": 42
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 200,
+            "periodCredit": 0,
+            "closingDebit": 200,
+            "closingCredit": 0
+          }
+        ],
+        "exceptions": [],
+        "totals": {
+          "mapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 500,
+            "periodCredit": 700,
+            "closingDebit": 500,
+            "closingCredit": 700
+          },
+          "unmapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 200,
+            "periodCredit": 0,
+            "closingDebit": 200,
+            "closingCredit": 0
+          },
+          "exceptions": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "all": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 700,
+            "periodCredit": 700,
+            "closingDebit": 700,
+            "closingCredit": 700
+          }
+        },
+        "balanced": true
+      },
+      "perTenant": [
+        {
+          "tenant": "42",
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 700,
+          "periodCredit": 700,
+          "closingDebit": 0,
+          "closingCredit": 0
+        }
+      ],
+      "branchComparison": null,
+      "integrityWarnings": [],
+      "reconciled": true,
+      "metadata": {
+        "parentTenant": 41,
+        "selectedTenants": [
+          "42"
+        ],
+        "branchTenants": [
+          43,
+          42
+        ],
+        "fiscalYear": 32,
+        "from": "2026-01-01T00:00:00.000+05:45",
+        "to": "2026-12-31T00:00:00.000+05:45",
+        "generatedAt": "2026-12-02T10:23:53.983Z"
+      }
+    },
+    "fyB": {
+      "consolidated": {
+        "mapped": [
+          {
+            "templateAccount": {
+              "id": 19,
+              "code": "ACT-T200",
+              "name": "Member Dues — consolidated",
+              "type": "liability"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 100,
+            "periodCredit": 4321,
+            "closingDebit": 0,
+            "closingCredit": 4221,
+            "sourceAccounts": [
+              {
+                "id": 684,
+                "code": "ACC-B1-DUES",
+                "name": "Branch B1 Dues",
+                "tenant": 45,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 100,
+                "periodCredit": 0,
+                "closingDebit": 100,
+                "closingCredit": 0
+              },
+              {
+                "id": 682,
+                "code": "ACC-BP-DUES",
+                "name": "Parent B Dues",
+                "tenant": 44,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 4321,
+                "closingDebit": 0,
+                "closingCredit": 4321
+              }
+            ]
+          },
+          {
+            "templateAccount": {
+              "id": 18,
+              "code": "ACT-T100",
+              "name": "Cash — consolidated",
+              "type": "asset"
+            },
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 4321,
+            "periodCredit": 100,
+            "closingDebit": 4221,
+            "closingCredit": 0,
+            "sourceAccounts": [
+              {
+                "id": 683,
+                "code": "ACC-B1-CASH",
+                "name": "Branch B1 Cash",
+                "tenant": 45,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 0,
+                "periodCredit": 100,
+                "closingDebit": 0,
+                "closingCredit": 100
+              },
+              {
+                "id": 681,
+                "code": "ACC-BP-CASH",
+                "name": "Parent B Cash",
+                "tenant": 44,
+                "openingDebit": 0,
+                "openingCredit": 0,
+                "periodDebit": 4321,
+                "periodCredit": 0,
+                "closingDebit": 4321,
+                "closingCredit": 0
+              }
+            ]
+          }
+        ],
+        "unmapped": [],
+        "exceptions": [],
+        "totals": {
+          "mapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 4421,
+            "periodCredit": 4421,
+            "closingDebit": 4221,
+            "closingCredit": 4221
+          },
+          "unmapped": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "exceptions": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 0,
+            "periodCredit": 0,
+            "closingDebit": 0,
+            "closingCredit": 0
+          },
+          "all": {
+            "openingDebit": 0,
+            "openingCredit": 0,
+            "periodDebit": 4421,
+            "periodCredit": 4421,
+            "closingDebit": 4221,
+            "closingCredit": 4221
+          }
+        },
+        "balanced": true
+      },
+      "perTenant": [
+        {
+          "tenant": 44,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 4321,
+          "periodCredit": 4321,
+          "closingDebit": 0,
+          "closingCredit": 0
+        },
+        {
+          "tenant": 45,
+          "openingDebit": 0,
+          "openingCredit": 0,
+          "periodDebit": 100,
+          "periodCredit": 100,
+          "closingDebit": 0,
+          "closingCredit": 0
+        }
+      ],
+      "branchComparison": null,
+      "integrityWarnings": [],
+      "reconciled": true,
+      "metadata": {
+        "parentTenant": 44,
+        "selectedTenants": [
+          44,
+          45
+        ],
+        "branchTenants": [
+          45
+        ],
+        "fiscalYear": 37,
+        "from": "2026-01-01T00:00:00.000+05:45",
+        "to": "2026-12-31T00:00:00.000+05:45",
+        "generatedAt": "2026-12-02T10:23:59.179Z"
+      }
+    }
+  }
+}

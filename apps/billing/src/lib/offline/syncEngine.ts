@@ -54,6 +54,7 @@ export const CORE_REPORTS = [
   'trial-balance',
   'profit-loss',
   'balance-sheet',
+  'consolidated-trial-balance',
   'daybook',
 ]
 
@@ -74,6 +75,9 @@ export const REPORT_PATHS = new Set([
   `/${REPORT_SLUG}/ledger`,
   `/${REPORT_SLUG}/profit-loss`,
   `/${REPORT_SLUG}/balance-sheet`,
+  `/${REPORT_SLUG}/consolidated-trial-balance`,
+  `/${REPORT_SLUG}/consolidated-balance-sheet`,
+  `/${REPORT_SLUG}/consolidated-profit-loss`,
   `/${REPORT_SLUG}/daybook`,
   '/documents/aging',
 ])

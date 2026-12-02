@@ -66,3 +66,4 @@ describe('Phase 4.3 — DB constraint verification', () => {
     } finally { c.release() }
   })
 })
+export {}

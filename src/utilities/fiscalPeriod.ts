@@ -1,6 +1,37 @@
 import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
 
 /**
+ * Format a Date as an ISO timestamp anchored to Asia/Kathmandu (accounting-local)
+ * midnight, so date boundaries are not shifted to the previous UTC day.
+ */
+export function toAccountingLocalISO(d: Date | string | null | undefined): string | undefined {
+  if (d == null) return undefined
+  const date = d instanceof Date ? d : new Date(d as any)
+  if (isNaN(date.getTime())) return undefined
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kathmandu',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(date)
+  const y = parts.find((p) => p.type === 'year')?.value
+  const m = parts.find((p) => p.type === 'month')?.value
+  const day = parts.find((p) => p.type === 'day')?.value
+  if (!y || !m || !day) return date.toISOString()
+  return `${y}-${m}-${day}T00:00:00.000+05:45`
+}
+
+/**
+ * Same accounting-local calendar date, but anchored to UTC midnight.
+ * Fiscal-year boundaries are persisted as UTC-midnight timestamps (Payload
+ * date fields), so range comparisons must not shift back one day the way a
+ * `+05:45` local-midnight instant does.
+ */
+export function toAccountingDateUTCISO(d: Date | string | null | undefined): string | undefined {
+  const local = toAccountingLocalISO(d)
+  if (!local) return undefined
+  return `${local.slice(0, 10)}T00:00:00.000Z`
+}
+
+/**
  * Resolve the parent-owned fiscal year containing `dateValue` for a tenant.
  * Returns the fiscal-year document (with id) or null when no configured year
  * contains the date.
@@ -21,13 +52,14 @@ export async function resolveFiscalYearForDate(
   if (isNaN(d.getTime())) return null
 
   try {
+    const iso = toAccountingDateUTCISO(d)
     const res = await payload.find({
       collection: 'fiscal-years',
       where: {
         and: [
           { tenant: { equals: tenantId } },
-          { startDate: { less_than_equal: d.toISOString() } },
-          { endDate: { greater_than_equal: d.toISOString() } },
+          { startDate: { less_than_equal: iso } },
+          { endDate: { greater_than_equal: iso } },
         ],
       },
       limit: 1,
@@ -156,9 +188,25 @@ export async function resolveReportPeriod(
       overrideAccess: true,
     })) as any
     if (!fy) return { from, to }
+    // The fiscal year owns the period, but a report may narrow inside it
+    // (e.g. a mid-year range for interim statements). A client window that
+    // falls outside the year is clamped to the year's bounds, so the fiscal
+    // year remains authoritative.
+    const fyStart = fy.startDate ? new Date(fy.startDate) : null
+    const fyEnd = fy.endDate ? new Date(fy.endDate) : null
+    let resolvedFrom = fyStart ? toAccountingLocalISO(fyStart)! : from
+    let resolvedTo = fyEnd ? toAccountingLocalISO(fyEnd)! : to
+    if (fyStart && from) {
+      const d = new Date(from)
+      if (!Number.isNaN(d.getTime()) && d > fyStart) resolvedFrom = toAccountingLocalISO(d)!
+    }
+    if (fyEnd && to) {
+      const d = new Date(to)
+      if (!Number.isNaN(d.getTime()) && d < fyEnd) resolvedTo = toAccountingLocalISO(d)!
+    }
     return {
-      from: fy.startDate ? new Date(fy.startDate).toISOString() : from,
-      to: fy.endDate ? new Date(fy.endDate).toISOString() : to,
+      from: resolvedFrom,
+      to: resolvedTo,
       fiscalYearId: fy.id,
     }
   } catch {

@@ -16,6 +16,14 @@ export const isSuperAdminUser = (role?: string): boolean =>
 
 // Roles allowed to enter the Billing app. The publicly advertised demo account
 // uses the `super-admin` role for full access to the setup wizard and platform features.
+// Central accounting roles are billing users on the server (isBillingUser), so
+// they must also be able to sign in here; otherwise a central treasurer can hit
+// the consolidation API but can never open the report.
+const CENTRAL_ROLES = [
+  'central-exec',
+  'central-treasurer',
+  'central-auditor',
+]
 const ILLAKA_ROLES = [
   'illaka-chair',
   'illaka-treasurer',
@@ -25,7 +33,9 @@ const ILLAKA_ROLES = [
   'viewer',
 ]
 export const canAccessBilling = (role?: string): boolean =>
-  isAdminUser(role) || ILLAKA_ROLES.includes(role ?? '')
+  isAdminUser(role) ||
+  CENTRAL_ROLES.includes(role ?? '') ||
+  ILLAKA_ROLES.includes(role ?? '')
 
 const SESSION_CACHE_KEY = 'session'
 

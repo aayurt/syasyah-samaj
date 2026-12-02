@@ -1,0 +1,20 @@
+Section,Account,Code,Opening Dr,Opening Cr,Period Dr,Period Cr,Closing Dr,Closing Cr
+Mapped,Cash — consolidated,ACT-T100,0,0,800,0,800,0
+  Source,Parent Cash,ACC-P-CASH,0,0,800,0,800,0
+Mapped,Member Dues — consolidated,ACT-T200,0,0,0,800,0,800
+  Source,Parent Dues,ACC-P-DUES,0,0,0,800,0,800
+Total (all),Grand total,,0,0,800,800,800,800
+
+Integrity warnings
+Opening balance 32 is unresolved (postedToJournal=true but no postedJournalEntry link).
+
+Metadata
+Parent tenant,41
+Selected tenants,"41, 43, 42"
+Branch scope,All branches
+Fiscal year,33
+From,2027-01-01T00:00:00.000+05:45
+To,2027-12-31T00:00:00.000+05:45
+Balanced,yes
+Reconciled,no
+Generated at,2026-12-02T10:33:06.506Z

@@ -35,6 +35,10 @@ import * as migration_20261204_120000_year_end_closing from './20261204_120000_y
 import * as migration_20261204_180000_year_end_closing_hardening from './20261204_180000_year_end_closing_hardening';
 import * as migration_20261204_200000_year_end_closing_idempotency from './20261204_200000_year_end_closing_idempotency';
 import * as migration_20261205_120000_account_mappings from './20261205_120000_account_mappings';
+import * as migration_20261206_120000_opening_balance_provenance from './20261206_120000_opening_balance_provenance';
+import * as migration_20261207_120000_opening_balance_provenance_corrective from './20261207_120000_opening_balance_provenance_corrective';
+import * as migration_20261208_120000_coa_template_financial_columns from './20261208_120000_coa_template_financial_columns';
+import * as migration_20261209_120000_phase531_classification_foundation from './20261209_120000_phase531_classification_foundation';
 
 export const migrations = [
   {
@@ -221,5 +225,25 @@ export const migrations = [
     up: migration_20261205_120000_account_mappings.up,
     down: migration_20261205_120000_account_mappings.down,
     name: '20261205_120000_account_mappings',
+  },
+  {
+    up: migration_20261206_120000_opening_balance_provenance.up,
+    down: migration_20261206_120000_opening_balance_provenance.down,
+    name: '20261206_120000_opening_balance_provenance',
+  },
+  {
+    up: migration_20261207_120000_opening_balance_provenance_corrective.up,
+    down: migration_20261207_120000_opening_balance_provenance_corrective.down,
+    name: '20261207_120000_opening_balance_provenance_corrective',
+  },
+  {
+    up: migration_20261208_120000_coa_template_financial_columns.up,
+    down: migration_20261208_120000_coa_template_financial_columns.down,
+    name: '20261208_120000_coa_template_financial_columns',
+  },
+  {
+    up: migration_20261209_120000_phase531_classification_foundation.up,
+    down: migration_20261209_120000_phase531_classification_foundation.down,
+    name: '20261209_120000_phase531_classification_foundation',
   },
 ];

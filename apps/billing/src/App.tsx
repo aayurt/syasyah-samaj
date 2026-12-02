@@ -52,6 +52,9 @@ import Parties from './pages/Parties'
 import Aging from './pages/Aging'
 import Items from './pages/Items'
 import { ReportsHub, SalesReport, PurchaseReport, PartyStatement, LowStockSummary, TaxSales, TaxPurchase, VatRegister, CashStatement, BankStatement, ExpenseCategory, IncomeCategory, StockQuantity, InventoryValuation, BalanceSheet, ProfitLoss, GeneralLedger, CashFlowStatement, Receivables, Payables, TransactionHealth, TaxSummary, TaxReconciliation, TaxableSalesPerCustomer, TaxablePurchasesPerSupplier, FixedAssetSummary, DepreciationSchedule, MembershipFeeCollection, DonationSummary } from './pages/reports'
+import ConsolidatedTrialBalance from './pages/reports/ConsolidatedTrialBalance'
+import ConsolidatedBalanceSheet from './pages/reports/ConsolidatedBalanceSheet'
+import ConsolidatedProfitLoss from './pages/reports/ConsolidatedProfitLoss'
 import Daybooks from './pages/Daybooks'
 import BankReconciliation from './pages/BankReconciliation'
 import Settings from './pages/Settings'
@@ -99,7 +102,7 @@ import DataManagement from './pages/DataManagement'
 import SetupWizard from './pages/SetupWizard'
 import AIPage from './pages/AI'
 
-type NavItem = { to: string; label: string; labelKey?: string; icon: LucideIcon; end?: boolean; feature?: string; disabled?: boolean }
+type NavItem = { to: string; label: string; labelKey?: string; icon: LucideIcon; end?: boolean; feature?: string; disabled?: boolean; centralOnly?: boolean }
 
 const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
   { items: [{ to: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
@@ -145,6 +148,9 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
     titleKey: 'nav.reports',
     items: [
       { to: '/trial-balance', label: 'Trial Balance', labelKey: 'nav.trialBalance', icon: ListChecks },
+      { to: '/reports/consolidated-trial-balance', label: 'Consolidated Trial Balance', labelKey: 'nav.consolidatedTrialBalance', icon: ListChecks, centralOnly: true },
+      { to: '/reports/consolidated-balance-sheet', label: 'Consolidated Balance Sheet', labelKey: 'nav.consolidatedBalanceSheet', icon: Scale, centralOnly: true },
+      { to: '/reports/consolidated-profit-loss', label: 'Consolidated Profit & Loss', labelKey: 'nav.consolidatedProfitLoss', icon: BarChart3, centralOnly: true },
       { to: '/reports/pnl', label: 'Profit & Loss', labelKey: 'nav.profitLoss', icon: BarChart3 },
       { to: '/reports/balance-sheet', label: 'Balance Sheet', labelKey: 'nav.balanceSheet', icon: Scale },
       { to: '/reports', label: 'Reports', labelKey: 'nav.reportsHub', icon: ClipboardList, end: true },
@@ -624,6 +630,9 @@ function Shell({ email }: { email: string }) {
             <Route path="/reports/stock-quantity" element={<ErrorBoundary><StockQuantity /></ErrorBoundary>} />
             <Route path="/reports/inventory-valuation" element={<ErrorBoundary><InventoryValuation /></ErrorBoundary>} />
             <Route path="/reports/balance-sheet" element={<ErrorBoundary><BalanceSheet /></ErrorBoundary>} />
+            <Route path="/reports/consolidated-trial-balance" element={<ErrorBoundary><ConsolidatedTrialBalance /></ErrorBoundary>} />
+            <Route path="/reports/consolidated-balance-sheet" element={<ErrorBoundary><ConsolidatedBalanceSheet /></ErrorBoundary>} />
+            <Route path="/reports/consolidated-profit-loss" element={<ErrorBoundary><ConsolidatedProfitLoss /></ErrorBoundary>} />
             <Route path="/reports/pnl" element={<ErrorBoundary><ProfitLoss /></ErrorBoundary>} />
             <Route path="/reports/general-ledger" element={<ErrorBoundary><GeneralLedger /></ErrorBoundary>} />
             <Route path="/reports/cash-flow" element={<ErrorBoundary><CashFlowStatement /></ErrorBoundary>} />

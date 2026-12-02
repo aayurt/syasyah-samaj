@@ -135,6 +135,7 @@ export default buildConfig({
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
   db: postgresAdapter({
+    push: process.env.NODE_ENV === 'development',
     pool: {
       connectionString: process.env.DATABASE_URI || '',
       max: 4,

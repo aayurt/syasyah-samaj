@@ -685,3 +685,295 @@ export interface PayrollRunLine {
   net: number
   statutory?: PayrollStatutorySnapshot | null
 }
+
+
+// ── Consolidated Trial Balance (Phase 5.2.1/5.2.2) ──────────────────
+
+export interface ConsolidatedSourceAccount {
+  id: number
+  code?: string | null
+  name?: string | null
+  tenant?: number | string | { id: number | string } | null
+  openingDebit?: number
+  openingCredit?: number
+  periodDebit?: number
+  periodCredit?: number
+  closingDebit?: number
+  closingCredit?: number
+}
+
+export interface ConsolidatedTemplateAccount {
+  id: number
+  code?: string | null
+  name?: string | null
+  type?: string | null
+  group?: number | string | { id: number | string } | null
+}
+
+export interface ConsolidatedMappedRow {
+  templateAccount: ConsolidatedTemplateAccount
+  openingDebit: number
+  openingCredit: number
+  periodDebit: number
+  periodCredit: number
+  closingDebit: number
+  closingCredit: number
+  sourceAccounts: ConsolidatedSourceAccount[]
+}
+
+export interface ConsolidatedAccountRef {
+  id: number
+  code?: string | null
+  name?: string | null
+  type?: string | null
+  tenant?: number | string | { id: number | string } | null
+}
+
+export interface ConsolidatedUnmappedAccount {
+  account: ConsolidatedAccountRef
+  openingDebit: number
+  openingCredit: number
+  periodDebit: number
+  periodCredit: number
+  closingDebit: number
+  closingCredit: number
+}
+
+export type ConsolidatedExceptionType = 'inactive-mapping' | 'invalid-mapping'
+
+export interface ConsolidatedException {
+  type: ConsolidatedExceptionType
+  account: ConsolidatedAccountRef
+  openingDebit: number
+  openingCredit: number
+  periodDebit: number
+  periodCredit: number
+  closingDebit: number
+  closingCredit: number
+}
+
+export interface ConsolidatedTotalsBucket {
+  openingDebit: number
+  openingCredit: number
+  periodDebit: number
+  periodCredit: number
+  closingDebit: number
+  closingCredit: number
+}
+
+export interface ConsolidatedTrialBalanceTotals {
+  mapped: ConsolidatedTotalsBucket
+  unmapped: ConsolidatedTotalsBucket
+  exceptions: ConsolidatedTotalsBucket
+  all: ConsolidatedTotalsBucket
+}
+
+export interface ConsolidatedTenantTotal extends ConsolidatedTotalsBucket {
+  tenant: number | string
+}
+
+export interface ConsolidatedMetadata {
+  parentTenant: number | string
+  selectedTenants: Array<number | string>
+  branchTenants: Array<number | string>
+  fiscalYear: number | string | null
+  from: string | null
+  to: string | null
+  generatedAt: string
+}
+
+export interface ConsolidatedTrialBalanceResponse {
+  consolidated: {
+    mapped: ConsolidatedMappedRow[]
+    unmapped: ConsolidatedUnmappedAccount[]
+    exceptions: ConsolidatedException[]
+    totals: ConsolidatedTrialBalanceTotals
+    balanced: boolean
+  }
+  perTenant: ConsolidatedTenantTotal[]
+  branchComparison: ConsolidatedTenantTotal[] | null
+  integrityWarnings: string[]
+  reconciled: boolean
+  metadata: ConsolidatedMetadata
+}
+
+// ---------------------------------------------------------------------------
+// Phase 5.3.2 — consolidated financial statements (Balance Sheet + P&L)
+// ---------------------------------------------------------------------------
+
+export type ConsolidatedStatementSection =
+  | 'current_asset'
+  | 'non_current_asset'
+  | 'contra_asset'
+  | 'current_liability'
+  | 'non_current_liability'
+  | 'equity_capital'
+  | 'equity_retained_earnings'
+  | 'equity_accumulated_fund'
+  | 'equity_other'
+  | 'income'
+  | 'contra_income'
+  | 'cost_of_sales'
+  | 'contra_cost_of_sales'
+  | 'operating_expense'
+  | 'other_income'
+  | 'other_expense'
+
+export interface ConsolidatedStatementAccountRef {
+  id: number | null
+  code?: string | null
+  name: string | Record<string, unknown>
+}
+
+export interface ConsolidatedStatementRow {
+  key: string
+  account: ConsolidatedStatementAccountRef | null
+  section: ConsolidatedStatementSection | null
+  statement: 'balance-sheet' | 'income-statement' | null
+  contra: boolean
+  normalBalance: 'debit' | 'credit'
+  debit: number
+  credit: number
+  amount: number
+  mapped: boolean
+  source: string
+  requiresReview: boolean
+  accountIds: number[]
+  tenants: number[]
+}
+
+export interface ConsolidatedStatementSectionBlock {
+  section: ConsolidatedStatementSection
+  label: string
+  isContra: boolean
+  total: number
+  rows: ConsolidatedStatementRow[]
+}
+
+export interface ConsolidatedStatementScopeTenant {
+  id: number
+  name: string | Record<string, unknown>
+  code?: string | null
+  type?: string | null
+  isNonProfit: boolean
+  role: 'parent' | 'branch'
+}
+
+export interface ConsolidatedStatementScope {
+  parentTenant: { id: number; name: string | Record<string, unknown>; code?: string | null }
+  tenants: ConsolidatedStatementScopeTenant[]
+  model: 'commercial' | 'non_profit' | 'mixed'
+  mixedModel: boolean
+  modelGroups: Array<{
+    model: 'commercial' | 'non_profit'
+    isNonProfit: boolean
+    tenantIds: number[]
+  }>
+  branchFilter: number | null
+}
+
+export interface ConsolidatedStatementPeriod {
+  fiscalYearId?: number | string | null
+  fiscalYearLabel?: string | null
+  from: string | null
+  to: string | null
+  fyStart: string | null
+  asOf: string | null
+}
+
+export interface ConsolidatedStatementException {
+  type:
+    | 'unmapped-account'
+    | 'inactive-mapping'
+    | 'invalid-mapping'
+    | 'mapping-scope-mismatch'
+    | 'classification-unresolved'
+    | 'classifier-fallback'
+  account: ConsolidatedStatementAccountRef | null
+  tenant: number | null
+  amount?: number
+  message: string
+}
+
+export interface ConsolidatedStatementDisclosures {
+  interBranchElimination: {
+    status: 'deferred'
+    detectedTransferEntries: number
+    grossTransferAmount: number
+    note: string
+  }
+  mixedModel: {
+    mixed: boolean
+    model: 'commercial' | 'non_profit' | 'mixed'
+    groups: ConsolidatedStatementScope['modelGroups']
+    note: string | null
+  }
+  openingBalances: Record<string, unknown>
+  modelBasisNote: string
+}
+
+export interface ConsolidatedProfitLossResponse {
+  statement: 'profit-loss'
+  financialStatement: 'income-statement'
+  scope: ConsolidatedStatementScope
+  period: ConsolidatedStatementPeriod
+  sections: Record<string, ConsolidatedStatementSectionBlock>
+  totals: {
+    income: number
+    contraIncome: number
+    netIncome: number
+    costOfSales: number
+    contraCostOfSales: number
+    netCostOfSales: number
+    grossProfit: number
+    operatingExpense: number
+    operatingResult: number
+    otherIncome: number
+    otherExpense: number
+    netProfit: number
+  }
+  exceptions: ConsolidatedStatementException[]
+  unclassified: ConsolidatedStatementRow[]
+  disclosures: ConsolidatedStatementDisclosures
+  integrityWarnings: string[]
+  reconciled: boolean
+  metadata: { generatedAt: string; engineVersion: string }
+}
+
+export interface ConsolidatedBalanceSheetResponse {
+  statement: 'balance-sheet'
+  financialStatement: 'balance-sheet'
+  scope: ConsolidatedStatementScope
+  period: ConsolidatedStatementPeriod
+  sections: Record<string, ConsolidatedStatementSectionBlock>
+  totals: {
+    currentAssets: number
+    nonCurrentAssets: number
+    contraAssets: number
+    netAssets: number
+    assets: number
+    liabilities: number
+    currentLiabilities: number
+    nonCurrentLiabilities: number
+    equity: number
+    currentYearResult: number
+    totalEquity: number
+    liabilitiesAndEquity: number
+  }
+  resultBasis: {
+    fromFiscalYearStart: string | null
+    asOf: string | null
+    basis: 'fiscal-year-to-date' | 'all-posted-to-date'
+    preClosingResult: number
+    closingPostedWithinScope: boolean
+    currentYearResult: number
+  }
+  exceptions: ConsolidatedStatementException[]
+  unclassified: ConsolidatedStatementRow[]
+  unclassifiedTotals: { debit: number; credit: number }
+  disclosures: ConsolidatedStatementDisclosures
+  integrityWarnings: string[]
+  balanced: boolean
+  reconciled: boolean
+  metadata: { generatedAt: string; engineVersion: string }
+}

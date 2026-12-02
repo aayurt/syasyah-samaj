@@ -6,7 +6,11 @@ import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
 import { extractID } from '@/utilities/extractID'
 import { resolveUserAccountingEntityId } from '@/utilities/accountingEntity'
-import { computeMappingValidation } from '@/utilities/accountMappingValidation'
+import {
+  computeMappingValidation,
+  isMappingActivatable,
+  mappingActivationError,
+} from '@/utilities/accountMappingValidation'
 
 /**
  * Phase 5.1 — Account mapping foundation.
@@ -31,14 +35,14 @@ export const AccountMappings: CollectionConfig = {
   access: {
     // Central users manage mappings only for their own parent accounting entity
     // and its children. Branch/illaka users are read-only on their own tenant.
-    create: (async ({ req, data }: any) => {
+    create: async ({ req, data }: any) => {
       if (!isCentralUser(req.user)) return false
       const entity = await resolveUserAccountingEntityId(req.payload, req.user)
       if (!entity) return false
       const pt = data?.parentTenant ? extractID(data.parentTenant) : undefined
       return pt != null && String(pt) === String(entity)
     },
-    read: (async ({ req }: any) => {
+    read: async ({ req }: any) => {
       if (!req.user) return false
       if (isCentralUser(req.user)) {
         const entity = await resolveUserAccountingEntityId(req.payload, req.user)
@@ -50,7 +54,7 @@ export const AccountMappings: CollectionConfig = {
       }
       return false
     },
-    update: (async ({ req, id }: any) => {
+    update: async ({ req, id }: any) => {
       if (!isCentralUser(req.user)) return false
       const entity = await resolveUserAccountingEntityId(req.payload, req.user)
       if (!entity || !id) return false
@@ -61,7 +65,7 @@ export const AccountMappings: CollectionConfig = {
         return false
       }
     },
-    delete: (async ({ req, id }: any) => {
+    delete: async ({ req, id }: any) => {
       if (!isCentralUser(req.user)) return false
       const entity = await resolveUserAccountingEntityId(req.payload, req.user)
       if (!entity || !id) return false
@@ -205,6 +209,11 @@ export const AccountMappings: CollectionConfig = {
         { name: 'currencyCompatible', type: 'checkbox', defaultValue: true },
         { name: 'postingEligible', type: 'checkbox', defaultValue: true },
         { name: 'templateActive', type: 'checkbox', defaultValue: true },
+        // Phase 5.3.1 — statement-section compatibility.
+        { name: 'sectionCompatible', type: 'checkbox', defaultValue: true },
+        { name: 'contraCompatible', type: 'checkbox', defaultValue: true },
+        { name: 'legacyTypeTolerated', type: 'checkbox', defaultValue: false },
+        { name: 'classificationUnresolved', type: 'checkbox', defaultValue: false },
         { name: 'lastValidatedAt', type: 'date' },
       ],
     },
@@ -251,12 +260,37 @@ export const AccountMappings: CollectionConfig = {
           }
         }
 
+        // Reject duplicate active mappings (same parent/source/account/template).
+        if (operation === 'create' && d.status === 'active' && parentTenantId && sourceTenantId && d.sourceAccount && d.parentTemplateAccount) {
+          const existing = await req.payload.find({
+            collection: 'account-mappings',
+            where: {
+              and: [
+                { parentTenant: { equals: parentTenantId } },
+                { sourceTenant: { equals: sourceTenantId } },
+                { sourceAccount: { equals: typeof d.sourceAccount === 'object' ? d.sourceAccount.id : d.sourceAccount } },
+                { parentTemplateAccount: { equals: typeof d.parentTemplateAccount === 'object' ? d.parentTemplateAccount.id : d.parentTemplateAccount } },
+                { status: { equals: 'active' } },
+              ],
+            },
+            limit: 1,
+            depth: 0,
+            overrideAccess: true,
+          }).catch(() => ({ docs: [] }))
+          if ((existing as any)?.docs?.length) {
+            throw new Error('Duplicate active mapping rejected.')
+          }
+        }
+
         // Validation: block activation on incompatible mappings. Always recompute
         // (no stale results) when activating.
         if (d.status === 'active') {
           const v = await computeMappingValidation(req.payload, d)
-          if (!v.typeCompatible || !v.financialStatementCompatible || !v.currencyCompatible || !v.templateActive) {
-            throw new Error('Mapping cannot be activated: incompatible account type, financial statement, currency, or inactive template account.')
+          if (!isMappingActivatable(v)) {
+            const reason = mappingActivationError(v)
+            throw new Error(
+              `Mapping cannot be activated: incompatible account type, financial statement, currency, or inactive template account.${reason ? ` (${reason})` : ''}`,
+            )
           }
           d.validation = v
         }

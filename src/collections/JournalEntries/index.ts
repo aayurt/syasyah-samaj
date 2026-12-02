@@ -167,6 +167,106 @@ export const JournalEntries: CollectionConfig = {
       },
     },
     {
+      path: '/consolidated-trial-balance',
+      method: 'get',
+      handler: async (req) => {
+        // Consolidated figures span every branch of the parent company, so
+        // this endpoint is central-only regardless of UI navigation guards.
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        if (!isCentralUser(req.user)) {
+          return Response.json({ error: 'Forbidden' }, { status: 403 })
+        }
+        try {
+          const { searchParams } = new URL(req.url || '/')
+          const params = {
+            fiscalYear: searchParams.get('fiscalYear') || undefined,
+            from: searchParams.get('from') || undefined,
+            to: searchParams.get('to') || undefined,
+            branch: searchParams.get('branch') || undefined,
+            includeUnmapped: searchParams.get('includeUnmapped') !== 'false',
+            compare: searchParams.get('compare') || undefined,
+          }
+          const { computeConsolidatedTrialBalance } = await import('@/utilities/consolidatedTrialBalance')
+          const result = await computeConsolidatedTrialBalance(req.payload, req.user, params)
+          return Response.json(result)
+        } catch (err) {
+          return Response.json({ error: (err as Error).message || 'Failed' }, { status: 400 })
+        }
+      },
+    },
+    {
+      path: '/consolidated-profit-loss',
+      method: 'get',
+      handler: async (req) => {
+        // Consolidated statements span every branch of the parent company, so
+        // these endpoints are central-only regardless of UI navigation guards.
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        if (!isCentralUser(req.user)) {
+          return Response.json({ error: 'Forbidden' }, { status: 403 })
+        }
+        const statements = await import('@/utilities/consolidatedFinancialStatements')
+        try {
+          const { searchParams } = new URL(req.url || '/')
+          const params = {
+            fiscalYear: searchParams.get('fiscalYear') || undefined,
+            from: searchParams.get('from') || undefined,
+            to: searchParams.get('to') || undefined,
+            branch: searchParams.get('branch') || undefined,
+            allowMixedModel: searchParams.get('allowMixedModel') || undefined,
+          }
+          const result = await statements.computeConsolidatedProfitLoss(req.payload, req.user, params)
+          return Response.json(result)
+        } catch (err) {
+          const e = err as { message?: string; code?: string; status?: number }
+          if (err instanceof statements.ConsolidatedStatementError) {
+            return Response.json({ error: e.message, code: e.code }, { status: e.status })
+          }
+          return Response.json(
+            { error: e.message || 'Failed', code: e.code },
+            { status: 400 },
+          )
+        }
+      },
+    },
+    {
+      path: '/consolidated-balance-sheet',
+      method: 'get',
+      handler: async (req) => {
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        if (!isCentralUser(req.user)) {
+          return Response.json({ error: 'Forbidden' }, { status: 403 })
+        }
+        const statements = await import('@/utilities/consolidatedFinancialStatements')
+        try {
+          const { searchParams } = new URL(req.url || '/')
+          const params = {
+            fiscalYear: searchParams.get('fiscalYear') || undefined,
+            from: searchParams.get('from') || undefined,
+            to: searchParams.get('to') || undefined,
+            branch: searchParams.get('branch') || undefined,
+            allowMixedModel: searchParams.get('allowMixedModel') || undefined,
+          }
+          const result = await statements.computeConsolidatedBalanceSheet(req.payload, req.user, params)
+          return Response.json(result)
+        } catch (err) {
+          const e = err as { message?: string; code?: string; status?: number }
+          if (err instanceof statements.ConsolidatedStatementError) {
+            return Response.json({ error: e.message, code: e.code }, { status: e.status })
+          }
+          return Response.json(
+            { error: e.message || 'Failed', code: e.code },
+            { status: 400 },
+          )
+        }
+      },
+    },
+    {
       path: '/ledger',
       method: 'get',
       handler: async (req) => {
@@ -403,21 +503,22 @@ export const JournalEntries: CollectionConfig = {
         if (tenant) where.tenant = { equals: tenant }
         if (period.fiscalYearId) where.fiscalYear = { equals: period.fiscalYearId }
 
-        const sums = await sumPostedByAccount(req.payload, where, true)
-        const ids = [...sums.keys()]
-        const acctRes = ids.length
-          ? await req.payload.find({
-              collection: 'gl-accounts',
-              where: { id: { in: ids } },
-              limit: 1000,
-              depth: 0,
-              overrideAccess: true,
-            })
-          : { docs: [] }
-        const acctById = new Map((acctRes.docs as any[]).map((a) => [a.id, a]))
+        const integrityWarnings: string[] = []
+        const sums = new Map<number, { debit: number; credit: number }>()
 
-        // ── Mid-year carryforward: add opening balances whose FY start
-        // precedes `from` (they fall outside the journal-sum range [from, to]).
+        // Helper: merge a sums map into `sums`
+        const mergeSums = (src: Map<number, { debit: number; credit: number }>) => {
+          for (const [id, s] of src) {
+            const cur = sums.get(id) || { debit: 0, credit: 0 }
+            cur.debit += s.debit
+            cur.credit += s.credit
+            sums.set(id, cur)
+          }
+        }
+
+        // Resolve containing FY for provenance / mid-year handling
+        let containingFy: any = null
+        let fromAfterStart = false
         if (from && tenant) {
           const containingFyRes = await req.payload.find({
             collection: 'fiscal-years',
@@ -432,57 +533,78 @@ export const JournalEntries: CollectionConfig = {
             depth: 0,
             overrideAccess: true,
           })
-          const containingFy = containingFyRes.docs?.[0] as any
-          if (containingFy) {
-            const fromAfterStart = new Date(from) > new Date(containingFy.startDate)
-            const obWhere: any = {
-              and: [
-                { fiscalYear: { equals: containingFy.id } },
-                { tenant: { equals: tenant } },
-              ],
+          containingFy = containingFyRes.docs?.[0] as any
+          if (containingFy) fromAfterStart = new Date(from) > new Date(containingFy.startDate)
+        }
+
+        // Period sums: [from,to]
+        const periodSums = await sumPostedByAccount(req.payload, where, true)
+
+        // Opening sums for mid-year: JEs before `from` within the same FY
+        let openingSums = new Map<number, { debit: number; credit: number }>()
+        if (fromAfterStart && containingFy) {
+          const { toAccountingLocalISO } = await import('@/utilities/fiscalPeriod')
+          const fyStartIso = toAccountingLocalISO(containingFy.startDate)
+          const openingWhere: any = { ...where }
+          openingWhere.date = { greater_than_equal: fyStartIso, less_than: from }
+          openingSums = await sumPostedByAccount(req.payload, openingWhere, true)
+        }
+
+        // OB provenance (mirrors consolidated TB)
+        const obAddedIds = new Set<number>()
+        if (containingFy && tenant) {
+          const obRes = await req.payload.find({
+            collection: 'opening-balances',
+            where: { and: [{ fiscalYear: { equals: containingFy.id } }, { tenant: { equals: tenant } }] },
+            limit: 1000, depth: 0, overrideAccess: true,
+          })
+          const linkedIds = Array.from(new Set((obRes.docs as any[]).map((o) => o.postedJournalEntry).filter(Boolean).map((x: any) => (typeof x === 'object' ? x.id : x))))
+          const linkedJeMap = new Map<number, any>()
+          if (linkedIds.length) {
+            const jeRes = await req.payload.find({ collection: 'journal-entries', where: { id: { in: linkedIds } }, limit: 1000, depth: 0, overrideAccess: true })
+            for (const j of (jeRes.docs as any[]) || []) linkedJeMap.set(Number(j.id), j)
+          }
+          for (const d of obRes.docs as any[]) {
+            const acctId = Number(d.account)
+            const amount = toNum(d.amount)
+            const linkedJeId = d.postedJournalEntry ? Number(typeof d.postedJournalEntry === 'object' ? d.postedJournalEntry.id : d.postedJournalEntry) : null
+            const linkedJe = linkedJeId ? linkedJeMap.get(linkedJeId) : null
+            let isPosted = false
+            let voided = false
+            if (linkedJeId) {
+              if (linkedJe && linkedJe.status === 'posted') { isPosted = true }
+              else if (linkedJe && linkedJe.status === 'void') { isPosted = true; voided = true }
+              else if (linkedJe && linkedJe.status === 'draft') { integrityWarnings.push(`Opening balance ${d.id} linked journal entry ${linkedJeId} is draft; not added.`); isPosted = true }
+              else if (!linkedJe) { integrityWarnings.push(`Opening balance ${d.id} linked journal entry ${linkedJeId} not found (missing); integrity error.`); isPosted = true }
+            } else if (d.postedToJournal === true) {
+              integrityWarnings.push(`Opening balance ${d.id} is unresolved (postedToJournal=true but no postedJournalEntry link).`)
+              isPosted = true
             }
-            if (fromAfterStart) {
-              // `from` is after FY start: opening balances are before `from`,
-              // so they're not in journal sums. Include posted ones.
-              obWhere.and.push({ postedToJournal: { equals: true } })
-            } else {
-              // `from` = FY start: posted opening balances are already in
-              // journal sums (posted on FY start date). Add only legacy
-              // (unposted) ones to avoid double-counting.
-              obWhere.and.push({ postedToJournal: { equals: false } })
-            }
-            const obRes = await req.payload.find({
-              collection: 'opening-balances',
-              where: obWhere,
-              limit: 1000,
-              depth: 0,
-              overrideAccess: true,
-            })
-            const newIds: number[] = []
-            for (const d of obRes.docs as any[]) {
-              const acctId = Number(d.account)
-              const amount = toNum(d.amount)
-              const s = sums.get(acctId) || { debit: 0, credit: 0 }
-              if (amount > 0) s.debit += amount
-              else s.credit += Math.abs(amount)
-              sums.set(acctId, s)
-              if (!acctById.has(acctId)) newIds.push(acctId)
-            }
-            // Fetch accounts that appear only via opening balances.
-            if (newIds.length) {
-              const extraAcctRes = await req.payload.find({
-                collection: 'gl-accounts',
-                where: { id: { in: newIds } },
-                limit: 1000,
-                depth: 0,
-                overrideAccess: true,
-              })
-              for (const a of extraAcctRes.docs as any[]) {
-                acctById.set(Number(a.id), a)
-              }
+            if (voided) continue
+            // Add unposted OBs only; posted/voided/missing/unresolved are not re-added.
+            if (!isPosted) {
+              const target = fromAfterStart ? openingSums : sums
+              const cur = target.get(acctId) || { debit: 0, credit: 0 }
+              if (amount > 0) cur.debit += amount; else cur.credit += Math.abs(amount)
+              target.set(acctId, cur)
+              obAddedIds.add(acctId)
             }
           }
         }
+
+        if (fromAfterStart) {
+          mergeSums(openingSums)
+          mergeSums(periodSums)
+        } else {
+          mergeSums(periodSums)
+          // sums already contains unposted OBs added above when !fromAfterStart
+        }
+
+        const ids = [...sums.keys()]
+        const acctRes = ids.length
+          ? await req.payload.find({ collection: 'gl-accounts', where: { id: { in: ids } }, limit: 1000, depth: 0, overrideAccess: true })
+          : { docs: [] }
+        const acctById = new Map((acctRes.docs as any[]).map((a) => [a.id, a]))
 
         const assets: any[] = []
         const liabilities: any[] = []
@@ -544,6 +666,8 @@ export const JournalEntries: CollectionConfig = {
           balanced:
             Math.abs(totalAssets - (totalLiabilities + totalEquity)) <=
             JOURNAL_EPSILON,
+          integrityWarnings,
+          reconciled: integrityWarnings.length === 0,
         })
       },
     },
@@ -1097,9 +1221,11 @@ export const JournalEntries: CollectionConfig = {
           : d.tenant || undefined
         const tenantId = await resolveAccountingEntityId(req.payload, rawTenantId)
         try {
+          const { toAccountingLocalISO } = await import('@/utilities/fiscalPeriod')
+          const iso = toAccountingLocalISO(new Date(d.date))
           const where: any = {
-            startDate: { less_than_equal: new Date(d.date).toISOString() },
-            endDate: { greater_than_equal: new Date(d.date).toISOString() },
+            startDate: { less_than_equal: iso },
+            endDate: { greater_than_equal: iso },
           }
           if (tenantId) where.tenant = { equals: tenantId }
           const fyRes = await req.payload.find({
@@ -1124,12 +1250,10 @@ export const JournalEntries: CollectionConfig = {
         let freeze: string | undefined
         // Prefer the active fiscal year for the parent accounting entity. The
         // global setting remains a fallback for unmigrated deployments.
-        let fyId = settings?.activeFiscalYear
-          ? (typeof settings.activeFiscalYear === 'object'
-              ? settings.activeFiscalYear.id
-              : settings.activeFiscalYear)
-          : undefined
-        if (fyId == null && tenantId) {
+        // Prefer the tenant's own active fiscal year; fall back to the global
+        // billing-settings active fiscal year for unmigrated deployments.
+        let fyId: any = undefined
+        if (tenantId) {
           try {
             const activeRes = await req.payload.find({
               collection: 'fiscal-years',
@@ -1146,6 +1270,11 @@ export const JournalEntries: CollectionConfig = {
             fyId = activeRes.docs?.[0]?.id
           } catch { /* ignore */ }
         }
+        if (fyId == null && settings?.activeFiscalYear) {
+          fyId = typeof settings.activeFiscalYear === 'object'
+            ? settings.activeFiscalYear.id
+            : settings.activeFiscalYear
+        }
         if (fyId != null) {
           try {
             const fy = (await req.payload.findByID({
@@ -1153,7 +1282,17 @@ export const JournalEntries: CollectionConfig = {
               id: Number(fyId),
               depth: 0,
             })) as any
-            if (fy) freeze = fy.startDate || undefined
+            // Only the posting entity's own fiscal year gates its entries. A
+            // global fallback that belongs to a different company must never
+            // freeze this company's books.
+            const fyTenant = fy?.tenant
+              ? typeof fy.tenant === 'object'
+                ? fy.tenant.id
+                : fy.tenant
+              : null
+            const sameEntity =
+              !tenantId || fyTenant == null || String(fyTenant) === String(tenantId)
+            if (fy && sameEntity) freeze = fy.startDate || undefined
           } catch { /* ignore */ }
         }
         if (!freeze) freeze = settings?.freezeDate
@@ -1196,6 +1335,12 @@ export const JournalEntries: CollectionConfig = {
       admin: {
         position: 'sidebar',
       },
+    },
+    {
+      name: 'isOpenBalanceEntry',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: { position: 'sidebar', description: 'True when this journal entry was generated from an opening-balance batch.' },
     },
     {
       name: 'postedAt',

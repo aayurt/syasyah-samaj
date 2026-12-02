@@ -24,6 +24,7 @@ export interface SidebarItem {
   disabled?: boolean
   labelKey?: string
   feature?: string
+  centralOnly?: boolean
 }
 
 export interface SidebarGroup {
@@ -325,6 +326,7 @@ export function AnimatedSidebar({
         {navGroups.map((group) => {
           const items = group.items.filter((item) => {
             if (item.feature && !features[item.feature]) return false
+            if (item.centralOnly && !isCentral) return false
             return true
           })
           if (items.length === 0) return null

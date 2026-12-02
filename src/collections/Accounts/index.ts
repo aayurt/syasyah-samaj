@@ -13,6 +13,14 @@ import { validateAccountData } from '@/utilities/accountingValidation'
 import { assertAccountDeletable, assertAccountUpdateAllowed } from '@/utilities/accountIntegrity'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { resolveReportPeriod } from '@/utilities/fiscalPeriod'
+import {
+  statementSectionOptions,
+  validateSectionForStatement,
+} from '@/utilities/statementSections'
+import {
+  applyStatementSectionBackfill,
+  planStatementSectionBackfill,
+} from '@/utilities/statementClassification'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { paginate, parsePagination } from '@/utilities/pagination'
 import { parse } from 'csv-parse/sync'
@@ -40,6 +48,11 @@ const validateAccount = async ({
   req?: any
   originalDoc?: any
 }) => {
+  // Phase 5.3.1 — the administrative classification backfill writes one
+  // nullable presentation field and must not be blocked by unrelated legacy
+  // defects on the same row (e.g. cross-tenant parent links). Normal writes
+  // still run the full validation.
+  if (req?.context?.phase531ClassificationBackfill) return data
   const id = data?.id ?? originalDoc?.id
   const tenant = data?.tenant ?? originalDoc?.tenant
 
@@ -820,6 +833,44 @@ export const Accounts: CollectionConfig = {
         }
       },
     },
+    {
+      // Phase 5.3.1 — deterministic statement-section backfill.
+      // Dry-run by default; send { apply: true } to persist the proposals.
+      path: '/backfill-statement-sections',
+      method: 'post',
+      handler: async (req) => {
+        if (!req.user || req.user.role !== 'super-admin') {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        try {
+          const body = ((await req.json?.()) ?? {}) as {
+            apply?: boolean
+            tenant?: number | string
+            tenantIds?: Array<number | string>
+            includeTemplates?: boolean
+          }
+          const tenantIds = body.tenantIds?.length
+            ? body.tenantIds
+            : body.tenant != null
+              ? [body.tenant]
+              : undefined
+          const options = {
+            tenantIds,
+            includeTemplates: body.includeTemplates !== false,
+          }
+          const report =
+            body.apply === true
+              ? await applyStatementSectionBackfill(req.payload, options)
+              : await planStatementSectionBackfill(req.payload, options)
+          return Response.json({ success: true, report })
+        } catch (error: any) {
+          return Response.json(
+            { error: error?.message ? String(error.message) : 'Backfill failed.' },
+            { status: 400 },
+          )
+        }
+      },
+    },
   ],
   fields: [
     {
@@ -966,6 +1017,20 @@ export const Accounts: CollectionConfig = {
         position: 'sidebar',
       },
     },
+    // Phase 5.3.1 — presentation section. Deliberately nullable so legacy
+    // accounts can be backfilled deterministically and unresolved accounts stay
+    // visible (never guessed). Not part of PROTECTED_ACCOUNT_FIELDS: the
+    // backfill must be able to set it after activity exists.
+    {
+      name: 'statementSection',
+      type: 'select',
+      options: statementSectionOptions,
+      admin: {
+        description:
+          'Balance-sheet / P&L presentation section. Nullable until classified; must agree with financialStatement when both are set.',
+        position: 'sidebar',
+      },
+    },
     {
       name: 'postingAllowed',
       type: 'checkbox',
@@ -1070,6 +1135,16 @@ export const Accounts: CollectionConfig = {
           data: data as Record<string, unknown>,
           originalDoc: originalDoc as unknown as Record<string, unknown>,
         })
+        return data
+      },
+      // Phase 5.3.1 — statement section must agree with financialStatement.
+      async ({ data }: any) => {
+        if (!data) return data
+        const error = validateSectionForStatement(
+          (data as any).statementSection,
+          (data as any).financialStatement,
+        )
+        if (error) throw new Error(error)
         return data
       },
     ],

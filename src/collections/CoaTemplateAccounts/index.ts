@@ -1,6 +1,14 @@
 import type { CollectionConfig } from 'payload'
 import type { Payload } from 'payload'
 import { revalidateMappingsForTemplate } from '@/utilities/accountMappingValidation'
+import {
+  statementSectionOptions,
+  validateSectionForStatement,
+} from '@/utilities/statementSections'
+import {
+  seedStatementTemplatesForAllParents,
+  seedStatementTemplatesForParent,
+} from '@/utilities/statementTemplateSeeding'
 
 /**
  * coa-template-accounts — individual account templates that can be
@@ -26,6 +34,31 @@ export const CoaTemplateAccounts: CollectionConfig = {
     update: ({ req }: any) => req.user && req.user.role === 'super-admin',
     delete: ({ req }: any) => req.user && req.user.role === 'super-admin',
   },
+  endpoints: [
+    {
+      // Phase 5.3.1 — idempotent seeding of the canonical statement templates
+      // for a parent accounting entity (or every parent when no tenant given).
+      path: '/seed-statement-templates',
+      method: 'post',
+      handler: async (req: any) => {
+        if (!req.user || req.user.role !== 'super-admin') {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        try {
+          const body = ((await req.json?.()) ?? {}) as { tenant?: number | string }
+          const summary = body.tenant
+            ? await seedStatementTemplatesForParent(req.payload, body.tenant)
+            : await seedStatementTemplatesForAllParents(req.payload)
+          return Response.json({ success: true, summary })
+        } catch (error: any) {
+          return Response.json(
+            { error: error?.message ? String(error.message) : 'Seeding failed.' },
+            { status: 400 },
+          )
+        }
+      },
+    },
+  ],
   hooks: {
     afterChange: [
       async ({ doc, req }: any) => {
@@ -61,6 +94,10 @@ export const CoaTemplateAccounts: CollectionConfig = {
         d.level = 0
       }
 
+      // Phase 5.3.1 — a statement section must agree with its statement.
+      const sectionError = validateSectionForStatement(d.statementSection, d.financialStatement)
+      if (sectionError) throw new Error(sectionError)
+
       return d
     }],
   },
@@ -78,6 +115,12 @@ export const CoaTemplateAccounts: CollectionConfig = {
     // Immutable but tracked
     { name: 'isSystem', type: 'checkbox', defaultValue: false, admin: { description: 'System template — only descriptive edits allowed' } },
     { name: 'active', type: 'checkbox', defaultValue: true },
+    { name: 'financialStatement', type: 'select', options: [ { label: 'Balance Sheet', value: 'balance-sheet' }, { label: 'Income Statement', value: 'income-statement' } ], admin: { description: 'Financial statement classification (mirrors gl-accounts).' } },
+    // Phase 5.3.1 — presentation section. Nullable: legacy templates remain
+    // unclassified until the deterministic backfill runs.
+    { name: 'statementSection', type: 'select', options: statementSectionOptions, admin: { description: 'Balance-sheet / P&L presentation section (mirrors gl-accounts).' } },
+    { name: 'normalBalance', type: 'select', defaultValue: 'debit', options: [ { label: 'Debit', value: 'debit' }, { label: 'Credit', value: 'credit' } ], admin: { description: 'Normal balance direction (mirrors gl-accounts).' } },
+    { name: 'currencyCode', type: 'text', defaultValue: 'NPR', admin: { description: 'Currency code (mirrors gl-accounts).' } },
     { name: 'description', type: 'textarea', admin: { description: 'Optional note or heading context' } },
   ],
 }

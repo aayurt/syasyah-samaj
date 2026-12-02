@@ -164,3 +164,4 @@ describe('Phase 4.2 — recovery and concurrency verification', () => {
     expect(jeSource).toContain("relationTo: 'closing-batches'")
   })
 })
+export {}

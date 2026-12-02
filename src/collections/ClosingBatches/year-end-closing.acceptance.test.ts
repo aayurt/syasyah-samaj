@@ -51,3 +51,4 @@ describe('Phase 4.3 — acceptance: idempotency source', () => {
     expect(closeSource).toContain("if (st.status === 'completed') continue")
   })
 })
+export {}

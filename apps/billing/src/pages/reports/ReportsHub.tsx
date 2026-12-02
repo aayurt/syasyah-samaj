@@ -84,6 +84,9 @@ const REPORTS: Record<Category, ReportCard[]> = {
   ],
   'Business Status': [
     { title: 'Balance Sheet', titleKey: 'reports.balanceSheet', desc: 'Assets, liabilities & equity snapshot', descKey: 'reports.balanceSheetDesc', icon: Scale, to: '/reports/balance-sheet' },
+    { title: 'Consolidated Trial Balance', titleKey: 'nav.consolidatedTrialBalance', desc: 'Consolidated view across parent and branch tenants', descKey: 'reports.consolidatedTrialBalanceDesc', icon: Scale, to: '/reports/consolidated-trial-balance' },
+    { title: 'Consolidated Balance Sheet', titleKey: 'nav.consolidatedBalanceSheet', desc: 'Consolidated assets, liabilities & equity across parent and branches', descKey: 'reports.consolidatedBalanceSheetDesc', icon: Scale, to: '/reports/consolidated-balance-sheet' },
+    { title: 'Consolidated Profit & Loss', titleKey: 'nav.consolidatedProfitLoss', desc: 'Consolidated income and expenses across parent and branches', descKey: 'reports.consolidatedProfitLossDesc', icon: BarChart3, to: '/reports/consolidated-profit-loss' },
     { title: 'Cash Flow Statement', titleKey: 'reports.cashFlowStatement', desc: 'Cash and bank movements by activity', descKey: 'reports.cashFlowDesc', icon: ArrowLeftRight, to: '/reports/cash-flow' },
     { title: 'Cash In Hand Statement', titleKey: 'reports.cashInHandStatement', desc: 'Check all transactions made with cash', descKey: 'reports.cashInHandStatementDesc', icon: Wallet, to: '/reports/cash-statement' },
     { title: 'Bank Statement', titleKey: 'reports.bankStatement', desc: 'Check all the transactions made with bank', descKey: 'reports.bankStatementDesc', icon: CreditCard, to: '/reports/bank-statement' },
