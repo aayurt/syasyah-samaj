@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { Download, FolderTree, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
+import { Download, FolderTree, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { api, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { parseImportFile, validateImportRows, type ValidationError } from '../lib/importExport'
@@ -563,17 +563,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-lg font-semibold text-slate-900">{t('accounts.title', 'Chart of Accounts')}</h1>
         <div className="flex flex-wrap items-center gap-2">
-          {accounts.length === 0 && (
-            <LiquidButton
-              onClick={seedRecommendedCoa}
-              disabled={seedingCoa}
-              variant="primary"
-              size="sm"
-              className="!bg-emerald-600 hover:!bg-emerald-700 !border-emerald-600"
-            >
-              <Sparkles size={14} /> {seedingCoa ? 'Initializing…' : 'Seed Demo Data'}
-            </LiquidButton>
-          )}
           <LiquidButton
             onClick={() => fileInputRef.current?.click()}
             variant="outline"
@@ -613,7 +602,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
           title="Chart of Accounts Guide"
           description="The Chart of Accounts organizes your financial records into 5 standard classes: Assets, Liabilities, Equity, Income, and Expenses. Groups define broad headings, while accounts track double-entry transaction balances."
           tips={[
-            "Click 'Seed Recommended Chart' to populate standard organization groups & accounts in 1 click.",
+            "Use Structure & Headings to apply the standard chart structure; sample/demo data is seeded from the Setup wizard or Data Management.",
             "Switch between Tree and Table view to inspect hierarchical account structures.",
             "Assign default accounts in Settings to enable automated posting for Sales, Purchases, and Receipts.",
             "Use Excel Import/Export to manage or backup your chart of accounts."

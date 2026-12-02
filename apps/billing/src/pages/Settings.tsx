@@ -2509,235 +2509,42 @@ export default function Settings() {
         </Section>
       )}
 
-      {/* ── 5b. Chart of Accounts ─────────────────────────────── */}
+      {/* ── 5b. Chart of Accounts — summary card ───────────────── */}
+      {/* Full account CRUD lives in the unified Chart of Accounts module;
+          Settings keeps only the summary and the default posting accounts. */}
       {activeSection === 'coa' && (
         <Section
           title={t('settings.chartOfAccounts', 'Chart of Accounts')}
-          subtitle={t('settings.coaSummary', '{a} accounts · {g} groups').replace('{a}', String(coaAccounts.length)).replace('{g}', String(coaGroups.length))}
+          subtitle={t('settings.coaSummary', '{a} accounts · {g} groups')
+            .replace('{a}', String(coaAccounts.length))
+            .replace('{g}', String(coaGroups.length))}
           icon={FolderTree}
         >
-          {/* Create form */}
-          <div className="mb-3 flex items-center justify-between">
-            <span className="text-xs text-slate-400">
-              {coaLoading ? 'Loading…' : `${coaAccounts.length} accounts`}
-            </span>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => coaFileInputRef.current?.click()}
-                className="flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
-              >
-                <Upload size={12} /> {t('import.button', 'Import')}
-              </button>
-              <button
-                type="button"
-                onClick={() => setCoaExportOpen(true)}
-                className="flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
-              >
-                <Download size={12} /> {t('export.button', 'Export')}
-              </button>
-              <button
-                type="button"
-                onClick={() => openCoaNew()}
-                className="flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 transition-colors"
-              >
-                <Plus size={12} /> New Account
-              </button>
-              {coaImportData && (
-                <button
-                  type="button"
-                  onClick={() => setCoaImportData(null)}
-                  className="flex items-center gap-1 rounded border border-red-200 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 transition-colors"
-                  title="Clear pending import"
-                >
-                  <RotateCcw size={12} /> Clear
-                </button>
-              )}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50/60 px-4 py-3">
+            <div className="text-sm text-slate-600">
+              <p className="font-medium text-slate-700">
+                {coaLoading
+                  ? 'Loading…'
+                  : `${coaAccounts.length} accounts · ${coaGroups.length} headings`}
+              </p>
+              <p className="mt-1 text-xs text-slate-500">
+                Accounts, headings, templates and consolidation mappings are managed in one place.
+                Default posting accounts below are separate: they tell the app which account to use
+                for sales, receipts and other automatic postings.
+              </p>
             </div>
+            <Link
+              to="/accounts"
+              className="flex items-center gap-1 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+            >
+              <FolderTree size={12} /> Manage chart of accounts
+            </Link>
           </div>
 
-          <input
-            ref={coaFileInputRef}
-            type="file"
-            accept=".json,.csv,.xlsx,.xls"
-            className="hidden"
-            onChange={async (e) => {
-              const file = e.target.files?.[0]
-              if (!file) return
-              try {
-                const parsed = await parseImportFile<Record<string, unknown>>(file)
-                setCoaImportData({ collection: parsed.collection, docs: parsed.docs })
-              } catch (err) {
-                pushToast('error', 'Parse failed', err instanceof Error ? err.message : String(err))
-              }
-              e.target.value = ''
-            }}
-          />
-
-          {showCoaForm && (
-            <form onSubmit={saveCoaAccount} className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
-              <div className="mb-2 text-xs font-medium text-slate-600">{coaEditingId != null ? 'Edit Account' : 'New Account'}</div>
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-                <input required value={coaForm.name} onChange={(e) => setCoaForm({ ...coaForm, name: e.target.value })}
-                  placeholder="Account name" className="rounded border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-500" />
-                <input value={coaForm.code} onChange={(e) => setCoaForm({ ...coaForm, code: e.target.value })}
-                  placeholder="Code" className="rounded border border-slate-300 px-3 py-1.5 text-sm font-mono outline-none focus:border-slate-500" />
-                <SearchSelect
-                  value={coaForm.type}
-                  onChange={(v) =>
-                    setCoaForm((f) => ({
-                      ...f,
-                      type: v as AccountType,
-                      // Clear the group when it no longer belongs to the type.
-                      group:
-                        f.group &&
-                          coaGroups.find((g) => g.id === Number(f.group))?.type ===
-                          v
-                          ? f.group
-                          : '',
-                    }))
-                  }
-                  options={[
-                    { value: 'asset', label: 'Asset' },
-                    { value: 'liability', label: 'Liability' },
-                    { value: 'equity', label: 'Equity' },
-                    { value: 'income', label: 'Income' },
-                    { value: 'expense', label: 'Expense' },
-                  ]}
-                />
-                <SearchSelect
-                  value={coaForm.class}
-                  onChange={(v) => setCoaForm({ ...coaForm, class: v })}
-                  options={[
-                    { value: 'other', label: 'Other' },
-                    { value: 'cash', label: 'Cash' },
-                    { value: 'bank', label: 'Bank' },
-                  ]}
-                />
-              </div>
-              <div className="mt-2 flex items-end gap-2">
-                <div className="flex-1">
-                  <SearchSelect
-                    value={coaForm.group}
-                    onChange={(v) => setCoaForm({ ...coaForm, group: v })}
-                    placeholder="— no group —"
-                    options={coaGroups
-                      .filter((g) => g.type === coaForm.type)
-                      .map((g) => ({ value: g.id, label: g.name }))}
-                  />
-                </div>
-                <button type="submit" disabled={coaSaving}
-                  className="rounded bg-crimson-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50">
-                  {coaSaving ? 'Saving…' : coaEditingId != null ? 'Save Changes' : 'Save'}</button>
-                <button type="button" onClick={() => { setCoaEditingId(null); setShowCoaForm(false) }} className="text-xs text-slate-400 hover:text-slate-700">Cancel</button>
-              </div>
-            </form>
-          )}
-
-          {/* Accounts grouped by type → nested tree */}
-          {(['asset', 'liability', 'equity', 'income', 'expense'] as AccountType[]).map((type) => {
-            const tree = coaTreeFor(type)
-            if (tree.roots.length === 0 && tree.ungrouped.length === 0) return null
-            const labels: Record<string, string> = { asset: 'Assets', liability: 'Liabilities', equity: 'Equity', income: 'Income', expense: 'Expenses' }
-            const total = tree.roots.reduce((n, r) => n + countCoaAccounts(r), 0) + tree.ungrouped.length
-
-            const renderCoaAccount = (a: Account, depth: number) => {
-              const bal = coaBalances[a.id] ?? 0
-              const isInventory = defAccounts.inventoryAccount === String(a.id)
-              return (
-                <div key={`a${a.id}`}
-                  className="flex items-center gap-2 px-3 py-1.5 text-sm hover:bg-slate-50"
-                  style={{ paddingLeft: `${10 + depth * 22}px` }}>
-                  <span className="w-24 shrink-0 truncate font-mono text-xs text-slate-400">{a.code || '—'}</span>
-                  <span className="flex-1 truncate text-slate-800">{a.name}</span>
-                  {isInventory && (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700" title="Inventory is valued at weighted-average cost (AVCO)">AVCO</span>
-                  )}
-                  {a.class === 'bank' && (
-                    <span className="rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-sky-600">Bank</span>
-                  )}
-                  {a.class === 'cash' && (
-                    <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-600">Cash</span>
-                  )}
-                  <span className={`hidden shrink-0 font-mono text-xs sm:inline ${bal === 0 ? 'text-slate-300' : bal < 0 ? 'text-red-600' : 'text-slate-700'}`}>
-                    {fmt(bal)}
-                  </span>
-                  <span className="flex shrink-0 items-center gap-0.5">
-                    <button onClick={() => openCoaEdit(a)} title="Edit"
-                      className="rounded p-1 text-slate-300 hover:bg-slate-100 hover:text-slate-700">
-                      <Pencil size={12} />
-                    </button>
-                    <button onClick={() => removeCoaAccount(a.id)} title="Delete"
-                      className="rounded p-1 text-slate-300 hover:bg-red-50 hover:text-red-500">
-                      <Trash2 size={12} />
-                    </button>
-                  </span>
-                </div>
-              )
-            }
-
-            const renderCoaGroup = (node: CoaGroupNode, depth: number) => {
-              const hasChildren = node.accounts.length + node.children.length > 0
-              const expanded = !!coaExpanded[node.group.id]
-              const count = node.accounts.length + node.children.reduce((n, c) => n + c.accounts.length, 0)
-              return (
-                <div key={`g${node.group.id}`}>
-                  <button type="button" onClick={() => hasChildren && toggleCoaGroup(node.group.id)}
-                    className={`flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-sm ${hasChildren ? 'hover:bg-slate-50' : 'cursor-default'}`}
-                    style={{ paddingLeft: `${8 + depth * 22}px` }}>
-                    {hasChildren ? (
-                      expanded
-                        ? <ChevronDown size={13} className="shrink-0 text-slate-400" />
-                        : <ChevronRight size={13} className="shrink-0 text-slate-400" />
-                    ) : (
-                      <span className="w-[13px] shrink-0" />
-                    )}
-                    <span className="font-medium text-slate-700">{node.group.name}</span>
-                    <span className="text-xs text-slate-400">({count} account{count === 1 ? '' : 's'})</span>
-                  </button>
-                  {(!hasChildren || expanded) && (
-                    <div className="ml-[20px] border-l border-slate-100">
-                      {node.children.map((c) => renderCoaGroup(c, depth + 1))}
-                      {node.accounts.map((a) => renderCoaAccount(a, depth + 1))}
-                    </div>
-                  )}
-                </div>
-              )
-            }
-
-            return (
-              <div key={type} className="mb-3">
-                <div className="mb-1 flex items-baseline gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-                  <span>{labels[type]} <span className="text-slate-400">({total})</span></span>
-                  {(() => {
-                    const typeBalance = coaAccounts
-                      .filter((x) => x.type === type)
-                      .reduce((s, x) => s + (coaBalances[x.id] || 0), 0)
-                    if (typeBalance === 0) return null
-                    return (
-                      <span className={`font-mono text-[11px] ${typeBalance < 0 ? 'text-red-500' : 'text-slate-600'}`}>
-                        {fmt(typeBalance)}
-                      </span>
-                    )
-                  })()}
-                </div>
-                <div className="overflow-hidden rounded-lg border border-slate-200">
-                  <div className="divide-y divide-slate-50">
-                    {tree.roots.map((n) => renderCoaGroup(n, 0))}
-                    {tree.ungrouped.length > 0 && (
-                      <div className="bg-slate-50/60">
-                        {tree.ungrouped.map((a) => renderCoaAccount(a, 1))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-
-          {coaAccounts.length === 0 && !coaLoading && (
-            <p className="py-6 text-center text-sm text-slate-400">
-              No accounts yet. Add your first account above.
+          {!coaLoading && coaAccounts.length === 0 && (
+            <p className="mt-3 text-xs text-slate-500">
+              This company has no accounts yet. Open the Chart of Accounts module to create the
+              standard chart first.
             </p>
           )}
         </Section>

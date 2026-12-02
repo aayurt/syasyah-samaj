@@ -1,19 +1,27 @@
-import {
-  scopedCreate,
-  scopedDelete,
-  scopedRead,
-  scopedUpdate,
-} from '@/access/tenantScoped'
+import { scopedCreate, scopedDelete, scopedRead, scopedUpdate } from '@/access/tenantScoped'
 import { isBillingUser, resolveScopedTenant } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
+import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
+import { extractID } from '@/utilities/extractID'
+import { initializeChart } from '@/utilities/defaultChartOfAccounts'
 import { revalidateMappingsForAccount } from '@/utilities/accountMappingValidation'
 import { accountTypeOptions } from '../AccountGroups'
 import { validateAccountData } from '@/utilities/accountingValidation'
-import { assertAccountDeletable, assertAccountUpdateAllowed } from '@/utilities/accountIntegrity'
+import {
+  PROTECTED_ACCOUNT_FIELDS,
+  assertAccountDeletable,
+  assertAccountUpdateAllowed,
+  collectAccountReferences,
+  defaultMappingLabels,
+  hasAccountingActivity,
+  isSystemAccount,
+} from '@/utilities/accountIntegrity'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import {
+  SECTION_META,
+  STATEMENT_SECTIONS,
   statementSectionOptions,
   validateSectionForStatement,
 } from '@/utilities/statementSections'
@@ -66,10 +74,7 @@ const validateAccount = async ({
     const codeRes = await req.payload.find({
       collection: 'gl-accounts',
       where: {
-        and: [
-          { tenant: { equals: tenant } },
-          ...(id ? [{ id: { not_equals: id } }] : []),
-        ],
+        and: [{ tenant: { equals: tenant } }, ...(id ? [{ id: { not_equals: id } }] : [])],
       },
       limit: 1000,
       depth: 0,
@@ -172,6 +177,155 @@ export const Accounts: CollectionConfig = {
   ],
   endpoints: [
     {
+      // Stable taxonomy for the account form: section metadata, types,
+      // classes, normal balances, closing roles, and write-protection rules.
+      // No tenant data is returned.
+      path: '/meta',
+      method: 'get',
+      handler: async (req) => {
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        return Response.json({
+          sections: STATEMENT_SECTIONS,
+          sectionMeta: SECTION_META,
+          types: ['asset', 'liability', 'equity', 'income', 'expense'],
+          classes: ['cash', 'bank', 'other'],
+          normalBalances: ['debit', 'credit'],
+          closingRoles: ['none', 'retained_earnings', 'accumulated_fund'],
+          protectedFields: PROTECTED_ACCOUNT_FIELDS,
+          warningCodes: [
+            { code: 'ACCT-008', message: 'Normal balance is unusual for the account type.' },
+            { code: 'ACCT-011', message: 'Account has activity; identity fields are locked.' },
+            {
+              code: 'MAPPING-SCOPE',
+              message: 'A mapping points at a template from another parent entity.',
+            },
+            {
+              code: 'CLASSIFICATION-UNRESOLVED',
+              message: 'Neither the account nor its template has a statement section.',
+            },
+          ],
+        })
+      },
+    },
+    {
+      // Delete/update eligibility for one account. Tenant-scoped: an illaka
+      // user can only inspect an account in their own company; central roles
+      // can inspect any account.
+      path: '/:id/integrity',
+      method: 'get',
+      handler: async (req) => {
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const id = req.routeParams?.id as string | undefined
+        if (!id) return Response.json({ error: 'Account id is required.' }, { status: 400 })
+        let account: any
+        try {
+          account = await req.payload.findByID({
+            collection: 'gl-accounts',
+            id,
+            depth: 0,
+            overrideAccess: true,
+          })
+        } catch {
+          return Response.json({ error: 'Account not found.' }, { status: 404 })
+        }
+        if (!account) return Response.json({ error: 'Account not found.' }, { status: 404 })
+
+        const role = String((req.user as any).role || '')
+        const isCentral = [
+          'super-admin',
+          'admin',
+          'central-exec',
+          'central-treasurer',
+          'central-auditor',
+        ].includes(role)
+        if (!isCentral) {
+          const userTenant = (req.user as any)?.tenants?.[0]?.tenant ?? (req.user as any)?.tenant
+          const userTenantId =
+            userTenant && typeof userTenant === 'object' ? userTenant.id : userTenant
+          const accountTenant =
+            account.tenant && typeof account.tenant === 'object'
+              ? account.tenant.id
+              : account.tenant
+          if (String(userTenantId ?? '') !== String(accountTenant ?? '')) {
+            return Response.json({ error: 'Forbidden' }, { status: 403 })
+          }
+        }
+
+        const [references, defaults, activity, system, childCount, mappingRes] = await Promise.all([
+          collectAccountReferences(req.payload, account.id),
+          defaultMappingLabels(req.payload, account.id),
+          hasAccountingActivity(req.payload, account.id),
+          isSystemAccount(req.payload, account.id, account),
+          req.payload.count({
+            collection: 'gl-accounts',
+            where: { parent: { equals: account.id } },
+            overrideAccess: true,
+          }),
+          req.payload.find({
+            collection: 'account-mappings',
+            where: { sourceAccount: { equals: account.id } },
+            depth: 1,
+            limit: 100,
+            overrideAccess: true,
+          }),
+        ])
+
+        const hasChildren = (childCount?.totalDocs ?? 0) > 0
+        const deleteReasons: string[] = []
+        if (hasChildren) deleteReasons.push('It has child accounts.')
+        if (activity)
+          deleteReasons.push(
+            'It has accounting activity (journal entries, opening balances, documents or bank statements).',
+          )
+        if (defaults.length > 0)
+          deleteReasons.push(`It is a system default account (${defaults.join(', ')}).`)
+        if (system) deleteReasons.push('It is a system account.')
+        const referencesUsed = references.filter((r) => r.count > 0)
+
+        return Response.json({
+          id: String(account.id),
+          tenant:
+            account.tenant && typeof account.tenant === 'object'
+              ? account.tenant.id
+              : account.tenant,
+          hasActivity: activity,
+          isSystem: system,
+          references: referencesUsed,
+          defaults,
+          mappings: (mappingRes.docs as any[]).map((m) => ({
+            id: String(m.id),
+            status: m.status,
+            scope: m.scope,
+            templateCode: m.parentTemplateAccount?.code,
+            templateName: m.parentTemplateAccount?.name,
+          })),
+          protectedFields: PROTECTED_ACCOUNT_FIELDS,
+          editableFields: [
+            'name',
+            'description',
+            'status',
+            'active',
+            'statementSection',
+            'closingRole',
+            'allowManualPosting',
+            'reconciliationRequired',
+            'costCentreRequired',
+            'branchRequired',
+            'currencyCode',
+            'effectiveFrom',
+            'effectiveTo',
+          ],
+          canDeactivate: !system && account.active !== false,
+          canDelete: deleteReasons.length === 0,
+          deleteReasons,
+        })
+      },
+    },
+    {
       // Net balance per account from posted journal entries plus opening
       // balance, signed by account type (assets/expenses debit-positive,
       // liabilities/equity/income credit-positive). One record per account.
@@ -198,8 +352,7 @@ export const Accounts: CollectionConfig = {
         const fiscalYearId = searchParams.get('fiscalYear') || undefined
         if (fiscalYearId) where.fiscalYear = { equals: Number(fiscalYearId) }
         const sums = await sumPostedByAccount(req.payload, where, true)
-        const debitNormal = (t: string) =>
-          t === 'asset' || t === 'expense'
+        const debitNormal = (t: string) => t === 'asset' || t === 'expense'
         const docs: any[] = []
         for (const a of accounts) {
           const s = sums.get(Number(a.id)) || { debit: 0, credit: 0 }
@@ -225,8 +378,40 @@ export const Accounts: CollectionConfig = {
         })
       },
     },
+    // ── POST /api/gl-accounts/initialize-chart ────────────────────────
+    // Canonical, idempotent chart initialization for the caller's tenant.
+    // Creates the standard headings + accounts only (no parties/items/FY).
+    {
+      path: '/initialize-chart',
+      method: 'post',
+      handler: async (req) => {
+        if (!req.user || !isBillingUser(req.user) || (req.user as any).role === 'viewer') {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        try {
+          const body = ((await req.json?.()) as { tenant?: number | string }) ?? {}
+          let tenant = resolveScopedTenant(req, body.tenant != null ? String(body.tenant) : null)
+          if (!tenant) {
+            const user = req.user as any
+            if (user?.tenants?.length) tenant = extractID(user.tenants[0].tenant as any)
+            else if (user?.tenant) tenant = extractID(user.tenant as any)
+          }
+          if (!tenant) {
+            return Response.json({ error: 'tenant is required.' }, { status: 400 })
+          }
+          const result = await initializeChart(req.payload, tenant)
+          return Response.json({ success: true, ...result })
+        } catch (err) {
+          return Response.json(
+            { error: err instanceof Error ? err.message : 'Chart initialization failed.' },
+            { status: 400 },
+          )
+        }
+      },
+    },
     // ── POST /api/gl-accounts/seed-defaults ───────────────────────────
-    // Seed a standard chart of accounts for a tenant.
+    // Legacy compatibility. Delegates to the canonical idempotent
+    // initializer; the unified UI calls /initialize-chart instead.
     {
       path: '/seed-defaults',
       method: 'post',
@@ -236,119 +421,15 @@ export const Accounts: CollectionConfig = {
         }
         try {
           const body = (await req.json?.()) as { tenant: number }
-          if (!body.tenant) {
+          if (!body?.tenant) {
             return Response.json({ error: 'tenant is required.' }, { status: 400 })
           }
-          const tenant = body.tenant
-
-          // Default accounts grouped by type
-          const defaults = [
-            // Assets (debit normal)
-            { code: '1001', name: 'Cash on Hand', type: 'asset', class: 'cash', group: 'Cash & Cash Equivalents', normalBalance: 'debit' },
-            { code: '1002', name: 'Petty Cash', type: 'asset', class: 'cash', group: 'Cash & Cash Equivalents', normalBalance: 'debit' },
-            { code: '1101', name: 'Bank Account', type: 'asset', class: 'bank', group: 'Bank Accounts', normalBalance: 'debit' },
-            { code: '1201', name: 'Accounts Receivable', type: 'asset', class: 'other', group: 'Accounts Receivable', normalBalance: 'debit' },
-            { code: '1301', name: 'Inventory', type: 'asset', class: 'other', group: 'Inventory', normalBalance: 'debit' },
-            { code: '1401', name: 'Prepaid Expenses', type: 'asset', class: 'other', group: 'Prepaid Expenses', normalBalance: 'debit' },
-            { code: '1501', name: 'Fixed Assets', type: 'asset', class: 'other', group: 'Fixed Asset Cost', normalBalance: 'debit' },
-            { code: '1502', name: 'Accumulated Depreciation', type: 'asset', class: 'other', group: 'Accumulated Depreciation', parentCode: '1501', normalBalance: 'credit' },
-
-            // Liabilities (credit normal)
-            { code: '2001', name: 'Accounts Payable', type: 'liability', class: 'other', group: 'Accounts Payable', normalBalance: 'credit' },
-            { code: '2101', name: 'VAT Payable', type: 'liability', class: 'other', group: 'Tax Liabilities', normalBalance: 'credit' },
-            { code: '2201', name: 'Accrued Expenses', type: 'liability', class: 'other', group: 'Accrued Expenses', normalBalance: 'credit' },
-            { code: '2301', name: 'Long-term Loan', type: 'liability', class: 'other', group: 'Long-term Liabilities', normalBalance: 'credit' },
-
-            // Equity (credit normal)
-            { code: '3001', name: 'Capital', type: 'equity', class: 'other', group: 'Capital', normalBalance: 'credit' },
-            { code: '3101', name: 'Retained Earnings', type: 'equity', class: 'other', group: 'Retained Earnings', normalBalance: 'credit' },
-
-            // Income (credit normal)
-            { code: '4001', name: 'Sales Revenue', type: 'income', class: 'other', group: 'Sales Revenue', normalBalance: 'credit' },
-            { code: '4101', name: 'Service Income', type: 'income', class: 'other', group: 'Service Income', normalBalance: 'credit' },
-            { code: '4201', name: 'Other Income', type: 'income', class: 'other', group: 'Other Income', normalBalance: 'credit' },
-            { code: '4301', name: 'Membership Fee Income', type: 'income', class: 'other', group: 'Membership Fee Income', normalBalance: 'credit' },
-            { code: '4401', name: 'Donation Income', type: 'income', class: 'other', group: 'Donation Income', normalBalance: 'credit' },
-
-            // Expenses (debit normal); Sales Returns is contra (credit normal)
-            { code: '5001', name: 'Cost of Goods Sold', type: 'expense', class: 'other', group: 'Cost of Goods Sold', normalBalance: 'debit' },
-            { code: '5101', name: 'Salary & Wages', type: 'expense', class: 'other', group: 'Salary & Wages', normalBalance: 'debit' },
-            { code: '5201', name: 'Rent', type: 'expense', class: 'other', group: 'Rent', normalBalance: 'debit' },
-            { code: '5301', name: 'Utilities', type: 'expense', class: 'other', group: 'Utilities', normalBalance: 'debit' },
-            { code: '5401', name: 'Office Supplies', type: 'expense', class: 'other', group: 'Office Supplies', normalBalance: 'debit' },
-            { code: '5501', name: 'Depreciation', type: 'expense', class: 'other', group: 'Depreciation', normalBalance: 'debit' },
-            { code: '5601', name: 'Other Expenses', type: 'expense', class: 'other', group: 'Other Expenses', normalBalance: 'debit' },
-            { code: '5701', name: 'Sales Returns', type: 'expense', class: 'other', group: 'Other Expenses', normalBalance: 'credit' },
-          ]
-
-          const createdByCode = new Map<string, any>()
-          let created = 0
-          let skipped = 0
-          for (const acct of defaults) {
-            // Unique code within tenant (defense in depth alongside the hook).
-            const existing = await req.payload.find({
-              collection: 'gl-accounts',
-              where: {
-                and: [
-                  { code: { equals: acct.code } },
-                  { tenant: { equals: tenant } },
-                ],
-              },
-              limit: 1,
-              depth: 0,
-              overrideAccess: true,
-            })
-            if (existing.docs.length > 0) {
-              skipped++
-              continue
-            }
-
-            // Resolve group by exact name — never seed an orphan account.
-            const groupRes = await req.payload.find({
-              collection: 'account-groups',
-              where: { name: { equals: acct.group } },
-              limit: 1,
-              depth: 0,
-              overrideAccess: true,
-            })
-            const group = groupRes.docs[0] as any
-            if (!group) {
-              throw new Error(
-                `Account group "${acct.group}" not found — seed account groups first.`,
-              )
-            }
-
-            // Resolve parent account by code (created earlier in this run).
-            let parentId: number | null = null
-            if (acct.parentCode) {
-              const p = createdByCode.get(acct.parentCode)
-              if (p) parentId = Number(p.id)
-            }
-
-            const createdAcct = await req.payload.create({
-              collection: 'gl-accounts',
-              data: {
-                code: acct.code,
-                name: acct.name,
-                type: acct.type,
-                class: acct.class,
-                group: group.id,
-                parent: parentId,
-                normalBalance: acct.normalBalance,
-                openingBalance: 0,
-                active: true,
-                tenant,
-              } as any,
-              overrideAccess: true,
-            })
-            createdByCode.set(acct.code, createdAcct)
-            created++
-          }
-
+          const result = await initializeChart(req.payload, body.tenant)
           return Response.json({
-            message: `Seeded ${created} default accounts (${skipped} already existed).`,
-            created,
-            skipped,
+            message: `Seeded ${result.createdAccounts} default accounts (${result.skippedAccounts} already existed).`,
+            created: result.createdAccounts,
+            skipped: result.skippedAccounts,
+            groups: { created: result.createdGroups, skipped: result.skippedGroups },
           })
         } catch (err) {
           return Response.json({ error: (err as Error).message || 'Seed failed' }, { status: 400 })
@@ -472,9 +553,7 @@ export const Accounts: CollectionConfig = {
           let credit = 0
           for (const line of entry.lines || []) {
             const accId =
-              typeof line.account === 'object' && line.account
-                ? line.account.id
-                : line.account
+              typeof line.account === 'object' && line.account ? line.account.id : line.account
             if (String(accId) === String(acctId)) {
               debit += toNum(line.debit)
               credit += toNum(line.credit)
@@ -512,7 +591,11 @@ export const Accounts: CollectionConfig = {
 
           let rows: any[]
           if (typeof body.csv === 'string' && body.csv.trim()) {
-            const parsed = parse(body.csv, { columns: true, skip_empty_lines: true, relax_column_count: true }) as Record<string, unknown>[]
+            const parsed = parse(body.csv, {
+              columns: true,
+              skip_empty_lines: true,
+              relax_column_count: true,
+            }) as Record<string, unknown>[]
             rows = parsed.map((r) => ({
               code: r.code ?? r['Account Code'] ?? r['account_code'],
               name: r.name ?? r['Account Name'] ?? r['account_name'],
@@ -520,7 +603,8 @@ export const Accounts: CollectionConfig = {
               parentCode: r.parentCode ?? r['Parent Code'] ?? r['parent_code'],
               group: r.group ?? r['Account Group'] ?? r['account_group'],
               normalBalance: r.normalBalance ?? r['Normal Balance'] ?? r['normal_balance'],
-              financialStatement: r.financialStatement ?? r['Financial Statement'] ?? r['financial_statement'],
+              financialStatement:
+                r.financialStatement ?? r['Financial Statement'] ?? r['financial_statement'],
               postingAllowed: r.postingAllowed ?? r['Posting Allowed'] ?? r['posting_allowed'],
               controlAccount: r.controlAccount ?? r['Control Account'] ?? r['control_account'],
               currencyCode: r.currencyCode ?? r['Currency Code'] ?? r['currency_code'],
@@ -540,7 +624,9 @@ export const Accounts: CollectionConfig = {
             const headers = parsed[0] as string[]
             rows = parsed.slice(1).map((r: any[]) => {
               const row: Record<string, unknown> = {}
-              headers.forEach((h, i) => { row[String(h).trim()] = r[i] })
+              headers.forEach((h, i) => {
+                row[String(h).trim()] = r[i]
+              })
               return {
                 code: row.code ?? row['Account Code'] ?? row['account_code'],
                 name: row.name ?? row['Account Name'] ?? row['account_name'],
@@ -548,9 +634,14 @@ export const Accounts: CollectionConfig = {
                 parentCode: row.parentCode ?? row['Parent Code'] ?? row['parent_code'],
                 group: row.group ?? row['Account Group'] ?? row['account_group'],
                 normalBalance: row.normalBalance ?? row['Normal Balance'] ?? row['normal_balance'],
-                financialStatement: row.financialStatement ?? row['Financial Statement'] ?? row['financial_statement'],
-                postingAllowed: row.postingAllowed ?? row['Posting Allowed'] ?? row['posting_allowed'],
-                controlAccount: row.controlAccount ?? row['Control Account'] ?? row['control_account'],
+                financialStatement:
+                  row.financialStatement ??
+                  row['Financial Statement'] ??
+                  row['financial_statement'],
+                postingAllowed:
+                  row.postingAllowed ?? row['Posting Allowed'] ?? row['posting_allowed'],
+                controlAccount:
+                  row.controlAccount ?? row['Control Account'] ?? row['control_account'],
                 currencyCode: row.currencyCode ?? row['Currency Code'] ?? row['currency_code'],
                 status: row.status ?? row['Status'] ?? row['status'],
                 effectiveFrom: row.effectiveFrom ?? row['Effective From'] ?? row['effective_from'],
@@ -560,7 +651,10 @@ export const Accounts: CollectionConfig = {
           } else if (Array.isArray(body.rows)) {
             rows = body.rows
           } else {
-            return Response.json({ error: 'Provide \"csv\", \"file\" (base64 xlsx), or \"rows\" array.' }, { status: 400 })
+            return Response.json(
+              { error: 'Provide \"csv\", \"file\" (base64 xlsx), or \"rows\" array.' },
+              { status: 400 },
+            )
           }
 
           if (!rows.length) {
@@ -584,10 +678,16 @@ export const Accounts: CollectionConfig = {
             const r = rows[i]
             const ref = `row ${i + 1}`
             const code = String(r.code ?? '').trim()
-            if (!code) { errors.push({ row: ref, error: 'code is required' }); continue }
+            if (!code) {
+              errors.push({ row: ref, error: 'code is required' })
+              continue
+            }
 
             const name = String(r.name ?? '').trim()
-            if (!name) { errors.push({ row: ref, code, error: 'name is required' }); continue }
+            if (!name) {
+              errors.push({ row: ref, code, error: 'name is required' })
+              continue
+            }
 
             const data: any = {
               code,
@@ -595,8 +695,16 @@ export const Accounts: CollectionConfig = {
               type: r.type,
               normalBalance: r.normalBalance,
               financialStatement: r.financialStatement,
-              postingAllowed: r.postingAllowed === 'true' || r.postingAllowed === true || r.postingAllowed === 1 || r.postingAllowed === '1',
-              controlAccount: r.controlAccount === 'true' || r.controlAccount === true || r.controlAccount === 1 || r.controlAccount === '1',
+              postingAllowed:
+                r.postingAllowed === 'true' ||
+                r.postingAllowed === true ||
+                r.postingAllowed === 1 ||
+                r.postingAllowed === '1',
+              controlAccount:
+                r.controlAccount === 'true' ||
+                r.controlAccount === true ||
+                r.controlAccount === 1 ||
+                r.controlAccount === '1',
               currencyCode: String(r.currencyCode ?? 'NPR').trim(),
               status: r.status ?? 'active',
               effectiveFrom: r.effectiveFrom ?? undefined,
@@ -651,16 +759,28 @@ export const Accounts: CollectionConfig = {
             }
           }
 
-          return Response.json({ created: created.length, skipped: skipped.length, errorCount: errors.length, items: created, errors })
+          return Response.json({
+            created: created.length,
+            skipped: skipped.length,
+            errorCount: errors.length,
+            items: created,
+            errors,
+          })
         } catch (err) {
-          return Response.json({ error: err instanceof Error ? err.message : 'Import failed' }, { status: 400 })
+          return Response.json(
+            { error: err instanceof Error ? err.message : 'Import failed' },
+            { status: 400 },
+          )
         }
-      }
+      },
     },
     // ── POST /api/gl-accounts/clone-from-parent ─────────────────────
-    // Clone a template account into a new GL account under the current tenant.
-    // The new account inherits the template's code/name/type/class, gets
-    // source_template_account_id set, and is scoped to the caller's tenant.
+    // Create a GL account from a parent template. The destination tenant is
+    // resolved server-side (never trusted from the body); the template must
+    // belong to the same accounting entity or be a legacy shared template.
+    // Classification is copied explicitly; the account group is resolved by
+    // name inside the destination tenant — a template-group id is never
+    // written into the account-group relation.
     {
       path: '/clone-from-parent',
       method: 'post',
@@ -669,99 +789,130 @@ export const Accounts: CollectionConfig = {
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
         try {
-          const body = (await req.json?.()) as any
+          const body = ((await req.json?.()) as any) ?? {}
           const templateId = body.templateId
-          const parentId = body.parentId // optional: parent account id for the clone
+          const parentId = body.parentId
           if (!templateId) {
             return Response.json({ error: 'templateId is required.' }, { status: 400 })
           }
 
-          // Fetch the template account
-          const template = await req.payload.findByID({
-            collection: 'coa-template-accounts',
-            id: templateId,
-            depth: 0,
-            overrideAccess: true,
-          })
-          if (!template.docs || template.docs.length === 0) {
-            return Response.json({ error: 'Template account not found.' }, { status: 400 })
-          }
-          const tmpl = template.docs[0] as any
-
-          // Resolve tenant: user's illaka if available, else require explicit
           let tenant = resolveScopedTenant(req, body.tenant)
           if (!tenant) {
-            // Try to get from user's illaka membership
             const user = req.user as any
-            if (user && user.tenants && user.tenants.length > 0) {
-              tenant = Number(user.tenants[0].tenant)
-            }
+            if (user?.tenants?.length) tenant = extractID(user.tenants[0].tenant as any)
+            else if (user?.tenant) tenant = extractID(user.tenant as any)
           }
           if (!tenant) {
             return Response.json({ error: 'tenant is required.' }, { status: 400 })
           }
 
-          // Build the new account data from the template
+          // findByID returns the document directly (the old {docs} access
+          // always failed with "Template account not found").
+          const tmpl = (await req.payload.findByID({
+            collection: 'coa-template-accounts',
+            id: templateId,
+            depth: 0,
+            overrideAccess: true,
+          })) as any
+          if (!tmpl || tmpl.active === false) {
+            return Response.json(
+              { error: 'Template account not found or inactive.' },
+              { status: 400 },
+            )
+          }
+
+          // Ownership bridge: legacy shared templates (tenant = null) are
+          // tolerated; a template owned by another parent entity is not.
+          const entity = await resolveAccountingEntityId(req.payload, tenant)
+          const tmplTenant = extractID(tmpl.tenant as any)
+          if (tmplTenant != null && entity != null && String(tmplTenant) !== String(entity)) {
+            return Response.json(
+              {
+                error:
+                  'This template belongs to a different parent entity and cannot be cloned here.',
+              },
+              { status: 400 },
+            )
+          }
+
           const data: any = {
             code: tmpl.code,
             name: tmpl.name,
             type: tmpl.type,
             class: tmpl.class || 'other',
-            isSystem: tmpl.isSystem || false,
-            active: true,
-            tenant,
-            sourceTemplateAccount: templateId,
             description: tmpl.description,
+            financialStatement: tmpl.financialStatement,
+            statementSection: tmpl.statementSection,
+            normalBalance: tmpl.normalBalance,
+            closingRole: tmpl.closingRole,
+            currencyCode: tmpl.currencyCode,
+            postingAllowed: tmpl.postingAllowed ?? true,
+            active: true,
+            isSystem: false,
+            tenant,
+            sourceTemplateAccount: tmpl.id,
           }
 
-          // Resolve parent if provided (creates a sub-account)
           if (parentId) {
-            const parentAcct = await req.payload.findByID({
+            const parent = (await req.payload.findByID({
               collection: 'gl-accounts',
               id: parentId,
               depth: 0,
               overrideAccess: true,
-            })
-            if (parentAcct.docs && parentAcct.docs.length > 0) {
-              const parent = parentAcct.docs[0] as any
-              data.parent = parent.id
-              // Compute level from parent chain
-              let level = 0
-              let cursor: any = parent.parent
-              let hops = 0
-              while (cursor != null && hops < 50) {
-                level++
-                if (!cursor.parent) break
-                cursor = cursor.parent
-                hops++
-              }
-              data.level = Number(parent.level) + 1
+            })) as any
+            const parentTenant = extractID(parent?.tenant as any)
+            if (!parent || String(parentTenant) !== String(tenant)) {
+              return Response.json(
+                { error: 'Parent account must belong to the same company.' },
+                { status: 400 },
+              )
+            }
+            data.parent = parent.id
+            data.level = Number(parent.level ?? 0) + 1
+          }
+
+          // Resolve the equivalent account group by name + type in the
+          // destination tenant (shared legacy groups allowed), never by
+          // carrying the template-group id into account-groups.
+          const tmplGroupId = extractID(tmpl.parentTemplateGroup as any)
+          if (tmplGroupId != null) {
+            const tmplGroup = (await req.payload
+              .findByID({
+                collection: 'coa-template-groups',
+                id: tmplGroupId,
+                depth: 0,
+                overrideAccess: true,
+              })
+              .catch(() => null)) as any
+            if (tmplGroup?.name) {
+              const groupRes = await req.payload.find({
+                collection: 'account-groups',
+                where: {
+                  and: [
+                    { name: { equals: tmplGroup.name } },
+                    { type: { equals: tmpl.type } },
+                    { or: [{ tenant: { equals: tenant } }, { tenant: { equals: null } }] },
+                  ],
+                },
+                depth: 0,
+                limit: 1,
+                overrideAccess: true,
+              })
+              if (groupRes.docs.length > 0) data.group = (groupRes.docs[0] as any).id
             }
           }
 
-          // Resolve group if the template has one (via template group)
-          if (tmpl.parentTemplateGroup) {
-            const group = await req.payload.findByID({
-              collection: 'coa-template-groups',
-              id: tmpl.parentTemplateGroup,
-              depth: 0,
-              overrideAccess: true,
-            })
-            if (group.docs && group.docs.length > 0) {
-              const g = group.docs[0] as any
-              data.group = g.id
-            }
-          }
-
-          // Create the new account
-          const acct = await req.payload.create({
+          // Normal create path: tenant assignment, uniqueness, parent-type and
+          // protected-field validation all still run.
+          const acct = (await req.payload.create({
             collection: 'gl-accounts',
             data,
-            overrideAccess: true,
-          } as any)
+            req,
+            overrideAccess: false,
+          } as any)) as any
 
           return Response.json({
-            message: 'Account cloned successfully.',
+            message: 'Account created from template.',
             account: {
               id: acct.id,
               code: acct.code,
@@ -771,18 +922,23 @@ export const Accounts: CollectionConfig = {
               level: acct.level,
               parent: acct.parent,
               group: acct.group,
-              isSystem: acct.isSystem,
-              sourceTemplateAccount: (acct as any).sourceTemplateAccount,
+              statementSection: acct.statementSection,
+              sourceTemplateAccount: acct.sourceTemplateAccount,
               tenant: acct.tenant,
             },
           })
         } catch (err: any) {
-          return Response.json({ error: err.message || 'Clone failed' }, { status: 400 })
+          return Response.json(
+            { error: err?.message ? String(err.message) : 'Clone failed.' },
+            { status: 400 },
+          )
         }
       },
     },
     // ── GET /api/gl-accounts/export ──────────────────────────────────
-    // Export all accounts for a tenant as CSV.
+    // Export the tenant's chart as CSV with a stable column order. Parent
+    // relationships and group paths are resolved server-side so bulk edits
+    // can round-trip through the import endpoint.
     {
       path: '/export',
       method: 'get',
@@ -796,40 +952,111 @@ export const Accounts: CollectionConfig = {
           if (!tenant) {
             return Response.json({ error: 'tenant is required.' }, { status: 400 })
           }
-          const res = await req.payload.find({
+
+          const acctRes = await req.payload.find({
             collection: 'gl-accounts',
             where: { tenant: { equals: tenant } },
-            limit: 1000,
+            limit: 2000,
+            depth: 1,
+            overrideAccess: true,
+          })
+          const accounts = (acctRes.docs as any[]).sort((a, b) =>
+            String(a.code ?? '').localeCompare(String(b.code ?? ''), undefined, { numeric: true }),
+          )
+
+          const groupRes = await req.payload.find({
+            collection: 'account-groups',
+            where: { or: [{ tenant: { equals: tenant } }, { tenant: { equals: null } }] },
+            limit: 500,
             depth: 0,
             overrideAccess: true,
           })
-          const accounts = res.docs as any[]
-          const rows = accounts.map((a) => ({
-            code: a.code,
-            name: a.name,
-            type: a.type,
-            parentCode: typeof a.parent === 'object' && a.parent ? a.parent.code : undefined,
-            group: typeof a.group === 'object' && a.group ? a.group.name : undefined,
-            normalBalance: a.normalBalance,
-            financialStatement: a.financialStatement,
-            postingAllowed: a.postingAllowed,
-            controlAccount: a.controlAccount,
-            currencyCode: a.currencyCode,
-            status: a.status,
-            effectiveFrom: a.effectiveFrom,
-            description: a.description,
-          }))
-          const headers = Object.keys(rows[0] ?? {})
-          const esc = (v: string) => (v.includes(',') || v.includes('"') ? `"${v.replace(/"/g, '""')}"` : v)
-          const csv = [headers.join(','), ...rows.map((r) => headers.map((h) => esc(String((r as any)[h] ?? ''))).join(',')).join(String.fromCharCode(10))]
-          return new Response(csv.join('\n'), {
+          const groupsById = new Map<string, any>(
+            (groupRes.docs as any[]).map((g) => [String(g.id), g]),
+          )
+          const groupPath = (groupRef: any): string => {
+            const path: string[] = []
+            let cursor = groupRef && typeof groupRef === 'object' ? groupRef.id : groupRef
+            const seen = new Set<string>()
+            while (cursor != null && !seen.has(String(cursor)) && path.length < 10) {
+              seen.add(String(cursor))
+              const g = groupsById.get(String(cursor))
+              if (!g) break
+              path.unshift(g.name)
+              cursor = g.parent && typeof g.parent === 'object' ? g.parent.id : g.parent
+            }
+            return path.join(' > ')
+          }
+
+          const headers = [
+            'code',
+            'name',
+            'type',
+            'class',
+            'groupPath',
+            'parentCode',
+            'normalBalance',
+            'financialStatement',
+            'statementSection',
+            'closingRole',
+            'postingAllowed',
+            'controlAccount',
+            'reconciliationRequired',
+            'allowManualPosting',
+            'currencyCode',
+            'active',
+            'status',
+            'effectiveFrom',
+            'effectiveTo',
+            'description',
+          ] as const
+
+          const rows = accounts.map((a) => {
+            const parent = typeof a.parent === 'object' && a.parent ? a.parent : null
+            return {
+              code: a.code,
+              name: a.name,
+              type: a.type,
+              class: a.class,
+              groupPath: groupPath(a.group),
+              parentCode: parent?.code,
+              normalBalance: a.normalBalance,
+              financialStatement: a.financialStatement,
+              statementSection: a.statementSection,
+              closingRole: a.closingRole,
+              postingAllowed: a.postingAllowed,
+              controlAccount: a.controlAccount,
+              reconciliationRequired: a.reconciliationRequired,
+              allowManualPosting: a.allowManualPosting,
+              currencyCode: a.currencyCode,
+              active: a.active,
+              status: a.status,
+              effectiveFrom: a.effectiveFrom,
+              effectiveTo: a.effectiveTo,
+              description: a.description,
+            } as Record<string, unknown>
+          })
+
+          const esc = (value: unknown): string => {
+            const str = value === null || value === undefined ? '' : String(value)
+            return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str
+          }
+          const csv = [
+            headers.join(','),
+            ...rows.map((row) => headers.map((h) => esc(row[h])).join(',')),
+          ].join('\n')
+
+          return new Response(csv, {
             headers: {
               'Content-Type': 'text/csv; charset=utf-8',
               'Content-Disposition': `attachment; filename="chart-of-accounts-${tenant}.csv"`,
             },
           })
         } catch (err) {
-          return Response.json({ error: err instanceof Error ? err.message : 'Export failed' }, { status: 400 })
+          return Response.json(
+            { error: err instanceof Error ? err.message : 'Export failed.' },
+            { status: 400 },
+          )
         }
       },
     },
@@ -935,7 +1162,8 @@ export const Accounts: CollectionConfig = {
       type: 'number',
       defaultValue: 0,
       admin: {
-        description: 'Deprecated — do not use. Single source of truth is the opening-balances collection.',
+        description:
+          'Deprecated — do not use. Single source of truth is the opening-balances collection.',
         position: 'sidebar',
       },
     },
@@ -958,7 +1186,8 @@ export const Accounts: CollectionConfig = {
         { label: 'Credit', value: 'credit' },
       ],
       admin: {
-        description: 'Normal balance direction. Contra accounts (e.g. Accumulated Depreciation) carry a credit normal balance.',
+        description:
+          'Normal balance direction. Contra accounts (e.g. Accumulated Depreciation) carry a credit normal balance.',
       },
     },
     {
@@ -971,7 +1200,8 @@ export const Accounts: CollectionConfig = {
         { label: 'Accumulated Fund (non-profit)', value: 'accumulated_fund' },
       ],
       admin: {
-        description: 'Year-end closing role. Marks the equity account that income/expense balances close into. Do not assume one hardcoded account; configure per tenant.',
+        description:
+          'Year-end closing role. Marks the equity account that income/expense balances close into. Do not assume one hardcoded account; configure per tenant.',
         position: 'sidebar',
       },
     },
@@ -1012,8 +1242,7 @@ export const Accounts: CollectionConfig = {
         { label: 'Income Statement', value: 'income-statement' },
       ],
       admin: {
-        description:
-          'System-derived from account type where possible; editable override.',
+        description: 'System-derived from account type where possible; editable override.',
         position: 'sidebar',
       },
     },
@@ -1046,8 +1275,7 @@ export const Accounts: CollectionConfig = {
       type: 'checkbox',
       defaultValue: false,
       admin: {
-        description:
-          'Control (subledger) account — must reconcile with supporting party balances.',
+        description: 'Control (subledger) account — must reconcile with supporting party balances.',
         position: 'sidebar',
       },
     },
@@ -1099,7 +1327,8 @@ export const Accounts: CollectionConfig = {
       name: 'deletedAt',
       type: 'date',
       admin: {
-        description: 'Soft-delete timestamp. Set instead of hard delete when children or ledger activity exist.',
+        description:
+          'Soft-delete timestamp. Set instead of hard delete when children or ledger activity exist.',
         position: 'sidebar',
       },
     },
@@ -1152,7 +1381,9 @@ export const Accounts: CollectionConfig = {
       async ({ doc, req }) => {
         try {
           await revalidateMappingsForAccount(req.payload, doc?.id)
-        } catch { /* best effort */ }
+        } catch {
+          /* best effort */
+        }
         return doc
       },
     ],

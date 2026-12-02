@@ -41,6 +41,9 @@ import { authClient, canAccessBilling, useOfflineSession } from './lib/auth'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Accounts from './pages/Accounts'
+import { useCoaUnifiedUi } from './lib/coaFlags'
+
+const CoaModulePage = React.lazy(() => import('./pages/ChartOfAccounts/CoaModulePage'))
 import AccountMappings from './pages/AccountMappings'
 import SetupOpeningBalances from './pages/SetupOpeningBalances'
 import Journal from './pages/Journal'
@@ -137,7 +140,8 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
     title: 'Masters',
     titleKey: 'nav.masters',
     items: [
-      { to: '/accounts', label: 'Accounts', labelKey: 'nav.accounts', icon: FolderTree },
+      { to: '/accounts', label: 'Chart of Accounts', labelKey: 'nav.chartOfAccounts', icon: FolderTree, feature: 'coaUnifiedUi' },
+      { to: '/accounts', label: 'Accounts', labelKey: 'nav.accounts', icon: FolderTree, feature: 'coaLegacyUi' },
       { to: '/account-mappings', label: 'Account Mappings', labelKey: 'nav.accountMappings', icon: FolderTree },
       { to: '/opening-balances', label: 'Opening Balances', labelKey: 'nav.openingBalances', icon: Wallet },
       { to: '/membership-types', label: 'Membership Types', labelKey: 'nav.membershipTypes', icon: Users },
@@ -440,6 +444,7 @@ function Shell({ email }: { email: string }) {
       window.removeEventListener('open-create-child-company', onOpenCreateChild as EventListener)
     }
   }, [])
+  const coaUnifiedUi = useCoaUnifiedUi()
   const [features, setFeatures] = useState<Record<string, boolean>>({})
   const [companyName, setCompanyName] = useState<string>('')
 
@@ -459,12 +464,18 @@ function Shell({ email }: { email: string }) {
           payrollEnabled: s.payrollEnabled !== false,
           bankReconciliationEnabled: !!s.bankReconciliationEnabled,
           demoSeedEnabled: s.demoSeedEnabled !== false,
+          coaUnifiedUi,
+          coaLegacyUi: !coaUnifiedUi,
         })
         setCompanyName(s.companyName || '')
       })
       .catch(() => { })
   }
   useEffect(() => { refreshFeatures() }, [location.pathname])
+  // Keep the COA kill-switch reactive when a reviewer flips it at runtime.
+  useEffect(() => {
+    setFeatures((prev) => ({ ...prev, coaUnifiedUi, coaLegacyUi: !coaUnifiedUi }))
+  }, [coaUnifiedUi])
   useEffect(() => {
     window.addEventListener('billing-settings-changed', refreshFeatures)
     return () => window.removeEventListener('billing-settings-changed', refreshFeatures)
@@ -603,7 +614,54 @@ function Shell({ email }: { email: string }) {
               }
             />
             <Route path="/" element={<Dashboard />} />
-            <Route path="/accounts" element={<Accounts />} />
+            <Route
+              path="/accounts"
+              element={
+                coaUnifiedUi ? (
+                  <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading chart of accounts…</div>}>
+                    <CoaModulePage tab="accounts" />
+                  </React.Suspense>
+                ) : (
+                  <Accounts />
+                )
+              }
+            />
+            <Route
+              path="/accounts/groups"
+              element={
+                coaUnifiedUi ? (
+                  <React.Suspense fallback={null}>
+                    <CoaModulePage tab="groups" />
+                  </React.Suspense>
+                ) : (
+                  <Navigate to="/accounts" replace />
+                )
+              }
+            />
+            <Route
+              path="/accounts/templates"
+              element={
+                coaUnifiedUi ? (
+                  <React.Suspense fallback={null}>
+                    <CoaModulePage tab="templates" />
+                  </React.Suspense>
+                ) : (
+                  <Navigate to="/accounts" replace />
+                )
+              }
+            />
+            <Route
+              path="/accounts/mappings"
+              element={
+                coaUnifiedUi ? (
+                  <React.Suspense fallback={null}>
+                    <CoaModulePage tab="mappings" />
+                  </React.Suspense>
+                ) : (
+                  <Navigate to="/accounts" replace />
+                )
+              }
+            />
             <Route path="/account-mappings" element={<AccountMappings />} />
             <Route path="/opening-balances" element={<ErrorBoundary><SetupOpeningBalances /></ErrorBoundary>} />
             <Route path="/transaction-entry" element={<Navigate to="/vouchers/new/journal-voucher" replace />} />

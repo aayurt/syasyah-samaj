@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/App.tsx": {
-    "mtime": 1796231273.83592,
-    "ast_hash": "539d9fb931e3427fb1c136c16751a335",
+    "mtime": 1796235852.6475112,
+    "ast_hash": "bf4ef6b22f5f278359cad7882d2290f3",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AIWorkspaceModal.tsx": {
@@ -1135,8 +1135,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/AccountSelect.tsx": {
-    "mtime": 1795338970.9684026,
-    "ast_hash": "35d582da89d0fcb2346e85d04d5e4428",
+    "mtime": 1796235423.1082277,
+    "ast_hash": "662e1b35f7a28246d529283974771d81",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AccountsTable.tsx": {
@@ -1675,13 +1675,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/en.ts": {
-    "mtime": 1796120760.5745494,
-    "ast_hash": "ad10b9863f9db7da9722456df31cce27",
+    "mtime": 1796236281.527839,
+    "ast_hash": "0566acee7abd0fd1941f9e84f4804701",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne.ts": {
-    "mtime": 1796120761.230876,
-    "ast_hash": "5304f568e1ead77bb975094a9b5f142a",
+    "mtime": 1796236281.5291715,
+    "ast_hash": "2e25c3cceec94d9d5a00709e14b40a96",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.execute.test.ts": {
@@ -1865,8 +1865,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Accounts.tsx": {
-    "mtime": 1796037064.4313073,
-    "ast_hash": "fb9474c8ece2616c7d94a0e87ae954a5",
+    "mtime": 1796236264.0790448,
+    "ast_hash": "69e89ecc6bb1e4ca9bb458521613f471",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Aging.tsx": {
@@ -2005,8 +2005,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Settings.tsx": {
-    "mtime": 1796135724.109142,
-    "ast_hash": "bc061a5ec98c837e240578d22e7bd811",
+    "mtime": 1796236242.0054626,
+    "ast_hash": "28ab1353983f5c66b551148ba8eb3584",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupOpeningBalances.tsx": {
@@ -2925,13 +2925,13 @@
     "semantic_hash": ""
   },
   "src/collections/AccountGroups/index.ts": {
-    "mtime": 1796037063.8281312,
-    "ast_hash": "68111fb9f653956dfe9469d633faf06f",
+    "mtime": 1796234744.5121744,
+    "ast_hash": "4ef4c28f48c52d869d48e23c9d03f2c5",
     "semantic_hash": ""
   },
   "src/collections/Accounts/index.ts": {
-    "mtime": 1796217836.1076548,
-    "ast_hash": "37ee654a3374c6ac4c0e7b0bffa685d4",
+    "mtime": 1796234744.4711926,
+    "ast_hash": "1a5a089be8fc1d292a7be9ffc7bc951a",
     "semantic_hash": ""
   },
   "src/collections/AdditionalSalaries.ts": {
@@ -5355,13 +5355,13 @@
     "semantic_hash": ""
   },
   "src/utilities/accountingValidation.test.ts": {
-    "mtime": 1794849941.3527594,
-    "ast_hash": "4a46d6ee9d5511afae083893ec6fad0c",
+    "mtime": 1796234744.5794458,
+    "ast_hash": "38d7bfc375db998b88722f1787000fdc",
     "semantic_hash": ""
   },
   "src/utilities/accountingValidation.ts": {
-    "mtime": 1795443047.8817914,
-    "ast_hash": "7affa1066cdef4b58c179b73a512371b",
+    "mtime": 1796234744.5553153,
+    "ast_hash": "acd6978c8ac7b46c351eb007edb67eb6",
     "semantic_hash": ""
   },
   "test-apis.sh": {
@@ -5940,8 +5940,8 @@
     "semantic_hash": ""
   },
   "src/collections/CoaTemplateAccounts/index.ts": {
-    "mtime": 1796216514.320068,
-    "ast_hash": "f7a1a2a73a049a204ea6467b9fc22c6a",
+    "mtime": 1796234744.5346322,
+    "ast_hash": "38165bb8b72e1314cde677a59e6df0c9",
     "semantic_hash": ""
   },
   "src/collections/CoaTemplateGroups/index.ts": {
@@ -6345,8 +6345,8 @@
     "semantic_hash": ""
   },
   "src/utilities/accountMappingValidation.ts": {
-    "mtime": 1796216538.2791383,
-    "ast_hash": "5eda2d77cc9b667afe8a8e7fbbfc8d03",
+    "mtime": 1796234744.5912368,
+    "ast_hash": "48a277fb9169f9945c64d733772e5ccc",
     "semantic_hash": ""
   },
   "src/utilities/accountingEntity.ts": {
@@ -6640,13 +6640,268 @@
     "semantic_hash": ""
   },
   "src/utilities/consolidatedFinancialStatements.ts": {
-    "mtime": 1796230945.7635572,
-    "ast_hash": "68cd8909dc4041cb643ab71a5a921d3b",
+    "mtime": 1796231413.5841467,
+    "ast_hash": "a5a6bfcb05a064ca7dcfcbdedcc83285",
     "semantic_hash": ""
   },
   "docs/plans/phase-5.3.2-consolidated-financial-statements.md": {
-    "mtime": 1796230896.6820333,
-    "ast_hash": "e1bfe487151147c68bfdfd6d6bcc223d",
+    "mtime": 1796231401.8940403,
+    "ast_hash": "31c12c804113033e640dd79b913e1f2b",
+    "semantic_hash": ""
+  },
+  "src/collections/AccountGroups/access.test.ts": {
+    "mtime": 1796234490.3655484,
+    "ast_hash": "4a727e371c911f34557c1111a2eb3390",
+    "semantic_hash": ""
+  },
+  "src/collections/Accounts/endpoints.test.ts": {
+    "mtime": 1796234744.4933224,
+    "ast_hash": "ef7c8a1a8a4027403f1f7bae8bd71d9f",
+    "semantic_hash": ""
+  },
+  "src/utilities/accountMappingValidation.test.ts": {
+    "mtime": 1796234744.601876,
+    "ast_hash": "3f632b6c98896c078b65fb144cbb005c",
+    "semantic_hash": ""
+  },
+  "src/utilities/defaultChartOfAccounts.test.ts": {
+    "mtime": 1796234744.6363277,
+    "ast_hash": "3211646df608daf33dbc3bfc96925398",
+    "semantic_hash": ""
+  },
+  "src/utilities/defaultChartOfAccounts.ts": {
+    "mtime": 1796234744.6158319,
+    "ast_hash": "957c8f13f86c2930f1a6de845b8b093a",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/01-existing-architecture-inventory.md": {
+    "mtime": 1796233756.5034225,
+    "ast_hash": "1eb9a9d0b09129eea78d865171385f20",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/02-current-coa-data-model.md": {
+    "mtime": 1796233820.5040612,
+    "ast_hash": "cb31dc215421ca6cc72993046868f9df",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/03-existing-ui-comparison.md": {
+    "mtime": 1796233560.443993,
+    "ast_hash": "50c41cf53760311c81bfb6ed407e9903",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/04-problem-risk-register.md": {
+    "mtime": 1796233638.6058197,
+    "ast_hash": "ad9de154bc6c226e7d93cf1fc539451d",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/05-proposed-unified-coa-architecture.md": {
+    "mtime": 1796233845.2360833,
+    "ast_hash": "f384c7bff8b6c27da37d220014915dfb",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/06-ui-wireframe-specification.md": {
+    "mtime": 1796233661.6682823,
+    "ast_hash": "3207097a00b3a502778226893fb9e3a9",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/07-migration-implementation-roadmap.md": {
+    "mtime": 1796233691.7069995,
+    "ast_hash": "0eb0b3631f6bf5c471d2ea80ead464e5",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/08-regression-protection-plan.md": {
+    "mtime": 1796233696.0456553,
+    "ast_hash": "8254bad1d6c3cd87c0afb8c284030a8c",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-audit/09-reporting-field-dependencies.md": {
+    "mtime": 1796233709.8194044,
+    "ast_hash": "6304e507e3d741126c75495157d7d487",
+    "semantic_hash": ""
+  },
+  "docs/plans/phase-5.3.2-completion-report.md": {
+    "mtime": 1796231550.237815,
+    "ast_hash": "a81e23e17f609500bac7a5943dc31ea1",
+    "semantic_hash": ""
+  },
+  "docs/plans/phase-5.3.2.1-verification-report.md": {
+    "mtime": 1796232608.0106714,
+    "ast_hash": "913df2f83352941fcac10185c34e4069",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/AccountSelect.coa.test.tsx": {
+    "mtime": 1796235318.529356,
+    "ast_hash": "0d3d3704810f98bd552c9047c61a403c",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountClassificationFields.test.tsx": {
+    "mtime": 1796236177.6289158,
+    "ast_hash": "102beb06b31fee52cf1990ee0aef4ce1",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountClassificationFields.tsx": {
+    "mtime": 1796236168.7836008,
+    "ast_hash": "0f97ed7db1373a7c44e274b5b1b1a00f",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountDetailsDrawer.tsx": {
+    "mtime": 1796235422.6925166,
+    "ast_hash": "776b4421290aabc0f5041dff62169e85",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountFilters.tsx": {
+    "mtime": 1796235214.4746027,
+    "ast_hash": "0e5b27bc56ce8848165003e9655c1e48",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountForm.test.tsx": {
+    "mtime": 1796236136.9409664,
+    "ast_hash": "e71cdad32f395b4b2d23b88813ad5ed7",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountForm.tsx": {
+    "mtime": 1796236129.898592,
+    "ast_hash": "d267e5ef3c563d078563fdf5454dba3a",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountScopeBadge.tsx": {
+    "mtime": 1796235422.8066418,
+    "ast_hash": "df280c42074ba6a6e0f9cf585f96d8a6",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountSearch.tsx": {
+    "mtime": 1796235214.4711266,
+    "ast_hash": "a7f3b7ce0b31f7d618df0f0386323adb",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountStatusBadge.tsx": {
+    "mtime": 1796235214.4636629,
+    "ast_hash": "9385e534d9017781563c46a49864a099",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountTable.tsx": {
+    "mtime": 1796235230.9490366,
+    "ast_hash": "dadd7361bd31201c83a44277720a6a41",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/AccountTree.tsx": {
+    "mtime": 1796235422.863127,
+    "ast_hash": "0f644e9aa98b6f1ba1894d68a7b173fb",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/coaPrimitives.test.tsx": {
+    "mtime": 1796235422.880951,
+    "ast_hash": "713d8197d47aa980242a0edb7f82d6e4",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/components/index.ts": {
+    "mtime": 1796235421.5450506,
+    "ast_hash": "25268b1e423cffa36c86b4e8ed917f18",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/index.ts": {
+    "mtime": 1796235421.5486455,
+    "ast_hash": "1ed63db322be20a607ecc406df9a4a1f",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/capabilities.test.ts": {
+    "mtime": 1796235149.2427523,
+    "ast_hash": "8e48673576736b24c5d4405409ad7621",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/capabilities.ts": {
+    "mtime": 1796235149.2386138,
+    "ast_hash": "1ba4396320e565035ed09bf0cdf3721f",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/coaValidation.test.ts": {
+    "mtime": 1796235422.9335198,
+    "ast_hash": "c49f090e8d1fad04585c4d044d694e47",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/coaValidation.ts": {
+    "mtime": 1796235422.946293,
+    "ast_hash": "a35ed6819b715e3e265aabef290be0de",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/directory.test.ts": {
+    "mtime": 1796235685.5313034,
+    "ast_hash": "884f6a18df5686ec9524225b6637e711",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/directory.ts": {
+    "mtime": 1796235685.5273845,
+    "ast_hash": "5c5b918f06b0f2c10ffd2ef5a66dd11d",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/index.ts": {
+    "mtime": 1796235188.6802115,
+    "ast_hash": "a8537c1f4e059887c45a7a8dbb0ce32c",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/types.ts": {
+    "mtime": 1796235374.03015,
+    "ast_hash": "901d61e18d4df36f22a69a6f6958e286",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/useAccountDirectory.ts": {
+    "mtime": 1796235423.058349,
+    "ast_hash": "964314312dd2c87215673c336284d973",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/useAccountTaxonomy.ts": {
+    "mtime": 1796235188.6702788,
+    "ast_hash": "08510a7174b62796da272d2c56a7499f",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/features/accounting/coa/lib/useCapabilities.ts": {
+    "mtime": 1796235188.6768808,
+    "ast_hash": "126b4f9626cd10e05359713fa4d6a78e",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/coaFlags.test.ts": {
+    "mtime": 1796235630.819854,
+    "ast_hash": "b148b2c2cb7bb6621535569436e35053",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/coaFlags.ts": {
+    "mtime": 1796235630.8152733,
+    "ast_hash": "b911de4f657717b0ae96a45f52167926",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/ChartOfAccounts/CoaModulePage.test.tsx": {
+    "mtime": 1796235840.3797452,
+    "ast_hash": "d7c5f40101ca1fa4289be41aa7ebc64c",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/ChartOfAccounts/CoaModulePage.tsx": {
+    "mtime": 1796235840.3955493,
+    "ast_hash": "36cd735ee8e04c8c83de98f74dab315d",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/ChartOfAccounts/index.ts": {
+    "mtime": 1796235654.6056147,
+    "ast_hash": "c454579862a46a5a49bf103ce1057502",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/ChartOfAccounts/tabs/AccountsTab.test.tsx": {
+    "mtime": 1796235806.8333502,
+    "ast_hash": "731dcad694266ff764bf7eee4a62918b",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/ChartOfAccounts/tabs/AccountsTab.tsx": {
+    "mtime": 1796235840.4486248,
+    "ast_hash": "edb7ba0d46760e5a6506bfa1fbe6f1a5",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/ChartOfAccounts/tabs/PlaceholderTab.tsx": {
+    "mtime": 1796235654.6025517,
+    "ast_hash": "d47e9d9c9ce71d67d2272d0aa1c5d0d0",
+    "semantic_hash": ""
+  },
+  "memory/2026-07-16.md": {
+    "mtime": 1796235518.0373044,
+    "ast_hash": "10971ae3c26cdfa82a625e86e6207868",
     "semantic_hash": ""
   }
 }

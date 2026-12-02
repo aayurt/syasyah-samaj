@@ -45,6 +45,15 @@ const issue = (
   suggestion,
 })
 
+/** Normalise an id-like value (number, numeric string, or populated relationship) for comparison. */
+function normalizeComparableId(value: unknown): string | null {
+  if (value === null || value === undefined || value === '') return null
+  if (typeof value === 'object' && 'id' in (value as Record<string, unknown>)) {
+    return normalizeComparableId((value as Record<string, unknown>).id)
+  }
+  return String(value)
+}
+
 /** Accumulate issues from multiple validation runs. */
 export function mergeResults(...results: ValidationResult[]): ValidationResult {
   const issues = results.flatMap((r) => r.issues)
@@ -66,7 +75,13 @@ export function validateAccountData({
   hasActivity,
   isSystemAccount,
 }: {
-  data: { code?: string; name?: string; type?: string; parent?: number | null; normalBalance?: string }
+  data: {
+    code?: string
+    name?: string
+    type?: string
+    parent?: number | null
+    normalBalance?: string
+  }
   existingCodes: string[] // codes already taken by other accounts in the same tenant
   parentId?: number | null
   parentType?: string
@@ -197,8 +212,15 @@ export function validateAccountData({
     )
   }
 
-  // Parent-company mismatch.
-  if (parentId != null && tenant != null && parentTenant != null && parentTenant !== tenant) {
+  // Parent-company mismatch. Compare normalised ids: the SPA sends the tenant as
+  // a numeric string while relationships resolve to numbers, and a strict `!==`
+  // rejected valid same-company parents (COA-006).
+  if (
+    parentId != null &&
+    normalizeComparableId(tenant) !== null &&
+    normalizeComparableId(parentTenant) !== null &&
+    normalizeComparableId(parentTenant) !== normalizeComparableId(tenant)
+  ) {
     issues.push(
       issue(
         'ACCT-009',

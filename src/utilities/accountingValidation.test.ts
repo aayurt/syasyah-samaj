@@ -1,7 +1,4 @@
-import {
-  validateAccountData,
-  validateOpeningBatch,
-} from './accountingValidation'
+import { validateAccountData, validateOpeningBatch } from './accountingValidation'
 
 const postableAccount = { accountId: 101, isPosting: true, isActive: true, amount: 1000 }
 const creditAccount = { accountId: 102, isPosting: true, isActive: true, amount: -1000 }
@@ -19,7 +16,10 @@ describe('Opening Balance Workflow — validateOpeningBatch', () => {
 
   it('rejects an unbalanced batch (debits ≠ credits)', () => {
     const result = validateOpeningBatch({
-      lines: [{ accountId: 101, amount: 1000 }, { accountId: 102, amount: -500 }],
+      lines: [
+        { accountId: 101, amount: 1000 },
+        { accountId: 102, amount: -500 },
+      ],
       fiscalYearStatus: 'open',
     })
     expect(result.valid).toBe(false)
@@ -73,7 +73,10 @@ describe('Opening Balance Workflow — validateOpeningBatch', () => {
 
   it('rejects a zero amount (OPEN-008)', () => {
     const result = validateOpeningBatch({
-      lines: [{ accountId: 101, amount: 0 }, { accountId: 102, amount: 0 }],
+      lines: [
+        { accountId: 101, amount: 0 },
+        { accountId: 102, amount: 0 },
+      ],
       fiscalYearStatus: 'open',
     })
     expect(result.valid).toBe(false)
@@ -151,6 +154,31 @@ describe('COA Master Validation — validateAccountData', () => {
     })
     expect(result.valid).toBe(false)
     expect(result.issues.some((i) => i.code === 'ACCT-009')).toBe(true)
+  })
+
+  it('accepts a same-company parent when the tenant is a numeric string (ACCT-009 regression)', () => {
+    const result = validateAccountData({
+      ...base,
+      data: { name: 'Branch Cash', code: '1113', type: 'asset' },
+      parentId: 5,
+      parentType: 'asset',
+      parentTenant: 3,
+      tenant: '3' as unknown as number,
+    })
+    expect(result.issues.some((i) => i.code === 'ACCT-009')).toBe(false)
+    expect(result.valid).toBe(true)
+  })
+
+  it('accepts a same-company parent when the parent tenant is a string', () => {
+    const result = validateAccountData({
+      ...base,
+      data: { name: 'Branch Cash', code: '1114', type: 'asset' },
+      parentId: 5,
+      parentType: 'asset',
+      parentTenant: '3' as unknown as number,
+      tenant: 3,
+    })
+    expect(result.issues.some((i) => i.code === 'ACCT-009')).toBe(false)
   })
 
   it('rejects deleting an account with children (ACCT-010)', () => {
