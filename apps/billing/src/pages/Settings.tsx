@@ -816,7 +816,13 @@ export default function Settings() {
   const [companyLogo, setCompanyLogo] = useState('')
   const [isProfitMaking, setIsProfitMaking] = useState(true)
   const [companyCurrency, setCompanyCurrency] = useState<Currency>('NPR')
-  const savedCompany = useRef<{ name: string; pan: string; contact: string; email: string; address: string; logo: string; currency: Currency; isProfitMaking: boolean }>({ name: '', pan: '', contact: '', email: '', address: '', logo: '', currency: 'NPR', isProfitMaking: true })
+  // Company record fields (tenant-level identifiers). Edited in the same form
+  // as the profile so there is one "Edit Organisation" surface rather than a
+  // profile editor plus a separate tenant-record editor for the same company.
+  const [companyCode, setCompanyCode] = useState('')
+  const [companySlug, setCompanySlug] = useState('')
+  const [companyActive, setCompanyActive] = useState(true)
+  const savedCompany = useRef<{ name: string; pan: string; contact: string; email: string; address: string; logo: string; currency: Currency; isProfitMaking: boolean; code: string; slug: string; active: boolean }>({ name: '', pan: '', contact: '', email: '', address: '', logo: '', currency: 'NPR', isProfitMaking: true, code: '', slug: '', active: true })
   const companyDirty =
     companyName !== savedCompany.current.name ||
     companyPan !== savedCompany.current.pan ||
@@ -825,7 +831,10 @@ export default function Settings() {
     companyAddress !== savedCompany.current.address ||
     companyLogo !== savedCompany.current.logo ||
     companyCurrency !== savedCompany.current.currency ||
-    isProfitMaking !== savedCompany.current.isProfitMaking
+    isProfitMaking !== savedCompany.current.isProfitMaking ||
+    companyCode !== savedCompany.current.code ||
+    companySlug !== savedCompany.current.slug ||
+    companyActive !== savedCompany.current.active
   const [companySaved, setCompanySaved] = useState(false)
 
   // Companies rendered by the Switch Organisation picker. Parent companies are
@@ -1358,7 +1367,13 @@ export default function Settings() {
         ? activeOrgTenant.isNonProfit !== true
         : res.isProfitMaking !== false
       setIsProfitMaking(pm)
-      savedCompany.current = { name: cn, pan: cp, contact: cc, email: ce, address: ca, logo: cl, currency: ccy, isProfitMaking: pm }
+      const tCode = activeOrgTenant ? (activeOrgTenant as any).code || '' : ''
+      const tSlug = activeOrgTenant ? (activeOrgTenant as any).slug || '' : ''
+      const tActive = activeOrgTenant ? (activeOrgTenant as any).active !== false : true
+      setCompanyCode(tCode)
+      setCompanySlug(tSlug)
+      setCompanyActive(tActive)
+      savedCompany.current = { name: cn, pan: cp, contact: cc, email: ce, address: ca, logo: cl, currency: ccy, isProfitMaking: pm, code: tCode, slug: tSlug, active: tActive }
 
       const py = res.payrollEnabled !== false
       const br = res.bankReconciliationEnabled || false
@@ -1545,6 +1560,27 @@ export default function Settings() {
       pushToast('error', 'Company name is required', 'Enter the organisation name before saving.')
       return false
     }
+    // Slug drives URL paths; derive it from the name when left blank, matching
+    // the company modal's behaviour.
+    const computedSlug =
+      (companySlug.trim() || companyName.trim())
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '') || String((activeOrgTenant as any)?.slug || '')
+    if (!computedSlug) {
+      pushToast('error', 'Slug is required', 'Enter a slug (letters, numbers and dashes).')
+      return false
+    }
+    const profileCode = companyCode.trim().toUpperCase()
+    const selfId = String((activeOrgTenant as any)?.id ?? '')
+    if (profileCode && tenants.some((t: any) => String(t.id) !== selfId && String(t.code || '').toUpperCase() === profileCode)) {
+      pushToast('error', 'Company code already in use', `Another company already uses the code ${profileCode}.`)
+      return false
+    }
+    if (tenants.some((t: any) => String(t.id) !== selfId && String(t.slug || '') === computedSlug)) {
+      pushToast('error', 'Slug already in use', `Another company already uses the slug ${computedSlug}.`)
+      return false
+    }
     const body = { companyName, companyPan, companyContact, companyEmail, companyAddress, companyLogo, defaultCurrency: companyCurrency, isProfitMaking }
     try {
       const cached = JSON.parse(localStorage.getItem('billing.settingsCache') || '{}')
@@ -1564,6 +1600,9 @@ export default function Settings() {
       logo: companyLogo,
       currency: companyCurrency,
       isProfitMaking,
+      code: companyCode,
+      slug: companySlug,
+      active: companyActive,
     }
     setCompanySaved(true)
     setTimeout(() => setCompanySaved(false), 2000)
@@ -1578,6 +1617,9 @@ export default function Settings() {
         immediate: true,
         body: {
           name: companyName.trim(),
+          code: profileCode || null,
+          slug: computedSlug,
+          active: companyActive,
           pan: companyPan.trim(),
           contactInfo: {
             phone: companyContact.trim(),
@@ -1612,6 +1654,9 @@ export default function Settings() {
     setCompanyLogo(s.logo)
     setCompanyCurrency(s.currency)
     setIsProfitMaking(s.isProfitMaking)
+    setCompanyCode(s.code)
+    setCompanySlug(s.slug)
+    setCompanyActive(s.active)
   }
 
   const startEditProfile = () => {
@@ -1626,6 +1671,9 @@ export default function Settings() {
       logo: companyLogo,
       currency: companyCurrency,
       isProfitMaking: tenant ? tenant.isNonProfit !== true : isProfitMaking,
+      code: tenant?.code || '',
+      slug: tenant?.slug || '',
+      active: tenant ? tenant.active !== false : true,
     }
     setCompanyName(seeded.name)
     setCompanyPan(seeded.pan)
@@ -1635,6 +1683,9 @@ export default function Settings() {
     setCompanyLogo(seeded.logo)
     setCompanyCurrency(seeded.currency)
     setIsProfitMaking(seeded.isProfitMaking)
+    setCompanyCode(seeded.code)
+    setCompanySlug(seeded.slug)
+    setCompanyActive(seeded.active)
     savedCompany.current = seeded
     setEditingProfile(true)
   }
@@ -3120,7 +3171,7 @@ export default function Settings() {
                     className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-crimson-700"
                   >
                     <Pencil size={13} />
-                    <span>{t('settings.editProfile', 'Edit Profile')}</span>
+                    <span>{t('settings.editOrganisation', 'Edit Organisation')}</span>
                   </button>
                 )}
               </div>
@@ -3206,14 +3257,21 @@ export default function Settings() {
                         : t('settings.nonProfitOrg', 'Non-profit organisation')}
                     </strong>
                   </span>
-                  {isSuperAdmin && activeOrgTenant && (
-                    <button
-                      type="button"
-                      onClick={() => openEditTenant(activeOrgTenant)}
-                      className="text-xs font-medium text-slate-500 underline decoration-dotted underline-offset-2 hover:text-crimson-700"
-                    >
-                      {t('settings.editCompanyRecord', 'Edit code, slug & status')}
-                    </button>
+                  {activeOrgTenant && (
+                    <span>
+                      {t('settings.status', 'Status')}:{' '}
+                      <strong
+                        className={
+                          (activeOrgTenant as any).active !== false
+                            ? 'text-emerald-700'
+                            : 'text-amber-700'
+                        }
+                      >
+                        {(activeOrgTenant as any).active !== false
+                          ? t('settings.active', 'Active')
+                          : t('settings.inactive', 'Inactive')}
+                      </strong>
+                    </span>
                   )}
                 </div>
 
@@ -3338,6 +3396,57 @@ export default function Settings() {
                     />
                   </div>
                 )}
+
+                <div className="mt-5 border-t border-slate-200 pt-4">
+                  <h4 className="text-sm font-semibold text-slate-800">
+                    {t('settings.companyRecord', 'Company record')}
+                  </h4>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {t(
+                      'settings.companyRecordHint',
+                      'Internal identifiers and status. The slug is used in URL paths; inactive companies stay in the list but are marked as not in use.',
+                    )}
+                  </p>
+                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="text-sm text-slate-600">{t('settings.companyCode', 'Code')}</label>
+                      <input
+                        type="text"
+                        value={companyCode}
+                        onChange={(e) => setCompanyCode(e.target.value)}
+                        placeholder="e.g. C00"
+                        className={`${inputCls} font-mono uppercase`}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm text-slate-600">{t('settings.slug', 'Slug')}</label>
+                      <input
+                        type="text"
+                        value={companySlug}
+                        onChange={(e) => setCompanySlug(e.target.value)}
+                        placeholder="e.g. syasyah-samaj"
+                        className={`${inputCls} font-mono`}
+                      />
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {t('settings.slugHint', 'Leave blank to derive from the name.')}
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={companyActive}
+                          onChange={(e) => setCompanyActive(e.target.checked)}
+                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        {t('settings.companyActive', 'Active company')}
+                        <span className="text-xs font-normal text-slate-400">
+                          {t('settings.companyActiveHint', '— untick to keep the record but mark it inactive.')}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
               </>
             )}
 

@@ -2,7 +2,7 @@
  * Settings → Company Profile (company setup) regression tests.
  *
  * Covers the behaviours this page must guarantee:
- *  1. The profile opens read-only for the active parent company; Edit Profile
+ *  1. The profile opens read-only for the active parent company; Edit Organisation
  *     reveals the form and Save persists to the parent tenant, not only globals.
  *  2. Children are scoped to the active parent company and remain switchable.
  *  3. Switch Organisation lists parents with nested children and switches company.
@@ -222,19 +222,21 @@ describe('Settings → Company Profile company setup', () => {
     }
   })
 
-  it('shows a read-only profile until Edit Profile is clicked', async () => {
+  it('shows a read-only profile until Edit Organisation is clicked', async () => {
     mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, CHILD_DOC] })
     renderSettings()
     await waitForCompanyList()
 
-    // No form inputs in read-only mode.
+    // No form inputs in read-only mode, and the old separate tenant-record
+    // link is gone (code/slug/status now live inside Edit Organisation).
     expect(screen.queryByPlaceholderText('e.g. Syasyah Samaj')).toBeNull()
     expect(screen.queryByRole('button', { name: /^Save$/ })).toBeNull()
+    expect(screen.queryByText(/Edit code, slug & status/i)).toBeNull()
 
     // Current parent's details are shown (profile card + parent rows).
     expect(screen.getAllByText('Acme').length).toBeGreaterThan(0)
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit Profile/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
     const nameInput = await screen.findByPlaceholderText('e.g. Syasyah Samaj')
     expect(nameInput).toHaveValue('Acme')
     expect(screen.getByRole('button', { name: /^Save$/ })).toBeInTheDocument()
@@ -270,7 +272,7 @@ describe('Settings → Company Profile company setup', () => {
     renderSettings()
     await waitForCompanyList()
 
-    fireEvent.click(screen.getByRole('button', { name: /Edit Profile/i }))
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
     const nameInput = await screen.findByPlaceholderText('e.g. Syasyah Samaj')
     await waitFor(() => expect(nameInput).toHaveValue('Acme'))
     fireEvent.change(nameInput, {
@@ -291,6 +293,60 @@ describe('Settings → Company Profile company setup', () => {
     expect(apiMock).toHaveBeenCalledWith(
       '/globals/billing-settings',
       expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  it('saves code, slug and status in the same Edit Organisation form', async () => {
+    const apiMock = mockApi()
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
+    const codeInput = await screen.findByPlaceholderText('e.g. C00')
+    const slugInput = screen.getByPlaceholderText('e.g. syasyah-samaj')
+    expect(codeInput).toHaveValue('ACME')
+    expect(slugInput).toHaveValue('acme')
+
+    fireEvent.change(codeInput, { target: { value: 'acme2' } })
+    fireEvent.change(slugInput, { target: { value: 'acme-renamed' } })
+    fireEvent.click(screen.getByLabelText(/Active company/i))
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/tenants/1',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: expect.objectContaining({
+            code: 'ACME2',
+            slug: 'acme-renamed',
+            active: false,
+          }),
+        }),
+      ),
+    )
+  })
+
+  it('derives the slug from the name when the slug field is cleared', async () => {
+    const apiMock = mockApi()
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
+    const nameInput = await screen.findByPlaceholderText('e.g. Syasyah Samaj')
+    const slugInput = screen.getByPlaceholderText('e.g. syasyah-samaj')
+    fireEvent.change(nameInput, { target: { value: 'Acme Holdings' } })
+    fireEvent.change(slugInput, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: /^Save$/ }))
+
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/tenants/1',
+        expect.objectContaining({
+          method: 'PATCH',
+          body: expect.objectContaining({ slug: 'acme-holdings' }),
+        }),
+      ),
     )
   })
 
