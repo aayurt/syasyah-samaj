@@ -1,16 +1,16 @@
 # Graph Report - syasyah-samaj  (2026-12-06)
 
 ## Corpus Check
-- 1423 files · ~2,711,000 words
+- 1423 files · ~2,711,011 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 9729 nodes · 18043 edges · 624 communities (535 shown, 89 thin omitted)
+- 9729 nodes · 18043 edges · 622 communities (534 shown, 88 thin omitted)
 - Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 330 edges (avg confidence: 0.8)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `366f12d3`
+- Built from commit: `26e7a443`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -553,6 +553,7 @@
 - [[_COMMUNITY_Community 566|Community 566]]
 - [[_COMMUNITY_Community 567|Community 567]]
 - [[_COMMUNITY_Community 568|Community 568]]
+- [[_COMMUNITY_Community 569|Community 569]]
 - [[_COMMUNITY_Community 570|Community 570]]
 - [[_COMMUNITY_Community 571|Community 571]]
 - [[_COMMUNITY_Community 572|Community 572]]
@@ -568,7 +569,6 @@
 - [[_COMMUNITY_Community 582|Community 582]]
 - [[_COMMUNITY_Community 583|Community 583]]
 - [[_COMMUNITY_Community 584|Community 584]]
-- [[_COMMUNITY_Community 585|Community 585]]
 - [[_COMMUNITY_Community 586|Community 586]]
 - [[_COMMUNITY_Community 587|Community 587]]
 - [[_COMMUNITY_Community 594|Community 594]]
@@ -591,7 +591,6 @@
 - [[_COMMUNITY_Community 615|Community 615]]
 - [[_COMMUNITY_Community 617|Community 617]]
 - [[_COMMUNITY_Community 618|Community 618]]
-- [[_COMMUNITY_Community 619|Community 619]]
 - [[_COMMUNITY_Community 622|Community 622]]
 - [[_COMMUNITY_Community 623|Community 623]]
 - [[_COMMUNITY_Community 624|Community 624]]
@@ -628,7 +627,7 @@
 - 3-file cycle: `src/collections/Events/index.ts -> src/utilities/cache.ts -> src/payload.config.ts -> src/collections/Events/index.ts`
 - 4-file cycle: `tools/api-mcp/src/mcp/toolIndex.ts -> tools/api-mcp/src/tools/testing.ts -> tools/api-mcp/src/runner/index.ts -> tools/api-mcp/src/runner/context.ts -> tools/api-mcp/src/mcp/toolIndex.ts`
 
-## Communities (624 total, 89 thin omitted)
+## Communities (622 total, 88 thin omitted)
 
 ### Community 0 - "Community 0"
 Cohesion: 0.01
@@ -636,23 +635,23 @@ Nodes (153): ContactArgs, Account, AccountGroup, AccountGroupsSelect, AccountMap
 
 ### Community 1 - "Community 1"
 Cohesion: 0.03
-Nodes (101): DataStatus(), useSyncStateMock, Props, BreakdownSegment, MetricGaugeProps, ReportBreakdownBar(), ReportBreakdownBarProps, ReportMetricGauge() (+93 more)
+Nodes (112): DataStatus(), useSyncStateMock, Props, BreakdownSegment, MetricGaugeProps, ReportBreakdownBar(), ReportBreakdownBarProps, ReportMetricGauge() (+104 more)
 
 ### Community 2 - "Community 2"
 Cohesion: 0.05
 Nodes (135): AddFiscalYearModal(), CompanySwitcher(), CompanySwitcher(), CompanySwitcherProps, AccountSelect(), AccountsTable(), CommandPalette(), CompanySelector() (+127 more)
 
 ### Community 3 - "Community 3"
-Cohesion: 0.06
-Nodes (37): Props, SearchResult, Shortcut, SHORTCUTS, COLLECTION_LABELS, ConsolidatedStatementFilters, ConsolidatedFilters, ConsolidatedState (+29 more)
+Cohesion: 0.03
+Nodes (79): Props, SearchResult, Shortcut, SHORTCUTS, COLLECTION_LABELS, CreateCompanyModalProps, TenantSelectionModalProps, ICON_COLORS (+71 more)
 
 ### Community 4 - "Community 4"
 Cohesion: 0.03
 Nodes (60): AccountClassificationForm(), AccountClassificationFormProps, TYPE_I18N_KEYS, AccountFormModalProps, CLASS_ROOT_NAMES, TYPES, AccountGroupModalProps, LEVEL_HELP (+52 more)
 
 ### Community 5 - "Community 5"
-Cohesion: 0.04
-Nodes (68): isAdmin(), isAdminType, ILLAKA_ROLES, isBillingUser(), isCentralUser(), isIllakaUser(), resolveScopedTenant(), roleOf() (+60 more)
+Cohesion: 0.03
+Nodes (60): isAdmin(), isAdminType, anyone(), authenticated(), isAuthenticated, CENTRAL_ROLES, AuditLogs, BankStatements (+52 more)
 
 ### Community 6 - "Community 6"
 Cohesion: 0.07
@@ -775,8 +774,8 @@ Cohesion: 0.14
 Nodes (13): createMockAccount(), createMockAccountGroup(), createMockBillingSettings(), createMockCentralTenant(), createMockCoAHierarchy(), createMockDataSet(), createMockFiscalYear(), createMockItem() (+5 more)
 
 ### Community 37 - "Community 37"
-Cohesion: 0.04
-Nodes (46): normalizeRow(), vErr(), accountsFor(), bumpEpoch(), DataOps, ensureAccountGroups(), ensureChart(), ensureDefaults() (+38 more)
+Cohesion: 0.05
+Nodes (44): accountsFor(), bumpEpoch(), DataOps, ensureAccountGroups(), ensureChart(), ensureDefaults(), ensureFiscalYear(), ensureMembers() (+36 more)
 
 ### Community 38 - "Community 38"
 Cohesion: 0.05
@@ -803,8 +802,8 @@ Cohesion: 0.08
 Nodes (3): getDb(), SqliteAdapter, SyncOperation
 
 ### Community 45 - "Community 45"
-Cohesion: 0.07
-Nodes (47): calculatePayrollBatch(), isBillingReq(), releasePayrollBatch(), relId(), tenantValue(), validatePayrollBatch(), generatePayrollRun(), getPayrollSettings() (+39 more)
+Cohesion: 0.04
+Nodes (93): PayrollSettings, STATES, calculatePayrollBatch(), isBillingReq(), releasePayrollBatch(), relId(), tenantValue(), validatePayrollBatch() (+85 more)
 
 ### Community 46 - "Community 46"
 Cohesion: 0.07
@@ -843,8 +842,8 @@ Cohesion: 0.07
 Nodes (47): environmentInfo, git(), BLOCKING_SEVERITIES, runScenario(), runSuite(), RunSuiteOptions, scenarioStatus(), withTimeout() (+39 more)
 
 ### Community 56 - "Community 56"
-Cohesion: 0.07
-Nodes (47): PayrollSettings, STATES, capPFWage(), computeEPF(), computeESI(), computeIncomeTax(), computeLWF(), computeProfessionalTax() (+39 more)
+Cohesion: 0.17
+Nodes (10): JournalEntries, JournalLine, validateLines(), vErr(), validateJournalLines(), paginate(), parsePagination(), assertAccountsBelongToTenant() (+2 more)
 
 ### Community 57 - "Community 57"
 Cohesion: 0.08
@@ -895,8 +894,8 @@ Cohesion: 0.07
 Nodes (26): Dependencies & Execution Order, Format: `[ID] [P?] [Story] Description`, Implementation for User Story 1, Implementation for User Story 2, Implementation for User Story 3, Implementation for User Story 4, Implementation Strategy, Incremental Delivery (+18 more)
 
 ### Community 69 - "Community 69"
-Cohesion: 0.05
-Nodes (54): AccountMappings, BranchState, ClosingBatches, expectedCarryForward(), claimsSource, documentsSource, FISCAL_YEARS, fixedAssetsSource (+46 more)
+Cohesion: 0.06
+Nodes (49): AccountMappings, claimsSource, documentsSource, FISCAL_YEARS, fixedAssetsSource, journalSource, migrationSource, openingSource (+41 more)
 
 ### Community 70 - "Community 70"
 Cohesion: 0.06
@@ -1139,8 +1138,8 @@ Cohesion: 0.33
 Nodes (7): candidates(), distRoot(), REPO_ROOT, GET(), contentType(), GET(), MIME
 
 ### Community 133 - "Community 133"
-Cohesion: 0.20
-Nodes (9): 0. Objective and execution rules, 13. Final Acceptance Criteria, 1.1 Required data, 1.2 Preflight validation, 1. Phase 0 — System prerequisites, 9. Phase 8 — Period Closing and Reopening, Additional requirements, Syasyah Samaj — Complete Sequential Accounting E2E Workflow (+1 more)
+Cohesion: 0.18
+Nodes (10): 0. Objective and execution rules, 11.1 Vitest, 11.2 Playwright, 11.3 Test execution rules, 11. Phase 10 — Test Execution and Automation, 13. Final Acceptance Criteria, 9. Phase 8 — Period Closing and Reopening, Additional requirements (+2 more)
 
 ### Community 134 - "Community 134"
 Cohesion: 0.20
@@ -1268,11 +1267,11 @@ Nodes (7): enumValuesSql, PHASE531_DATA_SQL, PHASE531_DOWN_SQL, PHASE531_FORK_TE
 
 ### Community 165 - "Community 165"
 Cohesion: 0.11
-Nodes (24): AccountClassification, BalanceSheetBucket, BS_SECTION_MAP, bsBucketForType(), ClassificationBasis, classifyAccount(), cls(), isBalanceSheetAccount() (+16 more)
+Nodes (23): AccountClassification, BS_SECTION_MAP, bsBucketForType(), ClassificationBasis, classifyAccount(), cls(), isBalanceSheetAccount(), isPnlAccount() (+15 more)
 
 ### Community 166 - "Community 166"
 Cohesion: 0.17
-Nodes (25): DocumentLineRecord, normalise(), NormalisedJournalEntry, NormalisedJournalLine, DEFAULT_CAPS, fetchCollection(), Fetched, filterTenant() (+17 more)
+Nodes (26): DocumentLineRecord, normalise(), NormalisedJournalEntry, NormalisedJournalLine, DEFAULT_CAPS, fetchCollection(), Fetched, filterTenant() (+18 more)
 
 ### Community 167 - "Community 167"
 Cohesion: 0.14
@@ -1375,8 +1374,8 @@ Cohesion: 0.08
 Nodes (24): 1. Design goals, 2. Four layers, 3. Modules and document types, 4. Organisation presets, 5. Resolution flow, 6. Server enforcement, 7. API, 8. Navigation and Settings UI (+16 more)
 
 ### Community 193 - "Community 193"
-Cohesion: 0.13
-Nodes (12): AgingResponse, BalanceRow, BUCKET_KEYS, isoDay(), lastMonths(), MONTH_LABELS, monthKey(), MonthPoint (+4 more)
+Cohesion: 0.10
+Nodes (15): EXPORT_COLLECTIONS, ExportOption, fetchAllDocs(), AgingResponse, BalanceRow, BUCKET_KEYS, isoDay(), lastMonths() (+7 more)
 
 ### Community 194 - "Community 194"
 Cohesion: 0.33
@@ -1404,7 +1403,7 @@ Nodes (5): Best For, Design Stance, Key Choices, Trade-offs, Variant 012: Multi-
 
 ### Community 200 - "Community 200"
 Cohesion: 0.04
-Nodes (56): CompanyContext, CompanyProviderProps, SetupBanner(), SetupStepKey, SelectedCompanyData, useAccountSelection(), UseAccountSelectionReturn, useCompanyContext() (+48 more)
+Nodes (64): CompanyContext, CompanyProviderProps, CompanySelectionPage(), SetupBanner(), SetupStepKey, SelectedCompanyData, useAccountSelection(), UseAccountSelectionReturn (+56 more)
 
 ### Community 201 - "Community 201"
 Cohesion: 0.17
@@ -1471,8 +1470,8 @@ Cohesion: 0.33
 Nodes (6): 4.1 Unit Tests — Per Collection, 4.2 Component Tests, 4.3 E2E Tests (Playwright), 4.4 Test Data Factories ✅, 4.5 Empty DB Testing Pattern ✅, Phase 4: Comprehensive Test Suite (Week 2-3)
 
 ### Community 217 - "Community 217"
-Cohesion: 0.05
-Nodes (45): accountTypeOptions, centralAdmin, endpoint(), find(), Handler, illaka, viewer, Accounts (+37 more)
+Cohesion: 0.07
+Nodes (38): accountTypeOptions, BranchState, ClosingBatches, computeBranchYearEnd(), expectedCarryForward(), ACCOUNT_REFERENCES, ACTIVITY_COLLECTIONS, assertAccountDeletable() (+30 more)
 
 ### Community 218 - "Community 218"
 Cohesion: 0.33
@@ -1543,12 +1542,12 @@ Cohesion: 0.40
 Nodes (5): 🚀 Execution Order, Immediate (This Week), Week 2, Week 3, Week 4
 
 ### Community 235 - "Community 235"
-Cohesion: 0.09
-Nodes (20): anyone(), authenticated(), isAuthenticated, CENTRAL_ROLES, ChatRooms, Categories, Elders, dirname (+12 more)
+Cohesion: 0.18
+Nodes (7): centralAdmin, endpoint(), find(), Handler, illaka, viewer, Accounts
 
 ### Community 236 - "Community 236"
-Cohesion: 0.02
-Nodes (88): ActionMenuItem, CreateCompanyModalProps, DrawerProps, EXPORT_COLLECTIONS, ExportOption, AnyDoc, Step, Sk() (+80 more)
+Cohesion: 0.04
+Nodes (48): ActionMenuItem, DrawerProps, AnyDoc, Step, Sk(), TableSkeleton(), SortableThProps, ValidationError (+40 more)
 
 ### Community 237 - "Community 237"
 Cohesion: 0.15
@@ -1639,8 +1638,8 @@ Cohesion: 0.26
 Nodes (7): contains_non_ascii(), generate_branch_name(), get_highest_from_specs(), is_feature_number_in_range(), spec_prefix_exists(), unicode_words(), create-new-feature.sh script
 
 ### Community 261 - "Community 261"
-Cohesion: 0.08
-Nodes (26): validateAccount(), assertFiscalYearOpenForWrite(), BALANCE_SHEET_TYPES, buildPartyOpeningReconciliation(), guardWorkflowFields(), isTrustedOpeningWrite(), OpeningBalances, openingValidationError() (+18 more)
+Cohesion: 0.11
+Nodes (23): validateAccount(), assertFiscalYearOpenForWrite(), BALANCE_SHEET_TYPES, buildPartyOpeningReconciliation(), guardWorkflowFields(), isTrustedOpeningWrite(), OpeningBalances, openingValidationError() (+15 more)
 
 ### Community 262 - "Community 262"
 Cohesion: 0.50
@@ -1659,8 +1658,8 @@ Cohesion: 0.50
 Nodes (4): 7. Governance Status (Kritikka-MCP), Active Rules (16 total), ADRs (5 total, all Accepted), Jules-Ready Verification
 
 ### Community 266 - "Community 266"
-Cohesion: 0.03
-Nodes (70): AccountSelectProps, BalanceBar(), BalanceBarProps, fmtNum(), renderBar(), useBalanceSnap(), ACCENT_BORDER, EntryCardProps (+62 more)
+Cohesion: 0.05
+Nodes (33): AccountSelectProps, Member, Popover(), PopoverProps, SearchSelectProps, tooltipStyle(), Tour(), TOUR_STEPS (+25 more)
 
 ### Community 267 - "Community 267"
 Cohesion: 0.50
@@ -1743,8 +1742,8 @@ Cohesion: 0.18
 Nodes (10): Core Principles, Governance, [PRINCIPLE_1_NAME], [PRINCIPLE_2_NAME], [PRINCIPLE_3_NAME], [PRINCIPLE_4_NAME], [PRINCIPLE_5_NAME], [PROJECT_NAME] Constitution (+2 more)
 
 ### Community 294 - "Community 294"
-Cohesion: 0.09
-Nodes (28): DocType, DocumentLine, TaxLine, TaxNature, DOC_TYPE_META, TaxLineDraft, DIRECTION_ICON, DOC_TYPES (+20 more)
+Cohesion: 0.04
+Nodes (49): BalanceBar(), BalanceBarProps, fmtNum(), renderBar(), useBalanceSnap(), ACCENT_BORDER, EntryCardProps, CATEGORIES (+41 more)
 
 ### Community 295 - "Community 295"
 Cohesion: 0.05
@@ -2007,8 +2006,8 @@ Cohesion: 0.50
 Nodes (3): collSource, migSource, ROOT
 
 ### Community 412 - "Community 412"
-Cohesion: 0.12
-Nodes (11): adminUser, centralUser, illakaUser, otherIllakaUser, superAdmin, viewerUser, AccountGroups, matches() (+3 more)
+Cohesion: 0.25
+Nodes (5): AccountGroups, matches(), norm(), Row, superAdmin
 
 ### Community 419 - "Community 419"
 Cohesion: 0.33
@@ -2103,8 +2102,8 @@ Cohesion: 0.13
 Nodes (14): 10. Next step, 1. Summary, 2. Delivered files, 3. API contract (as built), 4. Acceptance evidence (executed), 5. Verification evidence (all executed), 6. Regression baseline and the one failing test, 7. Implementation notes and deviations (+6 more)
 
 ### Community 449 - "Community 449"
-Cohesion: 0.18
-Nodes (8): CompanySelectionPage(), CompanyFormState, companyLabel(), CompanySelectionPageProps, Editor, EMPTY_FORM, isParent(), TONES
+Cohesion: 0.27
+Nodes (6): DEFAULT_ACCOUNT_GROUPS, DEFAULT_CHART_ACCOUNTS, DefaultAccount, DefaultAccountGroup, initializeChart(), InitializeChartResult
 
 ### Community 450 - "Community 450"
 Cohesion: 0.25
@@ -2407,8 +2406,8 @@ Cohesion: 0.25
 Nodes (7): ❌ Basic accounting cycle (basic-accounting-cycle), ✅ Basic organization setup (basic-org-setup), Failure detail, Run notes, Scenarios, Summary, Test run lead-smoke-8
 
 ### Community 535 - "Community 535"
-Cohesion: 0.31
-Nodes (8): advanceDate(), daysInMonth(), DOC_TYPES_FOR_RECURRING, FREQUENCIES, generateFromSchedule(), isBillingReq(), isBillingUser(), RecurringSchedules
+Cohesion: 0.29
+Nodes (6): DELETE, OPTIONS, PATCH, POST, PUT, GET
 
 ### Community 536 - "Community 536"
 Cohesion: 0.29
@@ -2475,8 +2474,8 @@ Cohesion: 0.40
 Nodes (5): 6.1 Lifecycle, 6.2 Endpoints, 6.3 Document fields, 6.4 Totals engine (server-computed, never trusted from client), 6. Documents (vouchers) — `/api/documents`
 
 ### Community 553 - "Community 553"
-Cohesion: 0.47
-Nodes (5): adYearLabel(), bsYearFromAdStart(), BsYearLabel, labelFromBsYear(), bestLabel()
+Cohesion: 0.08
+Nodes (38): ILLAKA_ROLES, isBillingUser(), isCentralUser(), isIllakaUser(), resolveScopedTenant(), roleOf(), scopedCreate(), scopedDelete (+30 more)
 
 ### Community 557 - "Community 557"
 Cohesion: 0.40
@@ -2521,6 +2520,10 @@ Nodes (7): AXE_PATH, collected, __dirname, FAIL_ON, REPORT, ROUTES, Violation
 ### Community 568 - "Community 568"
 Cohesion: 0.25
 Nodes (7): __dirname, KNOWN_REDIRECTS, parameterised, REDIRECTS_FILE, RouteEntry, routes, ROUTES_FILE
+
+### Community 569 - "Community 569"
+Cohesion: 0.67
+Nodes (3): 1.1 Required data, 1.2 Preflight validation, 1. Phase 0 — System prerequisites
 
 ### Community 571 - "Community 571"
 Cohesion: 0.29
@@ -2586,10 +2589,6 @@ Nodes (5): Accessibility (axe-core, WCAG 2.1 A/AA), Permission matrix, Regressio
 Cohesion: 0.40
 Nodes (4): anyOf, description, $schema, title
 
-### Community 619 - "Community 619"
-Cohesion: 0.50
-Nodes (4): 11.1 Vitest, 11.2 Playwright, 11.3 Test execution rules, 11. Phase 10 — Test Execution and Automation
-
 ### Community 623 - "Community 623"
 Cohesion: 0.50
 Nodes (3): Cross-tenant isolation, Observations, Permission matrix (API-enforced)
@@ -2605,12 +2604,12 @@ Nodes (3): apiMock, csvMock, ROWS
 ## Knowledge Gaps
 - **4489 isolated node(s):** `cacheRows`, `PROD`, `E2E`, `printWidth`, `semi` (+4484 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **89 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **88 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `T` connect `Community 2` to `Community 449`, `Community 1`, `Community 99`, `Community 4`, `Community 38`, `Community 295`, `Community 8`, `Community 200`, `Community 266`, `Community 11`, `Community 15`, `Community 594`, `Community 22`?**
+- **Why does `T` connect `Community 2` to `Community 1`, `Community 99`, `Community 4`, `Community 294`, `Community 38`, `Community 200`, `Community 8`, `Community 266`, `Community 295`, `Community 11`, `Community 15`, `Community 594`, `Community 22`?**
   _High betweenness centrality (0.058) - this node is a cross-community bridge._
 - **Why does `accountLabel()` connect `Community 96` to `Community 24`?**
   _High betweenness centrality (0.029) - this node is a cross-community bridge._

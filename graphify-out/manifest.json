@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/App.tsx": {
-    "mtime": 1796543062.2488494,
-    "ast_hash": "19acb57e032b114f45f1733e0955c69e",
+    "mtime": 1796543618.5646677,
+    "ast_hash": "1738118bfc32b94cd01500713cdcf24f",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AIWorkspaceModal.tsx": {

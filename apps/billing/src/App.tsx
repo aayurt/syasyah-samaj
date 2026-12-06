@@ -131,9 +131,6 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
       { to: '/inventory', label: 'Inventory', labelKey: 'nav.inventory', icon: Boxes, feature: 'inventory' },
       { to: '/bank-reconciliation', label: 'Bank Management', labelKey: 'nav.bankReconciliation', icon: Landmark, feature: 'bankReconciliationEnabled' },
       { to: '/fixed-assets', label: 'Fixed Assets', labelKey: 'nav.fixedAssets', icon: Building2, feature: 'fixedAssets' },
-      { to: '/reports/fixed-asset-summary', label: 'Fixed Asset Summary', labelKey: 'nav.fixedAssetSummary', icon: Building2, feature: 'fixedAssets' },
-      { to: '/reports/depreciation-schedule', label: 'Depreciation Schedule', labelKey: 'nav.depreciationSchedule', icon: Clock, feature: 'fixedAssets' },
-      { to: '/reports/membership-fee-collection', label: 'Membership Fee Collection', labelKey: 'nav.membershipFeeCollection', icon: Users, feature: 'membership' },
     ],
   },
   {
@@ -158,7 +155,11 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
       { to: '/reports/pnl', label: 'Profit & Loss', labelKey: 'nav.profitLoss', icon: BarChart3 },
       { to: '/reports/balance-sheet', label: 'Balance Sheet', labelKey: 'nav.balanceSheet', icon: Scale },
       // Report shortcuts that used to sit under Operations — they are report
-      // views over posted data, not entry screens.
+      // views over posted data, not entry screens. Each stays gated on the
+      // module that produces its data.
+      { to: '/reports/fixed-asset-summary', label: 'Fixed Asset Summary', labelKey: 'nav.fixedAssetSummary', icon: Building2, feature: 'fixedAssets' },
+      { to: '/reports/depreciation-schedule', label: 'Depreciation Schedule', labelKey: 'nav.depreciationSchedule', icon: Clock, feature: 'fixedAssets' },
+      { to: '/reports/membership-fee-collection', label: 'Membership Fee Collection', labelKey: 'nav.membershipFeeCollection', icon: Users, feature: 'membership' },
       { to: '/reports/donation-summary', label: 'Donation Summary', labelKey: 'nav.donationSummary', icon: Heart, feature: 'donations' },
       { to: '/reports', label: 'Reports', labelKey: 'nav.reportsHub', icon: ClipboardList, end: true },
     ],
