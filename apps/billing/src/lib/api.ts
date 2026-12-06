@@ -79,6 +79,10 @@ const TENANT_SCOPED_COLLECTIONS = new Set([
   'additional-salaries',
   'audit-logs',
   'bank-statements',
+  // Vouchers and members were missing from this list, so their lists ignored
+  // the selected company and showed every tenant's rows (an illaka saw the
+  // parent's vouchers, and a company export mixed companies together).
+  'documents',
   'employees',
   'expense-claims',
   'fiscal-years',
@@ -88,6 +92,7 @@ const TENANT_SCOPED_COLLECTIONS = new Set([
   'journal-entries',
   'loan-types',
   'loans',
+  'members',
   'pay-groups',
   'payroll-component-accounts',
   'payroll-periods',

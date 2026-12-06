@@ -103,6 +103,7 @@ import { useSetupStatus } from './lib/setup'
 import { usePrewarmMasters } from './lib/prewarm'
 import type { BillingSettings } from './lib/types'
 import DataManagement from './pages/DataManagement'
+import CompanyBooks from './pages/CompanyBooks'
 import SetupWizard from './pages/SetupWizard'
 import AIPage from './pages/AI'
 
@@ -170,6 +171,7 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
     items: [
       { to: '/audit', label: 'Audit Log', labelKey: 'nav.auditLog', icon: FileText },
       { to: '/data-management', label: 'Data Management', labelKey: 'nav.dataManagement', icon: Database },
+      { to: '/data-management/company-books', label: 'Company Books', labelKey: 'nav.companyBooks', icon: BookOpenText },
       { to: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: BadgeCheck, disabled: true },
       { to: '/ai', label: 'AI Import', labelKey: 'nav.ai', icon: Sparkles },
     ],
@@ -754,6 +756,7 @@ function Shell({ email }: { email: string }) {
             <Route path="/setup" element={<SetupWizard />} />
             <Route path="/ai" element={<AIPage />} />
             <Route path="/data-management" element={<DataManagement />} />
+            <Route path="/data-management/company-books" element={<CompanyBooks />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>

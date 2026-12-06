@@ -24,7 +24,7 @@ const SHEET_PREFIX_ORDER = ['_Index', '_Manifest'] as const
 const BLOB_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 
 /** 1 → 'A', 27 → 'AA' */
-function colLetter(n: number): string {
+export function colLetter(n: number): string {
   let s = ''
   while (n > 0) {
     const rem = (n - 1) % 26
@@ -34,7 +34,7 @@ function colLetter(n: number): string {
   return s
 }
 
-function keyIndex(cfg: EntityExcelConfig, key: string): number {
+export function keyIndex(cfg: EntityExcelConfig, key: string): number {
   const idx = cfg.columns.findIndex((c) => c.key === key)
   return idx >= 0 ? idx + 1 : -1
 }
@@ -59,6 +59,10 @@ function displayColumn(
 
 export interface MasterWorkbookOptions {
   tenantName?: string
+  /** Company this workbook belongs to — written into `_Manifest` so an import
+   *  can tell which company (and which group) the file was exported from. */
+  companyId?: string
+  companyCode?: string
 }
 
 export async function buildMasterWorkbook(
@@ -154,8 +158,12 @@ function buildManifest(
   sheet.addRow(['Tenant', options.tenantName || 'default'])
   sheet.addRow(['ExportedAt', new Date().toISOString()])
   sheet.addRow(['EntityCount', ordered.length])
+  // Appended after the original keys so existing readers keep their rows.
+  sheet.addRow(['Format', 'single'])
+  sheet.addRow(['CompanyCode', options.companyCode ?? ''])
+  sheet.addRow(['CompanyId', options.companyId ?? ''])
   sheet.addRow([])
-  const header = sheet.addRow(['Sheet', 'Slug', 'ImportOrder', 'Columns'])
+  const header = sheet.addRow(['Sheet', 'Slug', 'ImportOrder', 'Columns', 'Company'])
   header.font = { bold: true }
   for (const cfg of ordered) {
     sheet.addRow([
@@ -163,15 +171,28 @@ function buildManifest(
       cfg.slug,
       cfg.importOrder,
       cfg.columns.map((c) => c.key).join(','),
+      options.companyId ?? '',
     ])
   }
 }
 
 export interface MasterManifest {
   version: number
+  /** `single` for one company's master workbook, `group` for a multi-company
+   *  books export (see excel/companyBooks.ts). */
+  format?: string
   tenant?: string
   exportedAt?: string
-  entities: { sheet: string; slug: string; importOrder: number; columns: string[] }[]
+  companyId?: string
+  companyCode?: string
+  entities: {
+    sheet: string
+    slug: string
+    importOrder: number
+    columns: string[]
+    /** Company the sheet's rows belong to (group workbooks only). */
+    company?: string
+  }[]
 }
 
 /** Read the _Manifest sheet — the M5 import entry point. */
@@ -191,6 +212,7 @@ export function readMasterManifest(workbook: ExcelJS.Workbook): MasterManifest {
     }
     if (inTable) {
       if (!c1) return
+      const company = String(row.getCell(5).value ?? '').trim()
       entities.push({
         sheet: c1,
         slug: String(row.getCell(2).value ?? ''),
@@ -199,6 +221,7 @@ export function readMasterManifest(workbook: ExcelJS.Workbook): MasterManifest {
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
+        ...(company ? { company } : {}),
       })
     } else if (c1) {
       kv[c1] = row.getCell(2).value
@@ -207,22 +230,28 @@ export function readMasterManifest(workbook: ExcelJS.Workbook): MasterManifest {
 
   return {
     version: Number(kv.FormatVersion || 0),
+    format: kv.Format != null ? String(kv.Format) : undefined,
     tenant: kv.Tenant != null ? String(kv.Tenant) : undefined,
     exportedAt: kv.ExportedAt != null ? String(kv.ExportedAt) : undefined,
+    companyId: kv.CompanyId ? String(kv.CompanyId) : undefined,
+    companyCode: kv.CompanyCode ? String(kv.CompanyCode) : undefined,
     entities,
   }
 }
 
 /* ── Entity sheets (canonical columns + derived link columns) ──────────── */
 
-function writeEntitySheet(
+export function writeEntitySheet(
   workbook: ExcelJS.Workbook,
   cfg: EntityExcelConfig,
   docs: Record<string, unknown>[],
   sheetNames: Map<string, string>,
   journalCfg?: EntityExcelConfig,
+  /** Sheet name to create — group workbooks prefix it with the company code
+   *  while `sheetNames`/`journalCfg` already point at the prefixed peers. */
+  ownSheetName?: string,
 ): void {
-  const sheet = workbook.addWorksheet(cfg.sheetName, {
+  const sheet = workbook.addWorksheet(ownSheetName ?? cfg.sheetName, {
     views: [{ state: 'frozen', ySplit: 1 }],
   })
 

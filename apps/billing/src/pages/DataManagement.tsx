@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Database,
+  FileSpreadsheet,
   Loader2,
   RefreshCw,
   Sparkles,
@@ -523,6 +524,29 @@ export default function DataManagement() {
             </p>
           </div>
         </div>
+
+        {/* Company books — the parent/child workbook lives on its own page */}
+        <button
+          type="button"
+          onClick={() => navigate('/data-management/company-books')}
+          className="mt-4 flex w-full items-center gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-left hover:bg-emerald-100"
+        >
+          <div className="rounded-lg bg-white p-2 text-emerald-600">
+            <FileSpreadsheet size={18} />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-emerald-900">
+              {t('dataManagement.companyBooks', 'Company Books')}
+            </p>
+            <p className="mt-0.5 text-xs text-emerald-700">
+              {t(
+                'dataManagement.companyBooksDesc',
+                'Export a parent company and its children into one linked Excel workbook, or import it back company by company.',
+              )}
+            </p>
+          </div>
+          <span className="text-sm font-medium text-emerald-700">→</span>
+        </button>
 
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {/* Export */}

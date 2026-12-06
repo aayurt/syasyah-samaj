@@ -1265,13 +1265,19 @@ export function validateImportRows<T extends Record<string, unknown>>(
  * Build the FK resolver for one executeImport run: fetch each referenced
  * entity once, index business key → id per (slug, field).
  */
-async function buildImportContext(cfg?: EntityExcelConfig): Promise<ImportContext> {
+async function buildImportContext(
+  cfg?: EntityExcelConfig,
+  /** Company whose rows the FK lookups resolve against. Omitted = the whole
+   *  organisation (the single-company screens' previous behaviour). */
+  tenant?: string,
+): Promise<ImportContext> {
   const docsBySlug = new Map<string, Record<string, unknown>[]>()
   const maps = new Map<string, Map<string, number>>() // `${slug}|${field}` → value → id
+  const tenantQuery = tenant ? { tenant } : undefined
 
   const ensureSlug = async (slug: string) => {
     if (!docsBySlug.has(slug)) {
-      docsBySlug.set(slug, await fetchAllDocs<Record<string, unknown>>(slug))
+      docsBySlug.set(slug, await fetchAllDocs<Record<string, unknown>>(slug, tenantQuery))
     }
   }
   const ensureField = async (slug: string, field: string) => {
@@ -1355,6 +1361,8 @@ function prepareBody(
   cfg: EntityExcelConfig | undefined,
   ctx: ImportContext,
   rawDoc: Record<string, unknown>,
+  /** Company the row is created in. Defaults to the active company. */
+  tenant?: string,
 ): { body?: Record<string, unknown>; errors: string[] } {
   const doc = { ...rawDoc }
   delete doc.id
@@ -1362,7 +1370,7 @@ function prepareBody(
   const resolved = resolveFks(cfg, doc, ctx)
   coerceBooleans(cfg, resolved)
   const body = cfg?.mapForApi ? cfg.mapForApi(resolved, ctx) : resolved
-  const activeTenant = getActiveTenantId()
+  const activeTenant = tenant || getActiveTenantId()
   if (activeTenant && !body.tenant) {
     body.tenant = Number(activeTenant) || activeTenant
   }
@@ -1395,14 +1403,22 @@ function groupRecords<T extends Record<string, unknown>>(
   }))
 }
 
+export interface ExecuteImportOptions {
+  /** Create the rows inside this company instead of the active one. Central
+   *  roles may target any company; the server forces illaka users back to
+   *  their own tenant, so the body value is authoritative only for admins. */
+  tenant?: string
+}
+
 export async function executeImport<T extends Record<string, unknown>>(
   collection: string,
   records: { doc: T; action: ImportAction }[],
   onProgress?: (done: number, total: number) => void,
+  options: ExecuteImportOptions = {},
 ): Promise<{ created: number; updated: number; skipped: number; errors: string[] }> {
   const result = { created: 0, updated: 0, skipped: 0, errors: [] as string[] }
   const cfg = ENTITY_REGISTRY.get(collection)
-  const ctx = await buildImportContext(cfg)
+  const ctx = await buildImportContext(cfg, options.tenant)
   const queue = cfg?.groupBy ? groupRecords(records, cfg.groupBy) : records
 
   // Atomic validation for opening-balances: all entries must reference existing Chart of Accounts headings
@@ -1411,7 +1427,7 @@ export async function executeImport<T extends Record<string, unknown>>(
       if (item.action === 'skip') continue
       const raw = item.doc as Record<string, unknown>
       const accountHeading = raw.accountCode || raw.accountName || raw.account || raw.code || raw.name
-      const { errors } = prepareBody(cfg, ctx, raw)
+      const { errors } = prepareBody(cfg, ctx, raw, options.tenant)
       if (errors.length > 0 || !ctx.findId('gl-accounts', 'code', raw.accountCode ?? raw.code)) {
         const headingName = String(raw.accountName || raw.accountCode || accountHeading || 'Unknown')
         return {
@@ -1432,7 +1448,7 @@ export async function executeImport<T extends Record<string, unknown>>(
       if (action === 'skip') {
         result.skipped++
       } else if (action === 'create') {
-        const { body, errors } = prepareBody(cfg, ctx, doc)
+        const { body, errors } = prepareBody(cfg, ctx, doc, options.tenant)
         if (errors.length > 0) {
           result.errors.push(...errors)
         } else {
@@ -1444,7 +1460,7 @@ export async function executeImport<T extends Record<string, unknown>>(
         if (id == null) {
           result.errors.push(`Update failed: no id for record`)
         } else {
-          const { body, errors } = prepareBody(cfg, ctx, doc)
+          const { body, errors } = prepareBody(cfg, ctx, doc, options.tenant)
           if (errors.length > 0) {
             result.errors.push(...errors)
           } else {
