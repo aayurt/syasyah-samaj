@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/App.tsx": {
-    "mtime": 1796543618.5646677,
-    "ast_hash": "1738118bfc32b94cd01500713cdcf24f",
+    "mtime": 1796553375.0297377,
+    "ast_hash": "f53fd9f1123382cee7414a4c0363ab4f",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AIWorkspaceModal.tsx": {
@@ -1565,8 +1565,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/api.ts": {
-    "mtime": 1796407512.7189593,
-    "ast_hash": "f965519c4ef717ee7434f98a2bcd9c3a",
+    "mtime": 1796552345.2075415,
+    "ast_hash": "7252e816513f8e5c77a96098a8049ac1",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/appBase.ts": {
@@ -1645,8 +1645,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/excel/masterWorkbook.ts": {
-    "mtime": 1793534198.223703,
-    "ast_hash": "9a02bfc38d26d9c17083435af4b81315",
+    "mtime": 1796551760.3477178,
+    "ast_hash": "ddfdbf76983967289b91020106ebc169",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/fiscalYear.tsx": {
@@ -1665,13 +1665,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/en.ts": {
-    "mtime": 1796549539.7728806,
-    "ast_hash": "bd6f3483357af70d1304468344e2fff5",
+    "mtime": 1796552532.6901112,
+    "ast_hash": "ffc8259611f05f07f3f28ac016a1faf6",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne.ts": {
-    "mtime": 1796549539.7738516,
-    "ast_hash": "850213f49597eaddb879a0091c966a7a",
+    "mtime": 1796552532.6909144,
+    "ast_hash": "7c8f813728111b5a61b2cf5d3d5f7df5",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.execute.test.ts": {
@@ -1685,8 +1685,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.ts": {
-    "mtime": 1796540243.3923714,
-    "ast_hash": "fbe7ca2a0c2e275faf7d540fa37ab1ac",
+    "mtime": 1796551737.0923665,
+    "ast_hash": "fd9d58f949965187752fd66c9a577f7b",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/indiaStates.ts": {
@@ -1880,8 +1880,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/DataManagement.tsx": {
-    "mtime": 1795338970.9847457,
-    "ast_hash": "07908ed30af22fec34f508ff28589883",
+    "mtime": 1796552010.3327298,
+    "ast_hash": "6c867e1372401b312ec2bb15870cf302",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Daybooks.tsx": {
@@ -5670,8 +5670,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/CompanySwitcher.tsx": {
-    "mtime": 1796065766.2341654,
-    "ast_hash": "30c975a64ec793b4340b3b14e6558fa0",
+    "mtime": 1796553357.3624415,
+    "ast_hash": "6837c00b321d43e0364160bdc8e610f7",
     "semantic_hash": ""
   },
   "apps/billing/src/components/Drawer.tsx": {
@@ -5710,8 +5710,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/features/company/components/CompanySelector.tsx": {
-    "mtime": 1796065719.6998615,
-    "ast_hash": "3b890b2bfb3a53a90f5397bb38dd9f3b",
+    "mtime": 1796553390.6377625,
+    "ast_hash": "c73a314bebc0c9ccf8c564573070e813",
     "semantic_hash": ""
   },
   "apps/billing/src/features/company/components/CompanySwitcher.tsx": {
@@ -5720,13 +5720,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/features/company/components/CreateCompanyModal.tsx": {
-    "mtime": 1795959263.7051837,
-    "ast_hash": "56a56166f11921231a1120aa75c131e3",
+    "mtime": 1796554029.0197105,
+    "ast_hash": "0883f7ff64848fb43c28b8d4b851eef5",
     "semantic_hash": ""
   },
   "apps/billing/src/features/company/context/CompanyProvider.tsx": {
-    "mtime": 1796065791.6712027,
-    "ast_hash": "42ff5bdcd75dce9c4da239bd42b9c6df",
+    "mtime": 1796553385.0657938,
+    "ast_hash": "655ba7a60cf4d62aba35f90cf995f22a",
     "semantic_hash": ""
   },
   "apps/billing/src/features/company/hooks/useCompanies.ts": {
@@ -8405,8 +8405,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-06.md": {
-    "mtime": 1796547943.6253388,
-    "ast_hash": "c5668c284ea769eec73b098b56d67131",
+    "mtime": 1796552637.9427319,
+    "ast_hash": "c92d552ced37e28d0a11c5daab8a25d9",
     "semantic_hash": ""
   },
   "tools/api-mcp/reports/d1-verify-1796448320/report.md": {
@@ -8677,6 +8677,41 @@
   "apps/billing/src/lib/transactionCsv.ts": {
     "mtime": 1796549525.1206496,
     "ast_hash": "1173d0024727c7476b3574dedf2c7bce",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/excel/companyBooks.import.test.ts": {
+    "mtime": 1796552381.9994953,
+    "ast_hash": "9320a8a061ea60289b598d16c79e64fd",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/excel/companyBooks.import.ts": {
+    "mtime": 1796552367.7494998,
+    "ast_hash": "ad633b8c7dc9ffb32c5173544fc1ba1b",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/excel/companyBooks.test.ts": {
+    "mtime": 1796551857.812,
+    "ast_hash": "06ff0b7f6bedf48f107f9e6fdb6c253b",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/excel/companyBooks.ts": {
+    "mtime": 1796552120.350841,
+    "ast_hash": "f4806a811f0164954da90b7cdbbe8944",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/CompanyBooks.test.tsx": {
+    "mtime": 1796552095.1364582,
+    "ast_hash": "b3a13911912e7a5b4e9a123e27a353ff",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/CompanyBooks.tsx": {
+    "mtime": 1796552532.6895564,
+    "ast_hash": "00e84da6bc6ca9474ea1c218bebed189",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/CompanySwitcher.test.tsx": {
+    "mtime": 1796553525.4006612,
+    "ast_hash": "611d0cfa5e95e1bfca46b823cbf7e9eb",
     "semantic_hash": ""
   }
 }

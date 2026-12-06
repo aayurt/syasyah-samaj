@@ -5,7 +5,7 @@
  * Single source of truth for company data across the application.
  */
 
-import { createContext, useContext, useMemo, useCallback, useEffect, ReactNode } from 'react'
+import { createContext, useContext, useMemo, useCallback, ReactNode } from 'react'
 import { TenantProvider, useTenant } from '../../../lib/tenant'
 import { useCompanies } from '../hooks/useCompanies'
 import { useCompanySelection } from '../hooks/useCompanySelection'
@@ -115,24 +115,6 @@ export function CompanyProvider({ children }: CompanyProviderProps) {
     getDescendants,
     isParent,
   ])
-
-  // Handle company creation events from the CompanySwitcher
-  useEffect(() => {
-    const onOpenParent = () => {
-      // Trigger the CompanySelector in embedded mode to show create-parent modal
-      window.dispatchEvent(new CustomEvent('company-provider:open-create-parent'))
-    }
-    const onOpenChild = (e: CustomEvent) => {
-      const parentId = e.detail?.parentId
-      window.dispatchEvent(new CustomEvent('company-provider:open-create-child', { detail: { parentId } }))
-    }
-    window.addEventListener('open-create-parent-company', onOpenParent)
-    window.addEventListener('open-create-child-company', onOpenChild as EventListener)
-    return () => {
-      window.removeEventListener('open-create-parent-company', onOpenParent)
-      window.removeEventListener('open-create-child-company', onOpenChild as EventListener)
-    }
-  }, [])
 
   return (
     <TenantProvider>

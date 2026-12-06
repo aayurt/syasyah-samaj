@@ -1,13 +1,19 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Building2, MapPin, Lock, Plus, ChevronDown } from 'lucide-react'
 import { useTenant } from '../lib/tenant'
 import { useT } from '../lib/i18n'
+import { CreateCompanyModal } from '../features/company/components/CreateCompanyModal'
+import type { Company, CompanyType } from '../features/company/types/company.types'
 import { LiquidButton } from './ui/LiquidButton'
 
 export default function CompanySwitcher() {
   const { tenantId, setTenantId, tenants, isCentral, isIllaka, isSuperAdmin, isAdmin, illakaCode } = useTenant()
   const t = useT()
   const [open, setOpen] = useState(false)
+  /** Which create dialog is open, and the parent it belongs under. */
+  const [createModal, setCreateModal] = useState<{ type: CompanyType; parentId: string | null } | null>(null)
+  /** Company just created — selected once the refreshed tenant list contains it. */
+  const [pendingSelect, setPendingSelect] = useState<string | null>(null)
 
   const currentTenant = useMemo(() => {
     if (!tenantId) return null
@@ -30,13 +36,38 @@ export default function CompanySwitcher() {
     return tenants
   }, [tenants, isIllaka, isCentral, tenantId])
 
+  // Sub-companies always hang off a parent company: when the active company is
+  // itself a child, "Add sub-company" adds a sibling under the same parent.
+  const parentTenant = useMemo(() => {
+    if (!currentTenant) return null
+    if (currentTenant.parentId) {
+      return tenants.find(t => String(t.id) === String(currentTenant.parentId)) || null
+    }
+    return currentTenant
+  }, [currentTenant, tenants])
+
   // Can the user create sub-companies under the current parent?
-  const canAddChild = isAdmin && currentTenant && (
-    currentTenant.allowSubCompanies !== false
-  )
+  const canAddChild = isAdmin && parentTenant !== null && parentTenant.allowSubCompanies !== false
 
   // Can the user create a parent company?
   const canAddParent = isSuperAdmin
+
+  // After a create, TenantProvider refetches /tenants in response to
+  // 'billing-settings-changed'; select the new company once it is in the list.
+  useEffect(() => {
+    if (!pendingSelect) return
+    if (tenants.some(t => t.id === pendingSelect)) {
+      setTenantId(pendingSelect)
+      setPendingSelect(null)
+    }
+  }, [pendingSelect, tenants, setTenantId])
+
+  const handleCreateSuccess = (company: Company) => {
+    setCreateModal(null)
+    // TenantProvider listens for this and re-reads /tenants.
+    window.dispatchEvent(new Event('billing-settings-changed'))
+    setPendingSelect(company.id)
+  }
 
   // Whether to show the switcher at all
   const showSwitcher = accessibleCompanies.length > 1 || (canAddChild || canAddParent)
@@ -174,7 +205,7 @@ export default function CompanySwitcher() {
                   type="button"
                   onClick={() => {
                     setOpen(false)
-                    window.dispatchEvent(new CustomEvent('company-provider:open-create-parent'))
+                    setCreateModal({ type: 'central', parentId: null })
                   }}
                   className="w-full px-3 py-2 text-left text-xs flex items-center gap-1.5 text-crimson-600 hover:bg-crimson-50 transition-colors"
                 >
@@ -190,9 +221,7 @@ export default function CompanySwitcher() {
                   type="button"
                   onClick={() => {
                     setOpen(false)
-                    window.dispatchEvent(new CustomEvent('company-provider:open-create-child', {
-                      detail: { parentId: currentTenant?.id }
-                    }))
+                    setCreateModal({ type: 'illaka', parentId: parentTenant?.id ?? null })
                   }}
                   className="w-full px-3 py-2 text-left text-xs flex items-center gap-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors"
                 >
@@ -204,6 +233,25 @@ export default function CompanySwitcher() {
           </div>
         </>
       )}
+
+      {/* Create parent / sub-company, launched from the dropdown actions. */}
+      <CreateCompanyModal
+        isOpen={createModal !== null}
+        onClose={() => setCreateModal(null)}
+        onSuccess={handleCreateSuccess}
+        companyType={createModal?.type ?? 'illaka'}
+        parentId={createModal?.parentId ?? null}
+        parentName={
+          createModal?.parentId
+            ? tenants.find(t => t.id === createModal.parentId)?.name
+            : undefined
+        }
+        title={
+          createModal?.type === 'central'
+            ? t('company.createParentTitle', 'Create Parent Company')
+            : t('company.createChildTitle', 'Create Sub-Company')
+        }
+      />
     </div>
   )
 }

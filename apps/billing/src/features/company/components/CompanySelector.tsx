@@ -57,26 +57,6 @@ export function CompanySelector({
   const selectedCompany = companies.find(c => c.id === selectedCompanyId)
   const selectedParent = selectedParentId ? companies.find(c => c.id === selectedParentId) : null
 
-  // Listen for company creation events from the CompanySwitcher
-  useEffect(() => {
-    const onOpenParent = () => {
-      setCreateType('central')
-      setCreateParentId(null)
-      setShowCreateModal(true)
-    }
-    const onOpenChild = (e: CustomEvent) => {
-      setCreateType('illaka')
-      setCreateParentId(e.detail?.parentId ?? selectedParentId ?? null)
-      setShowCreateModal(true)
-    }
-    window.addEventListener('company-provider:open-create-parent', onOpenParent)
-    window.addEventListener('company-provider:open-create-child', onOpenChild as EventListener)
-    return () => {
-      window.removeEventListener('company-provider:open-create-parent', onOpenParent)
-      window.removeEventListener('company-provider:open-create-child', onOpenChild as EventListener)
-    }
-  }, [selectedParentId])
-
   // Close dropdown on outside click
   useEffect(() => {
     if (mode !== 'compact') return

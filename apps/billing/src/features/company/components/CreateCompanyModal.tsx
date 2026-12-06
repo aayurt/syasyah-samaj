@@ -58,12 +58,15 @@ export function CreateCompanyModal({
   const [error, setError] = useState(propError || '')
   const nameRef = useRef<HTMLInputElement>(null)
   const codeRef = useRef<HTMLInputElement>(null)
+  /** True once the user types their own code — stop overwriting it from name. */
+  const codeEditedRef = useRef(false)
 
   const isParent = companyType === 'central' || !parentId
 
   // Reset form when modal opens/closes
   useEffect(() => {
     if (isOpen) {
+      codeEditedRef.current = false
       setError(propError || '')
       if (initialData) {
         setName(initialData.name || '')
@@ -94,27 +97,29 @@ export function CreateCompanyModal({
     }
   }, [isOpen])
 
-  // Auto-generate code from name
+  // Auto-generate code from name until the user types their own
   useEffect(() => {
-    if (!code || initialData) return
+    if (initialData || codeEditedRef.current) return
     const generated = name
       .toUpperCase()
       .replace(/[^A-Z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '')
       .slice(0, 20)
+      .replace(/-+$/, '')
     setCode(generated)
-  }, [name, code, initialData])
+  }, [name, initialData])
 
   // Auto-generate slug from name
   useEffect(() => {
-    if (!slug || initialData) return
+    if (initialData) return
     const generated = name
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/(^-|-$)/g, '')
       .slice(0, 50)
+      .replace(/-+$/, '')
     setSlug(generated)
-  }, [name, slug, initialData])
+  }, [name, initialData])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -246,8 +251,10 @@ export function CreateCompanyModal({
           </div>
         )}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        {/* Form — the footer lives inside it so the Create button submits
+            natively (and Enter in a field submits the form too). */}
+        <form id="create-company-form" onSubmit={handleSubmit} className="flex-1 flex flex-col overflow-hidden">
+          <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           {error && (
             <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-900/20 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               {error}
@@ -277,7 +284,10 @@ export function CreateCompanyModal({
               ref={codeRef}
               type="text"
               value={code}
-              onChange={(e) => setCode(e.target.value)}
+              onChange={(e) => {
+                codeEditedRef.current = true
+                setCode(e.target.value)
+              }}
               placeholder={t('company.codePlaceholder', 'e.g., SYASYA-ILLAKA')}
               className="w-full px-4 py-2.5 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white placeholder-slate-400 outline-none focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500 transition-colors"
               disabled={creating}
@@ -357,10 +367,10 @@ export function CreateCompanyModal({
               {t('company.active', 'Active')}
             </label>
           </div>
-        </form>
+          </div>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex justify-end gap-3">
+          {/* Footer */}
+          <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 flex justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
@@ -371,7 +381,6 @@ export function CreateCompanyModal({
           </button>
           <button
             type="submit"
-            form="create-company-form"
             disabled={creating}
             className="px-4 py-2 rounded-lg bg-crimson-600 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-2"
           >
@@ -384,7 +393,8 @@ export function CreateCompanyModal({
               t(mode === 'edit' ? 'common.save' : 'common.create', mode === 'edit' ? 'Save' : 'Create')
             )}
           </button>
-        </div>
+          </div>
+        </form>
       </div>
     </div>
   )

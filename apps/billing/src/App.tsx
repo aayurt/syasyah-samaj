@@ -444,22 +444,6 @@ function Shell({ email }: { email: string }) {
   const [tourOpen, setTourOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
-  // Delegate company creation from the CompanySwitcher to the CompanyProvider modal
-  useEffect(() => {
-    const onOpenCreateParent = () => {
-      // The CompanyProvider is already mounted inside the Suspense boundary
-      // and handles this event if CompanySelector listens for it.
-    }
-    const onOpenCreateChild = (e: CustomEvent) => {
-      // Delegate to CompanyProvider for sub-company creation under the active parent
-    }
-    window.addEventListener('open-create-parent-company', onOpenCreateParent)
-    window.addEventListener('open-create-child-company', onOpenCreateChild as EventListener)
-    return () => {
-      window.removeEventListener('open-create-parent-company', onOpenCreateParent)
-      window.removeEventListener('open-create-child-company', onOpenCreateChild as EventListener)
-    }
-  }, [])
   const coaUnifiedUi = useCoaUnifiedUi()
   const companyConfiguration = useCompanyConfiguration()
   const { isModuleEnabled } = companyConfiguration
