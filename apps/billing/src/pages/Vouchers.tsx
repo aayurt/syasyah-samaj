@@ -13,8 +13,10 @@ import {
   Plus,
   CalendarDays,
   ChevronDown,
+  Download,
   Printer,
   RefreshCw,
+  Upload,
   Trash2,
   ToggleLeft,
   ToggleRight,
@@ -56,6 +58,15 @@ import { exportInvoicePdf, isTemporaryReceipt } from '../lib/pdf'
 import PrintVoucher from '../components/PrintVoucher'
 import VoucherForm, { DOC_TYPE_META } from './VoucherForm'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
+import { downloadCsv } from '../lib/csv'
+import { parseImportFile, type ValidationError } from '../lib/importExport'
+import ImportPreviewModal from '../components/ImportPreviewModal'
+import {
+  TRANSACTION_CSV_HEADERS,
+  mapTransactionRows,
+  transactionExportRows,
+  transactionSignature,
+} from '../lib/transactionCsv'
 interface DocTypeMeta {
   value: DocType
   label: string
@@ -203,6 +214,10 @@ export default function Vouchers() {
   const [dateFrom, setDateFrom] = useState(searchParams.get('from') || '')
   const [dateTo, setDateTo] = useState(searchParams.get('to') || '')
   const [loading, setLoading] = useState(false)
+  // CSV import: parsed rows + per-row problems handed to the preview modal.
+  const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const [importRowErrors, setImportRowErrors] = useState<ValidationError[]>([])
+  const importInputRef = useRef<HTMLInputElement>(null)
 
   // Automatically flip away from new transaction tab if viewing a closed fiscal year
   useEffect(() => {
@@ -944,6 +959,81 @@ export default function Vouchers() {
     pageSize: 25,
   })
 
+  /* ── CSV export / import of the All Transactions list ────────── */
+
+  const partyIdByName = useMemo(() => {
+    const map = new Map<string, number>()
+    for (const p of parties) map.set(String(p.name ?? '').trim().toLowerCase(), p.id)
+    return map
+  }, [parties])
+
+  /** Export the rows currently on screen (all filters applied, every page). */
+  const exportTransactionsCsv = () => {
+    if (visible.length === 0) return
+    const rows = transactionExportRows(visible, (party) => {
+      if (party && typeof party === 'object') return party.name ?? ''
+      const pid = Number(party ?? -1)
+      return (pid > 0 && parties.find((p) => p.id === pid)?.name) || ''
+    })
+    downloadCsv(`transactions-${new Date().toISOString().slice(0, 10)}.csv`, [...TRANSACTION_CSV_HEADERS], rows)
+    pushToast(
+      'success',
+      t('vouchers.exportCsvDone', 'CSV exported'),
+      t('vouchers.exportCsvRows', '{n} transactions written to CSV').replace('{n}', String(rows.length)),
+    )
+  }
+
+  /**
+   * Read a CSV/JSON file into draft documents and hand it to the shared
+   * import preview (dedupe by voucher number, per-row review, then create).
+   */
+  const handleImportFile = async (file: File) => {
+    try {
+      const parsed = await parseImportFile<Record<string, unknown>>(file, 'documents')
+      // Duplicate guard needs the company's real documents, not the (possibly
+      // stale) cache-first list this page rendered from — read past the cache.
+      const existing = await api<{ docs: Document[] }>('/documents', {
+        query: { limit: 500, depth: 0, ...tenantQuery },
+        immediate: true,
+      }).catch(() => ({ docs }))
+      const { docs: txDocs, errors, skipped } = mapTransactionRows(parsed.docs, {
+        docTypes: DOC_TYPES.map((dt) => ({ value: dt.value, label: dt.label })),
+        partyIdByName,
+        existingKeys: new Set(existing.docs.map((d) => transactionSignature(d))),
+      })
+      if (skipped > 0) {
+        pushToast(
+          'warning',
+          t('vouchers.importSkippedTitle', 'Duplicates skipped'),
+          t('vouchers.importSkipped', '{n} rows already exist and were skipped').replace(
+            '{n}',
+            String(skipped),
+          ),
+        )
+      }
+      if (txDocs.length === 0) {
+        pushToast(
+          'error',
+          t('vouchers.importEmptyTitle', 'Nothing to import'),
+          errors.find((e) => e.severity === 'error')?.message ||
+            t(
+              'vouchers.importEmpty',
+              'No usable rows found. The file needs at least a Date (YYYY-MM-DD) and a Transaction Type column.',
+            ),
+        )
+        return
+      }
+      setImportRowErrors(errors)
+      setImportData({ collection: 'documents', docs: txDocs })
+    } catch (err) {
+      pushToast(
+        'error',
+        t('vouchers.importFailedTitle', 'Could not read the file'),
+        err instanceof Error ? err.message : String(err),
+      )
+    }
+  }
+
   return (
     <div className="w-full">
       <div>
@@ -1159,6 +1249,42 @@ export default function Vouchers() {
                     </>
                   )}
                 </div>
+
+                {/* CSV export / import */}
+                <button
+                  type="button"
+                  onClick={exportTransactionsCsv}
+                  disabled={visible.length === 0}
+                  title={t(
+                    'vouchers.exportCsvHint',
+                    'Download the filtered transactions as CSV',
+                  )}
+                  className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  <Download size={13} /> {t('vouchers.exportCsv', 'Export CSV')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => importInputRef.current?.click()}
+                  title={t(
+                    'vouchers.importCsvHint',
+                    'Import transactions from a CSV file — rows are created as drafts',
+                  )}
+                  className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Upload size={13} /> {t('vouchers.importCsv', 'Import CSV')}
+                </button>
+                <input
+                  ref={importInputRef}
+                  type="file"
+                  accept=".csv,.json,text/csv,application/json"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0]
+                    e.target.value = ''
+                    if (file) await handleImportFile(file)
+                  }}
+                />
 
                 {/* Result count */}
                 <span className="whitespace-nowrap text-xs text-slate-400">
@@ -2054,6 +2180,24 @@ export default function Vouchers() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── CSV import preview (creates drafts only) ───── */}
+      {importData && (
+        <ImportPreviewModal
+          collection={importData.collection}
+          docs={importData.docs}
+          rowErrors={importRowErrors}
+          label={t('vouchers.importPreviewLabel', 'Transactions')}
+          onClose={() => {
+            setImportData(null)
+            setImportRowErrors([])
+          }}
+          onImported={() => {
+            setImportRowErrors([])
+            load()
+          }}
+        />
       )}
     </div>
   )

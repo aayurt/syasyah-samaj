@@ -683,6 +683,19 @@ export const en = {
     noTax: '— no tax —',
     docType: 'Doc Type',
     balance: 'Balance',
+    exportCsv: 'Export CSV',
+    exportCsvHint: 'Download the filtered transactions as CSV',
+    exportCsvDone: 'CSV exported',
+    exportCsvRows: '{n} transactions written to CSV',
+    importCsv: 'Import CSV',
+    importCsvHint: 'Import transactions from a CSV file — rows are created as drafts',
+    importPreviewLabel: 'Transactions',
+    importEmptyTitle: 'Nothing to import',
+    importEmpty:
+      'No usable rows found. The file needs at least a Date (YYYY-MM-DD) and a Transaction Type column.',
+    importFailedTitle: 'Could not read the file',
+    importSkippedTitle: 'Duplicates skipped',
+    importSkipped: '{n} rows already exist and were skipped',
   },
 
   // ── Parties page ──

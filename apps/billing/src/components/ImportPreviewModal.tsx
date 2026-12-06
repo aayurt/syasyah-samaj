@@ -20,12 +20,15 @@ export default function ImportPreviewModal({
   collection,
   docs,
   rowErrors = [],
+  label,
   onClose,
   onImported,
 }: {
   collection: string
   docs: AnyDoc[]
   rowErrors?: ValidationError[]
+  /** Heading label; defaults to the collection slug (e.g. 'documents' → 'Transactions'). */
+  label?: string
   onClose: () => void
   onImported: () => void
 }) {
@@ -52,6 +55,14 @@ export default function ImportPreviewModal({
   const docRow = (doc: AnyDoc) => docs.indexOf(doc) + 2
   const docErrors = (doc: AnyDoc) => errorsByRow.get(docRow(doc)) ?? []
   const hasDocErrors = (doc: AnyDoc) => docErrors(doc).some((e) => e.severity === 'error')
+
+  /** Row label inside the preview: names for masters, voucher number + narration for transactions. */
+  const labelOf = (doc: AnyDoc, fallback = ''): string => {
+    const number = doc.number ? String(doc.number) : ''
+    const narration = doc.narration ? String(doc.narration) : ''
+    const labelled = number ? (narration ? `${number} — ${narration}` : number) : narration
+    return String(doc.fullName || doc.name || doc.email || labelled || fallback)
+  }
 
   // Fetch existing records and classify
   useEffect(() => {
@@ -125,7 +136,7 @@ export default function ImportPreviewModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-6 py-3">
           <h2 className="text-sm font-semibold text-slate-800">
-            {t('importPreview.title')} — {collection} ({docs.length} records)
+            {t('importPreview.title')} — {label || collection} ({docs.length} records)
           </h2>
           <button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600">
             <X size={16} />
@@ -168,7 +179,7 @@ export default function ImportPreviewModal({
                   </div>
                   {dedup.newRecords.slice(0, 10).map((doc, i) => (
                     <div key={i} className="flex items-center justify-between border-t border-slate-100 px-3 py-2 text-xs">
-                      <span className="text-slate-700">{String(doc.fullName || doc.name || doc.email || `Record ${i + 1}`)}</span>
+                      <span className="text-slate-700">{labelOf(doc, `Record ${i + 1}`)}</span>
                       <span className="text-emerald-600">{t('importPreview.willCreate')}</span>
                     </div>
                   ))}
@@ -190,10 +201,10 @@ export default function ImportPreviewModal({
                         <div className="flex items-center justify-between text-xs">
                           <div>
                             <span className="font-medium text-slate-700">
-                              {String(pair.imported.fullName || pair.imported.name || pair.imported.email)}
+                              {labelOf(pair.imported)}
                             </span>
                             <span className="ml-2 text-slate-400">
-                              matches "{String(pair.existing.fullName || pair.existing.name || pair.existing.email)}"
+                              matches "{labelOf(pair.existing)}"
                             </span>
                           </div>
                           <div className="flex gap-1">
@@ -226,7 +237,7 @@ export default function ImportPreviewModal({
                   {dedup.exactDuplicates.slice(0, 5).map((pair, i) => (
                     <div key={i} className="flex items-center justify-between border-t border-red-100 px-3 py-2 text-xs">
                       <span className="text-slate-700">
-                        {String(pair.imported.fullName || pair.imported.name || pair.imported.email)}
+                        {labelOf(pair.imported)}
                       </span>
                       <span className="text-red-500">{t('importPreview.duplicateSkip')}</span>
                     </div>
