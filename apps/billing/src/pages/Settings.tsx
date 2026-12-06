@@ -761,6 +761,10 @@ export default function Settings() {
       }
       setTenantModalOpen(false)
       loadSubCompanies()
+      // The tenant list also feeds the header company switcher / tenant
+      // context; notify them so a new or renamed company is selectable
+      // without a page reload (same contract as the header create flow).
+      window.dispatchEvent(new Event('billing-settings-changed'))
     } catch (err: any) {
       setTenantError(err.message || 'Failed to save company / sub-company')
     } finally {
