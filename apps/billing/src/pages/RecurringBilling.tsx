@@ -3,7 +3,7 @@ import { CalendarClock, Pause, Play, Plus, Trash2, Zap } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { useCalendar } from '../lib/calendar'
 import { todayAD } from '../lib/nepaliDate'
-import { useTenant, useTenantQuery } from '../lib/tenant'
+import { useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import type { RecurringSchedule, RecurringFrequency, RecurringStatus, DocType, Party } from '../lib/types'
@@ -49,7 +49,6 @@ type LineDraft = { description: string; qty: string; rate: string; item?: string
 
 export default function RecurringBilling() {
   const tenantQuery = useTenantQuery()
-  const { tenants } = useTenant()
   const t = useT()
   const { formatDate } = useCalendar()
 
@@ -271,16 +270,16 @@ export default function RecurringBilling() {
       <Drawer
         isOpen={showForm}
         onClose={() => { setShowForm(false); resetForm(); setError('') }}
+        width="wide"
         title="New Recurring Schedule"
         subtitle="Create a template that auto-generates invoices on a schedule."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">New Recurring Schedule</h3>
           {error && (
             <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
           )}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
-            <div className="md:col-span-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.title', 'Schedule Name')}</label>
               <input
                 value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Monthly office rent"
@@ -343,18 +342,20 @@ export default function RecurringBilling() {
             </div>
             <div className="space-y-2">
               {lines.map((line, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-2 last:border-0 last:pb-0 sm:flex-nowrap sm:border-0 sm:pb-0">
                   <input value={line.description} onChange={(e) => updateLine(i, 'description', e.target.value)}
-                    placeholder="Description" className="flex-1 rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500" />
+                    placeholder="Description" className="min-w-0 basis-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 sm:flex-1 sm:basis-auto" />
                   <input type="number" min={1} value={line.qty} onChange={(e) => updateLine(i, 'qty', e.target.value)}
-                    className="w-16 rounded border border-slate-300 px-3 py-2 text-sm text-right outline-none focus:border-crimson-500" />
+                    aria-label="Quantity"
+                    className="w-16 shrink-0 rounded border border-slate-300 px-2 py-2 text-right text-sm outline-none focus:border-crimson-500" />
                   <input type="number" min={0} step={0.01} value={line.rate} onChange={(e) => updateLine(i, 'rate', e.target.value)}
-                    placeholder="Rate" className="w-24 rounded border border-slate-300 px-3 py-2 text-sm text-right outline-none focus:border-crimson-500" />
-                  <span className="w-24 text-right text-sm font-mono text-slate-600">
+                    placeholder="Rate" aria-label="Rate"
+                    className="w-20 shrink-0 rounded border border-slate-300 px-2 py-2 text-right text-sm outline-none focus:border-crimson-500 sm:w-24" />
+                  <span className="min-w-0 flex-1 text-right text-sm font-mono text-slate-600 sm:w-24 sm:flex-none">
                     {fmt((Number(line.qty) || 1) * Number(line.rate || 0))}
                   </span>
                   {lines.length > 1 && (
-                    <button type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-red-500">
+                    <button type="button" onClick={() => removeLine(i)} aria-label="Remove line" className="shrink-0 text-slate-400 hover:text-red-500">
                       <Trash2 size={14} />
                     </button>
                   )}
@@ -369,13 +370,15 @@ export default function RecurringBilling() {
               className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
           </div>
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3">
             <button type="submit" disabled={submitting}
-              className="inline-flex h-[42px] items-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50">
+              className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 sm:w-auto">
               {submitting ? t('msg.saving', 'Creating…') : t('recurringBilling.newSchedule', 'Create Schedule')}
             </button>
             <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }}
-              className="text-sm text-slate-500 hover:text-slate-700">{t('common.cancel', 'Cancel')}</button>
+              className="inline-flex h-[42px] w-full items-center justify-center rounded border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-800 sm:w-auto sm:border-0 sm:bg-transparent sm:px-1 sm:text-slate-500 sm:hover:bg-transparent">
+              {t('common.cancel', 'Cancel')}
+            </button>
           </div>
         </form>
       </Drawer>
