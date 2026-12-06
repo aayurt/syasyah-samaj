@@ -39,7 +39,7 @@ import {
   History,
   GitBranch,
 } from 'lucide-react'
-import { api, fmt, protectGlobalsFields, useSyncState } from '../lib/api'
+import { api, fmt, getEngine, protectGlobalsFields, useSyncState } from '../lib/api'
 import { authClient, clearCachedSession, isAdminUser, isSuperAdminUser } from '../lib/auth'
 import { adToBsString, formatDate } from '../lib/nepaliDate'
 import { useCalendar } from '../lib/calendar'
@@ -634,6 +634,7 @@ export default function Settings() {
   const [multiCompanySaving, setMultiCompanySaving] = useState(false)
   const [editingProfile, setEditingProfile] = useState(false)
   const [switchOrgOpen, setSwitchOrgOpen] = useState(false)
+  const [deletingCompanyId, setDeletingCompanyId] = useState<string | null>(null)
 
   const parentCompanies = useMemo(() => {
     return subCompanies.filter(
@@ -676,9 +677,14 @@ export default function Settings() {
     [subCompanies],
   )
 
-  const loadSubCompanies = useCallback(() => {
+  const loadSubCompanies = useCallback((fresh = false) => {
     setLoadingTenants(true)
-    api<{ docs: any[] }>('/tenants', { query: { limit: 100, depth: 0, sort: 'name' } })
+    api<{ docs: any[] }>('/tenants', {
+      query: { limit: 100, depth: 0, sort: 'name' },
+      // Destructive company actions run server-side immediately; the cached
+      // collection list must not be served back or the deleted row stays put.
+      immediate: fresh,
+    })
       .then((res) => {
         setSubCompanies(res.docs || [])
       })
@@ -1651,6 +1657,91 @@ export default function Settings() {
     setEditingProfile(false)
     setSwitchOrgOpen(false)
     setTenantId(nextId)
+  }
+
+  /**
+   * Delete a sub-company and its books.
+   *
+   * Role gate (mirrors the server): only central admins (admin / super-admin)
+   * can delete. Super-admins may clean up even while multi-company mode is off
+   * (the hierarchy is otherwise read-only for them); plain admins only manage
+   * companies while multi-company mode is enabled. The company you are working
+   * in is never deletable — switch away first.
+   *
+   * Uses the resumable /data-ops/purge-tenant endpoint rather than a bare
+   * DELETE /tenants/:id: it removes the tenant's rows in dependency order,
+   * detaches users and only then deletes the tenant itself.
+   */
+  const canDeleteSubCompany = (sub: any) =>
+    Boolean(sub) &&
+    String(sub.id) !== String(tenantId) &&
+    (isSuperAdmin || (isAdmin && multiCompanyEnabled))
+
+  const handleDeleteSubCompany = async (sub: any) => {
+    if (!canDeleteSubCompany(sub)) return
+    const id = String(sub.id)
+    const label = sub.name || sub.code || `company ${id}`
+    const confirmed = window.confirm(
+      `Delete "${label}"?\n\nThis permanently removes the sub-company and ALL of its accounting data.\nThis cannot be undone.`,
+    )
+    if (!confirmed) return
+
+    setDeletingCompanyId(id)
+    try {
+      // A sub-company created moments ago may still be held in the offline
+      // cache under a `local-*` id. The server purge needs the real tenant id;
+      // resolve it once the outbox has mapped it.
+      let targetId = id
+      if (id.startsWith('local-')) {
+        const serverId = await getEngine().resolveLocalId(id)
+        if (serverId == null) {
+          pushToast(
+            'error',
+            'Sub-company not synced yet',
+            'It has not reached the server yet. Wait a moment and try deleting it again.',
+          )
+          return
+        }
+        targetId = String(serverId)
+      }
+
+      const result = await api<{ ok?: boolean; remaining?: Record<string, number> }>(
+        '/data-ops/purge-tenant',
+        {
+          method: 'POST',
+          immediate: true,
+          skipToast: true,
+          body: { tenant: targetId, confirm: targetId },
+        },
+      )
+      if (result && result.ok === false) {
+        pushToast(
+          'error',
+          'Sub-company not fully deleted',
+          'Some of its data could not be removed. Retry the delete to finish the cleanup.',
+        )
+      } else {
+        // Drop the deleted tenant from the offline cache under both ids so
+        // cache-first lists (header switcher, company picker) cannot resurrect
+        // it before their next server pull.
+        const engine = getEngine()
+        await engine.removeDoc('tenants', id).catch(() => {})
+        if (targetId !== id) await engine.removeDoc('tenants', targetId).catch(() => {})
+        pushToast('success', 'Sub-company deleted', `"${label}" and its accounting data were removed.`)
+      }
+      // Refresh both this page's list and the shared tenant context (header
+      // switcher, selection gate) so the deleted company disappears everywhere.
+      window.dispatchEvent(new Event('billing-settings-changed'))
+      loadSubCompanies(true)
+    } catch (err) {
+      pushToast(
+        'error',
+        'Delete failed',
+        err instanceof Error ? err.message : 'The sub-company could not be deleted.',
+      )
+    } finally {
+      setDeletingCompanyId(null)
+    }
   }
 
   // ── Fiscal year actions ──
@@ -3415,6 +3506,18 @@ export default function Settings() {
                                     title="Edit Sub-Company"
                                   >
                                     <Pencil size={13} />
+                                  </button>
+                                )}
+                                {canDeleteSubCompany(sub) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => void handleDeleteSubCompany(sub)}
+                                    disabled={deletingCompanyId === String(sub.id)}
+                                    className="rounded p-1 text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                                    title={`Delete ${sub.name || 'sub-company'} permanently`}
+                                    aria-label={`Delete ${sub.name || sub.code || 'sub-company'}`}
+                                  >
+                                    <Trash2 size={13} />
                                   </button>
                                 )}
                               </td>

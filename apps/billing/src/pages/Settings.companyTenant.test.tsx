@@ -17,7 +17,29 @@ import { LangContext } from '../lib/i18n'
 import Settings from './Settings'
 import { api } from '../lib/api'
 
-const { setTenantId } = vi.hoisted(() => ({ setTenantId: vi.fn() }))
+const { setTenantId, tenantState, authState, engineMock } = vi.hoisted(() => ({
+  setTenantId: vi.fn(),
+  // Settings derives admin rights from the auth session role, so tests vary
+  // this to exercise the role-gated delete action.
+  authState: { current: { role: 'super-admin' as string | undefined } },
+  engineMock: {
+    resolveLocalId: vi.fn(async () => null as number | null),
+    removeDoc: vi.fn(async () => {}),
+  },
+  // Mutable so individual tests can vary the caller's role / active company.
+  tenantState: {
+    current: {
+      tenantId: 1 as number | string,
+      tenants: [
+        { id: 1, name: 'Acme', code: 'ACME', slug: 'acme', type: 'central', parentId: null },
+      ],
+      isCentral: true,
+      isIllaka: false,
+      isSuperAdmin: true,
+      isAdmin: true,
+    },
+  },
+}))
 
 vi.mock('react-router-dom', () => ({
   Link: ({ to, children, className, ...rest }: { to: string; children: React.ReactNode; className?: string }) => (
@@ -34,17 +56,20 @@ vi.mock('../lib/api', () => ({
   fmt: (n: number) => String(n),
   protectGlobalsFields: (body: unknown) => body,
   useSyncState: () => ({ cacheVersion: 0 }),
+  getEngine: () => engineMock,
 }))
 
 vi.mock('../lib/auth', () => ({
   authClient: {
     useSession: () => ({
-      data: { user: { id: '1', email: 'demo@syasyahsamaj.com', role: 'super-admin' } },
+      data: {
+        user: { id: '1', email: 'demo@syasyahsamaj.com', role: authState.current.role },
+      },
     }),
   },
   clearCachedSession: vi.fn(),
-  isAdminUser: () => true,
-  isSuperAdminUser: () => true,
+  isAdminUser: (role?: string) => role === 'admin' || role === 'super-admin',
+  isSuperAdminUser: (role?: string) => role === 'super-admin',
 }))
 
 vi.mock('../lib/nepaliDate', () => ({
@@ -77,15 +102,7 @@ vi.mock('../lib/fiscalYear', () => ({
 }))
 
 vi.mock('../lib/tenant', () => ({
-  useTenant: () => ({
-    tenantId: 1,
-    tenants: [{ id: 1, name: 'Acme', code: 'ACME', slug: 'acme', type: 'central', parentId: null }],
-    setTenantId,
-    isCentral: true,
-    isIllaka: false,
-    isSuperAdmin: true,
-    isAdmin: true,
-  }),
+  useTenant: () => ({ ...tenantState.current, setTenantId }),
   useTenantQuery: () => ({}),
   getActiveTenantId: () => '1',
 }))
@@ -190,6 +207,19 @@ describe('Settings → Company Profile company setup', () => {
   beforeEach(() => {
     localStorage.clear()
     vi.clearAllMocks()
+    engineMock.resolveLocalId.mockResolvedValue(null)
+    engineMock.removeDoc.mockResolvedValue(undefined)
+    authState.current = { role: 'super-admin' }
+    tenantState.current = {
+      tenantId: 1,
+      tenants: [
+        { id: 1, name: 'Acme', code: 'ACME', slug: 'acme', type: 'central', parentId: null },
+      ],
+      isCentral: true,
+      isIllaka: false,
+      isSuperAdmin: true,
+      isAdmin: true,
+    }
   })
 
   it('shows a read-only profile until Edit Profile is clicked', async () => {
@@ -328,6 +358,133 @@ describe('Settings → Company Profile company setup', () => {
         body: { multiCompanyEnabled: true },
       }),
     )
+  })
+
+  it('deletes a sub-company through the resumable purge endpoint after confirmation', async () => {
+    const apiMock = mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, CHILD_DOC] })
+    const changed = vi.fn()
+    window.addEventListener('billing-settings-changed', changed)
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Acme Branch/i }))
+
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/data-ops/purge-tenant',
+        expect.objectContaining({
+          method: 'POST',
+          body: { tenant: '2', confirm: '2' },
+        }),
+      ),
+    )
+    await waitFor(() => expect(changed).toHaveBeenCalled())
+    // The deleted tenant is dropped from the offline cache so cache-first
+    // lists cannot resurrect it.
+    expect(engineMock.removeDoc).toHaveBeenCalledWith('tenants', '2')
+    window.removeEventListener('billing-settings-changed', changed)
+    confirmSpy.mockRestore()
+  })
+
+  it('deletes a just-created sub-company by resolving its local id', async () => {
+    const localChild = { ...CHILD_DOC, id: 'local-42' }
+    const apiMock = mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, localChild] })
+    engineMock.resolveLocalId.mockResolvedValue(42)
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Acme Branch/i }))
+
+    await waitFor(() =>
+      expect(apiMock).toHaveBeenCalledWith(
+        '/data-ops/purge-tenant',
+        expect.objectContaining({
+          method: 'POST',
+          body: { tenant: '42', confirm: '42' },
+        }),
+      ),
+    )
+    expect(engineMock.resolveLocalId).toHaveBeenCalledWith('local-42')
+    expect(engineMock.removeDoc).toHaveBeenCalledWith('tenants', 'local-42')
+    expect(engineMock.removeDoc).toHaveBeenCalledWith('tenants', '42')
+    confirmSpy.mockRestore()
+  })
+
+  it('refuses to delete a local row that has not synced yet', async () => {
+    const localChild = { ...CHILD_DOC, id: 'local-42' }
+    const apiMock = mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, localChild] })
+    engineMock.resolveLocalId.mockResolvedValue(null)
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(true)
+
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Acme Branch/i }))
+
+    await waitFor(() => expect(engineMock.resolveLocalId).toHaveBeenCalledWith('local-42'))
+    expect(apiMock).not.toHaveBeenCalledWith('/data-ops/purge-tenant', expect.anything())
+    confirmSpy.mockRestore()
+  })
+
+  it('does nothing when the delete confirmation is dismissed', async () => {
+    const apiMock = mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, CHILD_DOC] })
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Delete Acme Branch/i }))
+
+    await waitFor(() => expect(confirmSpy).toHaveBeenCalled())
+    expect(apiMock).not.toHaveBeenCalledWith('/data-ops/purge-tenant', expect.anything())
+    confirmSpy.mockRestore()
+  })
+
+  it('never offers delete for the company currently in use', async () => {
+    // Active company is the child (id 2): its own row must not be deletable.
+    tenantState.current = {
+      ...tenantState.current,
+      tenantId: 2,
+    }
+    mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, CHILD_DOC] })
+    renderSettings()
+    await waitForCompanyList()
+
+    expect(screen.queryByRole('button', { name: /Delete Acme Branch/i })).toBeNull()
+  })
+
+  it('shows delete only to roles that may manage companies', async () => {
+    // Non-admin central roles (e.g. central-exec) get no delete action.
+    authState.current = { role: 'central-exec' }
+    mockApi({ multiCompanyEnabled: true, docs: [PARENT_DOC, CHILD_DOC] })
+    renderSettings()
+    await waitForCompanyList()
+    expect(screen.queryByRole('button', { name: /Delete Acme Branch/i })).toBeNull()
+  })
+
+  it('lets a super-admin clean up sub-companies while multi-company is disabled', async () => {
+    mockApi({ multiCompanyEnabled: false, docs: [PARENT_DOC, CHILD_DOC] })
+    renderSettings()
+    await waitForCompanyList()
+
+    // Hierarchy is read-only for adding/editing, but a super-admin can still
+    // delete an unwanted sub-company (switch/delete remain available).
+    expect(screen.queryByRole('button', { name: /Add Sub-Company/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /Delete Acme Branch/i })).toBeInTheDocument()
+  })
+
+  it('does not let a plain admin delete while multi-company is disabled', async () => {
+    authState.current = { role: 'admin' }
+    mockApi({ multiCompanyEnabled: false, docs: [PARENT_DOC, CHILD_DOC] })
+    renderSettings()
+    await waitForCompanyList()
+
+    expect(screen.getByRole('button', { name: /^Switch$/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Delete Acme Branch/i })).toBeNull()
   })
 
   it('still shows single-company mode when only one company exists', async () => {
