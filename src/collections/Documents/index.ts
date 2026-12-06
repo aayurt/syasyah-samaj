@@ -11,6 +11,7 @@ import { ValidationError } from 'payload'
 import { round2, toNum, validateJournalLines } from '@/utilities/journalValidation'
 import { getBillingSettingsToggles, getFilteredDocTypeOptions } from '@/utilities/filterTransactionTypes'
 import { getPayload } from 'payload'
+import { decideDocumentNumber, type SeriesConfig } from './numberSeries'
 import { currentAvco } from '@/utilities/stockValuation'
 import { assignTenant } from '@/utilities/tenantScope'
 import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
@@ -1050,6 +1051,56 @@ function fiscalYearOf(dateValue: string | Date, fiscalYearStart?: string): numbe
 }
 
 /**
+ * Read the number series that governs numbering for a doc type + fiscal year +
+ * tenant. Returns null when no series row exists (the legacy built-in
+ * numbering applies: enabled, incremental, starting at 1).
+ *
+ * The lookup matches the row `nextNumber()` writes to, so a series edited in
+ * Settings → Number series is the same series the posting endpoint consults.
+ */
+async function loadSeriesConfig(
+  payload: PayloadRequest['payload'],
+  docType: string,
+  fyInfo?: { id?: number } | null,
+  tenant?: number | string | { id: number | string } | null,
+): Promise<SeriesConfig | null> {
+  const pool = (payload.db as any).pool
+  if (!pool) return null
+  const toDbId = (value: unknown): number | null => {
+    const id =
+      value && typeof value === 'object' ? (value as { id?: unknown }).id : value
+    return id != null && !Number.isNaN(Number(id)) ? Number(id) : null
+  }
+  const tenantDbId = toDbId(tenant)
+  const fyDbId = toDbId(fyInfo?.id)
+  try {
+    // Prefer the branch's own row, then a company-wide (tenant-less) row, and
+    // inside each prefer the row for this fiscal year over the FY-less one —
+    // the same precedence the voucher form uses (pickGoverningSeries).
+    const { rows } = await pool.query(
+      `SELECT status, incremental, start_number
+         FROM doc_sequences
+        WHERE doc_type = $1
+          AND (tenant_id IS NOT DISTINCT FROM $2 OR tenant_id IS NULL)
+          AND (fiscal_year_id IS NOT DISTINCT FROM $3 OR fiscal_year_id IS NULL)
+        ORDER BY tenant_id NULLS LAST, fiscal_year_id NULLS LAST
+        LIMIT 1`,
+      [docType, tenantDbId, fyDbId],
+    )
+    const row = rows?.[0]
+    if (!row) return null
+    return {
+      status: row.status === 'disabled' ? 'disabled' : 'enabled',
+      incremental: row.incremental !== false,
+      startNumber: Math.max(1, Number(row.start_number ?? 1)),
+    }
+  } catch {
+    // A missing column (un-migrated DB) must not break posting.
+    return null
+  }
+}
+
+/**
  * Atomically increments the per-type/per-fiscal-year/per-tenant sequence and
  * returns the formatted voucher number (e.g. SI-2083-84-0003).
  *
@@ -1068,6 +1119,7 @@ async function nextNumber(
   dateValue: string | Date,
   fyInfo?: { id?: number; label?: string; startDate?: string } | null,
   tenant?: number | string | { id: number | string } | null,
+  seriesConfig?: SeriesConfig | null,
 ): Promise<string> {
   const tenantId =
     tenant && typeof tenant === 'object' ? tenant.id : tenant || 'org'
@@ -1081,6 +1133,7 @@ async function nextNumber(
   const prefix = DOC_PREFIXES[docType] || 'DOC'
   const label = cleanFyLabel(fyInfo?.label) || String(fyAdYear)
   const seqName = DOC_TYPES.find((o) => o.value === docType)?.label || docType
+  const startNumber = Math.max(1, seriesConfig?.startNumber ?? 1)
   const key =
     fyInfo?.id != null
       ? `${docType}:${fyInfo.id}:${tenantId}`
@@ -1094,27 +1147,27 @@ async function nextNumber(
     result = await pool.query(
       `INSERT INTO doc_sequences (key, name, doc_type, last_number, fiscal_year_id, tenant_id, created_at, updated_at)
        SELECT $1, $3, $4,
-              COALESCE((SELECT last_number FROM doc_sequences WHERE key = $2), 0) + 1,
+              GREATEST(COALESCE((SELECT last_number FROM doc_sequences WHERE key = $2), 0) + 1, $7),
               $5, $6, now(), now()
        ON CONFLICT (key)
-       DO UPDATE SET last_number = doc_sequences.last_number + 1,
+       DO UPDATE SET last_number = GREATEST(doc_sequences.last_number + 1, COALESCE(doc_sequences.start_number, 1)),
                      fiscal_year_id = COALESCE(doc_sequences.fiscal_year_id, EXCLUDED.fiscal_year_id),
                      tenant_id = COALESCE(doc_sequences.tenant_id, EXCLUDED.tenant_id),
                      updated_at = now()
        RETURNING last_number`,
-      [key, legacyKey, seqName, docType, fyDbId, tenantDbId],
+      [key, legacyKey, seqName, docType, fyDbId, tenantDbId, startNumber],
     )
   } else {
     result = await pool.query(
       `INSERT INTO doc_sequences (key, name, doc_type, last_number, fiscal_year_id, tenant_id, created_at, updated_at)
-       VALUES ($1, $2, $3, 1, $4, $5, now(), now())
+       VALUES ($1, $2, $3, GREATEST($4, 1), $5, $6, now(), now())
        ON CONFLICT (key)
-       DO UPDATE SET last_number = doc_sequences.last_number + 1,
+       DO UPDATE SET last_number = GREATEST(doc_sequences.last_number + 1, COALESCE(doc_sequences.start_number, 1)),
                      fiscal_year_id = COALESCE(doc_sequences.fiscal_year_id, EXCLUDED.fiscal_year_id),
                      tenant_id = COALESCE(doc_sequences.tenant_id, EXCLUDED.tenant_id),
                      updated_at = now()
        RETURNING last_number`,
-      [key, seqName, docType, fyDbId, tenantDbId],
+      [key, seqName, docType, startNumber, fyDbId, tenantDbId],
     )
   }
   const seq = Number(result.rows[0]?.last_number ?? 0)
@@ -1256,13 +1309,51 @@ export async function postDocument(
         `The fiscal year ${fiscalYear.label || ''} is closed — entries in this period cannot be posted. Reopen it in Settings → Fiscal Years to post.`,
       )
     }
-    const number = await nextNumber(
-      payload,
-      doc.docType,
-      doc.date,
-      fiscalYear,
-      doc.tenant,
-    )
+    // Series rules from Settings → Number series: a disabled series issues no
+    // automatic numbers, and a non-incremental (manual) series expects the
+    // number typed on the voucher. In both cases a manual number is kept
+    // as-is instead of being overwritten by nextNumber().
+    const seriesConfig = await loadSeriesConfig(payload, String(doc.docType), fiscalYear, doc.tenant)
+    const seriesLabel = DOC_TYPES.find((t) => t.value === doc.docType)?.label || String(doc.docType)
+    const typedNumber = typeof doc.number === 'string' ? doc.number : ''
+    const decision = decideDocumentNumber(seriesConfig, typedNumber, seriesLabel)
+    if (decision.use === 'error') throw new Error(decision.message)
+    const manualNumber = decision.use === 'manual' ? decision.number : ''
+    const number =
+      decision.use === 'manual'
+        ? decision.number
+        : await nextNumber(
+            payload,
+            doc.docType,
+            doc.date,
+            fiscalYear,
+            doc.tenant,
+            seriesConfig,
+          )
+    if (decision.use === 'manual') {
+      // A typed number must not collide with one already issued for this
+      // doc type in this company.
+      const clash = await payload.find({
+        collection: 'documents',
+        where: {
+          and: [
+            { docType: { equals: doc.docType } },
+            { number: { equals: number } },
+            ...(doc.tenant ? [{ tenant: { equals: typeof doc.tenant === 'object' ? doc.tenant.id : doc.tenant } }] : []),
+            { id: { not_equals: doc.id } },
+          ],
+        },
+        limit: 1,
+        depth: 0,
+        pagination: false,
+        overrideAccess: true,
+      })
+      if (clash.docs.length > 0) {
+        throw new Error(
+          `Document number ${number} is already used for ${seriesLabel} — choose another number.`,
+        )
+      }
+    }
 
     const updated = await payload.update({
       collection: 'documents',
@@ -1512,13 +1603,23 @@ export const Documents: CollectionConfig = {
             )
           }
           const fiscalYear = await findFiscalYearForDate(req.payload, doc.date, doc.tenant)
-          const number = await nextNumber(
-            req.payload,
-            doc.docType,
-            doc.date,
-            fiscalYear,
-            doc.tenant,
-          )
+          // Same series rules as posting: honour the series number floor, skip
+          // auto-numbering for a disabled or manual series when a number was
+          // typed on the order.
+          const orderSeries = await loadSeriesConfig(req.payload, String(doc.docType), fiscalYear, doc.tenant)
+          const typedOrderNumber =
+            typeof doc.number === 'string' && doc.number.trim() !== '' ? doc.number.trim() : ''
+          const number =
+            orderSeries && (orderSeries.status === 'disabled' || orderSeries.incremental === false) && typedOrderNumber
+              ? typedOrderNumber
+              : await nextNumber(
+                  req.payload,
+                  doc.docType,
+                  doc.date,
+                  fiscalYear,
+                  doc.tenant,
+                  orderSeries,
+                )
           const updated = await req.payload.update({
             collection: 'documents',
             id: doc.id,

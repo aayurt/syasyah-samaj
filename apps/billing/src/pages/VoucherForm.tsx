@@ -43,6 +43,7 @@ import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useBalanceSnap } from '../components/BalanceBar'
 import { api, fmt, useSyncState } from '../lib/api'
 import { useT } from '../lib/i18n'
+import { pickGoverningSeries, seriesNeedsManualNumber } from '../lib/numberSeries'
 import { useCachedList } from '../lib/useCachedList'
 import { useCalendar } from '../lib/calendar'
 import { calcEval } from '../lib/calcEval'
@@ -59,6 +60,7 @@ import {
   type BillingSettings,
   type Currency,
   CURRENCIES,
+  type DocSequence,
   type DocType,
   type Document,
   type Item,
@@ -564,6 +566,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const { docs: items, setDocs: setItems } = useCachedList<Item>('items', { sort: 'name', ...tenantQuery })
   const { docs: taxTypesRaw, setDocs: setTaxTypesRaw } = useCachedList<TaxType>('tax-types', tenantQuery)
   const taxTypes = taxTypesRaw.filter((t) => t.active !== false)
+  // Number series are loaded below, once docType/tenantId are known.
   // Per-item stock levels (on-hand + AVCO) so each line can show its cost and
   // profit margin / "→ Inventory" hint live, without a server round-trip.
   const [levels, setLevels] = useState<StockLevel[]>([])
@@ -593,6 +596,22 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   // Form state
   const urlType = searchParams.get('type') as DocType | null
   const [docType, setDocType] = useState<DocType>(urlType || (urlDocType as DocType) || 'journal-voucher')
+
+  // Number series for this document type — decides whether the voucher numbers
+  // itself (Auto) or asks for a typed number (Manual / disabled series).
+  // Filtered by doc type so the read carries a `where` (cache-first reads with
+  // a plain query would keep serving a pre-change series status, and the mode
+  // shown here must match what posting enforces).
+  const { docs: numberSeries } = useCachedList<DocSequence>('doc-sequences', {
+    limit: 100,
+    depth: 0,
+    where: JSON.stringify({ docType: { equals: docType } }),
+  })
+  const governingSeries = useMemo(
+    () => pickGoverningSeries(numberSeries, docType, safeRelId(tenantId)),
+    [numberSeries, docType, tenantId],
+  )
+  const seriesNeedsManual = seriesNeedsManualNumber(governingSeries)
   const updateDocType = (dt: DocType) => {
     setDocType(dt)
     setInvoicePrefix(DOC_PREFIXES[dt] || 'INV')
@@ -678,6 +697,14 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const [numberManual, setNumberManual] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
   const [nextNumberPreview, setNextNumberPreview] = useState('')
+
+  // A manual or disabled series cannot auto-number, so start these vouchers in
+  // Manual mode: the number field is typeable and the posting endpoint receives
+  // the number the user actually wrote instead of assigning the next one.
+  useEffect(() => {
+    if (mode === 'edit') return
+    if (seriesNeedsManual) setNumberManual(true)
+  }, [seriesNeedsManual, docType, mode])
 
   // The type chooser navigates /vouchers/new → /vouchers/new/<type> without
   // remounting this component, so adopt the type from the URL when it changes.
@@ -1362,6 +1389,19 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                   </button>
                 </div>
               </div>
+              {seriesNeedsManual && (
+                <p className="mt-2 rounded bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  {governingSeries?.status === 'disabled'
+                    ? t(
+                        'vouchers.seriesDisabledNotice',
+                        'The number series for this document type is disabled — type the document number above.',
+                      )
+                    : t(
+                        'vouchers.seriesManualNotice',
+                        'This series uses manual numbering — type the document number above.',
+                      )}
+                </p>
+              )}
             </div>
 
             {/* Date */}

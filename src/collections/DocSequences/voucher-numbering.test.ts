@@ -59,7 +59,22 @@ describe('Phase 3 — branch-scoped voucher numbering', () => {
 
   it('nextNumber uses atomic UPSERT (ON CONFLICT) for concurrency', () => {
     expect(source).toContain('ON CONFLICT (key)')
-    expect(source).toContain('DO UPDATE SET last_number = doc_sequences.last_number + 1')
+    expect(source).toContain('DO UPDATE SET last_number = GREATEST(doc_sequences.last_number + 1')
+  })
+
+  it('nextNumber never issues a number below the series number (start_number)', () => {
+    // GREATEST(last_number + 1, start_number): raising the series number moves
+    // the series forward without renumbering posted documents.
+    expect(source).toContain('COALESCE(doc_sequences.start_number, 1)')
+    expect(source).toContain(
+      'GREATEST(COALESCE((SELECT last_number FROM doc_sequences WHERE key = $2), 0) + 1, $7)',
+    )
+    expect(source).toContain('GREATEST($4, 1)')
+  })
+
+  it('posting honours a disabled or manual series', () => {
+    expect(source).toContain('decideDocumentNumber')
+    expect(source).toContain('loadSeriesConfig')
   })
 
   it('nextNumber seeds new FY key from legacy AD-year key (continuity)', () => {

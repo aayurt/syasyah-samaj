@@ -44,6 +44,7 @@ import { useFiscalYear, findOverlappingFiscalYear } from '../lib/fiscalYear'
 import ExportModal from '../components/ExportModal'
 import ImportPreviewModal from '../components/ImportPreviewModal'
 import { parseImportFile } from '../lib/importExport'
+import { nextSeriesNumber } from '../lib/numberSeries'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
 import { CURRENCIES } from '../lib/types'
@@ -1118,6 +1119,9 @@ export default function Settings() {
     fiscalYearId: number | null
     fiscalYearLabel?: string | null
     lastNumber: number
+    startNumber: number
+    incremental: boolean
+    status: 'enabled' | 'disabled'
   }[]>([])
   const [resetKey, setResetKey] = useState('')
   const [resetValue, setResetValue] = useState('')
@@ -1131,10 +1135,13 @@ export default function Settings() {
     docType: '',
     prefix: '',
     fiscalYearId: '' as string,
+    startNumber: '1',
+    incremental: true,
+    status: 'enabled' as 'enabled' | 'disabled',
   })
 
   const openSeriesNew = () => {
-    setSeriesForm({ docType: '', prefix: '', fiscalYearId: '' })
+    setSeriesForm({ docType: '', prefix: '', fiscalYearId: '', startNumber: '1', incremental: true, status: 'enabled' })
     setSeriesEditingId(null)
     setSeriesModalOpen(true)
   }
@@ -1144,6 +1151,9 @@ export default function Settings() {
       docType: s.docType,
       prefix: s.prefix,
       fiscalYearId: s.fiscalYearId ? String(s.fiscalYearId) : '',
+      startNumber: String(s.startNumber ?? 1),
+      incremental: s.incremental !== false,
+      status: s.status === 'disabled' ? 'disabled' : 'enabled',
     })
     setSeriesEditingId(s.id)
     setSeriesModalOpen(true)
@@ -1161,9 +1171,14 @@ export default function Settings() {
     }
     setSeriesSaving(true)
     try {
+      const startNumber = Math.max(1, parseInt(seriesForm.startNumber, 10) || 1)
       const body: Record<string, unknown> = {
         docType: seriesForm.docType,
         prefix: seriesForm.prefix || undefined,
+        // Series number — the floor automatic numbering may not go below.
+        startNumber,
+        incremental: seriesForm.incremental,
+        status: seriesForm.status,
       }
       if (seriesForm.fiscalYearId) body.fiscalYear = Number(seriesForm.fiscalYearId)
 
@@ -1183,6 +1198,24 @@ export default function Settings() {
       pushToast('error', seriesEditingId != null ? 'Failed to update series' : 'Failed to create series', err instanceof Error ? err.message : String(err))
     } finally {
       setSeriesSaving(false)
+    }
+  }
+
+  // Enable/disable a series in place — the same switch the posting endpoint
+  // honours: a disabled series stops issuing automatic numbers.
+  const seriesToggleStatus = async (s: (typeof sequences)[0]) => {
+    const next = s.status === 'disabled' ? 'enabled' : 'disabled'
+    try {
+      await api(`/doc-sequences/${s.id}`, { method: 'PATCH', body: { status: next } })
+      pushToast(
+        'success',
+        next === 'disabled' ? 'Series disabled' : 'Series enabled',
+        s.name,
+      )
+      await loadSequences()
+      window.dispatchEvent(new Event('billing-settings-changed'))
+    } catch (err) {
+      pushToast('error', 'Failed to update series', err instanceof Error ? err.message : String(err))
     }
   }
 
@@ -1291,20 +1324,46 @@ export default function Settings() {
     }
   }
 
+  // Series are company-scoped: the write path (POST /api/sync) rejects edits
+  // to another company's series, so listing them here would offer saves that
+  // silently never persist. Company-wide series (no tenant) are listed too
+  // because numbering falls back to them.
+  type SeriesApiDoc = {
+    id: number
+    key: string
+    name: string
+    docType: string
+    prefix: string
+    fiscalYear?: number | { id: number; label?: string | null } | null
+    lastNumber: number
+    startNumber?: number | null
+    incremental?: boolean | null
+    status?: 'enabled' | 'disabled' | null
+  }
   const loadSequences = async () => {
     try {
-      const res = await api<{
-        docs: {
-          id: number
-          key: string
-          name: string
-          docType: string
-          prefix: string
-          fiscalYear?: number | { id: number; label?: string | null } | null
-          lastNumber: number
-        }[]
-      }>('/doc-sequences', { query: { limit: 100, sort: 'key', depth: 1 } })
-      const docs = res.docs || []
+      const listQuery = { limit: 100, sort: 'key', depth: 1 } as const
+      const requests: Promise<{ docs: SeriesApiDoc[] }>[] = [
+        api<{ docs: SeriesApiDoc[] }>('/doc-sequences', {
+          query: {
+            ...listQuery,
+            where: JSON.stringify(
+              tenantId == null ? { tenant: { exists: false } } : { tenant: { equals: tenantId } },
+            ),
+          },
+        }),
+      ]
+      if (tenantId != null) {
+        requests.push(
+          api<{ docs: SeriesApiDoc[] }>('/doc-sequences', {
+            query: { ...listQuery, where: JSON.stringify({ tenant: { exists: false } }) },
+          }),
+        )
+      }
+      const responses = await Promise.all(requests)
+      const byId = new Map<number, SeriesApiDoc>()
+      for (const res of responses) for (const doc of res.docs || []) byId.set(doc.id, doc)
+      const docs = [...byId.values()].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0))
       setSequences(
         docs.map((d) => ({
           id: d.id,
@@ -1316,6 +1375,9 @@ export default function Settings() {
           fiscalYearLabel:
             d.fiscalYear && typeof d.fiscalYear === 'object' ? d.fiscalYear.label ?? null : null,
           lastNumber: d.lastNumber,
+          startNumber: Number(d.startNumber ?? 1),
+          incremental: d.incremental !== false,
+          status: d.status === 'disabled' ? 'disabled' : 'enabled',
         })),
       )
     } catch { /* non-critical */ }
@@ -1341,8 +1403,13 @@ export default function Settings() {
   // changed and cannot loop.
   useEffect(() => {
     load()
-    loadSequences()
   }, [])
+
+  // Series are company-scoped — reload them when the active company changes.
+  useEffect(() => {
+    loadSequences()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId])
 
   // The COA summary (counts, default-account pickers) is company-scoped.
   useEffect(() => {
@@ -3667,6 +3734,8 @@ export default function Settings() {
                     <th className="px-3 py-2">Name</th>
                     <th className="px-3 py-2">Doc Type</th>
                     <th className="px-3 py-2">Prefix</th>
+                    <th className="px-3 py-2 text-right">{t('settings.seriesNumber', 'Series #')}</th>
+                    <th className="px-3 py-2">{t('settings.columnStatus', 'Status')}</th>
                     <th className="px-3 py-2">FY</th>
                     <th className="px-3 py-2 text-right">Last #</th>
                     <th className="px-3 py-2 text-right">Next #</th>
@@ -3675,7 +3744,9 @@ export default function Settings() {
                 </thead>
                 <tbody>
                   {sequences.map((s) => {
-                    const next = s.lastNumber + 1
+                    // The series never issues a number below its series number.
+                    const next = nextSeriesNumber(s)
+                    const enabled = s.status !== 'disabled'
                     return (
                       <tr key={s.id} className="border-b border-slate-100 last:border-0">
                         <td className="px-3 py-2 font-medium text-slate-800">{s.name}</td>
@@ -3687,6 +3758,34 @@ export default function Settings() {
                         </td>
                         <td className="px-3 py-2 font-mono text-xs text-slate-600">
                           {s.prefix || '<none>'}
+                        </td>
+                        <td className="px-3 py-2 text-right font-mono text-slate-700">
+                          {s.startNumber || 1}
+                          {!s.incremental && (
+                            <span className="ml-1 rounded bg-amber-50 px-1 text-[10px] font-sans font-medium text-amber-700">
+                              {t('settings.seriesManual', 'manual')}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-3 py-2">
+                          <button
+                            type="button"
+                            onClick={() => void seriesToggleStatus(s)}
+                            title={
+                              enabled
+                                ? t('settings.disableSeriesHint', 'Click to disable — the series stops issuing automatic numbers.')
+                                : t('settings.enableSeriesHint', 'Click to enable automatic numbering again.')
+                            }
+                            className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs font-medium transition-colors ${
+                              enabled
+                                ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                                : 'bg-slate-100 text-slate-500 hover:bg-slate-200'
+                            }`}
+                          >
+                            {enabled
+                              ? t('settings.seriesEnabled', 'Enabled')
+                              : t('settings.seriesDisabled', 'Disabled')}
+                          </button>
                         </td>
                         <td className="px-3 py-2 text-slate-600">
                           {s.fiscalYearLabel || s.fiscalYearId ? (
@@ -3835,6 +3934,69 @@ export default function Settings() {
                   </p>
                 )}
               </div>
+
+              {/* Series Number + Incremental */}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="series-start-number"
+                    className="mb-1.5 block text-sm text-slate-600"
+                  >
+                    {t('settings.seriesNumberLabel', 'Series Number')}
+                  </label>
+                  <input
+                    id="series-start-number"
+                    type="number"
+                    min={1}
+                    value={seriesForm.startNumber}
+                    onChange={(e) => setSeriesForm((f) => ({ ...f, startNumber: e.target.value }))}
+                    className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm font-mono outline-none focus:border-slate-500 h-[38px]"
+                  />
+                  <p className="mt-1 text-xs text-slate-400">
+                    {t('settings.seriesNumberHint', 'First number this series may issue — numbering never goes below it.')}
+                  </p>
+                </div>
+                <div>
+                  <label
+                    htmlFor="series-status"
+                    className="mb-1.5 block text-sm text-slate-600"
+                  >
+                    {t('settings.seriesStatusLabel', 'Status')}
+                  </label>
+                  <select
+                    id="series-status"
+                    value={seriesForm.status}
+                    onChange={(e) =>
+                      setSeriesForm((f) => ({ ...f, status: e.target.value as 'enabled' | 'disabled' }))
+                    }
+                    className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 h-[38px]"
+                  >
+                    <option value="enabled">{t('settings.seriesEnabled', 'Enabled')}</option>
+                    <option value="disabled">{t('settings.seriesDisabled', 'Disabled')}</option>
+                  </select>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {t('settings.seriesStatusHint', 'Disabled series stop issuing automatic numbers.')}
+                  </p>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2 rounded border border-slate-200 p-3">
+                <input
+                  type="checkbox"
+                  checked={seriesForm.incremental}
+                  onChange={(e) => setSeriesForm((f) => ({ ...f, incremental: e.target.checked }))}
+                  className="mt-0.5 h-4 w-4 accent-crimson-600"
+                />
+                <span className="text-sm text-slate-700">
+                  {t('settings.seriesIncremental', 'Incremental (auto-number)')}
+                  <span className="mt-0.5 block text-xs text-slate-400">
+                    {t(
+                      'settings.seriesIncrementalHint',
+                      'On: each document takes the next number automatically. Off: type the number on the voucher (manual series).',
+                    )}
+                  </span>
+                </span>
+              </label>
 
               {/* Fiscal Year — optional */}
               <div>

@@ -105,6 +105,18 @@ export const DocSequences: CollectionConfig = {
           if (id != null) d.tenant = id
         }
 
+        // The offline sync path (POST /api/sync) forwards the active company id
+        // as a header string; Payload's relationship validation rejects a
+        // string id here with "invalid relationships: <id> 0", so a series
+        // created from Settings silently never persisted. Normalise numeric ids.
+        if (
+          d.tenant != null &&
+          typeof d.tenant !== 'object' &&
+          /^\d+$/.test(String(d.tenant))
+        ) {
+          d.tenant = Number(d.tenant)
+        }
+
         // Auto-generate key from docType + fiscalYear + tenant so sequences
         // are unique per branch, document type and fiscal year.
         if (!d.key && d.docType) {
@@ -165,6 +177,39 @@ export const DocSequences: CollectionConfig = {
       defaultValue: '{prefix}{year}-{number}',
       admin: {
         description: 'Number format template. Variables: {prefix}, {year}, {number}. Example: {prefix}{year}-{number}',
+      },
+    },
+    {
+      name: 'startNumber',
+      type: 'number',
+      defaultValue: 1,
+      min: 1,
+      admin: {
+        description:
+          'Series number — the first number this series may issue. Numbering never drops below it, and raising it above the last used number moves the series forward (e.g. continuing a physical book at 501).',
+      },
+    },
+    {
+      name: 'incremental',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: {
+        description:
+          'Incremental: assign the next number automatically. Turn off for a manual series, where the user types each document number on the voucher.',
+      },
+    },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'enabled',
+      index: true,
+      options: [
+        { label: 'Enabled', value: 'enabled' },
+        { label: 'Disabled', value: 'disabled' },
+      ],
+      admin: {
+        description:
+          'A disabled series stops issuing automatic numbers. Enter the number manually (Auto off on the voucher) if you still need to post against a retired series.',
       },
     },
     {

@@ -1988,6 +1988,18 @@ export interface DocSequence {
    */
   format?: string | null;
   /**
+   * Series number — the first number this series may issue. Numbering never drops below it, and raising it above the last used number moves the series forward (e.g. continuing a physical book at 501).
+   */
+  startNumber?: number | null;
+  /**
+   * Incremental: assign the next number automatically. Turn off for a manual series, where the user types each document number on the voucher.
+   */
+  incremental?: boolean | null;
+  /**
+   * A disabled series stops issuing automatic numbers. Enter the number manually (Auto off on the voucher) if you still need to post against a retired series.
+   */
+  status?: ('enabled' | 'disabled') | null;
+  /**
    * If set, this sequence resets each fiscal year. Leave empty for a global counter.
    */
   fiscalYear?: (number | null) | FiscalYear;
@@ -5440,6 +5452,9 @@ export interface DocSequencesSelect<T extends boolean = true> {
   docType?: T;
   prefix?: T;
   format?: T;
+  startNumber?: T;
+  incremental?: T;
+  status?: T;
   fiscalYear?: T;
   tenant?: T;
   key?: T;

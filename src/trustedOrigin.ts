@@ -4,6 +4,8 @@ export const trustedOriginsValues = [
   'http://127.0.0.1:5173',
   'http://localhost:8080',
   'https://localhost:8443',
+  // Docker dev stack reachable as https://sysyah.local:8443 (nginx maps 8443 → app).
+  'https://sysyah.local:8443',
   'https://syasyahsamaj.com',
   'http://syasyahsamaj.com',
   'capacitor://localhost', // iOS mobile app

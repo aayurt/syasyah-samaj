@@ -442,6 +442,14 @@ export interface DocSequence {
   prefix: string
   fiscalYearId: number | null
   lastNumber: number
+  /** Series number — the first number this series may issue. */
+  startNumber: number
+  /** Assign the next number automatically; false means manual numbering. */
+  incremental: boolean
+  /** A disabled series stops issuing automatic numbers. */
+  status: 'enabled' | 'disabled'
+  /** Owning branch, or null/absent for a company-wide series. */
+  tenant?: number | { id: number } | null
 }
 
 export type ClaimStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'reimbursed'

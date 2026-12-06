@@ -101,3 +101,56 @@ describe('doc_sequences doc_type enum', () => {
     expect(docTypeField.options).toBe(DOC_TYPE_OPTIONS)
   })
 })
+
+describe('series write hook', () => {
+  const beforeValidate = DocSequences.hooks?.beforeValidate?.[0] as unknown as (args: {
+    data: Record<string, unknown>
+    operation: 'create' | 'update'
+    req?: unknown
+  }) => Record<string, unknown>
+
+  it('coerces a numeric-string tenant to a number', () => {
+    // POST /api/sync forwards the active company id as a header string, and
+    // Payload's relationship validation rejects it with
+    // "invalid relationships: 694 0" — which made a series created from
+    // Settings silently never persist.
+    const out = beforeValidate({
+      data: { docType: 'payment-voucher', tenant: '694' },
+      operation: 'create',
+      req: { user: null },
+    })
+    expect(out.tenant).toBe(694)
+  })
+
+  it('leaves a numeric tenant and a populated relation untouched', () => {
+    const numeric = beforeValidate({
+      data: { docType: 'payment-voucher', tenant: 694 },
+      operation: 'create',
+      req: { user: null },
+    })
+    expect(numeric.tenant).toBe(694)
+
+    const populated = beforeValidate({
+      data: { docType: 'payment-voucher', tenant: { id: 694 } },
+      operation: 'create',
+      req: { user: null },
+    })
+    expect(populated.tenant).toEqual({ id: 694 })
+  })
+
+  it('builds the key from doc type, fiscal year and company', () => {
+    const withFy = beforeValidate({
+      data: { docType: 'sales-invoice', fiscalYear: 1157, tenant: 694 },
+      operation: 'create',
+      req: { user: null },
+    })
+    expect(withFy.key).toBe('sales-invoice:1157:694')
+
+    const companyWide = beforeValidate({
+      data: { docType: 'sales-invoice', tenant: 694 },
+      operation: 'create',
+      req: { user: null },
+    })
+    expect(companyWide.key).toBe('sales-invoice:default:694')
+  })
+})
