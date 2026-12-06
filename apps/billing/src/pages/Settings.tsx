@@ -14,7 +14,10 @@ import {
   HelpCircle,
   Lock,
   LogOut,
+  Mail,
+  MapPin,
   Pencil,
+  Phone,
   Plus,
   RotateCcw,
   Save,
@@ -69,6 +72,7 @@ import { useTooltips } from '../hooks/useTooltips'
 import NepaliDateInput from '../components/NepaliDateInput'
 import AccountSelect from '../components/AccountSelect'
 import SearchSelect from '../components/SearchSelect'
+import SwitchOrganisationModal, { type OrganisationOption } from '../components/SwitchOrganisationModal'
 
 /* ─── Language toggle ──────────────────────────────────────── */
 function LanguageToggle() {
@@ -604,7 +608,7 @@ export default function Settings() {
   const navigate = useNavigate()
   const { section: activeSection } = useParams<{ section?: string }>()
   const { update: updateCalendar } = useCalendar()
-  const { tenantId, tenants, setTenantId } = useTenant()
+  const { tenantId, tenants, setTenantId, isIllaka } = useTenant()
   const tenantQuery = useTenantQuery()
   const { data: session } = authClient.useSession()
   const userRole = (session?.user as any)?.role as string | undefined
@@ -628,12 +632,23 @@ export default function Settings() {
   const [savingTenant, setSavingTenant] = useState(false)
   const [tenantError, setTenantError] = useState('')
   const [multiCompanySaving, setMultiCompanySaving] = useState(false)
+  const [editingProfile, setEditingProfile] = useState(false)
+  const [switchOrgOpen, setSwitchOrgOpen] = useState(false)
 
   const parentCompanies = useMemo(() => {
     return subCompanies.filter(
       (tn) => tn.type === 'central' || (!tn.parent && tn.code === 'C00') || !tn.parent,
     )
   }, [subCompanies])
+
+  // The company list exists independently of the multi-company flag: a flag can
+  // be switched off while several companies are already registered, so the page
+  // must show them read-only instead of claiming single-company mode.
+  const allCompanies = useMemo(
+    () => (subCompanies.length ? subCompanies : tenants),
+    [subCompanies, tenants],
+  )
+  const hasMultipleCompanies = allCompanies.length > 1
 
   // The non-profit / VAT profile is stored per parent organisation, so the
   // company settings edit the profile of the active company's parent (branches
@@ -806,6 +821,68 @@ export default function Settings() {
     companyCurrency !== savedCompany.current.currency ||
     isProfitMaking !== savedCompany.current.isProfitMaking
   const [companySaved, setCompanySaved] = useState(false)
+
+  // Companies rendered by the Switch Organisation picker. Parent companies are
+  // those without a parent reference; everything else nests under its parent.
+  const orgOptions = useMemo<OrganisationOption[]>(() => {
+    return allCompanies.map((tn: any) => {
+      const rawParent = tn.parentId ?? tn.parent
+      const parentId = rawParent
+        ? typeof rawParent === 'object'
+          ? String(rawParent.id)
+          : String(rawParent)
+        : null
+      return {
+        id: String(tn.id),
+        name: tn.name || '',
+        code: tn.code || '',
+        type: tn.type === 'central' ? ('central' as const) : ('illaka' as const),
+        parentId,
+      }
+    })
+  }, [allCompanies])
+
+  const activeChildren = useMemo(
+    () => (activeOrgTenant ? getChildrenForParent(activeOrgTenant.id) : []),
+    [activeOrgTenant, getChildrenForParent],
+  )
+
+  const activeTenantName = useMemo(() => {
+    const found = allCompanies.find((tn: any) => String(tn.id) === String(tenantId))
+    return found?.name || ''
+  }, [allCompanies, tenantId])
+
+  // Read-only profile values: prefer the parent tenant record (the canonical
+  // company profile) and fall back to the globals mirror for legacy data.
+  const profileDisplay = useMemo(() => {
+    const tenant = activeOrgTenant as any
+    const currencyLabel = CURRENCIES.find((c) => c.code === companyCurrency)?.label || companyCurrency || '—'
+    return {
+      name: tenant?.name || companyName || '—',
+      code: tenant?.code || '',
+      slug: tenant?.slug || '',
+      pan: tenant?.pan || companyPan || '—',
+      phone: tenant?.contactInfo?.phone || companyContact || '—',
+      email: tenant?.contactInfo?.email || companyEmail || '—',
+      address: tenant?.location?.address || companyAddress || '—',
+      currencyLabel,
+      profitMaking: tenant ? tenant.isNonProfit !== true : isProfitMaking,
+      logo: companyLogo,
+      isBranch: !!tenant && String(tenant.id) !== String(tenantId),
+    }
+  }, [
+    activeOrgTenant,
+    companyName,
+    companyPan,
+    companyContact,
+    companyEmail,
+    companyAddress,
+    companyCurrency,
+    isProfitMaking,
+    companyLogo,
+    tenantId,
+  ])
+
 
   // The tenant list can arrive after the global settings load, so keep the
   // profile checkbox in step with the active parent company.
@@ -1457,7 +1534,11 @@ export default function Settings() {
     setTimeFormat(savedCalendar.current.timeFormat as '12h' | '24h')
   }
 
-  const persistCompany = () => {
+  const persistCompany = (): boolean => {
+    if (!companyName.trim()) {
+      pushToast('error', 'Company name is required', 'Enter the organisation name before saving.')
+      return false
+    }
     const body = { companyName, companyPan, companyContact, companyEmail, companyAddress, companyLogo, defaultCurrency: companyCurrency, isProfitMaking }
     try {
       const cached = JSON.parse(localStorage.getItem('billing.settingsCache') || '{}')
@@ -1482,16 +1563,37 @@ export default function Settings() {
     setTimeout(() => setCompanySaved(false), 2000)
     // Fire-and-forget: sync to server in background
     api('/globals/billing-settings', { method: 'POST', body }).catch(() => { })
-    // The org profile itself lives on the parent company.
+    // The org profile itself lives on the parent company. Persist it there too
+    // so the header company switcher / tenant list agree with this form instead
+    // of silently keeping the old name, PAN and contact details.
     if (isSuperAdmin && activeOrgTenant) {
       api(`/tenants/${activeOrgTenant.id}`, {
         method: 'PATCH',
         immediate: true,
-        body: { isNonProfit: !isProfitMaking },
+        body: {
+          name: companyName.trim(),
+          pan: companyPan.trim(),
+          contactInfo: {
+            phone: companyContact.trim(),
+            email: companyEmail.trim(),
+          },
+          location: { address: companyAddress.trim() },
+          isNonProfit: !isProfitMaking,
+        },
       })
-        .then(() => window.dispatchEvent(new Event('billing-settings-changed')))
-        .catch(() => { })
+        .then(() => {
+          window.dispatchEvent(new Event('billing-settings-changed'))
+          loadSubCompanies()
+        })
+        .catch((err: unknown) => {
+          pushToast(
+            'error',
+            'Company profile saved locally, but the company record did not update',
+            err instanceof Error ? err.message : String(err),
+          )
+        })
     }
+    return true
   }
 
   const cancelCompany = () => {
@@ -1504,6 +1606,51 @@ export default function Settings() {
     setCompanyLogo(s.logo)
     setCompanyCurrency(s.currency)
     setIsProfitMaking(s.isProfitMaking)
+  }
+
+  const startEditProfile = () => {
+    if (!isSuperAdmin) return
+    const tenant = activeOrgTenant as any
+    const seeded = {
+      name: tenant?.name || companyName,
+      pan: tenant?.pan || companyPan,
+      contact: tenant?.contactInfo?.phone || companyContact,
+      email: tenant?.contactInfo?.email || companyEmail,
+      address: tenant?.location?.address || companyAddress,
+      logo: companyLogo,
+      currency: companyCurrency,
+      isProfitMaking: tenant ? tenant.isNonProfit !== true : isProfitMaking,
+    }
+    setCompanyName(seeded.name)
+    setCompanyPan(seeded.pan)
+    setCompanyContact(seeded.contact)
+    setCompanyEmail(seeded.email)
+    setCompanyAddress(seeded.address)
+    setCompanyLogo(seeded.logo)
+    setCompanyCurrency(seeded.currency)
+    setIsProfitMaking(seeded.isProfitMaking)
+    savedCompany.current = seeded
+    setEditingProfile(true)
+  }
+
+  const saveProfile = () => {
+    if (persistCompany()) setEditingProfile(false)
+  }
+
+  const cancelProfile = () => {
+    cancelCompany()
+    setEditingProfile(false)
+  }
+
+  const handleSwitchCompany = (nextId: string) => {
+    if (!nextId || nextId === String(tenantId)) {
+      setSwitchOrgOpen(false)
+      return
+    }
+    // Never keep half-edited profile values around across an organisation switch.
+    setEditingProfile(false)
+    setSwitchOrgOpen(false)
+    setTenantId(nextId)
   }
 
   // ── Fiscal year actions ──
@@ -2850,370 +2997,503 @@ export default function Settings() {
 
       {/* ── 2. Company Profile ───────────────────────────────── */}
       {activeSection === 'company' && (
-        <Section
-          title={t('settings.companyProfile')}
-          subtitle={companyName || t('hint.company')}
-          icon={Building2}
-          hasChanges={companyDirty}
-          saved={companySaved}
-          onSave={() => void persistCompany()}
-          onCancel={cancelCompany}
-        >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label className="text-sm text-slate-600">{t('settings.companyName')}</label>
-              <input
-                type="text"
-                value={companyName}
-                onChange={(e) => setCompanyName(e.target.value)}
-                placeholder="e.g. Syasyah Samaj"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="text-sm text-slate-600">{t('settings.defaultCurrency')}</label>
-              <select
-                value={companyCurrency}
-                onChange={(e) => setCompanyCurrency(e.target.value as Currency)}
-                className={inputCls}
-              >
-                {CURRENCIES.map((c) => (
-                  <option key={c.code} value={c.code}>{c.label}</option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-sm text-slate-600">{t('settings.panNumber')}</label>
-              <input
-                type="text"
-                value={companyPan}
-                onChange={(e) => setCompanyPan(e.target.value)}
-                placeholder="e.g. 123456789"
-                className={`${inputCls} font-mono`}
-              />
-            </div>
-            <div>
-              <label className="text-sm text-slate-600">{t('settings.contactNumber')}</label>
-              <input
-                type="tel"
-                value={companyContact}
-                onChange={(e) => setCompanyContact(e.target.value)}
-                placeholder="e.g. +977-1-4567890"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="text-sm text-slate-600">{t('common.email')}</label>
-              <input
-                type="email"
-                value={companyEmail}
-                onChange={(e) => setCompanyEmail(e.target.value)}
-                placeholder="e.g. info@syasyahsamaj.com"
-                className={inputCls}
-              />
-            </div>
-            <div>
-              <label className="text-sm text-slate-600">{t('settings.logoUrl')}</label>
-              <input
-                type="text"
-                value={companyLogo}
-                onChange={(e) => setCompanyLogo(e.target.value)}
-                placeholder="https://example.com/logo.png"
-                className={inputCls}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="text-sm text-slate-600">{t('settings.address')}</label>
-              <textarea
-                value={companyAddress}
-                onChange={(e) => setCompanyAddress(e.target.value)}
-                rows={2}
-                placeholder="Registered address"
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-              />
-            </div>
-            <div className="sm:col-span-2 flex items-center gap-3">
-              {isSuperAdmin ? (
-                <label className="text-sm text-slate-600 cursor-pointer flex items-center gap-2">
-                  <input
-                    type="checkbox"
-                    checked={isProfitMaking}
-                    onChange={(e) => setIsProfitMaking(e.target.checked)}
-                    className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                  />
-                  {t('settings.isProfitMaking')} — {t('settings.isProfitMakingHint')}
-                </label>
-              ) : (
-                <p className="text-sm text-slate-600">
-                  {t('settings.orgProfile', 'Organisation profile')}:{' '}
-                  {isProfitMaking
-                    ? t('settings.isProfitMaking')
-                    : t('settings.nonProfitOrg', 'Non-profit organisation')}
-                  {' — '}
-                  {t('settings.orgProfileSuperAdmin', 'Only a super-admin can change this.')}
-                </p>
-              )}
-            </div>
-          </div>
-          {companyLogo && (
-            <div className="mt-3 flex items-center gap-3">
-              <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
-              <img
-                src={companyLogo}
-                alt="Logo"
-                className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
-                onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-              />
-            </div>
-          )}
-
-          {/* ── Sub-Companies / Multi-Company Section ── */}
-          <div className="mt-8 border-t border-slate-200 pt-6">
-            {/* ── Super Admin Multi-Company Toggle Card ── */}
-            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 mb-6 shadow-2xs">
-              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <Building2 size={18} className="text-crimson-600" />
-                    <h3 className="text-sm font-semibold text-slate-800">
-                      {t('settings.multiCompanyToggle', 'Multi-Company & Sub-Companies')}
-                    </h3>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
-                      <Lock size={10} />
-                      {t('settings.superAdminOnly', 'Super Admin Only')}
-                    </span>
-                  </div>
-                  <p className="text-xs text-slate-500 max-w-xl">
-                    {t(
-                      'settings.multiCompanyDesc',
-                      'Enable multiple sub-companies, branches, and multi-tenant accounting under Syasyah Samaj. When disabled, the system operates in single-company mode for Syasyah Samaj (default).',
-                    )}
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 shrink-0">
-                  {isSuperAdmin ? (
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={multiCompanyEnabled}
-                      disabled={multiCompanySaving}
-                      onClick={toggleMultiCompany}
-                      className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-crimson-500 focus:ring-offset-2 ${
-                        multiCompanyEnabled ? 'bg-crimson-600' : 'bg-slate-300'
-                      }`}
-                    >
-                      <span
-                        className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                          multiCompanyEnabled ? 'translate-x-5' : 'translate-x-0'
-                        }`}
-                      />
-                    </button>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">
-                      <Lock size={12} className="text-slate-400" />
-                      <span>{multiCompanyEnabled ? 'Enabled' : 'Disabled'}</span>
-                    </span>
-                  )}
-                </div>
+        <>
+          <Section
+            title={t('settings.companyProfile')}
+            subtitle={
+              activeOrgTenant
+                ? t('settings.orgProfileSubtitle', 'Organisation profile — applies to all sub-companies')
+                : companyName || t('hint.company')
+            }
+            icon={Building2}
+            hasChanges={editingProfile && companyDirty}
+            saved={editingProfile && companySaved}
+            onSave={editingProfile ? saveProfile : undefined}
+            onCancel={editingProfile ? cancelProfile : undefined}
+            action={
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {!isIllaka && orgOptions.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setSwitchOrgOpen(true)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-crimson-700"
+                  >
+                    <GitBranch size={13} />
+                    <span>{t('settings.switchOrganisation', 'Switch Organisation')}</span>
+                  </button>
+                )}
+                {isSuperAdmin && !editingProfile && (
+                  <button
+                    type="button"
+                    onClick={startEditProfile}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-crimson-700"
+                  >
+                    <Pencil size={13} />
+                    <span>{t('settings.editProfile', 'Edit Profile')}</span>
+                  </button>
+                )}
               </div>
-            </div>
-
-            {/* If Multi-Company is OFF, show clear informational state */}
-            {!multiCompanyEnabled ? (
-              <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50/40 p-6 text-center">
-                <Building2 size={24} className="mx-auto text-slate-400 mb-2" />
-                <p className="text-sm font-medium text-slate-700">
-                  Single-Company Mode Active
-                </p>
-                <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-                  The system is currently operating in single-company mode for <strong>{companyName || 'Syasyah Samaj'}</strong>.
-                  {isSuperAdmin
-                    ? ' Toggle the switch above to enable multiple companies and sub-companies.'
-                    : ' Only a Super Administrator can enable multi-company mode.'}
-                </p>
-              </div>
-            ) : (
-              /* If Multi-Company is ON, show full multi-company hierarchy */
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-slate-100 pb-4">
-                  <div>
-                    <h3 className="text-base font-semibold text-slate-800">
-                      Companies & Sub-Companies Hierarchy
-                    </h3>
-                    <p className="text-xs text-slate-500">
-                      Manage parent companies and their respective sub-companies, branches, and business units.
+            }
+          >
+            {!editingProfile ? (
+              <div className="space-y-4">
+                {profileDisplay.isBranch && (
+                  <div className="flex items-start gap-2 rounded-lg border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-800">
+                    <GitBranch size={14} className="mt-0.5 shrink-0" />
+                    <p>
+                      {t('settings.viewingAsBranch', 'Viewing as')}{' '}
+                      <strong>{activeTenantName || 'this branch'}</strong>.{' '}
+                      {t(
+                        'settings.parentProfileNote',
+                        'The profile below belongs to the parent organisation and applies to every sub-company.',
+                      )}
                     </p>
                   </div>
-                  {isSuperAdmin && (
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openCreateTenant(undefined, 'central')}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-crimson-700 transition-colors w-fit"
-                      >
-                        <Plus size={14} />
-                        <span>Add Parent Company</span>
-                      </button>
+                )}
+
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <Building2 size={11} />
+                      <span>{t('settings.organisationName', 'Organisation Name')}</span>
                     </div>
+                    <p className="mt-1 truncate text-sm font-semibold text-slate-900" title={profileDisplay.name}>
+                      {profileDisplay.name}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      {profileDisplay.isBranch ? 'Parent organisation' : 'Parent company'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <Hash size={11} />
+                      <span>{t('settings.panNumber')}</span>
+                    </div>
+                    <p className="mt-1 truncate font-mono text-sm font-semibold text-slate-900">
+                      {profileDisplay.pan}
+                    </p>
+                    {profileDisplay.code && (
+                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">Code: {profileDisplay.code}</p>
+                    )}
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <Phone size={11} />
+                      <span>{t('settings.contactNumber')}</span>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-semibold text-slate-900">{profileDisplay.phone}</p>
+                    <p className="mt-0.5 flex items-center gap-1 truncate text-[11px] text-slate-400" title={profileDisplay.email}>
+                      <Mail size={10} className="shrink-0" />
+                      <span className="truncate">{profileDisplay.email}</span>
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs">
+                    <div className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <MapPin size={11} />
+                      <span>{t('settings.address')}</span>
+                    </div>
+                    <p className="mt-1 line-clamp-2 text-sm font-medium text-slate-700" title={profileDisplay.address}>
+                      {profileDisplay.address}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-500">
+                  {profileDisplay.slug && <span className="font-mono">/{profileDisplay.slug}</span>}
+                  <span>
+                    {t('settings.defaultCurrency')}:{' '}
+                    <strong className="text-slate-700">{profileDisplay.currencyLabel}</strong>
+                  </span>
+                  <span>
+                    {t('settings.orgType', 'Organisation type')}:{' '}
+                    <strong className="text-slate-700">
+                      {profileDisplay.profitMaking
+                        ? t('settings.isProfitMaking')
+                        : t('settings.nonProfitOrg', 'Non-profit organisation')}
+                    </strong>
+                  </span>
+                  {isSuperAdmin && activeOrgTenant && (
+                    <button
+                      type="button"
+                      onClick={() => openEditTenant(activeOrgTenant)}
+                      className="text-xs font-medium text-slate-500 underline decoration-dotted underline-offset-2 hover:text-crimson-700"
+                    >
+                      {t('settings.editCompanyRecord', 'Edit code, slug & status')}
+                    </button>
                   )}
                 </div>
 
-                {loadingTenants ? (
-                  <div className="py-6 text-center text-sm text-slate-400">Loading companies & branches…</div>
-                ) : parentCompanies.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-                    No companies configured yet. Click &ldquo;Add Parent Company&rdquo; to set up your first organization.
+                {profileDisplay.logo && (
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
+                    <img
+                      src={profileDisplay.logo}
+                      alt="Logo"
+                      className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    />
                   </div>
-                ) : (
-                  <div className="space-y-4">
-                    {parentCompanies.map((parent: any) => {
-                      const children = getChildrenForParent(parent.id)
-                      return (
-                        <div
-                          key={parent.id}
-                          className="rounded-xl border border-slate-200 bg-white overflow-hidden shadow-2xs"
-                        >
-                          {/* Parent Company Header */}
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/70 p-4">
-                            <div className="flex items-start sm:items-center gap-3">
-                              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-crimson-100 text-crimson-700 font-bold text-sm">
-                                <Building2 size={18} />
-                              </div>
-                              <div>
-                                <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-slate-900 text-sm">{parent.name}</span>
-                                  <span className="rounded bg-crimson-100 px-1.5 py-0.2 text-[10px] font-bold text-crimson-700">
-                                    Parent Company
-                                  </span>
-                                  <span
-                                    className={`inline-flex items-center rounded-full px-2 py-0.2 text-[10px] font-medium ${
-                                      parent.active !== false
-                                        ? 'bg-emerald-100 text-emerald-700'
-                                        : 'bg-slate-100 text-slate-500'
-                                    }`}
-                                  >
-                                    {parent.active !== false ? 'Active' : 'Inactive'}
-                                  </span>
-                                </div>
-                                <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-                                  {parent.code && <span className="font-mono">Code: {parent.code}</span>}
-                                  {parent.pan && <span className="font-mono">PAN: {parent.pan}</span>}
-                                  {parent.contactInfo?.phone && <span>📞 {parent.contactInfo.phone}</span>}
-                                  {parent.contactInfo?.email && <span>✉️ {parent.contactInfo.email}</span>}
-                                </div>
-                              </div>
-                            </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-slate-600">{t('settings.companyName')}</label>
+                    <input
+                      type="text"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      placeholder="e.g. Syasyah Samaj"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.defaultCurrency')}</label>
+                    <select
+                      value={companyCurrency}
+                      onChange={(e) => setCompanyCurrency(e.target.value as Currency)}
+                      className={inputCls}
+                    >
+                      {CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.panNumber')}</label>
+                    <input
+                      type="text"
+                      value={companyPan}
+                      onChange={(e) => setCompanyPan(e.target.value)}
+                      placeholder="e.g. 123456789"
+                      className={`${inputCls} font-mono`}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.contactNumber')}</label>
+                    <input
+                      type="tel"
+                      value={companyContact}
+                      onChange={(e) => setCompanyContact(e.target.value)}
+                      placeholder="e.g. +977-1-4567890"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('common.email')}</label>
+                    <input
+                      type="email"
+                      value={companyEmail}
+                      onChange={(e) => setCompanyEmail(e.target.value)}
+                      placeholder="e.g. info@syasyahsamaj.com"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.logoUrl')}</label>
+                    <input
+                      type="text"
+                      value={companyLogo}
+                      onChange={(e) => setCompanyLogo(e.target.value)}
+                      placeholder="https://example.com/logo.png"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-slate-600">{t('settings.address')}</label>
+                    <textarea
+                      value={companyAddress}
+                      onChange={(e) => setCompanyAddress(e.target.value)}
+                      rows={2}
+                      placeholder="Registered address"
+                      className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex items-center gap-3">
+                    {isSuperAdmin ? (
+                      <label className="text-sm text-slate-600 cursor-pointer flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isProfitMaking}
+                          onChange={(e) => setIsProfitMaking(e.target.checked)}
+                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        {t('settings.isProfitMaking')} — {t('settings.isProfitMakingHint')}
+                      </label>
+                    ) : (
+                      <p className="text-sm text-slate-600">
+                        {t('settings.orgProfile', 'Organisation profile')}:{' '}
+                        {isProfitMaking
+                          ? t('settings.isProfitMaking')
+                          : t('settings.nonProfitOrg', 'Non-profit organisation')}
+                        {' — '}
+                        {t('settings.orgProfileSuperAdmin', 'Only a super-admin can change this.')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {companyLogo && (
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
+                    <img
+                      src={companyLogo}
+                      alt="Logo"
+                      className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    />
+                  </div>
+                )}
+              </>
+            )}
 
-                            {isAdmin && (
-                              <div className="flex items-center gap-2 self-end sm:self-center">
-                                <button
-                                  type="button"
-                                  onClick={() => openCreateTenant(parent.id, 'illaka')}
-                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 transition-colors"
+            {/* ── Sub-Companies / Branches of the current parent organisation ── */}
+            <div className="mt-8 border-t border-slate-200 pt-6" data-testid="children-companies">
+              <div className="flex flex-col gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <h3 className="flex items-center gap-2 text-base font-semibold text-slate-800">
+                    {t('settings.subCompanies', 'Sub-Companies & Branches')}
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                      {activeChildren.length}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {activeOrgTenant
+                      ? `Companies registered under ${activeOrgTenant.name}. Switch to a branch to work in its books.`
+                      : 'Select a parent company to see its sub-companies.'}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {isAdmin && multiCompanyEnabled && activeOrgTenant && activeOrgTenant.allowSubCompanies !== false && (
+                    <button
+                      type="button"
+                      onClick={() => openCreateTenant(activeOrgTenant.id, 'illaka')}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
+                    >
+                      <Plus size={13} />
+                      <span>Add Sub-Company</span>
+                    </button>
+                  )}
+                  {isSuperAdmin && multiCompanyEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => openCreateTenant(undefined, 'central')}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-crimson-700"
+                    >
+                      <Plus size={14} />
+                      <span>Add Parent Company</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {!multiCompanyEnabled && !hasMultipleCompanies ? (
+                <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/40 p-6 text-center">
+                  <Building2 size={24} className="mx-auto mb-2 text-slate-400" />
+                  <p className="text-sm font-medium text-slate-700">Single-Company Mode Active</p>
+                  <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
+                    The system is currently operating in single-company mode for{' '}
+                    <strong>{companyName || 'Syasyah Samaj'}</strong>.
+                    {isSuperAdmin
+                      ? ' Enable multi-company below to add sub-companies.'
+                      : ' Only a Super Administrator can enable multi-company mode.'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {!multiCompanyEnabled && (
+                    <div className="mt-4 flex flex-col gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex items-start gap-2">
+                        <Lock size={14} className="mt-0.5 shrink-0" />
+                        <p>
+                          Multi-Company is <strong>disabled</strong>, but this organisation already has{' '}
+                          {allCompanies.length} companies. The hierarchy is shown read-only. Switching
+                          between companies still works.
+                          {isSuperAdmin
+                            ? ' Enable multi-company to add or edit companies.'
+                            : ' Only a Super Administrator can enable multi-company mode.'}
+                        </p>
+                      </div>
+                      {isSuperAdmin && (
+                        <button
+                          type="button"
+                          onClick={() => void toggleMultiCompany()}
+                          disabled={multiCompanySaving}
+                          className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 sm:self-center"
+                        >
+                          <Unlock size={12} />
+                          <span>Enable Multi-Company</span>
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {loadingTenants ? (
+                    <div className="py-6 text-center text-sm text-slate-400">Loading companies & branches…</div>
+                  ) : !activeOrgTenant ? (
+                    <div className="mt-4 rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
+                      No active company selected.
+                    </div>
+                  ) : activeChildren.length === 0 ? (
+                    <p className="py-4 text-xs italic text-slate-400">
+                      {multiCompanyEnabled
+                        ? `No sub-companies under ${activeOrgTenant.name} yet. Click "Add Sub-Company" above to add one.`
+                        : `No sub-companies under ${activeOrgTenant.name} yet.`}
+                    </p>
+                  ) : (
+                    <div className="mt-4 overflow-x-auto rounded-lg border border-slate-100">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-semibold uppercase text-slate-500">
+                          <tr>
+                            <th className="px-3 py-2">Code</th>
+                            <th className="px-3 py-2">Sub-Company Name</th>
+                            <th className="px-3 py-2">PAN</th>
+                            <th className="px-3 py-2">Contact</th>
+                            <th className="px-3 py-2">Status</th>
+                            <th className="px-3 py-2 text-right">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {activeChildren.map((sub: any) => (
+                            <tr
+                              key={sub.id}
+                              className={`transition-colors hover:bg-slate-50/60 ${
+                                String(sub.id) === String(tenantId) ? 'bg-crimson-50/60' : ''
+                              }`}
+                            >
+                              <td className="px-3 py-2 font-mono font-medium text-slate-700">
+                                {sub.code || '—'}
+                              </td>
+                              <td className="px-3 py-2">
+                                <div className="flex items-center gap-1.5 font-semibold text-slate-900">
+                                  <span className="text-slate-300">↳</span>
+                                  {sub.name}
+                                  {String(sub.id) === String(tenantId) && (
+                                    <span className="rounded bg-crimson-600 px-1.5 py-0.2 text-[10px] font-bold text-white">
+                                      Current
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="pl-3.5 font-mono text-[10px] text-slate-400">/{sub.slug}</div>
+                              </td>
+                              <td className="px-3 py-2 font-mono text-slate-600">{sub.pan || '—'}</td>
+                              <td className="px-3 py-2 text-slate-600">
+                                {sub.contactInfo?.phone && <div>📞 {sub.contactInfo.phone}</div>}
+                                {sub.contactInfo?.email && <div className="text-slate-400">✉️ {sub.contactInfo.email}</div>}
+                                {!sub.contactInfo?.phone && !sub.contactInfo?.email && <span className="text-slate-400">—</span>}
+                              </td>
+                              <td className="px-3 py-2">
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2 py-0.2 text-[10px] font-medium ${
+                                    sub.active !== false
+                                      ? 'bg-emerald-100 text-emerald-700'
+                                      : 'bg-slate-100 text-slate-500'
+                                  }`}
                                 >
-                                  <Plus size={13} />
-                                  <span>Add Sub-Company</span>
-                                </button>
-                                {isSuperAdmin && (
+                                  {sub.active !== false ? 'Active' : 'Inactive'}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-right">
+                                {String(sub.id) !== String(tenantId) && (
                                   <button
                                     type="button"
-                                    onClick={() => openEditTenant(parent)}
-                                    className="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 transition-colors"
-                                    title="Edit Company (super-admin only)"
+                                    onClick={() => handleSwitchCompany(String(sub.id))}
+                                    className="mr-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                                    title="Switch to this sub-company"
+                                  >
+                                    Switch
+                                  </button>
+                                )}
+                                {isAdmin && multiCompanyEnabled && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openEditTenant(sub)}
+                                    className="rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                                    title="Edit Sub-Company"
                                   >
                                     <Pencil size={13} />
                                   </button>
                                 )}
-                              </div>
-                            )}
-                          </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
 
-                          {/* Sub-Companies Section */}
-                          <div className="p-4 bg-white">
-                            <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2 flex items-center justify-between">
-                              <span>Sub-Companies & Branches ({children.length})</span>
-                            </div>
-
-                            {children.length === 0 ? (
-                              <p className="text-xs text-slate-400 italic py-2">
-                                No sub-companies under {parent.name} yet. Click &ldquo;Add Sub-Company&rdquo; above to add one.
-                              </p>
-                            ) : (
-                              <div className="overflow-x-auto rounded-lg border border-slate-100">
-                                <table className="w-full text-left text-xs">
-                                  <thead className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-semibold uppercase text-slate-500">
-                                    <tr>
-                                      <th className="px-3 py-2">Code</th>
-                                      <th className="px-3 py-2">Sub-Company Name</th>
-                                      <th className="px-3 py-2">PAN</th>
-                                      <th className="px-3 py-2">Contact</th>
-                                      <th className="px-3 py-2">Status</th>
-                                      {isAdmin && <th className="px-3 py-2 text-right">Actions</th>}
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-slate-100">
-                                    {children.map((sub) => (
-                                      <tr key={sub.id} className="hover:bg-slate-50/60 transition-colors">
-                                        <td className="px-3 py-2 font-mono font-medium text-slate-700">
-                                          {sub.code || '—'}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                          <div className="font-semibold text-slate-900 flex items-center gap-1.5">
-                                            <span className="text-slate-300">↳</span>
-                                            {sub.name}
-                                          </div>
-                                          <div className="text-[10px] text-slate-400 font-mono pl-3.5">
-                                            /{sub.slug}
-                                          </div>
-                                        </td>
-                                        <td className="px-3 py-2 font-mono text-slate-600">
-                                          {sub.pan || '—'}
-                                        </td>
-                                        <td className="px-3 py-2 text-slate-600">
-                                          {sub.contactInfo?.phone && <div>📞 {sub.contactInfo.phone}</div>}
-                                          {sub.contactInfo?.email && <div className="text-slate-400">✉️ {sub.contactInfo.email}</div>}
-                                          {!sub.contactInfo?.phone && !sub.contactInfo?.email && <span className="text-slate-400">—</span>}
-                                        </td>
-                                        <td className="px-3 py-2">
-                                          <span
-                                            className={`inline-flex items-center rounded-full px-2 py-0.2 text-[10px] font-medium ${
-                                              sub.active !== false
-                                                ? 'bg-emerald-100 text-emerald-700'
-                                                : 'bg-slate-100 text-slate-500'
-                                            }`}
-                                          >
-                                            {sub.active !== false ? 'Active' : 'Inactive'}
-                                          </span>
-                                        </td>
-                                        {isAdmin && (
-                                          <td className="px-3 py-2 text-right">
-                                            <button
-                                              type="button"
-                                              onClick={() => openEditTenant(sub)}
-                                              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-                                              title="Edit Sub-Company"
-                                            >
-                                              <Pencil size={13} />
-                                            </button>
-                                          </td>
-                                        )}
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )
-                    })}
+            {/* ── Super Admin Multi-Company Toggle Card ── */}
+            <div className="mt-8 border-t border-slate-200 pt-6">
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 shadow-2xs">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <Building2 size={18} className="text-crimson-600" />
+                      <h3 className="text-sm font-semibold text-slate-800">
+                        {t('settings.multiCompanyToggle', 'Multi-Company & Sub-Companies')}
+                      </h3>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-semibold text-purple-700">
+                        <Lock size={10} />
+                        {t('settings.superAdminOnly', 'Super Admin Only')}
+                      </span>
+                    </div>
+                    <p className="max-w-xl text-xs text-slate-500">
+                      {t(
+                        'settings.multiCompanyDesc',
+                        'Enable multiple sub-companies, branches, and multi-tenant accounting under Syasyah Samaj. When disabled, the system operates in single-company mode for Syasyah Samaj (default).',
+                      )}
+                    </p>
                   </div>
-                )}
+
+                  <div className="flex shrink-0 items-center gap-3">
+                    {isSuperAdmin ? (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={multiCompanyEnabled}
+                        disabled={multiCompanySaving}
+                        onClick={toggleMultiCompany}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-crimson-500 focus:ring-offset-2 ${
+                          multiCompanyEnabled ? 'bg-crimson-600' : 'bg-slate-300'
+                        }`}
+                      >
+                        <span
+                          className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                            multiCompanyEnabled ? 'translate-x-5' : 'translate-x-0'
+                          }`}
+                        />
+                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-500">
+                        <Lock size={12} className="text-slate-400" />
+                        <span>{multiCompanyEnabled ? 'Enabled' : 'Disabled'}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
               </div>
-            )}
-          </div>
-        </Section>
+            </div>
+          </Section>
+
+          <SwitchOrganisationModal
+            open={switchOrgOpen}
+            onClose={() => setSwitchOrgOpen(false)}
+            companies={orgOptions}
+            currentId={String(tenantId || '')}
+            onSwitch={handleSwitchCompany}
+            canAddParent={isSuperAdmin && multiCompanyEnabled}
+            onAddParent={() => {
+              setSwitchOrgOpen(false)
+              openCreateTenant(undefined, 'central')
+            }}
+          />
+        </>
       )}
 
       {/* ── 3. Fiscal Settings ───────────────────────────────── */}
