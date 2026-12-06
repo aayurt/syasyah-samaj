@@ -134,7 +134,6 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
       { to: '/reports/fixed-asset-summary', label: 'Fixed Asset Summary', labelKey: 'nav.fixedAssetSummary', icon: Building2, feature: 'fixedAssets' },
       { to: '/reports/depreciation-schedule', label: 'Depreciation Schedule', labelKey: 'nav.depreciationSchedule', icon: Clock, feature: 'fixedAssets' },
       { to: '/reports/membership-fee-collection', label: 'Membership Fee Collection', labelKey: 'nav.membershipFeeCollection', icon: Users, feature: 'membership' },
-      { to: '/reports/donation-summary', label: 'Donation Summary', labelKey: 'nav.donationSummary', icon: Heart, feature: 'donations' },
     ],
   },
   {
@@ -158,6 +157,9 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
       { to: '/reports/consolidated-profit-loss', label: 'Consolidated Profit & Loss', labelKey: 'nav.consolidatedProfitLoss', icon: BarChart3, centralOnly: true },
       { to: '/reports/pnl', label: 'Profit & Loss', labelKey: 'nav.profitLoss', icon: BarChart3 },
       { to: '/reports/balance-sheet', label: 'Balance Sheet', labelKey: 'nav.balanceSheet', icon: Scale },
+      // Report shortcuts that used to sit under Operations — they are report
+      // views over posted data, not entry screens.
+      { to: '/reports/donation-summary', label: 'Donation Summary', labelKey: 'nav.donationSummary', icon: Heart, feature: 'donations' },
       { to: '/reports', label: 'Reports', labelKey: 'nav.reportsHub', icon: ClipboardList, end: true },
     ],
   },
