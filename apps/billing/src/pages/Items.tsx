@@ -293,17 +293,16 @@ export default function Items() {
       <Drawer
         isOpen={showForm}
         onClose={() => { setShowForm(false); setEditing(null) }}
+        width="wide"
         title={editing ? 'Edit Item' : 'New Item'}
         subtitle={editing
           ? 'Modify item details and stock settings.'
           : 'Create a new inventory or non-inventory item.'}
       >
         <form onSubmit={save} className="space-y-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? 'Edit Item' : 'New Item'}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-            <label className="text-sm text-slate-700">
+          {/* One field per row on phones; the wide drawer fits two columns. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="text-sm text-slate-700 sm:col-span-2">
               {t('items.name', 'Name')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
               <input
                 required
@@ -447,12 +446,13 @@ export default function Items() {
               />
             </label>
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
             <LiquidButton
               type="submit"
               disabled={saving}
               variant="accent"
               size="sm"
+              className="w-full sm:w-auto"
             >
               {saving ? 'Saving…' : editing ? 'Update' : 'Save'}
             </LiquidButton>
@@ -460,6 +460,7 @@ export default function Items() {
               type="button"
               variant="outline"
               size="sm"
+              className="w-full sm:w-auto"
               onClick={() => { setShowForm(false); setEditing(null) }}
             >
               Cancel

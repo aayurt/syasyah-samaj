@@ -537,13 +537,12 @@ export default function FixedAssetsPage() {
         subtitle={editing != null
           ? 'Modify asset details and depreciation settings.'
           : 'Create a new fixed asset for the register.'}
+        width="wide"
       >
         <form onSubmit={save} className="space-y-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing != null ? 'Edit Fixed Asset' : 'New Fixed Asset'}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-            <label className="text-sm text-slate-700">
+          {/* One field per row on phones; the wide drawer fits two columns. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="text-sm text-slate-700 sm:col-span-2">
               {t('fixedAssets.name', 'Name')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
               <input
                 required
@@ -575,7 +574,7 @@ export default function FixedAssetsPage() {
                       : form.usefulLifeYears,
                   })
                 }}
-                className="mt-1 min-w-[160px] w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500"
+                className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500"
               >
                 {CATEGORY_OPTIONS.map((c) => (
                   <option key={c.value} value={c.value}>
@@ -650,11 +649,23 @@ export default function FixedAssetsPage() {
               </select>
             </label>
           </div>
-          <div className="mt-3 flex items-center justify-end gap-2">
-            <LiquidButton type="button" variant="outline" size="sm" onClick={() => { setShowForm(false); setEditing(null) }}>
+          <div className="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
+            <LiquidButton
+              type="button"
+              variant="outline"
+              size="sm"
+              className="w-full sm:w-auto"
+              onClick={() => { setShowForm(false); setEditing(null) }}
+            >
               {t('common.cancel', 'Cancel')}
             </LiquidButton>
-            <LiquidButton type="submit" variant="accent" size="sm" disabled={saving}>
+            <LiquidButton
+              type="submit"
+              variant="accent"
+              size="sm"
+              className="w-full sm:w-auto"
+              disabled={saving}
+            >
               {saving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
             </LiquidButton>
           </div>

@@ -254,13 +254,13 @@ export default function ExpenseClaims() {
       <Drawer
         isOpen={showForm}
         onClose={() => { setShowForm(false); resetForm(); setError('') }}
+        width="wide"
         title="New Expense Claim"
         subtitle="Enter claimant details, expense lines, and total amount."
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">New Expense Claim</h3>
           {error && <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-500">{t('expenseClaims.title', 'Claimant')}</label>
               <input value={claimant} onChange={(e) => setClaimant(e.target.value)} placeholder="Employee name"
@@ -298,12 +298,12 @@ export default function ExpenseClaims() {
             </div>
             <div className="space-y-2">
               {lines.map((line, i) => (
-                <div key={i} className="flex items-center gap-2">
+                <div key={i} className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-2 last:border-0 last:pb-0 sm:flex-nowrap sm:border-0 sm:pb-0">
                   <input value={line.description} onChange={(e) => updateLine(i, 'description', e.target.value)}
-                    placeholder="Description" className="flex-1 rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500" />
+                    placeholder="Description" className="min-w-0 basis-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 sm:flex-1 sm:basis-auto" />
                   <input type="number" min={0} step={0.01} value={line.amount} onChange={(e) => updateLine(i, 'amount', e.target.value)}
-                    placeholder="Amount" className="w-28 rounded border border-slate-300 px-3 py-2 text-sm text-right outline-none focus:border-crimson-500" />
-                  <div className="w-48">
+                    placeholder="Amount" className="w-24 shrink-0 rounded border border-slate-300 px-3 py-2 text-sm text-right outline-none focus:border-crimson-500 sm:w-28" />
+                  <div className="w-full sm:w-48 sm:shrink-0">
                     <SearchSelect
                       value={line.accountId}
                       onChange={(v) => updateLine(i, 'accountId', v)}
@@ -316,7 +316,7 @@ export default function ExpenseClaims() {
                     />
                   </div>
                   {lines.length > 1 && (
-                    <button type="button" onClick={() => removeLine(i)} className="text-slate-400 hover:text-red-500">
+                    <button type="button" onClick={() => removeLine(i)} aria-label="Remove line" className="shrink-0 text-slate-400 hover:text-red-500">
                       <Trash2 size={14} />
                     </button>
                   )}
@@ -326,12 +326,15 @@ export default function ExpenseClaims() {
             <p className="mt-2 text-right text-sm font-medium text-slate-700">Total: {fmt(total)}</p>
           </div>
 
-          <div className="mt-4 flex items-center gap-3">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3">
             <button type="submit" disabled={submitting}
-              className="inline-flex h-[42px] items-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50">
+              className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 sm:w-auto">
               {submitting ? t('msg.saving', 'Creating…') : t('expenseClaims.newClaim', 'Create Claim')}
             </button>
-            <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }} className="text-sm text-slate-500 hover:text-slate-700">{t('common.cancel', 'Cancel')}</button>
+            <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }}
+              className="inline-flex h-[42px] w-full items-center justify-center rounded border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-800 sm:w-auto sm:border-0 sm:bg-transparent sm:px-1 sm:text-slate-500 sm:hover:bg-transparent">
+              {t('common.cancel', 'Cancel')}
+            </button>
           </div>
         </form>
       </Drawer>

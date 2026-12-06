@@ -345,6 +345,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
           <Drawer
             isOpen={showForm}
             onClose={() => { setShowForm(false); setFormError(''); setForm(emptyForm()); }}
+            width="wide"
             title="New Employee"
             subtitle="Add a new employee to the payroll roster."
           >
@@ -353,7 +354,9 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               onSubmit={(e) => e.preventDefault()}
               className="space-y-4"
             >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {/* The drawer is ~420px at sm+, so two columns is as wide as these
+                  inputs can go; phones get one field per row. */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
                   <span className="text-xs font-medium text-slate-500">Employee ID</span>
                   <input
@@ -446,7 +449,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           allowances: setRow(f.allowances, i, { label: e.target.value }),
                         }))
                       }
-                      className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
+                      className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
                     />
                     <input
                       placeholder="Allowance amount"
@@ -459,7 +462,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           allowances: setRow(f.allowances, i, { amount: e.target.value }),
                         }))
                       }
-                      className="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm"
+                      className="w-24 shrink-0 rounded border border-slate-300 px-2 py-1.5 text-sm sm:w-32"
                     />
                     <button
                       type="button"
@@ -470,7 +473,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           allowances: f.allowances.filter((_, idx) => idx !== i),
                         }))
                       }
-                      className="text-slate-400 hover:text-red-600"
+                      className="shrink-0 text-slate-400 hover:text-red-600"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -498,7 +501,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   </button>
                 </div>
                 {form.deductions.map((row, i) => (
-                  <div key={i} className="flex items-center gap-2">
+                  <div key={i} className="flex flex-wrap items-center gap-2">
                     <input
                       placeholder="Deduction head"
                       value={row.label}
@@ -508,7 +511,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           deductions: setRow(f.deductions, i, { label: e.target.value }),
                         }))
                       }
-                      className="flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
+                      className="min-w-0 basis-full rounded border border-slate-300 px-2 py-1.5 text-sm sm:flex-1 sm:basis-auto"
                     />
                     <input
                       placeholder="Deduction amount"
@@ -521,7 +524,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           deductions: setRow(f.deductions, i, { amount: e.target.value }),
                         }))
                       }
-                      className="w-32 rounded border border-slate-300 px-2 py-1.5 text-sm"
+                      className="w-24 shrink-0 rounded border border-slate-300 px-2 py-1.5 text-sm sm:w-32"
                     />
                     <select
                       aria-label={`Deduction account ${i + 1}`}
@@ -532,7 +535,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           deductions: setRow(f.deductions, i, { accountId: e.target.value }),
                         }))
                       }
-                      className="w-44 rounded border border-slate-300 px-2 py-1.5 text-sm"
+                      className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm sm:w-44 sm:flex-none"
                     >
                       <option value="">Accrued payables (default)</option>
                       {accounts.map((a) => (
@@ -551,7 +554,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                           deductions: f.deductions.filter((_, idx) => idx !== i),
                         }))
                       }
-                      className="text-slate-400 hover:text-red-600"
+                      className="shrink-0 text-slate-400 hover:text-red-600"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -565,12 +568,12 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                 </p>
               )}
 
-              <div className="flex gap-2">
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
                 <button
                   type="button"
                   onClick={handleSaveEmployee}
                   disabled={saving}
-                  className="rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
+                  className="w-full rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 sm:w-auto"
                 >
                   Save employee
                 </button>
@@ -580,7 +583,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                     setShowForm(false)
                     setFormError('')
                   }}
-                  className="rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
+                  className="w-full rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 sm:w-auto"
                 >
                   Cancel
                 </button>

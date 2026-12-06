@@ -189,6 +189,7 @@ export default function MembershipTypes() {
       <Drawer
         isOpen={showForm}
         onClose={() => { setShowForm(false); setEditing(null); setForm(emptyForm) }}
+        width="wide"
         title={editing !== null ? t('membershipTypes.editType', 'Edit Membership Type') : t('membershipTypes.newType', 'New Membership Type')}
         subtitle={editing !== null
           ? t('membershipTypes.editSubtitle', 'Modify membership type details.')
@@ -257,17 +258,17 @@ export default function MembershipTypes() {
             </span>
           </label>
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row">
             <button
               type="submit"
-              className="rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700"
+              className="w-full rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700 sm:w-auto"
             >
               {editing !== null ? t('modal.update', 'Update') : t('modal.create', 'Create')}
             </button>
             <button
               type="button"
               onClick={() => { setShowForm(false); setEditing(null); setForm(emptyForm) }}
-              className="rounded border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+              className="w-full rounded border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 sm:w-auto"
             >
               {t('common.cancel', 'Cancel')}
             </button>
