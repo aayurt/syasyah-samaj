@@ -56,7 +56,7 @@ describe('initializeChart', () => {
     expect(dbRows(payload.db, 'account-groups').length).toBe(groupsBefore)
   })
 
-  it('reuses legacy shared (tenant = null) headings instead of duplicating them', async () => {
+  it('creates company-owned headings instead of adopting legacy shared (tenant = null) rows', async () => {
     const payload = makePayload()
     dbRows(payload.db, 'account-groups').push({
       id: 999,
@@ -65,9 +65,16 @@ describe('initializeChart', () => {
       tenant: null,
     })
     const result = await initializeChart(payload, 5)
-    expect(result.createdGroups).toBe(DEFAULT_ACCOUNT_GROUPS.length - 1)
+    // A shared row is compatibility data, not this company's heading: the full
+    // chart is created for tenant 5 and the shared row is left untouched.
+    expect(result.createdGroups).toBe(DEFAULT_ACCOUNT_GROUPS.length)
     const cash = dbRows(payload.db, 'gl-accounts').find((a) => a.code === '1001')!
-    expect(cash.group).toBe(999)
+    expect(cash.group).not.toBe(999)
+    const tenantCash = dbRows(payload.db, 'account-groups').find((g) => g.id === cash.group)!
+    expect(tenantCash.tenant).toBe(5)
+    expect(tenantCash.name).toBe('Cash & Cash Equivalents')
+    const shared = dbRows(payload.db, 'account-groups').find((g) => g.id === 999)!
+    expect(shared.tenant).toBeNull()
   })
 
   it('never leaks a tenant into another tenant and keeps codes unique per tenant', async () => {

@@ -39,6 +39,7 @@ import EntryCard from '../components/EntryCard'
 import VoucherNotesCard from '../components/VoucherNotesCard'
 import PageGuide from '../components/PageGuide'
 import NewTransactionChooser from '../components/NewTransactionChooser'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useBalanceSnap } from '../components/BalanceBar'
 import { api, fmt, useSyncState } from '../lib/api'
 import { useT } from '../lib/i18n'
@@ -392,10 +393,13 @@ export function hasTypeDependentInput(
 function DocTypeSwitcher({
   docType,
   labels,
+  enabled,
   onChange,
 }: {
   docType: DocType
   labels: Record<string, string>
+  /** Transaction types the company has enabled (Settings → Transactions). */
+  enabled: (dt: string) => boolean
   onChange: (dt: DocType) => void
 }) {
   const t = useT()
@@ -415,7 +419,11 @@ function DocTypeSwitcher({
         className="max-w-[220px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-800 outline-none focus:border-slate-500"
       >
         {CATEGORY_ORDER.map((cat) => {
-          const options = Object.entries(DOC_TYPE_META).filter(([, m]) => m.category === cat.key)
+          // Hide transaction types disabled for this company (Settings → Transactions).
+          // The current type stays visible so existing documents remain editable.
+          const options = Object.entries(DOC_TYPE_META).filter(
+            ([dt, m]) => m.category === cat.key && (dt === docType || enabled(dt)),
+          )
           if (options.length === 0) return null
           return (
             <optgroup key={cat.key} label={t(cat.labelKey, cat.label)}>
@@ -539,6 +547,16 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const setup = useSetupStatus()
   const setupBlocked = !setup.loading && !setup.complete
   const { cacheVersion } = useSyncState()
+  // Company configuration — Settings → Transactions decides which document
+  // types exist. Optional hook so isolated tests render without a provider.
+  const companyConfiguration = useOptionalCompanyConfiguration()
+  const enabledDocTypes = useMemo(
+    () =>
+      Object.entries(DOC_TYPE_META).filter(
+        ([dt]) => companyConfiguration.isTransactionEnabled(dt),
+      ),
+    [companyConfiguration],
+  )
 
   // Data
   const { docs: parties, setDocs: setParties } = useCachedList<Party>('parties', { sort: 'name', ...tenantQuery })
@@ -1220,10 +1238,10 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   // No type in the URL: ask which transaction to create before showing a form.
   // Typed entry points (dashboard quick actions, invoice → receipt) keep their
   // direct URL and skip this screen.
-  if (mode === 'create' && !embedded && !id && !urlDocType && !urlType) {
+  if (mode === 'create' && !embedded && !id && (!urlDocType && !urlType || !companyConfiguration.isTransactionEnabled(docType))) {
     return (
       <NewTransactionChooser
-        types={Object.entries(DOC_TYPE_META)}
+        types={enabledDocTypes}
         onPick={(dt) => navigate(`/vouchers/new/${dt}?type=${dt}`, { replace: true })}
         onCancel={() => navigate('/vouchers')}
       />
@@ -1241,7 +1259,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
               {mode === 'edit' ? `${t('common.edit', 'Edit')} ${meta}` : t('vouchers.newTransaction', 'New Transaction')}
             </h1>
             {mode === 'create' ? (
-              <DocTypeSwitcher docType={docType} labels={docTypeLabels} onChange={requestDocTypeChange} />
+              <DocTypeSwitcher docType={docType} labels={docTypeLabels} enabled={companyConfiguration.isTransactionEnabled} onChange={requestDocTypeChange} />
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600">
                 <span
@@ -1297,7 +1315,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             {t('voucherType.label', 'Type')}
           </span>
-          <DocTypeSwitcher docType={docType} labels={docTypeLabels} onChange={requestDocTypeChange} />
+          <DocTypeSwitcher docType={docType} labels={docTypeLabels} enabled={companyConfiguration.isTransactionEnabled} onChange={requestDocTypeChange} />
         </div>
       )}
       <>

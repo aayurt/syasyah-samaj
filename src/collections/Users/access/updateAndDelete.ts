@@ -22,9 +22,14 @@ export const updateAndDeleteAccess: Access = ({ req, id }) => {
    * hook to ensure that the a tenant-admin can only remove users
    * from their own tenant in the tenants array.
    */
+  const managedTenants = [
+    ...getUserTenantIDs(user, 'tenant-admin'),
+    ...getUserTenantIDs(user, 'company-admin'),
+  ]
+
   return {
     'tenants.tenant': {
-      in: getUserTenantIDs(user, 'tenant-admin'),
+      in: managedTenants,
     },
   }
 }

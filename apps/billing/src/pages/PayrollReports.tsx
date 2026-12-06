@@ -8,10 +8,29 @@ import { FileText, Printer, Clock, Banknote } from 'lucide-react'
 import { api, fmt, list } from '../lib/api'
 import { useTenantQuery } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
+import { useT } from '../lib/i18n'
+import { useSortSearch } from '../lib/useSortSearch'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
+
+/** Salary-slip row as returned by /payroll-slips. */
+type Slip = {
+  slipNumber?: string
+  employeeName?: string
+  employeeCode?: string
+  empCode?: string
+  department?: string
+  period?: string
+  grossPay?: number
+  totalDeductionsAmount?: number
+  netPay?: number
+  status?: string
+}
 
 export default function PayrollReports() {
+  const t = useT()
   const tenantQuery = useTenantQuery()
-  const [slips, setSlips] = useState<any[]>([])
+  const [slips, setSlips] = useState<Slip[]>([])
   const [loading, setLoading] = useState(false)
 
   const load = useCallback(async () => {
@@ -30,6 +49,25 @@ export default function PayrollReports() {
   }, [JSON.stringify(tenantQuery)])
 
   useEffect(() => { load() }, [load])
+
+  // Search over employee name/code/department; newest period first by default.
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<Slip>(slips, {
+    searchable: (s) =>
+      `${s.employeeName ?? ''} ${s.employeeCode ?? s.empCode ?? ''} ${s.department ?? ''}`,
+    valueOf: (s, key) => {
+      switch (key) {
+        case 'slipNumber': return s.slipNumber ?? ''
+        case 'employee': return s.employeeName ?? ''
+        case 'period': return s.period ?? ''
+        case 'gross': return s.grossPay ?? 0
+        case 'deductions': return s.totalDeductionsAmount ?? 0
+        case 'net': return s.netPay ?? 0
+        case 'status': return s.status ?? ''
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'period', dir: 'desc' },
+  })
 
   return (
     <div className="p-4 sm:p-6 w-full">
@@ -68,8 +106,17 @@ export default function PayrollReports() {
         <div className="px-2 sm:px-4 py-2 sm:py-3 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
           <h2 className="text-xs sm:text-sm font-medium text-slate-800">Payslips</h2>
           <div className="flex items-center gap-1 sm:gap-2">
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder={t('payroll.searchSlips', 'Search employee, code or department…')}
+            />
             <span className="text-xs text-slate-500">
-              {loading ? 'Loading…' : slips.length} slip(s)
+              {loading
+                ? 'Loading…'
+                : query.trim()
+                  ? `${visible.length} of ${slips.length} slip(s)`
+                  : `${slips.length} slip(s)`}
             </span>
           </div>
         </div>
@@ -84,39 +131,47 @@ export default function PayrollReports() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-                  <th className="px-2 sm:px-4 py-2 sm:py-3">Slip #</th>
-                  <th className="px-2 sm:px-4 py-2 sm:py-3">Employee</th>
-                  <th className="px-2 sm:px-4 py-2 sm:py-3">Period</th>
-                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right">Gross</th>
-                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right">Deductions</th>
-                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right">Net</th>
-                  <th className="px-2 sm:px-4 py-2 sm:py-3 text-right">Status</th>
+                  <SortableTh label="Slip #" sortKey="slipNumber" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="Employee" sortKey="employee" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="Period" sortKey="period" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="Gross" sortKey="gross" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label="Deductions" sortKey="deductions" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label="Net" sortKey="net" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label="Status" sortKey="status" sort={sort} onSort={toggleSort} align="right" />
                 </tr>
               </thead>
               <tbody>
-                {slips.map((s, i) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-0">
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 font-mono text-xs">{s.slipNumber || `SS-${i + 1}`}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">{s.employeeName || '—'}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">{s.period || '—'}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 text-right">{fmt(s.grossPay)}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 text-right text-slate-600">−{fmt(s.totalDeductionsAmount)}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 text-right font-medium">{fmt(s.netPay)}</td>
-                    <td className="px-2 sm:px-4 py-2 sm:py-3">
-                      <span
-                        className={`rounded px-1 sm:px-2 py-0.5 text-xs font-medium ${
-                          s.status === 'Posted'
-                            ? 'bg-emerald-100 text-emerald-700'
-                            : s.status === 'Cancelled'
-                              ? 'bg-red-100 text-red-700'
-                              : 'bg-slate-100 text-slate-600'
-                        }`}
-                      >
-                        {s.status || 'Draft'}
-                      </span>
+                {visible.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-2 sm:px-4 py-6 text-center text-sm text-slate-500">
+                      {t('payroll.noSlipsMatch', 'No payslips match your search.')}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visible.map((s, i) => (
+                    <tr key={s.slipNumber || i} className="border-b border-slate-100 last:border-0">
+                      <td className="px-2 sm:px-4 py-2 sm:py-3 font-mono text-xs">{s.slipNumber || `SS-${i + 1}`}</td>
+                      <td className="px-2 sm:px-4 py-2 sm:py-3">{s.employeeName || '—'}</td>
+                      <td className="px-2 sm:px-4 py-2 sm:py-3">{s.period || '—'}</td>
+                      <td className="px-2 sm:px-4 py-2 sm:py-3 text-right">{fmt(s.grossPay)}</td>
+                      <td className="px-2 sm:px-4 py-2 sm:py-3 text-right text-slate-600">−{fmt(s.totalDeductionsAmount)}</td>
+                      <td className="px-2 sm:px-4 py-2 sm:py-3 text-right font-medium">{fmt(s.netPay)}</td>
+                      <td className="px-2 sm:px-4 py-2 sm:py-3">
+                        <span
+                          className={`rounded px-1 sm:px-2 py-0.5 text-xs font-medium ${
+                            s.status === 'Posted'
+                              ? 'bg-emerald-100 text-emerald-700'
+                              : s.status === 'Cancelled'
+                                ? 'bg-red-100 text-red-700'
+                                : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {s.status || 'Draft'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

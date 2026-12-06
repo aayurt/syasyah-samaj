@@ -6,6 +6,7 @@ import { IndexedDbAdapter } from '../sync/adapters/IndexedDbAdapter'
 import { SqliteAdapter } from '../sync/adapters/SqliteAdapter'
 import type { SyncState } from '../sync/SyncEngine'
 import type { OutboxEntry, SyncState as OldSyncState } from './types'
+import { isServerSynchronousPath } from './syncEngine'
 
 /**
  * Compatibility wrapper: uses the new SyncEngine + StorageAdapter under the
@@ -216,6 +217,15 @@ class CompatibilityEngine {
     const engine = await this.ensure()
     const clean = path.split('?')[0].replace(/^\/+|\/+$/g, '')
     const parts = clean.split('/')
+
+    // Data-ops actions (seed/reset/cleanup) are server-synchronous endpoints
+    // with no collection behind them. Queuing them as offline writes silently
+    // no-ops — the batch sync endpoint has no 'data-ops' collection — so the
+    // user clicks "seed" and nothing happens. Fail loudly instead: callers
+    // pass `immediate: true`, and this is the offline fallback.
+    if (isServerSynchronousPath(path)) {
+      throw new Error('This action needs a server connection. Reconnect and try again.')
+    }
 
     // Detect custom endpoints: /collection/id/action (3+ segments)
     // e.g., /documents/123/post, /documents/123/void

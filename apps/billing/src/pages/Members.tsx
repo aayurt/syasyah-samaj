@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { CreditCard, Download, Edit3, FileText, Image, MoreVertical, Plus, Printer, Table2, Trash2, Upload, X } from 'lucide-react'
+import { CreditCard, Download, Edit3, FileText, Image, MoreVertical, Plus, Printer, Table2, Trash2, Upload } from 'lucide-react'
 import { api, useSyncState, fmt } from '../lib/api'
 import { API_BASE } from '../lib/base'
 import SearchSelect from '../components/SearchSelect'
@@ -534,10 +534,16 @@ function PrintableForm({ data, photoUrl }: { data: FormState; photoUrl: string }
 function ApplicationForm({
   members,
   membershipTypes,
+  initialMemberId = null,
+  onInitialMemberApplied,
   onSaved,
 }: {
   members: Member[]
   membershipTypes: { id: number; name: string; fee: number }[]
+  /** Member to open in edit mode (e.g. from the table's Edit action). */
+  initialMemberId?: number | null
+  /** Called after `initialMemberId` has been loaded, so the parent can clear it. */
+  onInitialMemberApplied?: () => void
   onSaved: () => void
 }) {
   const t = useT()
@@ -578,6 +584,18 @@ function ApplicationForm({
     setEditingMemberId(null)
     setForm({ ...blankForm })
   }
+
+  // Opened from the table's "Edit" action: pre-load that member once the list
+  // is available, then hand the request back so the parent can clear it.
+  useEffect(() => {
+    if (initialMemberId == null) return
+    const m = members.find((x) => x.id === initialMemberId)
+    if (!m) return
+    setEditingMemberId(m.id)
+    setForm(toFormState(m))
+    setSearchMember('')
+    onInitialMemberApplied?.()
+  }, [initialMemberId, members, onInitialMemberApplied])
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -947,23 +965,10 @@ export default function Members() {
   const [loading, setLoading] = useState(false)
   const [paying, setPaying] = useState<number | null>(null)
   const [openMenu, setOpenMenu] = useState<number | null>(null)
-  const [showForm, setShowForm] = useState(false)
-  const [formName, setFormName] = useState('')
-  const [formEmail, setFormEmail] = useState('')
-  const [formPhone, setFormPhone] = useState('')
-  const [formRoleId, setFormRoleId] = useState('')
-  const [formStatus, setFormStatus] = useState('active')
-  const [formError, setFormError] = useState('')
-  const [submitting, setSubmitting] = useState(false)
   const [membershipTypes, setMembershipTypes] = useState<{ id: number; name: string; fee: number }[]>([])
-  const [editingId, setEditingId] = useState<number | null>(null)
-  const [editName, setEditName] = useState('')
-  const [editEmail, setEditEmail] = useState('')
-  const [editPhone, setEditPhone] = useState('')
-  const [editRoleId, setEditRoleId] = useState('')
-  const [editStatus, setEditStatus] = useState('active')
-  const [editError, setEditError] = useState('')
-  const [editSubmitting, setEditSubmitting] = useState(false)
+  // Member the Application Form should open for editing (set by a row's Edit
+  // action). The form applies it once and calls back to clear it.
+  const [editRequestId, setEditRequestId] = useState<number | null>(null)
   const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [viewingMember, setViewingMember] = useState<Member | null>(null)
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
@@ -983,7 +988,7 @@ export default function Members() {
     loadMembers()
   }, [loadMembers, tenantId])
 
-  // Load membership types for the create form
+  // Load membership types for the application form
   useEffect(() => {
     api<{ docs: { id: number; name: string; fee: number }[] }>('/membership-types', {
       query: { limit: 100, sort: 'name', ...tenantQuery },
@@ -999,75 +1004,13 @@ export default function Members() {
     setMembers(refreshed.docs || [])
   }, [tenantQuery])
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setFormError('')
-    if (!formName.trim()) { setFormError('Name is required.'); return }
-    if (!formEmail.trim()) { setFormError('Email is required.'); return }
-    setSubmitting(true)
-    try {
-      await api('/members', {
-        method: 'POST',
-        body: {
-          fullName: formName.trim(),
-          email: formEmail.trim(),
-          phoneNumber: formPhone || undefined,
-          membershipType: formRoleId ? Number(formRoleId) : undefined,
-          status: formStatus,
-        },
-      })
-      pushToast('success', 'Member added', formName.trim())
-      setShowForm(false)
-      setFormName('')
-      setFormEmail('')
-      setFormPhone('')
-      setFormRoleId('')
-      setFormStatus('active')
-      await refreshMembers()
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to create member')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
+  // Editing reuses the Application Form so there is one form, not two: switch
+  // to that view and let it pre-load the member.
   const startEdit = (m: Member) => {
     setOpenMenu(null)
-    setEditingId(m.id)
-    setEditName(m.fullName)
-    setEditEmail(m.email)
-    setEditPhone('')
-    setEditRoleId(m.membershipType ? String(m.membershipType.id) : '')
-    setEditStatus('active')
-    setEditError('')
-  }
-
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setEditError('')
-    if (!editName.trim()) { setEditError('Name is required.'); return }
-    if (!editEmail.trim()) { setEditError('Email is required.'); return }
-    setEditSubmitting(true)
-    try {
-      // Saves locally first, syncs in background.
-      await api(`/members/${editingId}`, {
-        method: 'PATCH',
-        body: {
-          fullName: editName.trim(),
-          email: editEmail.trim(),
-          phoneNumber: editPhone || undefined,
-          membershipType: editRoleId ? Number(editRoleId) : null,
-          status: editStatus,
-        },
-      })
-      pushToast('success', 'Member updated', editName.trim())
-      setEditingId(null)
-      await refreshMembers()
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : 'Failed to update member')
-    } finally {
-      setEditSubmitting(false)
-    }
+    setViewingMember(null)
+    setEditRequestId(m.id)
+    setViewMode('application')
   }
 
   const [searchParams, setSearchParams] = useSearchParams()
@@ -1189,7 +1132,7 @@ export default function Members() {
                 <Download size={14} /> CSV
               </button>
               <button
-                onClick={() => setShowForm(!showForm)}
+                onClick={() => setViewMode('application')}
                 className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
               >
                 <Plus size={14} /> {t('members.newMember', 'Add Member')}
@@ -1223,6 +1166,7 @@ export default function Members() {
         description="Register and manage community members, membership categories, photo ID uploads, and validity periods. Members remain safely preserved across all data cleanup routines."
         tips={[
           "Switch to 'Application Form' view to register a new member with photo upload.",
+          "Editing a member (row ⋮ → Edit Member, or View Details → Edit) opens that same Application Form pre-filled — there is no separate inline edit form.",
           "Use the Table view to filter by membership tier (General, Permanent, Lifetime) or search by phone/name.",
           "Member records and ID cards are securely preserved even during tenant data resets."
         ]}
@@ -1233,6 +1177,8 @@ export default function Members() {
         <ApplicationForm
           members={members}
           membershipTypes={membershipTypes}
+          initialMemberId={editRequestId}
+          onInitialMemberApplied={() => setEditRequestId(null)}
           onSaved={refreshMembers}
         />
       )}
@@ -1240,166 +1186,6 @@ export default function Members() {
       {/* ═══ TABLE VIEW ═════════════════════════════════════ */}
       {viewMode === 'table' && (
         <>
-          {/* ── Create form ─────────────────────────────────── */}
-          {showForm && (
-            <form onSubmit={handleCreate} className="rounded-lg border border-slate-200 bg-white p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-700">{t('members.newMember', 'New Member')}</h3>
-                <button type="button" onClick={() => { setShowForm(false); setFormError('') }} className="text-slate-400 hover:text-slate-600">
-                  <X size={16} />
-                </button>
-              </div>
-              {formError && (
-                <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{formError}</p>
-              )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
-                    Full Name <span className="text-crimson-600 font-bold ml-0.5">*</span>
-                  </label>
-                  <input
-                    value={formName} onChange={(e) => setFormName(e.target.value)}
-                    placeholder="e.g. Aayurt Shrestha"
-                    className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
-                    Email <span className="text-crimson-600 font-bold ml-0.5">*</span>
-                  </label>
-                  <input
-                    type="email" value={formEmail} onChange={(e) => setFormEmail(e.target.value)}
-                    placeholder="e.g. aayurt@example.com"
-                    className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Phone</label>
-                  <input
-                    value={formPhone} onChange={(e) => setFormPhone(e.target.value)}
-                    placeholder="e.g. +977-9800000000"
-                    className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Membership Type</label>
-                  <SearchSelect
-                    value={formRoleId}
-                    onChange={setFormRoleId}
-                    placeholder="— None —"
-                    options={membershipTypes.map((t) => ({
-                      value: t.id,
-                      label: t.name,
-                      sublabel: fmt(t.fee),
-                    }))}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Status</label>
-                  <SearchSelect
-                    value={formStatus}
-                    onChange={setFormStatus}
-                    options={[
-                      { value: 'active', label: 'Active' },
-                      { value: 'inactive', label: 'Inactive' },
-                      { value: 'suspended', label: 'Suspended' },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <button
-                  type="submit" disabled={submitting}
-                  className="inline-flex h-[38px] items-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
-                >
-                  {submitting ? t('msg.saving', 'Creating…') : t('members.newMember', 'Create Member')}
-                </button>
-                <button type="button" onClick={() => { setShowForm(false); setFormError('') }} className="text-sm text-slate-500 hover:text-slate-700">
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
-          {/* ── Edit form ─────────────────────────────────── */}
-          {editingId && (
-            <form onSubmit={handleUpdate} className="rounded-lg border border-crimson-200 bg-crimson-50/30 p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-700">{t('members.title', 'Edit Member')}</h3>
-                <button type="button" onClick={() => setEditingId(null)} className="text-slate-400 hover:text-slate-600">
-                  <X size={16} />
-                </button>
-              </div>
-              {editError && (
-                <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{editError}</p>
-              )}
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
-                    Full Name <span className="text-crimson-600 font-bold ml-0.5">*</span>
-                  </label>
-                  <input
-                    value={editName} onChange={(e) => setEditName(e.target.value)}
-                    className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">
-                    Email <span className="text-crimson-600 font-bold ml-0.5">*</span>
-                  </label>
-                  <input
-                    type="email" value={editEmail} onChange={(e) => setEditEmail(e.target.value)}
-                    className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Phone</label>
-                  <input
-                    value={editPhone} onChange={(e) => setEditPhone(e.target.value)}
-                    placeholder="Leave blank to keep current"
-                    className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Membership Type</label>
-                  <SearchSelect
-                    value={editRoleId}
-                    onChange={setEditRoleId}
-                    placeholder="— None —"
-                    options={membershipTypes.map((t) => ({
-                      value: t.id,
-                      label: t.name,
-                      sublabel: fmt(t.fee),
-                    }))}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-500">Status</label>
-                  <SearchSelect
-                    value={editStatus}
-                    onChange={setEditStatus}
-                    options={[
-                      { value: 'active', label: 'Active' },
-                      { value: 'inactive', label: 'Inactive' },
-                      { value: 'suspended', label: 'Suspended' },
-                    ]}
-                  />
-                </div>
-              </div>
-              <div className="mt-4 flex items-center gap-3">
-                <button
-                  type="submit" disabled={editSubmitting}
-                  className="inline-flex h-[38px] items-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
-                >
-                  {editSubmitting ? t('msg.saving', 'Saving…') : t('common.save', 'Save Changes')}
-                </button>
-                <button type="button" onClick={() => setEditingId(null)} className="text-sm text-slate-500 hover:text-slate-700">
-                  Cancel
-                </button>
-              </div>
-            </form>
-          )}
-
           <DataStatus />
           {loading && members.length === 0 ? (
             <TableSkeleton rows={6} />

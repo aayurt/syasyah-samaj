@@ -182,3 +182,102 @@ position.
   (Finding 5); save-wizard lacks referential checks and the test seeds amount 0 (Finding 6).
 
 No code was modified. Report file: OPENING_BALANCE_AUDIT.md at repo root.
+
+## Resolution — all phases implemented and verified (2026-12-04)
+
+The six findings and the pagination observation above were fixed end-to-end in the working tree.
+No Phase 5.2.x / 5.3.x calculation, statement classification, closing role or journal/OB/history
+row was removed or weakened; the two opening-balance stores were reconciled, not replaced.
+
+### Phase 1 — Post opening balances into the journal (Finding 1)
+- New shared helper `src/utilities/openingPositions.ts` (`summarizeOpeningPositions`,
+  `resolveOpeningAmounts`, `toAccountingLocalISO`) is now the single provenance resolver:
+  posted-linked OB rows are represented by their journal entry (never double counted),
+  approved/posted unposted rows are added once, draft/reversed/rejected rows are ignored, and the
+  legacy `gl-accounts.openingBalance` fallback applies only when the tenant+FY has zero OB rows.
+- `opening-balances` gained the full workflow: `/save-wizard`, `/approve`, `/reject`, `/post`,
+  `/reverse`, `/validate`, `/for-year`. `/post` creates a posted journal entry
+  (`isOpenBalanceEntry: true`) in a DB transaction with rollback on failure; `/reverse` writes a
+  mirrored reversal entry and marks the originals reversed.
+- Trial balance, ledger, P&L, balance sheet, consolidated statements and `/gl-accounts/balances`
+  now all read the same provenance-aware sums, so opening positions appear in double-entry
+  movement and agree across reports.
+
+### Phase 2 — Reconcile the two stores (Finding 2)
+- `/api/gl-accounts/balances` is provenance-aware: it resolves amounts from the `opening-balances`
+  collection first (with the closed-year-aware link resolution above) and only falls back to
+  `gl-accounts.openingBalance` for a tenant+FY that has no OB rows at all. FY close carry-forward
+  and the balances endpoint now agree by construction.
+
+### Phase 3 — Sign convention (Finding 3)
+- The directional convention is enforced everywhere: **`amount = debit − credit`, positive = debit,
+  negative = credit**. The API, save-wizard validation, close carry-forward and reports share
+  `summarizeOpeningPositions`; FY dates are persisted at UTC midnight and serialized with
+  `toAccountingLocalISO` (+05:45), so period boundaries are identical across stores.
+
+### Phase 4 — Closed-fiscal-year protection (Finding 4)
+- Collection-level `beforeChange`/`beforeDelete` guards now reject writes/deletes on opening
+  balances belonging to a closed FY, and `JournalEntries` blocks posting/unposting into a closed or
+  frozen period. Trusted system paths carry explicit context (`{ systemOpeningWrite: true }`,
+  `{ openingWorkflow: true }`) so close/reverse/cleanup flows are not blocked; direct CRUD gets a
+  400 with an actionable message. Existing posted history is never mutated by these guards.
+
+### Phase 5 — Close validates before carrying forward (Finding 5)
+- `POST /fiscal-years/:id/close` resolves the successor by BS year, computes the opening position
+  provenance-aware, and **aborts with 400 when the carried positions do not net to zero** (the error
+  names the year and the difference). When balanced it replaces the successor year's draft/approved
+  rows only (previously generated rows are safe to rewrite), refuses to delete a posted successor
+  batch, and writes exactly the `carriedForward` count it reports. Decision on party opening
+  balances (deferred item resolved): a party's opening balance remains a **subledger memo**;
+  the GL control account (receivable/payable + `account_mappings` + `parties.*Account` links) stays
+  canonical. `/validate` reports party-reconciliation warnings instead of auto-posting a second
+  store, so no duplicate control rows are created.
+
+### Phase 6 — save-wizard validation + regression gate (Finding 6, pagination obs.)
+- `/save-wizard` now validates account existence/active/tenant ownership and fiscal-year
+  ownership, rejects income/expense accounts, returns a duplicate-draft 409 unless
+  `confirmReplace` is set, and returns `{ message, saved, skipped, cleared, clearedCount, ids,
+  status }` so the wizard can persist exact row ids.
+- `src/utilities/journalSums.ts` paginates in 1000-row pages, so trial balance / balances / ledger /
+  P&L / balance sheet no longer understate past 1000 posted entries.
+- `test-apis.sh` was upgraded and hardened: it seeds a real balanced `2000 / −2000` opening batch
+  (assets vs liabilities), asserts validate → approve → post → reverse → close carry-forward,
+  asserts closed-FY direct PATCH returns 400, patches/restores `billingSettings.accruedPayableAccount`
+  around the expense-claim approval flow, and cleans up deterministically (bulk tenant wipe before
+  master deletes). Cleaned-Up via the `/data-ops/cleanup` trusted context so posted documents and
+  opening balances cannot block a tenant reset.
+- New regression tests: `src/utilities/openingPositions.test.ts` (19), extended
+  `src/utilities/accountingValidation.test.ts` (+27), `opening-balances.invariants.integration.test.ts`
+  (8), `fiscal-close-opening-balances.integration.test.ts` (5), plus billing
+  `SetupOpeningBalances` (14), `AccountsTable.emptyState` (6), `SetupBoard`, `coaInUse`,
+  `syncEngine` suites.
+
+### Verification (2026-12-04)
+- `test-apis.sh` with `TENANT_ID=10` against `https://sysyah.local`: **RESULT: ALL PASS**
+  (auth, settings, masters CRUD, documents post, reports, fiscal close + carry, opening-balance
+  workflow, expense claims, bank reconciliation).
+- Billing `pnpm test`: **94/94 files, 886/886 tests pass**, global coverage gate now **PASSES**
+  (`src/components/**` branches 43.07% ≥ 40%) — thresholds unchanged/not weakened; the gap was closed
+  with real component tests (PrintVoucher, ConsolidatedStatementReport, AccountsTable, modals, etc.).
+- Billing `tsc --noEmit`: clean (0 errors).
+- Server unit + opening-balance/fiscal-close integration suites: see task-9 completion notes.
+  The pre-existing `JournalEntries/fiscal-year-persistence.test.ts` report-period failure was fixed
+  by using the exact persisted fiscal-year bounds in `resolveReportPeriod()` (33/33 pass).
+
+Durable duplicate-carry cleanup note (RESOLVED): `src/collections/ClosingBatches/index.ts` no longer
+hand-rolls the carry block — `computeBranchYearEnd()` now routes opening positions through
+`summarizeOpeningPositions` and builds a directional `openingByAccount` map used by both
+`expectedCarryForward()` and the universal balance, so posted-OB rows linked to posted JEs are counted
+exactly once and the close paths cannot drift.
+
+### Live smoke (agent-browser, https://sysyah.local, 2026-12-04)
+- Signed in as `demo@syasyahsamaj.com` (super-admin), selected Illaka 8 (SYAS-08).
+- `/app/opening-balances`: initially rendered "No accounts to set balances for." even though 173
+  accounts exist for the tenant. Root cause found in `apps/billing/src/lib/fiscalYear.tsx`: the
+  stored/active-year selection had no final fallback, so a tenant whose fiscal years are all merely
+  `open` (none flagged `isActive`/status `active`) resolved `selectedYear` to `null` and every
+  year-required page fell into its empty state. Fixed by falling back to the newest year
+  (`list[0]`); page now shows the fiscal-year picker and 95 balance-sheet accounts with Draft rows.
+- `/app/setup`: Setup Board renders To Do (Items, Opening Balances) / Done (profile, groups, COA,
+  fiscal year, tax types, parties, …) correctly under the "Sub-companies" wording.
+- Targeted billing Vitest for the touched FY/OB components: 4 files / 39 tests pass.

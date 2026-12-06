@@ -51,11 +51,15 @@ describe('Mid-year reconciliation', () => {
     const acct = acctParent
     const acctC = acctParentCredit
     // Opening balance 100,000 debit posted via verified JE
-    const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 100000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -100000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 100000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -100000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2026-01-01', narration: 'Opening balances — FYR', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, debit: 100000 }, { account: acctC.id, credit: 100000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     // Pre-period movement 20,000 debit (Jan 10)
     await payload.create({ collection: 'journal-entries', data: { date: '2026-01-10', narration: 'Pre', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, debit: 20000 }, { account: acctC.id, credit: 20000 }] }, overrideAccess: true })
     // Period movement 30,000 credit (Mar 1)
@@ -76,11 +80,15 @@ describe('Mid-year reconciliation', () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FYRF', startDate: '2027-01-01', endDate: '2027-12-31', status: 'open', isActive: true }, overrideAccess: true })
     const acct = acctParent
     const acctC = acctParentCredit
-    const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 100000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -100000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 100000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -100000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2027-01-01', narration: 'Opening balances — FYRF', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, debit: 100000 }, { account: acctC.id, credit: 100000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
 
     const { computeConsolidatedTrialBalance } = await import('./consolidatedTrialBalance')
     const res = await computeConsolidatedTrialBalance(payload, userCentral, { fiscalYear: fy.id, from: '2027-01-01', to: '2027-12-31' })
@@ -96,11 +104,15 @@ describe('Mid-year reconciliation', () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FYV', startDate: '2028-01-01', endDate: '2028-12-31', status: 'open', isActive: true }, overrideAccess: true })
     const acct = acctParent
     const acctC = acctParentCredit
-    const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 50000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -50000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 50000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -50000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2028-01-01', narration: 'Opening balances — FYV', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, debit: 50000 }, { account: acctC.id, credit: 50000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     // Void the JE
     await payload.create({ collection: 'journal-entries', data: { date: '2028-01-02', narration: '[VOID] Opening', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, credit: 50000 }, { account: acctC.id, debit: 50000 }] }, overrideAccess: true })
     await payload.update({ collection: 'journal-entries', id: je.id, data: { status: 'void' }, overrideAccess: true })
@@ -114,8 +126,10 @@ describe('Mid-year reconciliation', () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FYU', startDate: '2029-01-01', endDate: '2029-12-31', status: 'open', isActive: true }, overrideAccess: true })
     const acct = acctParent
     const acctC = acctParentCredit
-    await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'posted', postedToJournal: true }, overrideAccess: true })
-    await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'posted', postedToJournal: true }, overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'posted', postedToJournal: true }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'posted', postedToJournal: true }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { computeConsolidatedTrialBalance } = await import('./consolidatedTrialBalance')
     const res = await computeConsolidatedTrialBalance(payload, userCentral, { fiscalYear: fy.id, from: '2029-01-01', to: '2029-12-31' })
     expect(res.reconciled).toBe(false)
@@ -127,7 +141,8 @@ describe('Mid-year reconciliation', () => {
     const acct = acctParent
     let rejected = false
     try {
-      await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 500, tenant: parent.id, status: 'posted', postedToJournal: true, postedJournalEntry: 999999 }, overrideAccess: true })
+      await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 500, tenant: parent.id, status: 'posted', postedToJournal: true, postedJournalEntry: 999999 }, context: { systemOpeningWrite: true },
+      overrideAccess: true })
     } catch (e) {
       rejected = true
     }
@@ -139,8 +154,10 @@ describe('Mid-year reconciliation', () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FYUNPOSTED', startDate: '2031-01-01', endDate: '2031-12-31', status: 'open', isActive: true }, overrideAccess: true })
     const acct = acctParent
     const acctC = acctParentCredit
-    await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 400, tenant: parent.id, status: 'approved', postedToJournal: false }, overrideAccess: true })
-    await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -400, tenant: parent.id, status: 'approved', postedToJournal: false }, overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 400, tenant: parent.id, status: 'approved', postedToJournal: false }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -400, tenant: parent.id, status: 'approved', postedToJournal: false }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { computeConsolidatedTrialBalance } = await import('./consolidatedTrialBalance')
     const res = await computeConsolidatedTrialBalance(payload, userCentral, { fiscalYear: fy.id, from: '2031-01-01', to: '2031-12-31' })
     const mappedRow = res.consolidated.mapped.find((r: any) => r.templateAccount.id === template.id)!
@@ -151,12 +168,16 @@ describe('Mid-year reconciliation', () => {
 
   maybe('duplicate posting retry does not create duplicate OB JEs', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FYDUP', startDate: '2032-01-01', endDate: '2032-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctParent.id, fiscalYear: fy.id, amount: 600, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctParentCredit.id, fiscalYear: fy.id, amount: -600, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctParent.id, fiscalYear: fy.id, amount: 600, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctParentCredit.id, fiscalYear: fy.id, amount: -600, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     // Post via the OB posting endpoint (simulated via direct create to get one JE)
     const je1 = await payload.create({ collection: 'journal-entries', data: { date: '2032-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctParent.id, debit: 600 }, { account: acctParentCredit.id, credit: 600 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je1.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je1.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je1.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je1.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     // Retry: attempt to post again should not create a second JE (OB already posted)
     const jeCount = await payload.find({ collection: 'journal-entries', where: { fiscalYear: { equals: fy.id }, isOpenBalanceEntry: { equals: true } }, overrideAccess: true })
     expect(jeCount.totalDocs).toBe(1)

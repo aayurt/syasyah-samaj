@@ -1,4 +1,5 @@
 import type { StorageAdapter, SyncOperation } from './StorageAdapter'
+import { partitionStrandedDataOps } from '../offline/syncEngine'
 
 /**
  * SyncResult: the response from POST /api/sync
@@ -419,7 +420,17 @@ export class SyncEngine {
   }
 
   private async doFlush(): Promise<SyncResult> {
-    const pending = await this.storage.getPending()
+    const queued = await this.storage.getPending()
+
+    // Data-ops actions are server-synchronous and never valid outbox rows.
+    // Older builds queued them as bogus CRUD creates for a 'data-ops'
+    // collection that batch sync silently ignores, leaving them stranded
+    // forever. Purge any such entry before processing so it cannot block the
+    // queue or replay an unexpected seed later.
+    const { stale: staleDataOps, pending } = partitionStrandedDataOps(queued)
+    for (const entry of staleDataOps) {
+      if (entry.seq !== undefined) await this.storage.removePending(entry.seq)
+    }
 
     // Split: standard CRUD vs custom endpoints
     // Standard CRUD: creates (op=create, no id), updates (op=update, has id), deletes (op=delete, has id)

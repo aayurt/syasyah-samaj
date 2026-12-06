@@ -1,0 +1,9 @@
+{
+  "browser": {
+    "launchOptions": {
+      "args": [
+        "--host-resolver-rules=MAP sysyah.local 127.0.0.1"
+      ]
+    }
+  }
+}

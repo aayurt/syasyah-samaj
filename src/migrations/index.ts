@@ -39,6 +39,12 @@ import * as migration_20261206_120000_opening_balance_provenance from './2026120
 import * as migration_20261207_120000_opening_balance_provenance_corrective from './20261207_120000_opening_balance_provenance_corrective';
 import * as migration_20261208_120000_coa_template_financial_columns from './20261208_120000_coa_template_financial_columns';
 import * as migration_20261209_120000_phase531_classification_foundation from './20261209_120000_phase531_classification_foundation';
+import * as migration_20261210_120000_account_groups_integrity from './20261210_120000_account_groups_integrity';
+import * as migration_20261210_130000_account_parent_same_tenant from './20261210_130000_account_parent_same_tenant';
+import * as migration_20261211_120000_opening_balance_uniqueness from './20261211_120000_opening_balance_uniqueness';
+import * as migration_20261212_120000_company_configuration from './20261212_120000_company_configuration';
+import * as migration_20261213_120000_documents_tax_lines_tax_type from './20261213_120000_documents_tax_lines_tax_type';
+import * as migration_20261213_120500_tenants_locales_parent_index from './20261213_120500_tenants_locales_parent_index';
 
 export const migrations = [
   {
@@ -245,5 +251,35 @@ export const migrations = [
     up: migration_20261209_120000_phase531_classification_foundation.up,
     down: migration_20261209_120000_phase531_classification_foundation.down,
     name: '20261209_120000_phase531_classification_foundation',
+  },
+  {
+    up: migration_20261210_120000_account_groups_integrity.up,
+    down: migration_20261210_120000_account_groups_integrity.down,
+    name: '20261210_120000_account_groups_integrity',
+  },
+  {
+    up: migration_20261210_130000_account_parent_same_tenant.up,
+    down: migration_20261210_130000_account_parent_same_tenant.down,
+    name: '20261210_130000_account_parent_same_tenant',
+  },
+  {
+    up: migration_20261211_120000_opening_balance_uniqueness.up,
+    down: migration_20261211_120000_opening_balance_uniqueness.down,
+    name: '20261211_120000_opening_balance_uniqueness',
+  },
+  {
+    up: migration_20261212_120000_company_configuration.up,
+    down: migration_20261212_120000_company_configuration.down,
+    name: '20261212_120000_company_configuration',
+  },
+  {
+    up: migration_20261213_120000_documents_tax_lines_tax_type.up,
+    down: migration_20261213_120000_documents_tax_lines_tax_type.down,
+    name: '20261213_120000_documents_tax_lines_tax_type',
+  },
+  {
+    up: migration_20261213_120500_tenants_locales_parent_index.up,
+    down: migration_20261213_120500_tenants_locales_parent_index.down,
+    name: '20261213_120500_tenants_locales_parent_index',
   },
 ];

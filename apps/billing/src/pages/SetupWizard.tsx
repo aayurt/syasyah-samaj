@@ -38,7 +38,7 @@ import {
 import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import { adToBsString, bsToAdString } from '../lib/nepaliDate'
-import type { Account, BillingSettings, Document, FiscalYear } from '../lib/types'
+import type { Account, BillingSettings, Document, FiscalYear, OpeningBalance } from '../lib/types'
 import type { AIModel } from '../lib/ai/schemas'
 import AIWorkspaceModal from '../components/AIWorkspaceModal'
 
@@ -86,7 +86,14 @@ export default function SetupWizard() {
   const t = useT()
   const { tenantId, setTenantId, tenants, isIllaka, isCentral, isSuperAdmin, isAdmin: rawIsAdmin, isViewer } = useTenant()
   const isAdmin = rawIsAdmin ?? (isSuperAdmin || isCentral)
-  const { years, loading: yearsLoading, refresh: refreshYears, setActiveYearOptimistic } = useFiscalYear()
+  const {
+    years,
+    selectedYear,
+    activeYear,
+    loading: yearsLoading,
+    refresh: refreshYears,
+    setActiveYearOptimistic,
+  } = useFiscalYear()
 
   const [stepIdx, setStepIdx] = useState(0)
   const [settings, setSettings] = useState<BillingSettings | null>(null)
@@ -100,12 +107,20 @@ export default function SetupWizard() {
 
   // Fact counts
   const [chartCount, setChartCount] = useState<number | null>(null)
-  const [illakaCount, setIllakaCount] = useState<number | null>(null)
   const [memberCount, setMemberCount] = useState<number | null>(null)
   const [accountGroupsCount, setAccountGroupsCount] = useState<number | null>(null)
   const [taxTypesCount, setTaxTypesCount] = useState<number | null>(null)
+  const [partyCount, setPartyCount] = useState<number | null>(null)
+  const [itemCount, setItemCount] = useState<number | null>(null)
   const [parentChartCount, setParentChartCount] = useState<number | null>(null)
   const [parentAccountGroupsCount, setParentAccountGroupsCount] = useState<number | null>(null)
+
+  // Opening balances truth (Step 8) — derived from /opening-balances/for-year
+  // plus the persisted "Start Fresh (0)" skip flag, never from seedDone.
+  const [openingCount, setOpeningCount] = useState<number | null>(null)
+  const [openingPostedCount, setOpeningPostedCount] = useState<number | null>(null)
+  const [openingUnpostedCount, setOpeningUnpostedCount] = useState<number | null>(null)
+  const [openingSkipped, setOpeningSkipped] = useState(false)
 
   // Sub-companies state
   const [subCompanies, setSubCompanies] = useState<TenantOption[]>([])
@@ -238,6 +253,31 @@ export default function SetupWizard() {
 
   const fyTenantQuery = useMemo(() => (fyTenantId ? { tenant: fyTenantId } : {}), [fyTenantId])
 
+  // The fiscal year the Opening Balances step applies to. Mirrors the
+  // Quick Starting Capital save path (settings.activeFiscalYear) and falls
+  // back to the working year from the fiscal-year context so the wizard
+  // still resolves a period before settings finish loading.
+  const openingFiscalYearId = useMemo(() => {
+    const active = settings?.activeFiscalYear
+    const id = active
+      ? typeof active === 'object'
+        ? active.id
+        : active
+      : selectedYear?.id ?? activeYear?.id ?? null
+    return id != null ? String(id) : ''
+  }, [settings?.activeFiscalYear, selectedYear?.id, activeYear?.id])
+
+  // Persisted "Start Fresh (0)" skip. The flag is explicit and per
+  // tenant + fiscal year, so Opening Balances is only satisfied from a
+  // real decision (or real rows) — never from an in-session seed click.
+  const openingSkipKey = useMemo(
+    () =>
+      tenantId && openingFiscalYearId
+        ? `billing.setup.openingSkip.${tenantId}.${openingFiscalYearId}`
+        : '',
+    [tenantId, openingFiscalYearId],
+  )
+
   const initialFactsLoadedRef = useRef(false)
   const isRefreshingRef = useRef(false)
 
@@ -249,13 +289,20 @@ export default function SetupWizard() {
       const activeParentId = activeTenant && !isParentCompany(activeTenant) ? activeTenant.parentId : null
       const parentQ = activeParentId ? { tenant: activeParentId } : null
 
-      const [s, chartRes, illakaRes, memberRes, agRes, ttRes, parentChartRes, parentAgRes] = await Promise.all([
+      const [s, chartRes, illakaRes, memberRes, agRes, ttRes, partyRes, itemRes, openingRes, parentChartRes, parentAgRes] = await Promise.all([
         api<BillingSettings>('/globals/billing-settings', { query: { depth: 1 } }).catch(() => null),
         list<Account>('gl-accounts', { depth: 0, limit: 1, ...tenantQuery }).catch(() => null),
         list<TenantOption>('tenants', { depth: 0, limit: 100 }).catch(() => null),
         tenantId ? list<{ id: number }>('members', { depth: 0, limit: 1, ...tenantQuery }).catch(() => null) : Promise.resolve(null),
         tenantId ? list<{ id: number }>('account-groups', { depth: 0, limit: 1, ...tenantQuery }).catch(() => null) : Promise.resolve(null),
         tenantId ? list<{ id: number }>('tax-types', { depth: 0, limit: 1, ...tenantQuery }).catch(() => null) : Promise.resolve(null),
+        tenantId ? list<{ id: number }>('parties', { depth: 0, limit: 1, ...tenantQuery }).catch(() => null) : Promise.resolve(null),
+        tenantId ? list<{ id: number }>('items', { depth: 0, limit: 1, ...tenantQuery }).catch(() => null) : Promise.resolve(null),
+        tenantId && openingFiscalYearId
+          ? api<{ docs: OpeningBalance[] }>('/opening-balances/for-year', {
+            query: { fiscalYear: openingFiscalYearId, ...tenantQuery },
+          }).catch(() => null)
+          : Promise.resolve(null),
         parentQ ? list<Account>('gl-accounts', { depth: 0, limit: 1, ...parentQ }).catch(() => null) : Promise.resolve(null),
         parentQ ? list<{ id: number }>('account-groups', { depth: 0, limit: 1, ...parentQ }).catch(() => null) : Promise.resolve(null),
       ])
@@ -263,12 +310,33 @@ export default function SetupWizard() {
       setSettings(s)
       setSettingsLoaded(true)
       setChartCount(chartRes?.totalDocs ?? 0)
-      setIllakaCount(illakaRes?.totalDocs ?? 0)
       setMemberCount(memberRes?.totalDocs ?? 0)
       setAccountGroupsCount(agRes?.totalDocs ?? 0)
       setTaxTypesCount(ttRes?.totalDocs ?? 0)
+      setPartyCount(partyRes?.totalDocs ?? 0)
+      setItemCount(itemRes?.totalDocs ?? 0)
       setParentChartCount(parentChartRes?.totalDocs ?? null)
       setParentAccountGroupsCount(parentAgRes?.totalDocs ?? null)
+
+      // Opening balances truth: count real rows + their statuses so the board
+      // never reports Done from an in-session seed click alone.
+      const openingDocs = (openingRes?.docs ?? []) as Array<OpeningBalance & { status?: string }>
+      const openingPosted = openingDocs.filter((d) => d.status === 'posted').length
+      setOpeningCount(openingDocs.length)
+      setOpeningPostedCount(openingPosted)
+      setOpeningUnpostedCount(openingDocs.length - openingPosted)
+
+      // Start Fresh (0) is an explicit, persisted decision for this
+      // tenant + fiscal year.
+      let skipped = false
+      if (openingSkipKey) {
+        try {
+          skipped = localStorage.getItem(openingSkipKey) === '1'
+        } catch {
+          /* storage unavailable — treat as not skipped */
+        }
+      }
+      setOpeningSkipped(skipped)
 
       const rawTenants: any[] = illakaRes?.docs ?? []
       const mapped: TenantOption[] = rawTenants.map((t) => {
@@ -309,7 +377,7 @@ export default function SetupWizard() {
       isRefreshingRef.current = false
       setSyncing(false)
     }
-  }, [tenantId, tenantQuery])
+  }, [tenantId, tenantQuery, openingFiscalYearId, openingSkipKey])
 
   // Sync full company profile on tenant change
   useEffect(() => {
@@ -379,12 +447,19 @@ export default function SetupWizard() {
     'seed-taxTypes':
       Boolean(seedDone['seed-taxTypes'] || seedDone['taxTypes']) ||
       (taxTypesCount ?? 0) > 0,
-    'seed-parties': Boolean(seedDone['seed-parties'] || seedDone['parties']) || false,
-    'seed-items': Boolean(seedDone['seed-items'] || seedDone['items']) || false,
+    'seed-parties':
+      Boolean(seedDone['seed-parties'] || seedDone['parties']) ||
+      (partyCount ?? 0) > 0,
+    'seed-items':
+      Boolean(seedDone['seed-items'] || seedDone['items']) ||
+      (itemCount ?? 0) > 0,
     'seed-members':
       Boolean(seedDone['seed-members'] || seedDone['members']) ||
       (memberCount ?? 0) > 0,
-    openings: true,
+    // Satisfied only by real rows (any status) for the selected fiscal year,
+    // or by an explicit persisted "Start Fresh (0)" skip for this
+    // tenant + fiscal year. Never from in-session seedDone.
+    openings: Boolean(openingSkipped) || (openingCount ?? 0) > 0,
   }
 
   const bumpGlobals = () => {
@@ -1030,9 +1105,8 @@ export default function SetupWizard() {
         return
       }
 
-      // Get the active fiscal year
-      const activeFiscalYear = settings?.activeFiscalYear
-      const fiscalYearId = typeof activeFiscalYear === 'object' ? activeFiscalYear?.id : activeFiscalYear
+      // Get the fiscal year this openings step applies to
+      const fiscalYearId = openingFiscalYearId
 
       if (!fiscalYearId) {
         setQuickCapitalError('No active fiscal year found. Please set up a fiscal year first.')
@@ -1092,9 +1166,13 @@ export default function SetupWizard() {
         return
       }
 
-      // Save via wizard endpoint
+      // Save via wizard endpoint. Custom collection endpoint, not a plain
+      // `opening-balances` create: queuing it to the outbox would replay the
+      // wizard body as a bogus opening-balance row (or a permanent conflict),
+      // so run it server-synchronously.
       await api('/opening-balances/save-wizard', {
         method: 'POST',
+        immediate: true,
         body: {
           fiscalYear: Number(fiscalYearId),
           tenant: tenantId ? Number(tenantId) : undefined,
@@ -1102,11 +1180,19 @@ export default function SetupWizard() {
         },
       })
 
-      // Mark step as done and close modal
-      setSeedDone((p) => ({ ...p, openings: true }))
+      // Do NOT mark the step done here: the batch was saved as a draft and
+      // still needs approval + posting. Refresh facts so the board reads the
+      // real opening-balance rows from the server.
+      await refreshFacts()
       setQuickCapitalForm({ cashOnHand: '', pettyCash: '', bank: '' })
       setQuickCapitalOpen(false)
-      pushToast('success', 'Opening balances saved with auto-balance to Capital')
+      pushToast(
+        'success',
+        t(
+          'setup.quickCapitalSaved',
+          'Opening balances saved as draft — approve and post them from Opening Balances to update the books.',
+        ),
+      )
       bumpGlobals()
     } catch (err: any) {
       setQuickCapitalError(err?.message || 'Failed to save opening balances')
@@ -1228,7 +1314,7 @@ export default function SetupWizard() {
       {/* Metric cards */}
       <SetupMetrics
         isParent={!isSubCompany}
-        illakaCount={illakaCount}
+        subCompanyCount={currentCompanySubCompanies.length}
         memberCount={memberCount}
         chartCount={chartCount}
         taxTypesCount={taxTypesCount}
@@ -1628,12 +1714,52 @@ export default function SetupWizard() {
                 </p>
               </div>
 
+              {/* Truthful state: rows exist but nothing has been posted yet. */}
+              {(openingCount ?? 0) > 0 && (openingPostedCount ?? 0) === 0 && (
+                <div className="flex flex-col gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="text-xs font-semibold text-amber-900">
+                      {t(
+                        'setup.openingBalancesPending',
+                        'Opening balances are saved but not posted yet.',
+                      )}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-amber-800/80">
+                      {openingCount} {openingCount === 1 ? 'row' : 'rows'} saved as draft
+                      {openingUnpostedCount ? ` (${openingUnpostedCount} unposted)` : ''}. Post them
+                      to update the ledgers.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/app/opening-balances')}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700 transition shadow-2xs"
+                  >
+                    <span>{t('setup.reviewAndPost', 'Review & post')}</span>
+                    <ArrowRight size={12} />
+                  </button>
+                </div>
+              )}
+
               <div className="grid gap-4 sm:grid-cols-3">
                 {/* Option 1: Start Fresh (0) */}
                 <button
                   type="button"
                   onClick={() => {
-                    setSeedDone((p) => ({ ...p, openings: true }))
+                    if (!openingSkipKey) {
+                      pushToast(
+                        'error',
+                        'Fiscal year required',
+                        'Select a fiscal year before skipping opening balances.',
+                      )
+                      return
+                    }
+                    try {
+                      localStorage.setItem(openingSkipKey, '1')
+                    } catch {
+                      /* storage unavailable — still mark in-session */
+                    }
+                    setOpeningSkipped(true)
                     setStepIdx((i) => Math.min(i + 1, STEPS.length - 1))
                   }}
                   disabled={isViewer}

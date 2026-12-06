@@ -3,6 +3,10 @@ import { ClipboardList, Download } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { useTenantQuery } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
+import { useT } from '../lib/i18n'
+import { useSortSearch } from '../lib/useSortSearch'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
 import type { PayrollRun, PayrollSettings, PayrollStatutorySnapshot } from '../lib/types'
 
 /**
@@ -122,6 +126,7 @@ function exportCsv(
 }
 
 export default function PayrollRegisters() {
+  const t = useT()
   const tenantQuery = useTenantQuery()
   const [kind, setKind] = useState<RegisterKind>('pf')
   const [runs, setRuns] = useState<PayrollRun[]>([])
@@ -162,12 +167,28 @@ export default function PayrollRegisters() {
     [runs, selected],
   )
   const rows = useMemo(() => (run ? buildRows(run, kind) : []), [run, kind])
+
+  // Search over employee name/code; every column is sortable. `col{n}` keys map
+  // to the n-th register cell so the sort order follows HEADERS[kind].
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<RegisterRow>(rows, {
+    searchable: (r) => `${r.name} ${r.empCode}`,
+    valueOf: (r, key) => {
+      if (key === 'code') return r.empCode
+      if (key === 'name') return r.name
+      const idx = Number(key.slice('col'.length))
+      return Number.isNaN(idx) ? '' : (r.cells[idx] ?? '')
+    },
+    defaultSort: { key: 'name', dir: 'asc' },
+  })
+
+  // Footer totals follow the visible rows, so a filtered register still adds up
+  // to what is on screen (and the CSV export of the visible register matches).
   const totals = useMemo(() => {
-    if (rows.length === 0) return []
-    const out = rows[0].totals.map(() => 0)
-    for (const r of rows) r.totals.forEach((v, i) => (out[i] = round2(out[i] + v)))
+    if (visible.length === 0) return []
+    const out = visible[0].totals.map(() => 0)
+    for (const r of visible) r.totals.forEach((v, i) => (out[i] = round2(out[i] + v)))
     return out
-  }, [rows])
+  }, [visible])
 
   const regNumber =
     kind === 'pf' ? settings.pfNumber : kind === 'esic' ? settings.esiNumber : settings.lwfNumber
@@ -215,31 +236,38 @@ export default function PayrollRegisters() {
             ))}
           </select>
         </label>
-        <div className="text-right text-xs text-slate-500">
+        <div className="flex flex-col items-end gap-2 text-right text-xs text-slate-500">
           {regNumber && (
             <div>
               Reg. no.: <span className="font-mono text-slate-700">{regNumber}</span>
             </div>
           )}
-          <button
-            disabled={!run || rows.length === 0}
-            onClick={() => {
-              if (!run) return
-              try {
-                exportCsv(kind, run, rows, totals)
-              } catch (err) {
-                pushToast(
-                  'error',
-                  'Export failed',
-                  err instanceof Error ? err.message : 'CSV export failed',
-                )
-              }
-            }}
-            className="mt-1 inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-          >
-            <Download size={13} />
-            Export CSV
-          </button>
+          <div className="flex items-center gap-2">
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder={t('payroll.searchEmployee', 'Search employee or code…')}
+            />
+            <button
+              disabled={!run || visible.length === 0}
+              onClick={() => {
+                if (!run) return
+                try {
+                  exportCsv(kind, run, visible, totals)
+                } catch (err) {
+                  pushToast(
+                    'error',
+                    'Export failed',
+                    err instanceof Error ? err.message : 'CSV export failed',
+                  )
+                }
+              }}
+              className="mt-1 inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download size={13} />
+              Export CSV
+            </button>
+          </div>
         </div>
       </div>
 
@@ -259,43 +287,65 @@ export default function PayrollRegisters() {
           <table className="min-w-full text-sm">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                {HEADERS[kind].map((h) => (
-                  <th key={h} className={`px-3 py-2 font-semibold ${h === 'Name' || h === 'Employee' ? '' : 'text-right'}`}>
-                    {h}
-                  </th>
+                {HEADERS[kind].map((h, j) => (
+                  <SortableTh
+                    key={`${kind}-${j}`}
+                    label={h}
+                    sortKey={j === 0 ? 'code' : j === 1 ? 'name' : `col${j}`}
+                    sort={sort}
+                    onSort={toggleSort}
+                    align={h === 'Name' || h === 'Employee' ? 'left' : 'right'}
+                  />
                 ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((r, i) => (
-                <tr key={i} className="border-b border-slate-100 last:border-0">
-                  {r.cells.map((c, j) => (
-                    <td
-                      key={j}
-                      className={`px-3 py-2 ${
-                        typeof c === 'number'
-                          ? 'text-right font-mono tabular-nums'
-                          : 'text-slate-700'
-                      }`}
-                    >
-                      {typeof c === 'number' ? fmt(c) : c}
+              {visible.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={HEADERS[kind].length}
+                    className="px-3 py-6 text-center text-xs text-slate-400"
+                  >
+                    {t('payroll.noRegisterRowsMatch', 'No rows match your search.')}
+                  </td>
+                </tr>
+              ) : (
+                visible.map((r, i) => (
+                  <tr key={r.empCode || i} className="border-b border-slate-100 last:border-0">
+                    {r.cells.map((c, j) => (
+                      <td
+                        key={j}
+                        className={`px-3 py-2 ${
+                          typeof c === 'number'
+                            ? 'text-right font-mono tabular-nums'
+                            : 'text-slate-700'
+                        }`}
+                      >
+                        {typeof c === 'number' ? fmt(c) : c}
+                      </td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+            {visible.length > 0 && (
+              <tfoot>
+                <tr className="border-t-2 border-slate-300 bg-slate-50 text-sm font-semibold">
+                  <td className="px-3 py-2" colSpan={2}>
+                    {query.trim()
+                      ? t('payroll.totalFiltered', 'TOTAL ({shown} of {total} employees)')
+                          .replace('{shown}', String(visible.length))
+                          .replace('{total}', String(rows.length))
+                      : `TOTAL (${rows.length} employee${rows.length === 1 ? '' : 's'})`}
+                  </td>
+                  {totals.map((total, i) => (
+                    <td key={i} className="px-3 py-2 text-right font-mono tabular-nums">
+                      {fmt(total)}
                     </td>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr className="border-t-2 border-slate-300 bg-slate-50 text-sm font-semibold">
-                <td className="px-3 py-2" colSpan={2}>
-                  TOTAL ({rows.length} employee{rows.length === 1 ? '' : 's'})
-                </td>
-                {totals.map((t, i) => (
-                  <td key={i} className="px-3 py-2 text-right font-mono tabular-nums">
-                    {fmt(t)}
-                  </td>
-                ))}
-              </tr>
-            </tfoot>
+              </tfoot>
+            )}
           </table>
         </div>
       )}

@@ -8,6 +8,8 @@ import { purgeTestFixtures } from './testFixturesCleanup'
 import { SECTION_META, type StatementSection } from './statementSections'
 
 const DB_URL =
+// Fixtures create elevated-role users; the users hook otherwise flattens them to 'user'.
+process.env.SEED_LOCAL = 'true'
   process.env.DATABASE_URI ||
   process.env.POSTGRES_URL ||
   'postgresql://postgres:postgres@localhost:5432/syasyah'
@@ -297,6 +299,7 @@ beforeAll(async () => {
         postedToJournal: true,
         postedJournalEntry: obJe.id,
       },
+      context: { systemOpeningWrite: true },
       overrideAccess: true,
     })
     await payload.create({
@@ -310,6 +313,7 @@ beforeAll(async () => {
         postedToJournal: true,
         postedJournalEntry: obJe.id,
       },
+      context: { systemOpeningWrite: true },
       overrideAccess: true,
     })
 
@@ -319,11 +323,13 @@ beforeAll(async () => {
     await payload.create({
       collection: 'opening-balances',
       data: { account: acct.uA.id, fiscalYear: fy27.id, amount: 200, tenant: parentOB.id, status: 'approved' },
+      context: { systemOpeningWrite: true },
       overrideAccess: true,
     })
     await payload.create({
       collection: 'opening-balances',
       data: { account: acct.uEq.id, fiscalYear: fy27.id, amount: -200, tenant: parentOB.id, status: 'approved' },
+      context: { systemOpeningWrite: true },
       overrideAccess: true,
     })
 
@@ -333,11 +339,13 @@ beforeAll(async () => {
     await payload.create({
       collection: 'opening-balances',
       data: { account: acct.dA.id, fiscalYear: fy27.id, amount: 999, tenant: parentOB.id, status: 'draft' },
+      context: { systemOpeningWrite: true },
       overrideAccess: true,
     })
     await payload.create({
       collection: 'opening-balances',
       data: { account: acct.dEq.id, fiscalYear: fy27.id, amount: -999, tenant: parentOB.id, status: 'draft' },
+      context: { systemOpeningWrite: true },
       overrideAccess: true,
     })
 
@@ -438,16 +446,16 @@ describe('Consolidated Profit & Loss', () => {
     expect(res.totals.netProfit).toBeCloseTo(910, 2)
 
     // Contra rows are presented positively and flagged.
-    expect(res.sections.contra_income.total).toBeCloseTo(100, 2)
-    expect(res.sections.contra_cost_of_sales.total).toBeCloseTo(50, 2)
-    expect(res.sections.contra_income.isContra).toBe(true)
+    expect(res.sections.contra_income!.total).toBeCloseTo(100, 2)
+    expect(res.sections.contra_cost_of_sales!.total).toBeCloseTo(50, 2)
+    expect(res.sections.contra_income!.isContra).toBe(true)
 
     // Branch mapped account lives on the template row, not its own row.
-    const incomeRows = res.sections.income.rows
+    const incomeRows = res.sections.income!.rows
     const mappedRow = incomeRows.find((r: any) => String(r.account.code) === 'T532-INC')
     expect(mappedRow).toBeTruthy()
-    expect(mappedRow.amount).toBeCloseTo(250, 2)
-    expect(mappedRow.mapped).toBe(true)
+    expect(mappedRow!.amount).toBeCloseTo(250, 2)
+    expect(mappedRow!.mapped).toBe(true)
     expect(incomeRows.some((r: any) => String(r.account.code) === 'B-INC')).toBe(false)
 
     // Unmapped branch account is disclosed, never dropped.
@@ -470,7 +478,7 @@ describe('Consolidated Profit & Loss', () => {
     expect(res.totals.income).toBeCloseTo(100, 2)
     expect(res.totals.netProfit).toBeCloseTo(100, 2)
     expect(res.disclosures.openingBalances.excludedOpeningEntries).toBeGreaterThanOrEqual(2)
-    expect(res.sections.income.rows.some((r: any) => String(r.account.code) === 'OBREV-INC')).toBe(false)
+    expect(res.sections.income!.rows.some((r: any) => String(r.account.code) === 'OBREV-INC')).toBe(false)
   })
 
   maybe('A12: repeated calls are deterministic', async () => {
@@ -651,7 +659,7 @@ describe('Consolidation policy', () => {
     })
     expect(res.scope.branchFilter).toBe(Number(branchA.id))
     expect(res.scope.tenants.length).toBe(1)
-    expect(res.scope.tenants[0].id).toBe(Number(branchA.id))
+    expect(res.scope.tenants[0]!.id).toBe(Number(branchA.id))
   })
 })
 

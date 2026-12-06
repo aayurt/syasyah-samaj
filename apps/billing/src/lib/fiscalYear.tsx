@@ -121,7 +121,11 @@ export function FiscalYearProvider({ children }: { children: React.ReactNode }) 
       const keep = stored
         ? (list.find((y) => y.id === stored) || null)
         : null
-      const nextId = keep ? keep.id : active ? active.id : null
+      // Final fallback: the newest year in the list. A tenant whose years are
+      // all merely 'open' (none flagged isActive/active) must still land on a
+      // working period — otherwise pages that require a year ("Opening
+      // Balances") render their empty state even though years exist.
+      const nextId = keep ? keep.id : active ? active.id : list[0]?.id ?? null
       setSelectedId((prev) => (prev === nextId ? prev : nextId))
       return
     } catch {

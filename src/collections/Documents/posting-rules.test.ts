@@ -81,6 +81,14 @@ describe('Documents posting rules — AR/AP account resolution', () => {
     expect(eagerAp).toBe(false)
   })
 
+  it('persists the tax type on every tax line', () => {
+    // D1: the taxLines array had no `taxType` relationship, so Payload dropped
+    // the value on write and multi-tax vouchers could never be posted.
+    const field = source.slice(source.indexOf("name: 'taxLines'"))
+    expect(field).toContain("name: 'taxType'")
+    expect(field).toContain("relationTo: 'tax-types'")
+  })
+
   it('awaits the AR account at every AR use site', () => {
     const uses = source.match(/account:\s*arAccount[,}]/g) ?? []
     expect(uses.length).toBe(0)

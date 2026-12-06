@@ -87,7 +87,7 @@ export default function TaxReconciliation() {
       const [d, tx, ac, je] = await Promise.all([
         list<Document>('documents', q),
         list<TaxType>('tax-types', { depth: 1, ...tenantQuery }),
-        list<Account>('accounts', { depth: 0, ...tenantQuery }),
+        list<Account>('gl-accounts', { depth: 0, ...tenantQuery }),
         list<JournalEntry>('journal-entries', { depth: 1, sort: 'date', limit: 5000, ...tenantQuery }),
       ])
       const taxTypeMap = new Map<number, TaxType>(tx.docs.map((t) => [t.id, t]))

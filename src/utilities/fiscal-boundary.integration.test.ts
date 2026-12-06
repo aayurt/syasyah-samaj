@@ -45,11 +45,15 @@ async function bsForAcct(fyId: any, from: string, to: string) {
 describe('Fiscal-year date boundary (KTM)', () => {
   maybe('1) FY opening JE on first day - counted once', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FB1', startDate: '2031-01-01', endDate: '2031-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2031-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, debit: 1000 }, { account: acctL.id, credit: 1000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { computeConsolidatedTrialBalance } = await import('./consolidatedTrialBalance')
     const res = await computeConsolidatedTrialBalance(payload, user, { fiscalYear: fy.id, from: '2031-01-01', to: '2031-12-31' })
     const row = findRow(res, template.id)
@@ -70,11 +74,15 @@ describe('Fiscal-year date boundary (KTM)', () => {
 
   maybe('3) Full fiscal year - opening counted once', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'FB3', startDate: '2033-01-01', endDate: '2033-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 2000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -2000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 2000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -2000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2033-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, debit: 2000 }, { account: acctL.id, credit: 2000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     await payload.create({ collection: 'journal-entries', data: { date: '2033-06-01', narration: 'Mid', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, debit: 300 }, { account: acctL.id, credit: 300 }] }, overrideAccess: true })
     const { computeConsolidatedTrialBalance } = await import('./consolidatedTrialBalance')
     const res = await computeConsolidatedTrialBalance(payload, user, { fiscalYear: fy.id, from: '2033-01-01', to: '2033-12-31' })
@@ -116,11 +124,15 @@ describe('Fiscal-year date boundary (KTM)', () => {
     const ktmDate = start.toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' })
     expect(ktmDate).toBe('2036-01-01')
     // OB JE on first day must not be double-counted in full-year report
-    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 700, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -700, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 700, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -700, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2036-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, debit: 700 }, { account: acctL.id, credit: 700 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { computeConsolidatedTrialBalance } = await import('./consolidatedTrialBalance')
     const res = await computeConsolidatedTrialBalance(payload, user, { fiscalYear: fy.id, from: '2036-01-01', to: '2036-12-31' })
     const row = findRow(res, template.id)

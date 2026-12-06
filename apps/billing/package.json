@@ -10,7 +10,9 @@
     "test": "vitest run --coverage",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
-    "test:e2e": "playwright test --config e2e/playwright.config.ts"
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "qa:real": "playwright test --config e2e-real/playwright.config.ts",
+    "qa:sweep": "PLAYWRIGHT_SWEEP=1 playwright test --config e2e-real/playwright.config.ts specs/reports.spec.ts"
   },
   "dependencies": {
     "@fontsource/inter": "^5.1.0",

@@ -5,6 +5,7 @@ import { isAdmin } from '@/access/admin'
 import { updateAndDeleteAccess } from './access/updateAndDelete'
 import { getUserTenantIDs } from '@/utilities/getUserTenantIDs'
 import { CENTRAL_ROLES } from '@/access/tenantScoped'
+import { MODULES, ORGANISATION_TYPES, TRANSACTIONS, TRANSACTION_FIELD_NAMES } from '@/lib/capabilities'
 
 /**
  * Read access for Tenants collection.
@@ -301,6 +302,109 @@ export const Tenants: CollectionConfig = {
           'Include VAT on invoices. Only for non-profits registered for VAT; profit-making organisations always charge VAT.',
         position: 'sidebar',
       },
+    },
+    {
+      name: 'configuration',
+      type: 'group',
+      label: 'Company Configuration',
+      admin: {
+        description:
+          'Company-scoped features, transaction types, role permissions and approval rules. ' +
+          'Leave untouched to inherit the organisation-wide defaults (all current capabilities preserved).',
+      },
+      fields: [
+        {
+          name: 'organisationType',
+          type: 'select',
+          defaultValue: 'general',
+          options: ORGANISATION_TYPES.map((o) => ({ label: o.label, value: o.value })),
+          admin: {
+            description:
+              'Drives the preset applied to Features & Modules. Changing it does not delete data or postings.',
+          },
+        },
+        {
+          name: 'modules',
+          type: 'group',
+          label: 'Enabled modules',
+          fields: MODULES.map((m) => ({
+            name: m.key,
+            type: 'checkbox' as const,
+            defaultValue: m.defaultEnabled,
+            admin: {
+              description: m.core
+                ? `${m.description} Core — always enabled.`
+                : m.dependencies.length
+                  ? `${m.description} Requires: ${m.dependencies.join(', ')}.`
+                  : m.description,
+            },
+          })),
+        },
+        {
+          name: 'transactions',
+          type: 'group',
+          label: 'Enabled transaction types',
+          fields: TRANSACTIONS.map((t) => ({
+            name: TRANSACTION_FIELD_NAMES[t.key],
+            type: 'checkbox' as const,
+            defaultValue: t.defaultEnabled,
+            hidden: t.hidden === true,
+            admin: {
+              description: t.core
+                ? `${t.description} Core — always enabled.`
+                : `${t.description} Module: ${t.module}.`,
+            },
+          })),
+        },
+        {
+          name: 'rolePermissions',
+          type: 'json',
+          admin: {
+            description:
+              'Company-specific permission overrides, keyed by company role. Example: { "accountant": ["sales-invoice:view", "sales-invoice:create"] }.',
+          },
+        },
+        {
+          name: 'approvalRules',
+          type: 'group',
+          label: 'Approval rules',
+          fields: [
+            {
+              name: 'expenseClaimsRequireApproval',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { description: 'Expense claims must be approved before they can be reimbursed.' },
+            },
+            {
+              name: 'expenseClaimsThreshold',
+              type: 'number',
+              defaultValue: 0,
+              min: 0,
+              admin: {
+                condition: (_: any, siblingData: any) =>
+                  siblingData?.expenseClaimsRequireApproval === true,
+                description: 'Only claims at or above this amount require approval (0 = all claims).',
+              },
+            },
+          ],
+        },
+        {
+          name: 'configPreset',
+          type: 'text',
+          admin: { description: 'Last preset applied (organisation type or custom).' },
+        },
+        {
+          name: 'configVersion',
+          type: 'number',
+          defaultValue: 0,
+          admin: {
+            description:
+              '0 means the company has never saved a configuration and resolves from global defaults.',
+          },
+        },
+        { name: 'configUpdatedAt', type: 'date' },
+        { name: 'configUpdatedBy', type: 'text' },
+      ],
     },
     {
       name: 'description',

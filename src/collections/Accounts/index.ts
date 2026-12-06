@@ -31,8 +31,44 @@ import {
 } from '@/utilities/statementClassification'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { paginate, parsePagination } from '@/utilities/pagination'
+import {
+  idOf,
+  resolveOpeningAmounts,
+  summarizeOpeningPositions,
+  type OpeningPositionSummary,
+} from '@/utilities/openingPositions'
 import { parse } from 'csv-parse/sync'
 import * as XLSX from 'xlsx'
+
+/**
+ * Page through a Payload find() so a report never understates because a single
+ * page was truncated.
+ */
+async function fetchAllPaged(
+  payload: any,
+  collection: string,
+  where: any,
+  limit = 500,
+): Promise<any[]> {
+  const docs: any[] = []
+  let page = 1
+  // eslint-disable-next-line no-constant-condition
+  while (true) {
+    const res = await payload.find({
+      collection,
+      where,
+      limit,
+      page,
+      depth: 0,
+      overrideAccess: true,
+    })
+    docs.push(...((res?.docs as any[]) || []))
+    if (!res?.hasNextPage) break
+    page += 1
+    if (page > 200) break // hard safety cap: 100k rows
+  }
+  return docs
+}
 
 /** Validate account data: no self-parent, no parent cycle, unique code within
  * tenant.
@@ -326,9 +362,19 @@ export const Accounts: CollectionConfig = {
       },
     },
     {
-      // Net balance per account from posted journal entries plus opening
-      // balance, signed by account type (assets/expenses debit-positive,
+      // Net balance per account from posted journal entries plus the opening
+      // position, signed by account type (assets/expenses debit-positive,
       // liabilities/equity/income credit-positive). One record per account.
+      //
+      // Phase 4 — single source of truth: when a fiscal year is requested the
+      // FY-scoped `opening-balances` collection is used for every tenant that
+      // has rows for that year (a linked posted JE represents its row, so it is
+      // not double counted; approved-unposted rows are added at opening; drafts
+      // and reversed rows are ignored). The deprecated per-account
+      // `gl-accounts.openingBalance` is only used for tenants with zero
+      // opening-balances rows that fiscal year, so the two stores never mix for
+      // the same account. Without a fiscalYear the historical all-time legacy
+      // view is preserved. Additive metadata reports which source was used.
       path: '/balances',
       method: 'get',
       handler: async (req) => {
@@ -349,14 +395,65 @@ export const Accounts: CollectionConfig = {
         if (tenant) where.tenant = { equals: tenant }
         // Phase 2: a selected fiscal year scopes the sums through the persisted
         // relationship (fiscal_year_id), not date inference.
-        const fiscalYearId = searchParams.get('fiscalYear') || undefined
-        if (fiscalYearId) where.fiscalYear = { equals: Number(fiscalYearId) }
+        const rawFiscalYear = searchParams.get('fiscalYear')
+        let fiscalYearId: number | undefined
+        if (rawFiscalYear != null && rawFiscalYear !== '') {
+          const parsed = Number(rawFiscalYear)
+          if (!Number.isFinite(parsed) || parsed <= 0) {
+            return Response.json({ error: 'Invalid fiscalYear parameter.' }, { status: 400 })
+          }
+          fiscalYearId = parsed
+          where.fiscalYear = { equals: fiscalYearId }
+        }
         const sums = await sumPostedByAccount(req.payload, where, true)
+
+        // Phase 4: provenance-aware opening position (only when an FY is
+        // scoped — the all-time view keeps using the legacy field).
+        let positions: OpeningPositionSummary | null = null
+        let fiscalYearLabel: string | number | null = null
+        if (fiscalYearId != null) {
+          const obWhere: any = { and: [{ fiscalYear: { equals: fiscalYearId } }] }
+          if (tenant) obWhere.and.push({ tenant: { equals: tenant } })
+          const obDocs = await fetchAllPaged(req.payload, 'opening-balances', obWhere, 500)
+          const linkedJeIds = Array.from(
+            new Set(
+              obDocs
+                .map((o) => idOf(o.postedJournalEntry))
+                .filter((v): v is number => v != null),
+            ),
+          )
+          const linkedJes = linkedJeIds.length
+            ? await fetchAllPaged(
+                req.payload,
+                'journal-entries',
+                { id: { in: linkedJeIds } },
+                500,
+              )
+            : []
+          positions = summarizeOpeningPositions(obDocs, linkedJes)
+          const fy = await req.payload
+            .findByID({
+              collection: 'fiscal-years',
+              id: fiscalYearId,
+              depth: 0,
+              overrideAccess: true,
+            })
+            .catch(() => null)
+          fiscalYearLabel = (fy as any)?.label ?? null
+        }
+
+        const resolution = resolveOpeningAmounts({
+          accounts,
+          positions,
+          fiscalYearScoped: fiscalYearId != null,
+          fiscalYearLabel,
+        })
+
         const debitNormal = (t: string) => t === 'asset' || t === 'expense'
         const docs: any[] = []
         for (const a of accounts) {
           const s = sums.get(Number(a.id)) || { debit: 0, credit: 0 }
-          const opening = toNum(a.openingBalance)
+          const opening = resolution.openingByAccount.get(Number(a.id)) ?? 0
           const balance = round2(
             opening + (debitNormal(a.type) ? s.debit - s.credit : s.credit - s.debit),
           )
@@ -375,6 +472,19 @@ export const Accounts: CollectionConfig = {
           hasMore: page.hasMore,
           limit: parsePagination(searchParams).limit,
           offset: parsePagination(searchParams).offset,
+          // Phase 4 additive metadata — existing fields above are unchanged.
+          openingSource: resolution.openingSource,
+          openingFiscalYear: fiscalYearId ?? null,
+          openingPostedLinked: positions?.postedLinked ?? 0,
+          openingUnpostedAdded: positions?.unpostedAdded ?? 0,
+          openingDraftIgnored: positions?.draftIgnored ?? 0,
+          openingReversedIgnored: positions?.reversedIgnored ?? 0,
+          openingBalancesAccounts: resolution.openingBalancesAccountIds.length,
+          openingLegacyAccounts:
+            fiscalYearId != null
+              ? resolution.legacyFallbackAccountIds.length
+              : resolution.openingByAccount.size,
+          warnings: resolution.warnings,
         })
       },
     },
@@ -732,11 +842,18 @@ export const Accounts: CollectionConfig = {
               continue
             }
 
-            // Resolve group by name if provided (never seed an orphan account).
+            // Resolve the group by name inside the importing tenant only (never
+            // seed an orphan account, and never attach the account to another
+            // company's heading — the old lookup was global by name).
             if (r.group) {
               const groupRes = await req.payload.find({
                 collection: 'account-groups',
-                where: { name: { equals: String(r.group).trim() } },
+                where: {
+                  and: [
+                    { name: { equals: String(r.group).trim() } },
+                    { tenant: { equals: tenant } },
+                  ],
+                },
                 limit: 1,
                 depth: 0,
                 overrideAccess: true,
@@ -872,8 +989,10 @@ export const Accounts: CollectionConfig = {
           }
 
           // Resolve the equivalent account group by name + type in the
-          // destination tenant (shared legacy groups allowed), never by
-          // carrying the template-group id into account-groups.
+          // destination tenant only. Legacy shared (tenant = null) groups are
+          // not adopted: a cloned account must not land in a heading that is
+          // mutable through another company's chart. The template-group id is
+          // never written into the account-group relation.
           const tmplGroupId = extractID(tmpl.parentTemplateGroup as any)
           if (tmplGroupId != null) {
             const tmplGroup = (await req.payload
@@ -891,7 +1010,7 @@ export const Accounts: CollectionConfig = {
                   and: [
                     { name: { equals: tmplGroup.name } },
                     { type: { equals: tmpl.type } },
-                    { or: [{ tenant: { equals: tenant } }, { tenant: { equals: null } }] },
+                    { tenant: { equals: tenant } },
                   ],
                 },
                 depth: 0,
@@ -1390,6 +1509,10 @@ export const Accounts: CollectionConfig = {
     beforeDelete: [
       async (args) => {
         const { id, req } = args
+        // Trusted tenant wipes (data-ops cleanup / purge) delete the whole
+        // chart in dependency order; per-account guards would strand rows and
+        // then make the tenant row itself undeletable (NOT NULL tenant_id).
+        if ((req as any)?.context?.dataOpCleanup) return
         const doc =
           (args as { doc?: Record<string, unknown> }).doc ??
           ((await req.payload

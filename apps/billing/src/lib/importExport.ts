@@ -501,6 +501,73 @@ export async function parseImportFile<T>(file: File, defaultCollection = 'unknow
   throw new Error('Unrecognised import format — expected CSV, Excel (.xlsx), or JSON with { docs: [...] }')
 }
 
+/* ── Import: header normalization ─────────────────────────── */
+
+/** Cell values that mean "true" for a boolean column. Excel writes booleans as
+ *  TRUE/FALSE; our CSV exports write Yes/No; humans type Active/Inactive. */
+const TRUTHY_CELLS = new Set(['true', 'yes', 'y', '1', 'on', 'active'])
+
+/**
+ * Map a parsed CSV/JSON row set onto an entity's canonical field keys.
+ *
+ * CSV has no schema, so `parseCsvText` only normalizes a handful of common
+ * headers ('Full Name' → fullName). Everything else — 'Period (Months)',
+ * 'Fee (NPR)', 'Description' — arrives verbatim and would be POSTed as an
+ * unknown field. This applies the same header → key mapping that
+ * `parseEntityExcel` does for workbooks, plus boolean/number coercion, so a
+ * file produced by the page's own CSV export round-trips.
+ */
+export function normalizeEntityDocs<T extends Record<string, unknown>>(
+  collection: string,
+  docs: T[],
+): T[] {
+  const cfg = ENTITY_REGISTRY.get(collection)
+  if (!cfg) return docs
+
+  const headerToKey = new Map<string, string>()
+  for (const c of cfg.columns) {
+    headerToKey.set(c.header.trim().toLowerCase(), c.key)
+    headerToKey.set(c.key.trim().toLowerCase(), c.key)
+  }
+  for (const [from, to] of Object.entries(cfg.headerAliases ?? {})) {
+    headerToKey.set(from.trim().toLowerCase(), to)
+  }
+
+  const numericKeys = new Set(
+    Object.entries(cfg.example ?? {})
+      .filter(([, v]) => typeof v === 'number')
+      .map(([k]) => k),
+  )
+
+  return docs.map((doc) => {
+    const out: Record<string, unknown> = {}
+    for (const [rawKey, rawValue] of Object.entries(doc)) {
+      const key = headerToKey.get(rawKey.trim().toLowerCase()) ?? rawKey
+      // Round-trip rule: `_`-prefixed columns are derived/display-only.
+      if (key.startsWith('_')) continue
+      out[key] = rawValue
+    }
+
+    for (const field of cfg.booleanFields ?? []) {
+      if (field in out && typeof out[field] !== 'boolean') {
+        out[field] = TRUTHY_CELLS.has(String(out[field] ?? '').toLowerCase().trim())
+      }
+    }
+
+    for (const key of numericKeys) {
+      const v = out[key]
+      if (typeof v === 'string' && v.trim() !== '') {
+        const n = Number(v.replace(/,/g, ''))
+        if (Number.isFinite(n)) out[key] = n
+      }
+    }
+
+    // CoA convention: hierarchical rows carry their group on the row.
+    if (typeof out.name === 'string') out.name = out.name.trim()
+    return out as T
+  })
+}
+
 /**
  * Parse a single-entity sheet (or template) back into canonical docs.
  * Reads the slug from `_Meta` → applies that entity's header aliases,

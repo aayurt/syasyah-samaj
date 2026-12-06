@@ -1,0 +1,69 @@
+{
+  "origin": "https://sysyah.local",
+  "email": "central.treasurer@syasyahsamaj.com",
+  "steps": [
+    {
+      "name": "navigate",
+      "ok": true,
+      "ms": 892
+    },
+    {
+      "name": "wait:login-form",
+      "ok": true,
+      "ms": 12
+    },
+    {
+      "name": "snapshot:login",
+      "ok": true,
+      "ms": 5
+    },
+    {
+      "name": "fill:email",
+      "ok": true,
+      "ms": 44
+    },
+    {
+      "name": "fill:password",
+      "ok": true,
+      "ms": 31
+    },
+    {
+      "name": "click:signin",
+      "ok": true,
+      "ms": 6245
+    },
+    {
+      "name": "wait:authenticated",
+      "ok": true,
+      "ms": 14027
+    },
+    {
+      "name": "snapshot:after-login",
+      "ok": true,
+      "ms": 5
+    },
+    {
+      "name": "console-errors",
+      "ok": true,
+      "ms": 2
+    },
+    {
+      "name": "network-failures",
+      "ok": true,
+      "ms": 2
+    },
+    {
+      "name": "screenshot",
+      "ok": true,
+      "ms": 33
+    }
+  ],
+  "url": "https://sysyah.local/app",
+  "title": "Syasya Accounting",
+  "testids": [],
+  "networkFailures": [],
+  "consoleErrors": [
+    "Total messages: 4 (Errors: 0, Warnings: 0)",
+    "Returning 0 messages for level \"error\""
+  ]
+}

@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
 import { Download, FolderTree, Pencil, Plus, Trash2, Upload } from 'lucide-react'
-import { api, list, useSyncState } from '../lib/api'
+import { api, getEngine, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
+import { activityAccountIds, filterInUseAccounts, type TrialBalanceRow } from '../lib/coaInUse'
 import { parseImportFile, validateImportRows, type ValidationError } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
 import ExportModal from '../components/ExportModal'
 import AccountGroupModal from '../components/AccountGroupModal'
 import AccountFormModal from '../components/AccountFormModal'
 import { pushToast } from '../lib/toast'
+import { runSeedSelective } from '../lib/dataOps'
 import DataStatus from '../components/DataStatus'
 import AccountsTable from '../components/AccountsTable'
 import CoaSetupModal from '../components/CoaSetupModal'
 import PageGuide from '../components/PageGuide'
-import { type SortState, useSortSearch } from '../lib/useSortSearch'
-import { useSearchParams } from 'react-router-dom'
 import { useT } from '../lib/i18n'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useFiscalYear } from '../lib/fiscalYear'
@@ -58,7 +58,15 @@ export default function Accounts() {
   const [showExportModal, setShowExportModal] = useState(false)
   const [showCoaSetup, setShowCoaSetup] = useState(false)
   const [seedingCoa, setSeedingCoa] = useState(false)
+  const [seedingHeadings, setSeedingHeadings] = useState(false)
   const [view, setView] = useState<'tree' | 'table'>('tree')
+  // "Only with balances or activity" view — display-only, persisted per user.
+  const [inUseOnly, setInUseOnly] = useState<boolean>(() => {
+    if (typeof localStorage === 'undefined') return false
+    return localStorage.getItem('billing.coa.inUseOnly') === '1'
+  })
+  const [activityIds, setActivityIds] = useState<Set<number> | null>(null)
+  const [loadingActivity, setLoadingActivity] = useState(false)
 
   // Account form modal state
   const [accountFormModal, setAccountFormModal] = useState<{
@@ -214,18 +222,56 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
   const fileInputRef = useRef<HTMLInputElement>(null)
   const { selectedYear } = useFiscalYear()
 
+  // Seeding runs server-side, so drop this company's cached collections and
+  // pull fresh rows — otherwise the cache-first list keeps showing the
+  // pre-seed counts (e.g. "2 of 2 accounts") until its TTL expires.
+  const invalidateChartCache = useCallback(async () => {
+    if (!tenantId) return
+    const engine = getEngine()
+    const tenant = String(tenantId)
+    await Promise.all([
+      engine.invalidate('gl-accounts', tenant),
+      engine.invalidate('account-groups', tenant),
+      engine.invalidate('tax-types', tenant),
+    ])
+  }, [tenantId])
+
+  // Headings-only setup: standard headings are owned by this company, and
+  // neither accounts, postings, nor opening balances are touched.
+  const seedStandardHeadings = async () => {
+    if (!tenantId) {
+      pushToast('error', 'No company selected', 'Select a company before creating account headings.')
+      return
+    }
+    setSeedingHeadings(true)
+    try {
+      const res = await runSeedSelective(String(tenantId), ['accountGroups'])
+      if (!res.ok) throw new Error(res.error || 'Heading setup failed')
+      pushToast(
+        'success',
+        'Account headings created',
+        'Standard headings were added for this company. Existing accounts and balances were not changed.',
+      )
+      await invalidateChartCache()
+      await load()
+    } catch (err) {
+      pushToast('error', 'Heading setup failed', err instanceof Error ? err.message : String(err))
+    } finally {
+      setSeedingHeadings(false)
+    }
+  }
+
   const seedRecommendedCoa = async () => {
     setSeedingCoa(true)
     try {
-      await api('/data-ops/seed-demo', {
-        method: 'POST',
-        body: {
-          chartOnly: false,
-          seeds: ['accountGroups', 'accounts', 'taxTypes', 'parties', 'items', 'vouchers', 'fiscalYears'],
-          tenant: tenantId ? String(tenantId) : undefined,
-        },
-      })
+      const target = tenantId ? String(tenantId) : ''
+      if (!target) throw new Error('Select a company before seeding the chart of accounts.')
+      const res = await runSeedSelective(target, [
+        'accountGroups', 'accounts', 'taxTypes', 'parties', 'items', 'vouchers', 'fiscalYears',
+      ])
+      if (!res.ok) throw new Error(res.error || 'Initialization failed')
       pushToast('success', 'Demo Data Initialized', 'Groups, accounts, tax types, parties, items, fiscal year, and draft vouchers loaded.')
+      await invalidateChartCache()
       await load()
     } catch (err) {
       pushToast('error', 'Initialization failed', err instanceof Error ? err.message : String(err))
@@ -240,7 +286,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     try {
       const [a, g, o] = await Promise.all([
         list<Account>('gl-accounts', { depth: 0, sort: 'name', ...tenantQuery }),
-        list<AccountGroup>('account-groups', { depth: 1, sort: 'name' }),
+        list<AccountGroup>('account-groups', { depth: 1, sort: 'name', ...tenantQuery }),
         selectedYear
           ? api<{ docs: OpeningBalance[] }>('/opening-balances/for-year', {
               query: { fiscalYear: String(selectedYear.id), ...tenantQuery },
@@ -266,6 +312,67 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     load()
     // reload when the working fiscal year changes — the opening column is FY-scoped
   }, [cacheVersion, tenantId, selectedYear?.id])
+
+  // "In use" = non-zero opening balance or any journal activity. Account
+  // activity never changes shape of the data, so it is fetched lazily the
+  // first time the user turns the filter on (all-time period, all fiscal
+  // years) and cached until the company switches.
+  const loadActivityIds = useCallback(async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const res = await api<{ docs?: TrialBalanceRow[] }>('/journal-entries/trial-balance', {
+      query: { from: '1970-01-01', to: today, limit: 1000 },
+    })
+    const ids = activityAccountIds(res.docs)
+    setActivityIds(ids)
+    return ids
+  }, [])
+
+  const persistInUseOnly = (next: boolean) => {
+    setInUseOnly(next)
+    try {
+      localStorage.setItem('billing.coa.inUseOnly', next ? '1' : '0')
+    } catch {
+      /* storage unavailable — filter still works for this session */
+    }
+  }
+
+  useEffect(() => {
+    setActivityIds(null)
+  }, [tenantId])
+
+  // Guard with a ref instead of effect cleanup: the effect re-runs when
+  // `loadingActivity` flips, and a cleanup-based cancel flag would then stay
+  // latched (leaving the toggle disabled forever). The ref survives re-runs
+  // while the single in-flight fetch resolves.
+  const activityFetchRef = useRef(false)
+  useEffect(() => {
+    if (!inUseOnly || activityIds !== null || activityFetchRef.current) return
+    activityFetchRef.current = true
+    setLoadingActivity(true)
+    loadActivityIds()
+      .catch((err: unknown) => {
+        pushToast(
+          'error',
+          'Could not load account activity',
+          err instanceof Error ? err.message : String(err),
+        )
+        persistInUseOnly(false)
+      })
+      .finally(() => {
+        activityFetchRef.current = false
+        setLoadingActivity(false)
+      })
+  }, [inUseOnly, activityIds, loadActivityIds])
+
+  // Accounts with balances/activity plus their ancestors, and the headings
+  // that still contain them. Never mutates data — only narrows what renders.
+  const inUseChart = useMemo(
+    () =>
+      inUseOnly && activityIds !== null
+        ? filterInUseAccounts(accounts, groups, activityIds, openings)
+        : null,
+    [inUseOnly, activityIds, accounts, groups, openings],
+  )
 
   const openNew = () => {
     setForm(emptyForm)
@@ -394,11 +501,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     }
   }
 
-  const groupName = (a: Account) => {
-    const g = a.group && typeof a.group === 'object' ? a.group : groups.find((x) => x.id === a.group)
-    return g ? `${g.name}${g.code ? ` (${g.code})` : ''}` : '—'
-  }
-
   // Resolve parent id from an account (Payload may return object at depth:1 or raw id)
   const parentIdOf = (a: Account): number | null => {
     const p = a.parent
@@ -498,21 +600,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setFormSubgroup(e.target.value)
   }
 
-  const [searchParams, setSearchParams] = useSearchParams()
-  const urlSortKey = searchParams.get('sort') || 'name'
-  const urlSortDir = (searchParams.get('dir') as 'asc' | 'desc') || 'asc'
-  const urlQuery = searchParams.get('q') || ''
-
-  const syncToUrl = useCallback((_q: string, s: SortState) => {
-    setSearchParams((prev) => {
-      const params = new URLSearchParams(prev)
-      if (_q) params.set('q', _q); else params.delete('q')
-      if (s.key && s.key !== 'name') params.set('sort', s.key); else params.delete('sort')
-      if (s.key && s.dir !== 'asc') params.set('dir', s.dir); else params.delete('dir')
-      return params
-    }, { replace: true })
-  }, [setSearchParams])
-
   // Handle modal success - refresh data and select the created/edited item
   const handleModalSuccess = useCallback(async (data: AccountGroup | Account) => {
     await load()
@@ -535,28 +622,6 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setAccountFormModal(null)
     pushToast('success', 'Account ' + data.name + ' ' + (accountFormModal?.mode === 'create' ? 'created' : 'updated'))
   }, [load, accountFormModal?.mode])
-
-  const { query, setQuery, sort, toggleSort, visible } = useSortSearch(accounts, {
-    searchable: (a) =>
-      [a.name, a.code || '', groupName(a), a.class || ''].join(' '),
-    valueOf: (a, key) => {
-        switch (key) {
-          case 'group':
-            return groupName(a)
-          case 'opening':
-            return Number(a.openingBalance) || 0
-          default:
-            return (a as unknown as Record<string, unknown>)[key] as
-              | string
-              | number
-              | undefined
-        }
-      },
-      defaultSort: { key: 'name', dir: 'asc' },
-      initialQuery: urlQuery,
-      initialSort: { key: urlSortKey, dir: urlSortDir },
-      onChange: syncToUrl,
-    })
 
   return (
     <div className="w-full">
@@ -636,6 +701,20 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
             {t('accounts.viewTable', 'Table')}
           </button>
         </div>
+        <label
+          className="ml-1 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-600 shadow-sm"
+          title="Show only accounts that have an opening balance or posted journal activity. Display-only — no account is hidden or changed in the database."
+        >
+          <input
+            type="checkbox"
+            checked={inUseOnly}
+            onChange={() => persistInUseOnly(!inUseOnly)}
+            disabled={loadingActivity}
+            className="h-3.5 w-3.5 rounded border-slate-300 accent-slate-700"
+          />
+          {t('accounts.inUseOnly', 'Only with balances or activity')}
+          {loadingActivity && <span className="text-slate-400">…</span>}
+        </label>
       </div>
       <input
         ref={fileInputRef}
@@ -671,16 +750,20 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       ) : (
         <div className="overflow-x-auto">
           <AccountsTable
-            accounts={accounts}
-            groups={groups}
+            accounts={inUseChart ? inUseChart.accounts : accounts}
+            groups={inUseChart ? inUseChart.groups : groups}
             openings={openings}
             onEdit={startEdit}
             onEditGroup={handleEditGroup}
             onDelete={remove}
             onConfigureCoa={() => setShowCoaSetup(true)}
             onSeedCoa={seedRecommendedCoa}
+            onSeedHeadings={seedStandardHeadings}
             seeding={seedingCoa}
+            seedingHeadings={seedingHeadings}
             view={view}
+            inUseOnly={!!inUseChart}
+            onClearInUseFilter={() => persistInUseOnly(false)}
           />
         </div>
       )}

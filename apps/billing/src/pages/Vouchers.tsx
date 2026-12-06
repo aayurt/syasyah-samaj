@@ -55,6 +55,7 @@ import { useFiscalYear } from '../lib/fiscalYear'
 import { exportInvoicePdf, isTemporaryReceipt } from '../lib/pdf'
 import PrintVoucher from '../components/PrintVoucher'
 import VoucherForm, { DOC_TYPE_META } from './VoucherForm'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 interface DocTypeMeta {
   value: DocType
   label: string
@@ -177,6 +178,10 @@ export default function Vouchers() {
   const t = useT()
   const navigate = useNavigate()
   const { cacheVersion } = useSyncState()
+  // Settings → Transactions decides which document types exist.
+  const companyConfiguration = useOptionalCompanyConfiguration()
+  const isTypeEnabled = companyConfiguration.isTransactionEnabled
+  const enabledDocTypes = DOC_TYPES.filter((dt) => isTypeEnabled(dt.value))
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const { selectedYear } = useFiscalYear()
@@ -1036,7 +1041,7 @@ export default function Vouchers() {
                 Quick create
               </span>
               <div className="flex flex-wrap gap-2">
-                {Object.entries(DOC_TYPE_META).map(([dt, m]) => (
+                {Object.entries(DOC_TYPE_META).filter(([dt]) => isTypeEnabled(dt)).map(([dt, m]) => (
                   <button
                     key={dt}
                     onClick={() => openNewType(dt as DocType)}
@@ -1096,7 +1101,7 @@ export default function Vouchers() {
                   className="h-[34px] rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-xs text-slate-700 outline-none focus:border-slate-500"
                 >
                   <option value="">{t('vouchers.typeAll', 'Type: All')}</option>
-                  {DOC_TYPES.map((dt) => (
+                  {enabledDocTypes.map((dt) => (
                     <option key={dt.value} value={dt.value}>Type: {docTypeLabel(dt.value, t, dt.label)}</option>
                   ))}
                 </select>

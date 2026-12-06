@@ -194,15 +194,19 @@ export async function resolveReportPeriod(
     // year remains authoritative.
     const fyStart = fy.startDate ? new Date(fy.startDate) : null
     const fyEnd = fy.endDate ? new Date(fy.endDate) : null
-    let resolvedFrom = fyStart ? toAccountingLocalISO(fyStart)! : from
-    let resolvedTo = fyEnd ? toAccountingLocalISO(fyEnd)! : to
+    // Fiscal-year boundaries and transaction `date` columns are persisted as
+    // UTC timestamps (Payload date fields), so the report window reuses those
+    // exact bounds. Re-anchoring to accounting-local midnight would shift the
+    // comparison by a day and leak the boundary day into the period.
+    let resolvedFrom = fyStart ? fyStart.toISOString() : from
+    let resolvedTo = fyEnd ? fyEnd.toISOString() : to
     if (fyStart && from) {
       const d = new Date(from)
-      if (!Number.isNaN(d.getTime()) && d > fyStart) resolvedFrom = toAccountingLocalISO(d)!
+      if (!Number.isNaN(d.getTime()) && d > fyStart) resolvedFrom = d.toISOString()
     }
     if (fyEnd && to) {
       const d = new Date(to)
-      if (!Number.isNaN(d.getTime()) && d < fyEnd) resolvedTo = toAccountingLocalISO(d)!
+      if (!Number.isNaN(d.getTime()) && d < fyEnd) resolvedTo = d.toISOString()
     }
     return {
       from: resolvedFrom,

@@ -12,6 +12,12 @@ import { assignTenant } from '@/utilities/tenantScope'
 import { extractID } from '@/utilities/extractID'
 import { sumPostedByAccount } from '@/utilities/journalSums'
 import { round2, toNum } from '@/utilities/journalValidation'
+import {
+  idOf,
+  isDebitNormal,
+  resolveOpeningAmounts,
+  summarizeOpeningPositions,
+} from '@/utilities/openingPositions'
 import { adYearLabel, bsYearFromAdStart, labelFromBsYear } from './bsYear'
 
 /**
@@ -269,13 +275,21 @@ export const FiscalYears: CollectionConfig = {
           )
         }
 
-        // Year-end position per account: opening balance for the closed year
-        // (falling back to the account's one-time opening balance) plus
-        // posted movements inside the period.
-        const sums = await sumPostedByAccount(req.payload, {
-          tenant: { equals: tenantId },
-          date: { greater_than_equal: fy.startDate, less_than_equal: fy.endDate },
-        }, true)
+        // ── Provenance-aware opening position + movement ────────────────
+        // The canonical store of opening positions is the `opening-balances`
+        // collection; the deprecated per-account `gl-accounts.openingBalance`
+        // field is only a tenant-level fallback. `summarizeOpeningPositions`
+        // mirrors `loadJournalForBalanceSheet` in consolidatedFinancialStatements:
+        //   - a row linked to a *posted* journal entry is represented by that
+        //     entry and is skipped — the entry is already in the movement sums
+        //     below. Posting an opening-balance batch creates such a JE (with
+        //     `isOpenBalanceEntry: true`) dated on the fiscal-year start date,
+        //     so adding the OB rows on top of the JE would double count the
+        //     opening balance;
+        //   - an approved/posted row with no posted JE is an unposted opening
+        //     position and is added exactly once (signed, debit-positive);
+        //   - draft/reversed/rejected/unknown rows are not effective and are
+        //     ignored.
         const obRes = await req.payload.find({
           collection: 'opening-balances',
           where: {
@@ -288,9 +302,59 @@ export const FiscalYears: CollectionConfig = {
           depth: 0,
           overrideAccess: true,
         })
-        const openingByAccount = new Map(
-          (obRes.docs as any[]).map((d) => [Number(d.account), toNum(d.amount)]),
+        const obDocs = obRes.docs as any[]
+
+        // Resolve the journal entries referenced by the opening-balance rows so
+        // a linked posted JE can be recognised as the row's representation.
+        const linkedObJeIds = Array.from(
+          new Set(
+            obDocs
+              .map((ob) => idOf(ob.postedJournalEntry))
+              .filter((linkedId): linkedId is number => linkedId != null),
+          ),
         )
+        const linkedJes: any[] = linkedObJeIds.length
+          ? ((await req.payload.find({
+              collection: 'journal-entries',
+              where: { id: { in: linkedObJeIds } },
+              limit: 1000,
+              depth: 0,
+              overrideAccess: true,
+            })).docs as any[])
+          : []
+        const linkedJeById = new Map<number, any>()
+        for (const je of linkedJes) linkedJeById.set(Number(je.id), je)
+        const positions = summarizeOpeningPositions(obDocs, linkedJes)
+
+        // All posted entries in the closed year, counted once by their own
+        // lines (opening JEs included; their OB rows are skipped above).
+        const sums = await sumPostedByAccount(req.payload, {
+          tenant: { equals: tenantId },
+          date: { greater_than_equal: fy.startDate, less_than_equal: fy.endDate },
+        }, true)
+
+        // Guard 1 — only an opening position that nets to zero may be carried
+        // forward. Effective rows are those represented by a posted JE plus the
+        // approved/posted unposted ones; drafts and reversed/rejected history are
+        // excluded. The error names the closed fiscal year and the difference.
+        let openingNet = 0
+        for (const ob of obDocs) {
+          const linkedId = idOf(ob.postedJournalEntry)
+          const linkedJe = linkedId != null ? linkedJeById.get(linkedId) : null
+          const represented = !!linkedJe && linkedJe.status === 'posted'
+          const status = String(ob.status || '')
+          if (!represented && status !== 'approved' && status !== 'posted') continue
+          openingNet = round2(openingNet + round2(toNum(ob.amount)))
+        }
+        if (Math.abs(openingNet) >= 0.01) {
+          return Response.json(
+            {
+              error: `Fiscal year “${fy.label || id}” opening balances are out of balance: they net to ${openingNet.toFixed(2)}. Opening balances must net to zero before the year can be closed.`,
+              openingNet,
+            },
+            { status: 400 },
+          )
+        }
 
         const acctRes = await req.payload.find({
           collection: 'gl-accounts',
@@ -301,17 +365,27 @@ export const FiscalYears: CollectionConfig = {
         })
         const accounts = acctRes.docs as any[]
 
+        // Canonical opening-source precedence (opening-balances for the FY,
+        // falling back to the deprecated per-account field only for tenants with
+        // no rows at all): the two stores are never mixed per account.
+        const resolution = resolveOpeningAmounts({
+          accounts,
+          positions,
+          fiscalYearScoped: true,
+          fiscalYearLabel: fy.label,
+        })
+
         const carry: { account: number; amount: number }[] = []
         for (const a of accounts) {
           // Nominal accounts are closed to zero — they start the new year empty.
           if (a.type === 'income' || a.type === 'expense') continue
           const s = sums.get(Number(a.id)) || { debit: 0, credit: 0 }
-          // amount is debit-positive for every account type (universal
-          // convention: liability/equity credit balances are negative).
-          const balance = round2(
-            (openingByAccount.get(Number(a.id)) ?? toNum(a.openingBalance)) +
-              s.debit - s.credit,
-          )
+          // `resolveOpeningAmounts` presents the opening in the account's normal
+          // orientation; carry amounts are debit-positive for every account type
+          // (liability/equity credit balances are negative).
+          const opening = resolution.openingByAccount.get(Number(a.id)) ?? 0
+          const openingDebitPositive = isDebitNormal(a.type) ? opening : round2(-opening)
+          const balance = round2(openingDebitPositive + s.debit - s.credit)
           if (Math.abs(balance) >= 0.01) {
             carry.push({ account: Number(a.id), amount: balance })
           }
@@ -331,6 +405,10 @@ export const FiscalYears: CollectionConfig = {
         }
 
         // Replace the target year's opening balances (re-close is idempotent).
+        // A posted opening-balance batch in the target year is real ledger data:
+        // deleting it here would silently unbalance the successor year, so abort
+        // and require an explicit reversal first. Only draft/approved/rejected
+        // rows (including rows generated by a previous close) are safe to replace.
         const existing = await req.payload.find({
           collection: 'opening-balances',
           where: {
@@ -343,10 +421,26 @@ export const FiscalYears: CollectionConfig = {
           depth: 0,
           overrideAccess: true,
         })
+        const postedTargetRows = (existing.docs as any[]).filter(
+          (doc) => doc.status === 'posted' || doc.postedJournalEntry != null,
+        )
+        if (postedTargetRows.length > 0) {
+          return Response.json(
+            {
+              error: `Target fiscal year “${nextYear.label || nextYear.id}” already has posted opening balances (${postedTargetRows.length} record(s)). Reverse them before closing ${fy.label || id}.`,
+              targetYear: { id: nextYear.id, label: nextYear.label },
+              postedOpeningBalances: postedTargetRows.length,
+            },
+            { status: 400 },
+          )
+        }
         for (const doc of existing.docs as any[]) {
           await req.payload.delete({
             collection: 'opening-balances',
             id: doc.id,
+            // Phase 3 contract: system-generated opening-balance writes may
+            // touch restricted/closed-period rows; hooks must allow them.
+            context: { systemOpeningWrite: true },
             overrideAccess: true,
           })
         }
@@ -360,6 +454,9 @@ export const FiscalYears: CollectionConfig = {
               amount: c.amount,
               tenant: tenantId,
             } as any,
+            // Phase 3 contract: carry-forward rows are written by the system,
+            // not by a user workflow — let OpeningBalances hooks allow it.
+            context: { systemOpeningWrite: true },
             overrideAccess: true,
           })
           saved++
@@ -368,7 +465,10 @@ export const FiscalYears: CollectionConfig = {
         await req.payload.update({
           collection: 'fiscal-years',
           id,
-          data: { status: 'closed' },
+          // A closed year can never be the working year: clear `isActive` in
+          // the same write so the beforeValidate guard does not reject the
+          // close (and so the tenant is left without a stale working year).
+          data: { status: 'closed', isActive: false },
           context: { currentId: id },
           overrideAccess: true,
         })

@@ -1,3 +1,4 @@
+import { getTenantFromCookie } from '@payloadcms/plugin-multi-tenant/utilities'
 import { extractID } from '@/utilities/extractID'
 
 /**
@@ -41,5 +42,41 @@ export async function resolveUserAccountingEntityId(
   const tenantRef =
     user?.tenants?.[0]?.tenant ?? user?.tenant ?? undefined
   if (tenantRef == null) return undefined
+  return resolveAccountingEntityId(payload, tenantRef)
+}
+
+/**
+ * Resolve the accounting entity for an authenticated request.
+ *
+ * Prefers the user's assigned tenant (illakas resolve to their parent). Central
+ * users created without a `tenants` assignment — e.g. the seeded super-admin —
+ * would otherwise resolve `undefined`, which made every entity-scoped access
+ * check (account mappings) fail closed with "No accounting entity". For those
+ * users fall back to the request's active company: an explicit value (query
+ * param / body), the `x-active-company-id` header the billing SPA sends for
+ * company-scoped calls, or the multi-tenant cookie.
+ */
+export async function resolveRequestAccountingEntityId(
+  payload: any,
+  req: any,
+  explicit?: unknown,
+): Promise<number | string | undefined> {
+  const fromUser = await resolveUserAccountingEntityId(payload, req?.user)
+  if (fromUser != null && fromUser !== '') return fromUser
+
+  let tenantRef: unknown = explicit
+  if (tenantRef == null || tenantRef === '') tenantRef = req?.context?.tenant
+  if (tenantRef == null || tenantRef === '') {
+    tenantRef = req?.headers?.get?.('x-active-company-id') ?? undefined
+  }
+  if (tenantRef == null || tenantRef === '') {
+    try {
+      const cookie = getTenantFromCookie(req?.headers as Headers, 'text')
+      if (cookie != null && cookie !== '') tenantRef = cookie
+    } catch {
+      // Cookie helper unavailable (non-HTTP call) — stay unresolved.
+    }
+  }
+  if (tenantRef == null || tenantRef === '') return undefined
   return resolveAccountingEntityId(payload, tenantRef)
 }

@@ -42,6 +42,7 @@ export type SeedKey =
   | 'items'
   | 'members'
   | 'fiscalYears'
+  | 'vouchers'
 
 export const SEED_KEYS: { key: SeedKey; label: string; blurb: string }[] = [
   { key: 'accountGroups', label: 'Account types & groups', blurb: 'Asset, liability, equity, income, expense — the parent structure accounts belong to.' },

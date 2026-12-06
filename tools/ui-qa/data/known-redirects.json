@@ -1,0 +1,12 @@
+{
+  "_comment": "Routes that intentionally forward elsewhere. Single source of truth for scripts/audit-routes.mjs, scripts/build-inventory.mjs and apps/billing/e2e-real/specs/navigation.spec.ts. A 'FAIL' on these routes is a false positive: the redirect is the correct behaviour.",
+  "_verifiedOn": "2026-12-06",
+  "redirects": {
+    "/": "/app",
+    "/accounts/groups": "/accounts",
+    "/accounts/mappings": "/accounts",
+    "/accounts/templates": "/accounts",
+    "/bank-reconciliation": "/app",
+    "/transaction-entry": "/vouchers/new/journal-voucher"
+  }
+}

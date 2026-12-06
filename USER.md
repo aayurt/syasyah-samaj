@@ -17,7 +17,9 @@ Use one directive per entry:
 
 ## Directives
 
-<!-- observed: YYYY-MM-DD | status: active -->
+<!-- observed: 2026-12-04 | status: active -->
+
+- Prefer working functionality and verified run evidence over architecture documents or config-only changes; when testing Syasyah Samaj, use `https://sysyah.local` and the MCP toolkit in `tools/api-mcp`.
 
 - Prefer ...
 

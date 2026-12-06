@@ -27,7 +27,7 @@ import { toNepaliDigits } from '../lib/nepaliNumbers'
 import DataStatus from '../components/DataStatus'
 import SetupChecklist from '../components/SetupChecklist'
 import { useCalendar } from '../lib/calendar'
-import { useTenant, useTenantQuery } from '../lib/tenant'
+import { isParentCompany, useTenant, useTenantQuery } from '../lib/tenant'
 import { useFiscalYear } from '../lib/fiscalYear'
 import { useCachedList } from '../lib/useCachedList'
 import { parseImportFile, type ParsedImport } from '../lib/importExport'
@@ -171,7 +171,7 @@ export default function Dashboard() {
   const { lang } = useLang()
   const navigate = useNavigate()
   const { online } = useSyncState()
-  const { tenantId } = useTenant()
+  const { tenantId, tenants = [] } = useTenant()
   const tenantQuery = useTenantQuery()
   const { formatDate } = useCalendar()
   const { selectedYear } = useFiscalYear()
@@ -217,7 +217,6 @@ export default function Dashboard() {
   const [trendMonths, setTrendMonths] = useState<6 | 12>(12)
 
   // Setup-count metrics (tenant-scoped where applicable)
-  const [illakaCount, setIllakaCount] = useState<number | null>(null)
   const [memberCount, setMemberCount] = useState<number | null>(null)
   const [itemCount, setItemCount] = useState<number | null>(null)
 
@@ -277,13 +276,9 @@ export default function Dashboard() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId, online, fyFrom, fyTo, asOf])
 
-  // Setup-count metrics — illakas (tenants) are globally readable;
-  // members and items are tenant-scoped.
+  // Setup-count metrics — members and items are tenant-scoped.
   useEffect(() => {
     let alive = true
-    list<{ id: number }>('tenants', { depth: 0, limit: 1 })
-      .then((r) => { if (alive) setIllakaCount(r.totalDocs) })
-      .catch(() => { })
     if (tenantId) {
       list<{ id: number }>('members', { depth: 0, limit: 1, ...tenantQuery })
         .then((r) => { if (alive) setMemberCount(r.totalDocs) })
@@ -294,6 +289,19 @@ export default function Dashboard() {
     }
     return () => { alive = false }
   }, [tenantId, tenantQuery, online])
+
+  // Sub-companies are only meaningful inside a parent company's books: show
+  // the count of that parent's direct sub-companies, never a global tenant
+  // total (which includes unrelated/QA companies and confuses branch users).
+  const activeTenant = useMemo(
+    () => tenants.find((tn) => tn.id === tenantId) || null,
+    [tenants, tenantId],
+  )
+  const showSubCompanyCount = !!activeTenant && isParentCompany(activeTenant)
+  const subCompanyCount = useMemo(
+    () => (tenantId ? tenants.filter((tn) => tn.parentId === tenantId).length : 0),
+    [tenants, tenantId],
+  )
 
   const accountById = useMemo(() => {
     const m = new Map<string, Account>()
@@ -681,10 +689,12 @@ export default function Dashboard() {
             : t('dashboard.trialBalance', 'Trial balance')}
           {trialBalance ? ` · ${fmt(trialBalance.totals.debit)}` : ''}
         </span>
-        <span className="flex items-center gap-1">
-          <CreditCard size={13} className="text-slate-400" />
-          {t('dashboard.illakaCount', 'Illakas')}: <strong className="font-mono">{illakaCount ?? '–'}</strong>
-        </span>
+        {showSubCompanyCount && (
+          <span className="flex items-center gap-1">
+            <CreditCard size={13} className="text-slate-400" />
+            {t('dashboard.subCompanyCount', 'Sub-companies')}: <strong className="font-mono">{subCompanyCount}</strong>
+          </span>
+        )}
         <span className="flex items-center gap-1">
           <UserPlus size={13} className="text-slate-400" />
           {t('dashboard.members', 'Members')}: <strong className="font-mono">{memberCount ?? '–'}</strong>

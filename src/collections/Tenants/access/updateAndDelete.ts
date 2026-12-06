@@ -13,7 +13,10 @@ export const updateAndDeleteAccess: Access = ({ req }) => {
 
   return {
     id: {
-      in: getUserTenantIDs(req.user, 'tenant-admin'),
+      in: [
+        ...getUserTenantIDs(req.user, 'tenant-admin'),
+        ...getUserTenantIDs(req.user, 'company-admin'),
+      ],
     },
   }
 }

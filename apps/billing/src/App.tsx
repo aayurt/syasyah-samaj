@@ -92,6 +92,7 @@ import UpdatePrompt from './components/UpdatePrompt'
 import ErrorBoundary from './components/ErrorBoundary'
 import { useBackgroundSync } from './lib/BackgroundSync'
 import { useTenant, TENANT_CHANGED_EVENT } from './lib/tenant'
+import { CompanyConfigurationProvider, useCompanyConfiguration } from './lib/companyConfiguration'
 import { CalendarProvider } from './lib/calendar'
 import { FiscalYearProvider } from './lib/fiscalYear'
 import { TooltipsProvider } from './hooks/useTooltips'
@@ -124,16 +125,16 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
     titleKey: 'nav.operations',
     items: [
       { to: '/parties', label: 'Parties', labelKey: 'nav.parties', icon: Users },
-      { to: '/members', label: 'Members', labelKey: 'nav.members', icon: Users },
+      { to: '/members', label: 'Members', labelKey: 'nav.members', icon: Users, feature: 'membership' },
       { to: '/recurring-billing', label: 'Billing', labelKey: 'nav.recurringBilling', icon: CalendarClock },
-      { to: '/expense-claims', label: 'Expenses', labelKey: 'nav.expenseClaims', icon: Receipt },
-      { to: '/inventory', label: 'Inventory', labelKey: 'nav.inventory', icon: Boxes },
+      { to: '/expense-claims', label: 'Expenses', labelKey: 'nav.expenseClaims', icon: Receipt, feature: 'expenses' },
+      { to: '/inventory', label: 'Inventory', labelKey: 'nav.inventory', icon: Boxes, feature: 'inventory' },
       { to: '/bank-reconciliation', label: 'Bank Management', labelKey: 'nav.bankReconciliation', icon: Landmark, feature: 'bankReconciliationEnabled' },
-      { to: '/fixed-assets', label: 'Fixed Assets', labelKey: 'nav.fixedAssets', icon: Building2 },
-      { to: '/reports/fixed-asset-summary', label: 'Fixed Asset Summary', labelKey: 'nav.fixedAssetSummary', icon: Building2 },
-      { to: '/reports/depreciation-schedule', label: 'Depreciation Schedule', labelKey: 'nav.depreciationSchedule', icon: Clock },
-      { to: '/reports/membership-fee-collection', label: 'Membership Fee Collection', labelKey: 'nav.membershipFeeCollection', icon: Users },
-      { to: '/reports/donation-summary', label: 'Donation Summary', labelKey: 'nav.donationSummary', icon: Heart },
+      { to: '/fixed-assets', label: 'Fixed Assets', labelKey: 'nav.fixedAssets', icon: Building2, feature: 'fixedAssets' },
+      { to: '/reports/fixed-asset-summary', label: 'Fixed Asset Summary', labelKey: 'nav.fixedAssetSummary', icon: Building2, feature: 'fixedAssets' },
+      { to: '/reports/depreciation-schedule', label: 'Depreciation Schedule', labelKey: 'nav.depreciationSchedule', icon: Clock, feature: 'fixedAssets' },
+      { to: '/reports/membership-fee-collection', label: 'Membership Fee Collection', labelKey: 'nav.membershipFeeCollection', icon: Users, feature: 'membership' },
+      { to: '/reports/donation-summary', label: 'Donation Summary', labelKey: 'nav.donationSummary', icon: Heart, feature: 'donations' },
     ],
   },
   {
@@ -144,7 +145,7 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
       { to: '/accounts', label: 'Accounts', labelKey: 'nav.accounts', icon: FolderTree, feature: 'coaLegacyUi' },
       { to: '/account-mappings', label: 'Account Mappings', labelKey: 'nav.accountMappings', icon: FolderTree },
       { to: '/opening-balances', label: 'Opening Balances', labelKey: 'nav.openingBalances', icon: Wallet },
-      { to: '/membership-types', label: 'Membership Types', labelKey: 'nav.membershipTypes', icon: Users },
+      { to: '/membership-types', label: 'Membership Types', labelKey: 'nav.membershipTypes', icon: Users, feature: 'membership' },
     ],
   },
   {
@@ -248,11 +249,13 @@ function AppShell() {
     <TooltipsProvider>
       <React.Suspense fallback={<div className="grid h-screen place-items-center text-sm text-slate-500">Loading organization…</div>}>
         <CompanyProvider>
-          <CalendarProvider>
-            <FiscalYearProvider>
-              <AppWithCompanySelection email={session.user.email} />
-            </FiscalYearProvider>
-          </CalendarProvider>
+          <CompanyConfigurationProvider>
+            <CalendarProvider>
+              <FiscalYearProvider>
+                <AppWithCompanySelection email={session.user.email} />
+              </FiscalYearProvider>
+            </CalendarProvider>
+          </CompanyConfigurationProvider>
         </CompanyProvider>
       </React.Suspense>
     </TooltipsProvider>
@@ -453,8 +456,31 @@ function Shell({ email }: { email: string }) {
     }
   }, [])
   const coaUnifiedUi = useCoaUnifiedUi()
-  const [features, setFeatures] = useState<Record<string, boolean>>({})
+  const companyConfiguration = useCompanyConfiguration()
+  const { isModuleEnabled } = companyConfiguration
   const [companyName, setCompanyName] = useState<string>('')
+
+  // Navigation is derived from the resolved company capabilities, never from
+  // hardcoded flags. While the snapshot loads, all capabilities resolve to the
+  // permissive fallback so the menu does not flicker.
+  const features = React.useMemo(
+    () => ({
+      payrollEnabled: isModuleEnabled('payroll'),
+      bankReconciliationEnabled: isModuleEnabled('bankReconciliation'),
+      inventory: isModuleEnabled('inventory'),
+      fixedAssets: isModuleEnabled('fixedAssets'),
+      expenses: isModuleEnabled('expenses'),
+      membership: isModuleEnabled('membership'),
+      donations: isModuleEnabled('donations'),
+      grants: isModuleEnabled('grants'),
+      projectAccounting: isModuleEnabled('projectAccounting'),
+      costCentres: isModuleEnabled('costCentres'),
+      departments: isModuleEnabled('departments'),
+      coaUnifiedUi,
+      coaLegacyUi: !coaUnifiedUi,
+    }),
+    [isModuleEnabled, coaUnifiedUi],
+  )
 
   // Auto-start the tutorial once per browser. The flag is only written when
   // the tour is dismissed or finished, so the StrictMode remount can't race it.
@@ -462,28 +488,16 @@ function Shell({ email }: { email: string }) {
     if (localStorage.getItem('tour-seen') !== '1') setTourOpen(true)
   }, [])
 
-  // Load feature toggles from settings — cache-first via localStorage
-  // Re-fetch on route change AND when Settings dispatches a change event
+  // Company name shown in the chrome still comes from the global profile;
+  // feature availability comes from the active company's configuration.
   const refreshFeatures = () => {
-    console.log('[App] refreshFeatures called')
     api<BillingSettings>('/globals/billing-settings', { query: { depth: 0 } })
       .then((s) => {
-        setFeatures({
-          payrollEnabled: s.payrollEnabled !== false,
-          bankReconciliationEnabled: !!s.bankReconciliationEnabled,
-          demoSeedEnabled: s.demoSeedEnabled !== false,
-          coaUnifiedUi,
-          coaLegacyUi: !coaUnifiedUi,
-        })
         setCompanyName(s.companyName || '')
       })
       .catch(() => { })
   }
   useEffect(() => { refreshFeatures() }, [location.pathname])
-  // Keep the COA kill-switch reactive when a reviewer flips it at runtime.
-  useEffect(() => {
-    setFeatures((prev) => ({ ...prev, coaUnifiedUi, coaLegacyUi: !coaUnifiedUi }))
-  }, [coaUnifiedUi])
   useEffect(() => {
     window.addEventListener('billing-settings-changed', refreshFeatures)
     return () => window.removeEventListener('billing-settings-changed', refreshFeatures)

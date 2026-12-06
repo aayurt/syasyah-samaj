@@ -13,7 +13,7 @@
  * ================================================================ */
 
 import { useCallback, type ReactNode } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft, Download, FileText, Info, Printer } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
@@ -30,6 +30,9 @@ interface ReportLayoutProps {
   titleKey?: string
   description?: string
   descriptionKey?: string
+  /** Optional clarification shown under the description (e.g. what the
+   *  date range filters on). */
+  note?: string
   backTo?: string
   loading?: boolean
   error?: string
@@ -47,6 +50,7 @@ export default function ReportLayout({
   titleKey,
   description,
   descriptionKey,
+  note,
   backTo,
   loading = false,
   error = '',
@@ -102,6 +106,12 @@ export default function ReportLayout({
             <h1 className="text-lg font-semibold text-slate-900">{title}</h1>
             {description && (
               <p className="text-sm text-slate-500">{description}</p>
+            )}
+            {note && (
+              <p className="mt-1 flex items-start gap-1.5 text-xs text-slate-500">
+                <Info size={13} className="mt-0.5 shrink-0 text-slate-400" />
+                <span>{note}</span>
+              </p>
             )}
           </div>
         </div>

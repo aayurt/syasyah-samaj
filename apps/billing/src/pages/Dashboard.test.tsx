@@ -13,6 +13,11 @@ import Dashboard from './Dashboard'
 
 const apiMock = vi.hoisted(() => vi.fn())
 const listMock = vi.hoisted(() => vi.fn())
+const tenantState = vi.hoisted(() => ({
+  tenantId: '10',
+  // Parent/child shape the dashboard uses for the sub-company metric.
+  tenants: [] as { id: string; type: string; parentId: string | null }[],
+}))
 const cache = vi.hoisted(() => ({
   'gl-accounts': [] as unknown[],
   'journal-entries': [] as unknown[],
@@ -37,8 +42,9 @@ vi.mock('../lib/useCachedList', () => ({
 }))
 
 vi.mock('../lib/tenant', () => ({
-  useTenant: () => ({ tenantId: '10', isCentral: true }),
-  useTenantQuery: () => ({ tenant: '10' }),
+  useTenant: () => ({ tenantId: tenantState.tenantId, tenants: tenantState.tenants, isCentral: true }),
+  useTenantQuery: () => ({ tenant: tenantState.tenantId }),
+  isParentCompany: (tn: { type: string }) => tn.type !== 'illaka',
 }))
 
 vi.mock('../lib/fiscalYear', () => ({
@@ -172,6 +178,8 @@ function mockApi(overrides: Record<string, unknown> = {}) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  tenantState.tenantId = '10'
+  tenantState.tenants = []
   cache['gl-accounts'] = ACCOUNTS
   cache['journal-entries'] = ENTRIES
   cache.documents = DOCUMENTS
@@ -270,5 +278,37 @@ describe('Dashboard — empty data', () => {
     expect(screen.getByText('No posted entries in this window yet.')).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('NaN')
     expect(document.body.textContent).not.toContain('Infinity')
+  })
+})
+
+describe('Dashboard — sub-company metric', () => {
+  const PARENT = { id: '10', type: 'central', parentId: null as string | null }
+  const BRANCHES = [
+    { id: '20', type: 'illaka', parentId: '10' },
+    { id: '21', type: 'illaka', parentId: '10' },
+    { id: '99', type: 'illaka', parentId: '98' },
+  ]
+
+  it('shows the direct sub-company count for a parent company only', async () => {
+    tenantState.tenants = [PARENT, ...BRANCHES]
+    renderPage()
+    const label = await screen.findByText(/Sub-companies:/)
+    // Two children belong to parent 10 — not the global tenant total (3).
+    expect(label.querySelector('strong')?.textContent).toBe('2')
+  })
+
+  it('hides the metric when a branch company is active', async () => {
+    tenantState.tenantId = '20'
+    tenantState.tenants = [PARENT, ...BRANCHES]
+    renderPage()
+    await screen.findByText('Net profit')
+    expect(screen.queryByText(/Sub-companies:/)).not.toBeInTheDocument()
+  })
+
+  it('never lists all tenants just to count them', async () => {
+    tenantState.tenants = [PARENT, ...BRANCHES]
+    renderPage()
+    await screen.findByText('Net profit')
+    expect(listMock).not.toHaveBeenCalledWith('tenants', expect.anything())
   })
 })

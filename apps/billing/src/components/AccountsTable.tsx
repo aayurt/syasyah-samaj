@@ -4,6 +4,8 @@ import ActionMenu from './ActionMenu'
 import { Pencil, Trash2, ChevronRight, ChevronDown, Folder, FileText, Plus, Sparkles } from 'lucide-react'
 import { useT } from '../lib/i18n'
 import { usePagination } from '../lib/usePagination'
+import { useSortSearch } from '../lib/useSortSearch'
+import SortableTh from './SortableTh'
 import { Pagination } from './ui/Pagination'
 
 type AccountsTableProps = {
@@ -15,9 +17,15 @@ type AccountsTableProps = {
   onDelete: (id: number, isGroup?: boolean) => void
   onConfigureCoa?: () => void
   onSeedCoa?: () => void
+  onSeedHeadings?: () => void
   seeding?: boolean
+  seedingHeadings?: boolean
   className?: string
   view?: 'tree' | 'table'
+  /** When true, the caller already narrowed `accounts`/`groups` to rows with data. */
+  inUseOnly?: boolean
+  /** Shown in the in-use empty state so the user can return to the full chart. */
+  onClearInUseFilter?: () => void
 }
 
 const TYPE_LABELS: Record<AccountType, string> = {
@@ -37,9 +45,13 @@ export default function AccountsTable({
   onDelete,
   onConfigureCoa,
   onSeedCoa,
+  onSeedHeadings,
   seeding = false,
+  seedingHeadings = false,
   className,
   view = 'tree',
+  inUseOnly = false,
+  onClearInUseFilter,
 }: AccountsTableProps) {
   const [collapsedGroups, setCollapsedGroups] = useState<Set<number>>(new Set())
   const [expandedAccounts, setExpandedAccounts] = useState<Set<number>>(new Set())
@@ -104,12 +116,75 @@ export default function AccountsTable({
     return map
   }, [filteredAccounts])
 
-  const { pageRows, state: pagState, actions: pagActions } = usePagination<Account>(filteredAccounts, {
+  // Root accounts = accounts without a parent, i.e. the visible top of the
+  // hierarchy for companies whose structure is account-based (no headings).
+  const rootAccountCount = useMemo(
+    () => filteredAccounts.filter((a) => !parentIdOf(a)).length,
+    [filteredAccounts],
+  )
+
+  // Column sort for the flat table view. The tree view keeps its hierarchy
+  // order (group/subgroup nesting *and* sibling order), so sorting is applied
+  // to the table's own row list only — always before pagination, so page 1
+  // shows the head of the sorted list.
+  const groupLabelOf = (a: Account) => {
+    const g = typeof a.group === 'object' && a.group !== null ? a.group : groups.find((x) => x.id === a.group)
+    return g?.name ?? ''
+  }
+
+  const { sort, toggleSort, visible: sortedAccounts } = useSortSearch<Account>(filteredAccounts, {
+    // Search is handled by the table's own filter above; this hook drives sorting.
+    searchable: (a) => a.name,
+    valueOf: (a, key) => {
+      switch (key) {
+        case 'code': return a.code ?? ''
+        case 'name': return a.name
+        case 'type': return a.type
+        case 'group': return groupLabelOf(a)
+        case 'opening': return openings[a.id] ?? a.openingBalance ?? 0
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'name', dir: 'asc' },
+  })
+
+  const paginatedAccounts = view === 'table' ? sortedAccounts : filteredAccounts
+
+  const { pageRows, state: pagState, actions: pagActions } = usePagination<Account>(paginatedAccounts, {
     pageSize: 15,
   })
 
   // Group accounts and groups by Type
   const types: AccountType[] = ['asset', 'liability', 'equity', 'income', 'expense']
+
+  if (inUseOnly && accounts.length === 0) {
+    return (
+      <div className={`mx-auto  rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center ${className || ''}`}>
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-sky-50 text-sky-600">
+          <Folder size={28} />
+        </div>
+        <h3 className="mt-4 text-base font-semibold text-slate-800">
+          No accounts with balances or activity
+        </h3>
+        <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 leading-relaxed">
+          Accounts appear here once they carry a non-zero opening balance or a posted journal
+          entry. The chart structure and every account are still there — they just have no
+          figures yet.
+        </p>
+        {onClearInUseFilter && (
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={onClearInUseFilter}
+              className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+            >
+              Show all accounts
+            </button>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   if (accounts.length === 0) {
     return (
@@ -161,7 +236,10 @@ export default function AccountsTable({
       {/* Search */}
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-medium text-slate-500">
-          {pageRows.length} of {filteredAccounts.length} accounts · {groups.length} headings
+          {pageRows.length} of {filteredAccounts.length} accounts{inUseOnly ? ' in use' : ''}
+          {groups.length > 0
+            ? ` · ${groups.length} heading${groups.length === 1 ? '' : 's'}`
+            : ` · ${rootAccountCount} root account${rootAccountCount === 1 ? '' : 's'}`}
         </span>
         <input
           type="text"
@@ -171,6 +249,44 @@ export default function AccountsTable({
           className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-slate-500 shadow-sm"
         />
       </div>
+
+      {!inUseOnly && groups.length === 0 && accounts.length > 0 && (
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
+          <p className="text-sm font-medium text-sky-900">
+            Account-based chart of accounts
+          </p>
+          <p className="mt-1 max-w-2xl text-xs leading-relaxed text-sky-800">
+            This company&apos;s {accounts.length} accounts form their own hierarchy
+            {rootAccountCount > 0
+              ? ` (${rootAccountCount} root account${rootAccountCount === 1 ? '' : 's'})`
+              : ''}
+            . Headings are optional for this structure — balances, postings and opening balances
+            are not affected. Headings are never shared between companies.
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {onSeedHeadings && (
+              <button
+                type="button"
+                onClick={onSeedHeadings}
+                disabled={seedingHeadings}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-xs font-medium text-sky-900 shadow-sm transition-colors hover:bg-sky-100 disabled:opacity-50"
+              >
+                <Sparkles size={13} />
+                {seedingHeadings ? 'Creating headings…' : 'Create standard headings (no accounts)'}
+              </button>
+            )}
+            {onConfigureCoa && (
+              <button
+                type="button"
+                onClick={onConfigureCoa}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
+              >
+                <Plus size={13} /> Structure &amp; Headings
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {pageRows.length === 0 && filteredAccounts.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
@@ -198,14 +314,14 @@ export default function AccountsTable({
             <table className="w-full text-left text-sm min-w-[760px]">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/40 text-xs uppercase tracking-wide text-slate-500 font-medium">
-                  <th className="w-24 px-4 py-2">Code</th>
-                  <th className="min-w-[180px] px-4 py-2">Account Name</th>
-                  <th className="w-24 px-4 py-2">Type</th>
-                  <th className="w-28 px-4 py-2">Group</th>
+                  <SortableTh label={t('accounts.columnCode', 'Code')} sortKey="code" sort={sort} onSort={toggleSort} />
+                  <SortableTh label={t('accounts.columnName', 'Account Name')} sortKey="name" sort={sort} onSort={toggleSort} />
+                  <SortableTh label={t('common.type', 'Type')} sortKey="type" sort={sort} onSort={toggleSort} />
+                  <SortableTh label={t('accounts.columnGroup', 'Group')} sortKey="group" sort={sort} onSort={toggleSort} />
                   <th className="w-20 px-4 py-2">{t('accounts.currency', 'Currency')}</th>
-                  <th className="min-w-[160px] px-4 py-2">Description</th>
-                  <th className="w-28 px-4 py-2 text-right">Opening (FY)</th>
-                  <th className="w-20 px-4 py-2 text-right">Actions</th>
+                  <th className="min-w-[160px] px-4 py-2">{t('common.description', 'Description')}</th>
+                  <SortableTh label={t('accounts.columnOpening', 'Opening (FY)')} sortKey="opening" sort={sort} onSort={toggleSort} align="right" />
+                  <th className="w-20 px-4 py-2 text-right">{t('settings.actions', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -358,7 +474,9 @@ export default function AccountsTable({
                   {TYPE_LABELS[type]}
                 </span>
                 <span className="text-xs font-normal text-slate-400">
-                  {rootGroups.length} heading{rootGroups.length === 1 ? '' : 's'} · {typeAccts.length} account{typeAccts.length === 1 ? '' : 's'}
+                  {rootGroups.length > 0
+                    ? `${rootGroups.length} heading${rootGroups.length === 1 ? '' : 's'} · ${typeAccts.length} account${typeAccts.length === 1 ? '' : 's'}`
+                    : `${typeAccts.length} account${typeAccts.length === 1 ? '' : 's'} · account hierarchy`}
                 </span>
               </div>
 

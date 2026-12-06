@@ -14,7 +14,11 @@ import { sumPostedByAccount } from '@/utilities/journalSums'
 import { getBillingSettings } from '@/utilities/billingSettings'
 import { assignTenant } from '@/utilities/tenantScope'
 import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
-import { resolveTransactionFiscalYear, resolveReportPeriod } from '@/utilities/fiscalPeriod'
+import {
+  resolveTransactionFiscalYear,
+  resolveReportPeriod,
+  toAccountingDateUTCISO,
+} from '@/utilities/fiscalPeriod'
 import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { paginate, parsePagination } from '@/utilities/pagination'
 
@@ -430,16 +434,19 @@ export const JournalEntries: CollectionConfig = {
         for (const [id, s] of sums) {
           const a = acctById.get(id)
           if (!a) continue
-          const creditNormal = a.normalBalance === 'credit'
+          // Nominal accounts are signed on their natural side whatever their
+          // `normalBalance` says, so a contra row (sales returns against income,
+          // purchase returns against expense) carries a negative amount and
+          // reduces its section instead of adding to it.
           if (a.type === 'income') {
             income.push({
               account: { id, code: a.code, name: a.name },
-              amount: round2(creditNormal ? s.credit - s.debit : s.debit - s.credit),
+              amount: round2(s.credit - s.debit),
             })
           } else if (a.type === 'expense') {
             const entry = {
               account: { id, code: a.code, name: a.name },
-              amount: round2(creditNormal ? s.credit - s.debit : s.debit - s.credit),
+              amount: round2(s.debit - s.credit),
             }
             if (cogsIds.has(id)) {
               cogsRows.push(entry)
@@ -520,13 +527,17 @@ export const JournalEntries: CollectionConfig = {
         let containingFy: any = null
         let fromAfterStart = false
         if (from && tenant) {
+          // Fiscal-year boundaries are persisted at UTC midnight. Comparing
+          // them against a `+05:45` local-midnight instant would miss the year
+          // on its first day, so resolve the containing year by calendar date.
+          const fromDate = toAccountingDateUTCISO(new Date(from))
           const containingFyRes = await req.payload.find({
             collection: 'fiscal-years',
             where: {
               and: [
                 { tenant: { equals: tenant } },
-                { startDate: { less_than_equal: from } },
-                { endDate: { greater_than_equal: from } },
+                { startDate: { less_than_equal: fromDate } },
+                { endDate: { greater_than_equal: fromDate } },
               ],
             },
             limit: 1,
@@ -534,7 +545,10 @@ export const JournalEntries: CollectionConfig = {
             overrideAccess: true,
           })
           containingFy = containingFyRes.docs?.[0] as any
-          if (containingFy) fromAfterStart = new Date(from) > new Date(containingFy.startDate)
+          if (containingFy) {
+            const fyStartDate = toAccountingDateUTCISO(new Date(containingFy.startDate))
+            fromAfterStart = Boolean(fromDate && fyStartDate && fromDate > fyStartDate)
+          }
         }
 
         // Period sums: [from,to]
@@ -615,17 +629,19 @@ export const JournalEntries: CollectionConfig = {
           const a = acctById.get(id)
           if (!a) continue
           const item = { account: { id, code: a.code, name: a.name } }
-          const creditNormal = a.normalBalance === 'credit'
+          // Natural-side signs. A contra-asset such as accumulated depreciation
+          // carries a credit balance on an asset account, so debit − credit is
+          // negative and it reduces the asset side instead of inflating it.
           if (a.type === 'asset') {
-            assets.push({ ...item, balance: round2(creditNormal ? s.credit - s.debit : s.debit - s.credit) })
+            assets.push({ ...item, balance: round2(s.debit - s.credit) })
           } else if (a.type === 'liability') {
-            liabilities.push({ ...item, balance: round2(creditNormal ? s.credit - s.debit : s.debit - s.credit) })
+            liabilities.push({ ...item, balance: round2(s.credit - s.debit) })
           } else if (a.type === 'equity') {
-            equity.push({ ...item, balance: round2(creditNormal ? s.credit - s.debit : s.debit - s.credit) })
+            equity.push({ ...item, balance: round2(s.credit - s.debit) })
           } else if (a.type === 'income') {
-            incomeTotal += creditNormal ? s.credit - s.debit : s.debit - s.credit
+            incomeTotal += s.credit - s.debit
           } else if (a.type === 'expense') {
-            expenseTotal += creditNormal ? s.credit - s.debit : s.debit - s.credit
+            expenseTotal += s.debit - s.credit
           }
         }
         const netProfit = round2(incomeTotal - expenseTotal)

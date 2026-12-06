@@ -233,7 +233,7 @@ describe('computePayrollSlip', () => {
       },
       additionalSalary: [
         {
-          additionalSalary: 1,
+          source: 1,
           amount: 5000,
           type: 'Earning',
         },
@@ -272,7 +272,7 @@ describe('computePayrollSlip', () => {
       ],
       advanceRecovery: [
         {
-          additionalSalary: 1,
+          advance: 1,
           amount: 1000,
         },
       ],

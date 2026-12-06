@@ -17,6 +17,11 @@ import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
 import { resolveTransactionFiscalYear, resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
 import { paginate, parsePagination } from '@/utilities/pagination'
+import {
+  assertPermission,
+  assertTransactionEnabled,
+  requestTenantId,
+} from '@/utilities/companyConfiguration'
 
 import { DOC_TYPE_OPTIONS } from "../DocSequences/index"
 const DOC_TYPES = [
@@ -638,12 +643,18 @@ async function buildPostingLines(
   const lines: PostingLine[] = []
 
   // Resolve the ledger account for a tax line on the sales or purchase side.
-  const taxAccountFor = (tl: any, side: 'sales' | 'purchase'): number => {
+  const taxAccountFor = (
+    tl: any,
+    side: 'sales' | 'purchase',
+    lineIndex?: number,
+  ): number => {
     const typeId = tl.taxType ? accId(tl.taxType) : null
     const taxType = typeId ? taxById.get(Number(typeId)) : null
     if (!taxType) {
+      const where = lineIndex === undefined ? '' : ` (tax line ${lineIndex + 1})`
       throw new Error(
-        `Tax "${tl.nature}" on this voucher references an unknown tax type.`,
+        `Tax "${tl.nature}"${where} on this voucher references an unknown tax type` +
+          ' — save the voucher again so its tax type relationship is persisted.',
       )
     }
     const account = side === 'sales' ? taxType.salesAccount : taxType.purchaseAccount
@@ -670,19 +681,19 @@ async function buildPostingLines(
         credit: net,
       })
       if (taxLines.length > 0) {
-        for (const tl of taxLines) {
+        for (const [taxIndex, tl] of taxLines.entries()) {
           const amount = toNum(tl.amount)
           if (amount <= 0) continue
           if (tl.nature === 'withholding') {
             // TDS withheld from a customer's payment: Dr. TDS receivable.
             lines.push({
-              account: taxAccountFor(tl, 'sales'),
+              account: taxAccountFor(tl, 'sales', taxIndex),
               debit: amount,
               memo: `TDS ${tl.nature}`,
             })
           } else {
             lines.push({
-              account: taxAccountFor(tl, 'sales'),
+              account: taxAccountFor(tl, 'sales', taxIndex),
               credit: amount,
               memo: `Tax ${tl.nature}`,
             })
@@ -731,18 +742,18 @@ async function buildPostingLines(
         }
       }
       if (taxLines.length > 0) {
-        for (const tl of taxLines) {
+        for (const [taxIndex, tl] of taxLines.entries()) {
           const amount = toNum(tl.amount)
           if (amount <= 0) continue
           if (tl.nature === 'withholding') {
             lines.push({
-              account: taxAccountFor(tl, 'purchase'),
+              account: taxAccountFor(tl, 'purchase', taxIndex),
               credit: amount,
               memo: `TDS ${tl.nature}`,
             })
           } else {
             lines.push({
-              account: taxAccountFor(tl, 'purchase'),
+              account: taxAccountFor(tl, 'purchase', taxIndex),
               debit: amount,
               memo: `Tax ${tl.nature}`,
             })
@@ -1217,6 +1228,11 @@ export async function postDocument(
       depth: 0,
     })) as any
     if (!doc) throw new Error('Document not found.')
+    if (opts?.request?.user && process.env.SEED_LOCAL !== 'true') {
+      const tenantId = requestTenantId(opts.request, doc.tenant)
+      await assertTransactionEnabled(payload, tenantId, String(doc.docType))
+      await assertPermission(payload, opts.request.user, tenantId, String(doc.docType), 'post')
+    }
     if (doc.status !== 'draft') {
       throw new Error('Only draft documents can be posted.')
     }
@@ -1759,6 +1775,15 @@ export const Documents: CollectionConfig = {
                 error: `The fiscal year ${fy.label || ''} is closed — transactions in this period cannot be voided. Reopen it in Settings → Fiscal Years first.`,
               },
               { status: 400 },
+            )
+          }
+          // A posted document should always carry its journal entry, but guard
+          // the relationship before findByID: passing a null id throws a raw
+          // "Not Found" instead of the actionable 409 below.
+          if (doc.journalEntry == null) {
+            return Response.json(
+              { error: 'Document has no journal entry — cannot void.' },
+              { status: 409 },
             )
           }
           const entry = (await req.payload.findByID({
@@ -2435,6 +2460,11 @@ export const Documents: CollectionConfig = {
       // NB: Payload calls beforeDelete with { id, req } — the doc is fetched
       // AFTER hooks run, so we fetch it ourselves to enforce the rule.
       async ({ id, req }) => {
+        // System-level tenant wipes (`POST /api/data-ops/cleanup|reset`) delete
+        // whole companies' books in one transaction-like sweep; posted/voided
+        // documents must not block the wipe or the company is left with
+        // dangling posted rows (and JEs with SET NULL links).
+        if ((req as any)?.context?.dataOpCleanup) return
         const doc = (await req.payload.findByID({
           collection: 'documents',
           id: String(id),
@@ -2474,6 +2504,25 @@ export const Documents: CollectionConfig = {
     ],
     beforeValidate: [
       assignTenant,
+      // Company capability + permission enforcement (Layers 2–3). Seeding and
+      // migrations run through the local API without a user and are exempt;
+      // every authenticated write is checked server-side, not only in the UI.
+      async ({ data, req, operation, originalDoc }) => {
+        if (!req.user || process.env.SEED_LOCAL === 'true') return data
+        const d = data as any
+        const docType = d?.docType ?? (originalDoc as any)?.docType
+        if (!docType) return data
+        const tenantId = requestTenantId(req, d?.tenant ?? (originalDoc as any)?.tenant)
+        await assertTransactionEnabled(req.payload, tenantId, String(docType))
+        await assertPermission(
+          req.payload,
+          req.user,
+          tenantId,
+          String(docType),
+          operation === 'create' ? 'create' : 'edit',
+        )
+        return data
+      },
       // Cross-entity isolation: every account a document posts to (line items
       // or journal lines) must belong to the document's own legal entity.
       async ({ data, req }) => {
@@ -2817,6 +2866,15 @@ export const Documents: CollectionConfig = {
       name: 'taxLines',
       type: 'array',
       fields: [
+        // The tax type is the link the posting engine needs to route each tax
+        // to its own sales/purchase ledger account. Without it Payload drops
+        // the value on write and multi-tax vouchers cannot be posted.
+        {
+          name: 'taxType',
+          type: 'relationship',
+          relationTo: 'tax-types',
+          admin: { readOnly: true },
+        },
         { name: 'name', type: 'text' },
         { name: 'rate', type: 'number' },
         { name: 'amount', type: 'number' },

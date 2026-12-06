@@ -9,6 +9,7 @@ import type { CollectionConfig, Payload, PayloadRequest } from 'payload'
 import type { User } from '@/payload-types'
 import { getBillingSettings } from '@/utilities/billingSettings'
 import { round2, toNum } from '@/utilities/journalValidation'
+import { purgeTenant, type TenantPurgeAdapter } from './purgeTenant'
 
 /**
  * Hidden admin collection that owns the destructive / bootstrap data actions.
@@ -108,6 +109,10 @@ async function wipeCollection(
     const res = await payload.delete({
       collection: slug as any,
       where: { tenant: { equals: tenant } },
+      // Trusted wipe context: collection hooks must not fight the tenant-level
+      // cleanup (posted documents / posted opening balances would otherwise be
+      // left behind, breaking the next test run).
+      context: { dataOpCleanup: true, systemOpeningWrite: true },
       overrideAccess: true,
     })
     return { deleted: (res.docs || []).length, errors: (res.errors || []).length }
@@ -180,6 +185,232 @@ async function writeAudit(
     })
   } catch {
     /* audit must never fail the operation */
+  }
+}
+
+/**
+ * Delete one organisation's business rows ahead of deleting the tenant row.
+ * Account groups are removed leaf-first because the collection refuses to
+ * delete a heading that still owns child headings.
+ */
+async function sweepAccountGroups(
+  payload: Payload,
+  tenant: string,
+  context: Record<string, unknown>,
+): Promise<{ deleted: number; errors: number }> {
+  let deleted = 0
+  let errors = 0
+  // Bounded: each pass removes at least one level of the heading tree.
+  for (let pass = 0; pass < 25; pass += 1) {
+    const res = await payload.find({
+      collection: 'account-groups',
+      where: { tenant: { equals: tenant } },
+      limit: 2000,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const docs = (res.docs as any[]) || []
+    if (docs.length === 0) break
+    const parentIds = new Set(
+      docs
+        .map((d) => (d.parent && typeof d.parent === 'object' ? d.parent.id : d.parent))
+        .filter((v) => v != null)
+        .map(String),
+    )
+    const leaves = docs.filter((d) => !parentIds.has(String(d.id)))
+    const batch = leaves.length > 0 ? leaves : docs
+    for (const doc of batch) {
+      try {
+        await payload.delete({
+          collection: 'account-groups',
+          id: doc.id,
+          overrideAccess: true,
+          context,
+        })
+        deleted += 1
+      } catch {
+        errors += 1
+      }
+    }
+    if (leaves.length === 0) break
+  }
+  return { deleted, errors }
+}
+
+/**
+ * Remove the tenant from every user's company list before the tenant row goes.
+ *
+ * `tenant` (the multi-tenant plugin's "Assigned Tenant") is required, so it can
+ * never be set to null: a user with another company moves their primary there,
+ * and a user bound only to this company has no valid state left, so the account
+ * is deleted and reported. Without that, the tenant row cannot be removed at
+ * all (its FK is `ON DELETE SET NULL` against a NOT NULL column).
+ */
+async function detachUsersFromTenant(
+  payload: Payload,
+  tenantId: number | string,
+): Promise<{ detached: number; deleted: number; deletedEmails: string[] }> {
+  const pool = (payload.db as any).pool
+  const id = String(tenantId)
+  const res = await payload.find({
+    collection: 'users',
+    limit: 1000,
+    depth: 0,
+    overrideAccess: true,
+  })
+  let detached = 0
+  let deleted = 0
+  const deletedEmails: string[] = []
+
+  const linkId = (link: any): string =>
+    String(link?.tenant && typeof link.tenant === 'object' ? link.tenant.id : link?.tenant)
+  const asRelationship = (value: string): number | string =>
+    /^\d+$/.test(value) ? Number(value) : value
+
+  for (const user of (res.docs as any[]) || []) {
+    const links = Array.isArray(user.tenants) ? user.tenants : []
+    const remaining = links.filter((link: any) => linkId(link) !== id)
+    const singularId =
+      user.tenant && typeof user.tenant === 'object' ? String(user.tenant.id) : user.tenant != null ? String(user.tenant) : null
+    const touchesLinks = remaining.length !== links.length
+    const touchesSingular = singularId === id
+    if (!touchesLinks && !touchesSingular) continue
+
+    const replacement = remaining.find((link: any) => link?.tenant != null)
+    const replacementId = replacement ? linkId(replacement) : null
+
+    if (touchesSingular && !replacementId) {
+      // The only company this account belonged to is going away. Delete the
+      // credential rows first: `accounts.user_id` is NOT NULL but its FK is
+      // `ON DELETE SET NULL`, so Postgres rejects the user delete otherwise.
+      for (const table of ['accounts', 'sessions', 'apikeys']) {
+        await pool.query(`DELETE FROM ${table} WHERE user_id = $1`, [user.id])
+      }
+      await payload.delete({
+        collection: 'users',
+        id: user.id,
+        depth: 0,
+        overrideAccess: true,
+        context: { dataOpCleanup: true },
+      })
+      deleted += 1
+      deletedEmails.push(String(user.email || user.id))
+      continue
+    }
+
+    const data: Record<string, unknown> = {}
+    if (touchesLinks) data.tenants = remaining.map((link: any) => ({ ...link }))
+    if (touchesSingular && replacementId) data.tenant = asRelationship(replacementId)
+    await payload.update({
+      collection: 'users',
+      id: user.id,
+      data: data as any,
+      depth: 0,
+      overrideAccess: true,
+      context: { dataOpCleanup: true },
+    })
+    detached += 1
+  }
+  return { detached, deleted, deletedEmails }
+}
+
+/**
+ * Bind the resumable purge sequence (`purgeTenant`) to Payload.
+ *
+ * The sequence decides what to delete, what still remains and when the tenant
+ * row may go; this adapter only executes one step at a time. A plain
+ * `DELETE /api/tenants/:id` cannot work once the tenant owns books: 39
+ * `tenant_id`/`company_id` columns are NOT NULL while their foreign keys are
+ * `ON DELETE SET NULL`, so Postgres raises a not-null violation.
+ */
+function purgeAdapter(payload: Payload): TenantPurgeAdapter {
+  const context = { dataOpCleanup: true, systemOpeningWrite: true }
+  const pool = (payload.db as any).pool
+
+  return {
+    async tenantExists(tenant) {
+      const res = await payload.find({
+        collection: 'tenants',
+        where: { id: { equals: tenant } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      return (res.totalDocs || 0) > 0
+    },
+
+    async deleteByField(slug, field, tenant) {
+      // `payroll-slips` cannot go through `payload.delete`: Drizzle rejects a
+      // relational query on it (two `additionalSalary` relations collide in
+      // `payroll_slips_additional_salary`). Its child tables all cascade, so
+      // one scoped statement is enough.
+      if (slug === 'payroll-slips') {
+        const res = await pool.query('DELETE FROM payroll_slips WHERE tenant_id = $1', [
+          Number(tenant),
+        ])
+        return { deleted: res.rowCount || 0, errors: 0 }
+      }
+      const res = await payload.delete({
+        collection: slug as any,
+        where: { [field]: { equals: tenant } },
+        context,
+        overrideAccess: true,
+      })
+      return { deleted: (res.docs || []).length, errors: (res.errors || []).length }
+    },
+
+    async countByField(slug, field, tenant) {
+      if (slug === 'payroll-slips') {
+        const res = await pool.query(
+          'SELECT count(*)::int AS count FROM payroll_slips WHERE tenant_id = $1',
+          [Number(tenant)],
+        )
+        return Number(res.rows?.[0]?.count) || 0
+      }
+      const res = await payload.find({
+        collection: slug as any,
+        where: { [field]: { equals: tenant } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      return res.totalDocs || 0
+    },
+
+    async purgeAccountGroups(tenant) {
+      let deleted = 0
+      let errors = 0
+      try {
+        const res = await payload.delete({
+          collection: 'account-groups',
+          where: { tenant: { equals: tenant } },
+          context,
+          overrideAccess: true,
+        })
+        deleted += (res.docs || []).length
+        errors += (res.errors || []).length
+      } catch {
+        errors += 1
+      }
+      // Sweep any headings the bulk delete refused (parent still had children).
+      const swept = await sweepAccountGroups(payload, tenant, context)
+      return { deleted: deleted + swept.deleted, errors: errors + swept.errors }
+    },
+
+    async detachUsers(tenant) {
+      const res = await detachUsersFromTenant(payload, tenant)
+      return { detached: res.detached + res.deleted, deleted: res.deleted }
+    },
+
+    async deleteTenant(tenant) {
+      await payload.delete({
+        collection: 'tenants',
+        id: tenant,
+        depth: 0,
+        overrideAccess: true,
+        context,
+      })
+    },
   }
 }
 
@@ -719,21 +950,16 @@ async function ensureAccountGroups(
   const groupList = groupsFor(orgType)
   const groupIds: Record<string, number> = {}
   for (const g of groupList) {
-    // Tenant-specific group first, then fall back to common (NULL tenant) group
-    let existing = await payload.find({
+    // Headings are owned by the accounting entity: reuse only this company's
+    // existing row. Legacy shared (tenant = null) headings are never adopted —
+    // seeding always creates an owned copy instead (see docs/plans/
+    // coa-group-integrity/02-canonical-hierarchy-and-ownership.md).
+    const existing = await payload.find({
       collection: 'account-groups',
       where: { code: { equals: g.code }, tenant: { equals: tenant } },
       limit: 1,
       depth: 0,
     })
-    if (!existing.docs[0]?.id) {
-      existing = await payload.find({
-        collection: 'account-groups',
-        where: { code: { equals: g.code }, tenant: { equals: null } },
-        limit: 1,
-        depth: 0,
-      })
-    }
     if (existing.docs[0]?.id) {
       groupIds[g.code] = existing.docs[0].id as number
       continue
@@ -1345,6 +1571,164 @@ export const DataOps: CollectionConfig = {
           setTimeout(() => pendingResets.delete(key), RESET_IDEMPOTENCY_TTL_MS)
         }
         return response
+      },
+    },
+    {
+      path: '/purge-tenant',
+      method: 'post',
+      handler: async (req) => {
+        // Deleting a company is a harder action than a reset: it removes the
+        // tenant row itself, so only a real admin may run it.
+        if (!isAdmin({ req })) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const body = await readBody(req)
+
+        // Same production gate as /reset: destructive tenant removal is off on
+        // production unless explicitly enabled on a designated test instance.
+        if (
+          process.env.NODE_ENV === 'production' &&
+          (process.env.DATA_RESET_ENABLED !== 'true' ||
+            body?.allowProductionReset !== true)
+        ) {
+          return Response.json(
+            {
+              error:
+                'Tenant purge is disabled on production. Enable DATA_RESET_ENABLED on a designated test instance and retry with allowProductionReset: true.',
+            },
+            { status: 403 },
+          )
+        }
+
+        const explicit = (body?.tenant as string) || null
+        const tenant = targetTenant(req, explicit)
+        if (!tenant) {
+          return Response.json(
+            { error: 'A tenant (ilaka) is required. Central users must pass an explicit tenant.' },
+            { status: 400 },
+          )
+        }
+
+        // Require an explicit confirmation so a stray POST cannot delete a
+        // company's books. Mirrors the toolkit's marker/registry gate.
+        if (String(body?.confirm ?? '') !== String(tenant)) {
+          return Response.json(
+            { error: `Send { confirm: "${tenant}" } to delete company ${tenant}.` },
+            { status: 400 },
+          )
+        }
+
+        const includeChildren = body?.includeChildren === true
+        const childrenRes = await req.payload.find({
+          collection: 'tenants',
+          where: { parent: { equals: tenant } },
+          limit: 200,
+          depth: 0,
+          overrideAccess: true,
+        })
+        const children = ((childrenRes.docs as any[]) || []).map((c) => String(c.id))
+        if (children.length > 0 && !includeChildren) {
+          return Response.json(
+            {
+              error: `Company ${tenant} still has ${children.length} sub-company(ies). Purge them first or send includeChildren: true.`,
+              children,
+            },
+            { status: 409 },
+          )
+        }
+
+        const startedAt = Date.now()
+        const adapter = purgeAdapter(req.payload)
+        const counts: Record<string, number> = {}
+        const failures: Record<string, number> = {}
+        const remaining: Record<string, number> = {}
+        const errors: Record<string, string> = {}
+        const failedSteps = new Set<string>()
+        const requested = [tenant, ...children]
+        const purged: string[] = []
+        const incomplete: { tenant: string; failedSteps: string[] }[] = []
+        let usersDetached = 0
+        let usersDeleted = 0
+        let allComplete = true
+
+        try {
+          for (const org of requested) {
+            // One organisation may be partially deleted; the sequence reports
+            // what remains and leaves the tenant row in place so this exact
+            // call can be re-run. It never reports success for a half purge.
+            const result = await purgeTenant(adapter, org)
+            for (const [key, value] of Object.entries(result.counts)) {
+              counts[key] = (counts[key] || 0) + value
+            }
+            for (const [key, value] of Object.entries(result.failures)) {
+              failures[key] = (failures[key] || 0) + value
+            }
+            for (const [key, value] of Object.entries(result.remaining)) {
+              if (value > 0) remaining[key] = (remaining[key] || 0) + value
+            }
+            for (const [key, message] of Object.entries(result.messages)) {
+              errors[`${org}:${key}`] = message
+            }
+            usersDetached += result.usersDetached
+            usersDeleted += result.usersDeleted
+            if (result.status === 'complete') {
+              purged.push(org)
+            } else {
+              allComplete = false
+              incomplete.push({ tenant: org, failedSteps: result.failedSteps })
+              for (const step of result.failedSteps) failedSteps.add(step)
+            }
+          }
+        } catch (err) {
+          return Response.json(
+            { error: err instanceof Error ? err.message : 'Tenant purge failed' },
+            { status: 500 },
+          )
+        }
+
+        const status = allComplete ? 'complete' : 'partial'
+        const epoch = await bumpEpoch(req.payload)
+        await writeAudit(
+          req.payload,
+          req,
+          tenant,
+          'purge-tenant',
+          {
+            status,
+            counts,
+            failures,
+            remaining,
+            errors,
+            failedSteps: [...failedSteps].sort(),
+            usersDetached,
+            usersDeleted,
+            children,
+            purged,
+          },
+          epoch,
+        )
+
+        // `200` with `ok: false` when incomplete: the caller needs the body
+        // (what is left, what failed) rather than a thrown error, and a
+        // re-run of the same request finishes the job.
+        return Response.json({
+          ok: allComplete,
+          status,
+          resumable: !allComplete,
+          tenant,
+          requested,
+          purged,
+          incomplete,
+          counts,
+          failures,
+          remaining,
+          errors,
+          failedSteps: [...failedSteps].sort(),
+          usersDetached,
+          usersDeleted,
+          elapsedMs: Date.now() - startedAt,
+          epoch,
+        })
       },
     },
   ],

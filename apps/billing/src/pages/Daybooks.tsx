@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, FileText, Printer } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
@@ -9,9 +9,12 @@ import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { useFiscalYear } from '../lib/fiscalYear'
+import { useSortSearch } from '../lib/useSortSearch'
 import { DOC_TYPE_LABELS } from '../lib/types'
-import type { DaybookResponse, DaybookType, Document } from '../lib/types'
+import type { DaybookResponse, DaybookRow, DaybookType, Document } from '../lib/types'
 import NepaliDateInput from '../components/NepaliDateInput'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
 import VoucherViewModal from '../components/VoucherViewModal'
 
 const TYPES: { value: DaybookType; label: string }[] = [
@@ -85,12 +88,36 @@ export default function Daybooks() {
 
   const isCash = type === 'cash' || type === 'petty-cash'
 
+  const rows = useMemo<DaybookRow[]>(() => data?.rows ?? [], [data])
+
+  // Client-side filter + column sort over the voucher lines the server returned.
+  // Exports reuse `visible`, so a CSV/PDF always matches what's on screen.
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<DaybookRow>(rows, {
+    searchable: (r) =>
+      `${r.docNumber ?? ''} ${r.narration} ${r.accountName} ${r.docType ?? ''} ${
+        r.docType ? DOC_TYPE_LABELS[r.docType] ?? '' : ''
+      }`,
+    valueOf: (r, key) => {
+      switch (key) {
+        case 'date': return r.date?.slice(0, 10) ?? ''
+        case 'docNumber': return r.docNumber ?? ''
+        case 'narration': return r.narration ?? ''
+        case 'account': return r.accountName ?? ''
+        case 'debit': return r.debit
+        case 'credit': return r.credit
+        case 'running': return r.runningBalance ?? 0
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'date', dir: 'desc' },
+  })
+
   const csv = () => {
     if (!data) return
     downloadCsv(
       `daybook-${type}.csv`,
       HEADERS,
-      data.rows.map((r) => [
+      visible.map((r) => [
         r.date?.slice(0, 10),
         r.docNumber || '',
         r.narration,
@@ -125,7 +152,7 @@ export default function Daybooks() {
       tables: [
         {
           columns: HEADERS,
-          rows: data.rows.map((r) => [
+          rows: visible.map((r) => [
             r.date?.slice(0, 10),
             r.docNumber || '',
             r.narration,
@@ -196,6 +223,13 @@ export default function Daybooks() {
           </button>
         ))}
         <span className="ml-auto flex items-center gap-3">
+          <span className="print:hidden">
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder={t('daybooks.searchPlaceholder', 'Search voucher no., narration or account…')}
+            />
+          </span>
           <label className="text-sm text-slate-700">
             {t('vouchers.from', 'From')}
             <NepaliDateInput compact value={from} onChange={(v) => setFrom(v)} />
@@ -224,29 +258,31 @@ export default function Daybooks() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-4 py-2">{t('common.date', 'Date')}</th>
-              <th className="px-4 py-2">{t('vouchers.columnType', 'Transaction')}</th>
-              <th className="px-4 py-2">{t('journal.columnNarration', 'Narration')}</th>
-              <th className="px-4 py-2">{t('common.account', 'Account')}</th>
-              <th className="px-4 py-2 text-right">{t('journal.columnDebit', 'Debit')}</th>
-              <th className="px-4 py-2 text-right">{t('journal.columnCredit', 'Credit')}</th>
+              <SortableTh label={t('common.date', 'Date')} sortKey="date" sort={sort} onSort={toggleSort} />
+              <SortableTh label={t('vouchers.columnType', 'Transaction')} sortKey="docNumber" sort={sort} onSort={toggleSort} />
+              <SortableTh label={t('journal.columnNarration', 'Narration')} sortKey="narration" sort={sort} onSort={toggleSort} />
+              <SortableTh label={t('common.account', 'Account')} sortKey="account" sort={sort} onSort={toggleSort} />
+              <SortableTh label={t('journal.columnDebit', 'Debit')} sortKey="debit" sort={sort} onSort={toggleSort} align="right" />
+              <SortableTh label={t('journal.columnCredit', 'Credit')} sortKey="credit" sort={sort} onSort={toggleSort} align="right" />
               {isCash && (
-                <th className="px-4 py-2 text-right">{t('daybooks.title', 'Running')}</th>
+                <SortableTh label={t('daybooks.running', 'Running')} sortKey="running" sort={sort} onSort={toggleSort} align="right" />
               )}
             </tr>
           </thead>
           <tbody>
-            {data && data.rows.length === 0 && (
+            {data && visible.length === 0 && (
               <tr>
                 <td
                   colSpan={isCash ? 7 : 6}
                   className="px-4 py-6 text-center text-slate-400"
                 >
-                  {t('daybooks.noEntries', 'No entries yet.')}
+                  {query
+                    ? t('daybooks.noRowsMatch', 'No entries match this search.')
+                    : t('daybooks.noEntries', 'No entries yet.')}
                 </td>
               </tr>
             )}
-            {data?.rows.map((r, i) => (
+            {visible.map((r, i) => (
               <tr
                 key={`${r.id}-${i}`}
                 className={`border-b border-slate-50 ${r.docId ? 'cursor-pointer hover:bg-slate-50' : ''}`}

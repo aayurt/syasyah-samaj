@@ -26,6 +26,8 @@ beforeAll(async () => {
   pool = new PoolCtor({ connectionString: DB_URL, max: 5 })
   try {
     await pool.query('SELECT 1')
+    const boot = await pool.connect()
+    try { await ensureClosingIndexes(boot) } finally { boot.release() }
     dbAvailable = true
   } catch {
     dbAvailable = false
@@ -41,6 +43,24 @@ const maybe = (name: string, fn: () => Promise<void>) =>
     if (!dbAvailable) return
     await fn()
   })
+
+/**
+ * Re-assert the migration-owned closing indexes. The dev database is managed
+ * by Payload's schema push, which can drop indexes that are not declared in the
+ * collection config; re-creating them here (same DDL as the migration) keeps
+ * this suite independent of that environment quirk.
+ */
+async function ensureClosingIndexes(c: any) {
+  await c.query(`CREATE UNIQUE INDEX IF NOT EXISTS closing_batches_parent_source_successor_active_idx
+    ON "closing_batches" ("parent_id", "source_fiscal_year_id", "successor_fiscal_year_id")
+    WHERE "status" IN ('pending', 'in_progress', 'completed', 'failed')`)
+  await c.query(`CREATE UNIQUE INDEX IF NOT EXISTS journal_entries_closing_batch_tenant_uidx
+    ON "journal_entries" ("closing_batch_id", "tenant_id")
+    WHERE "closing_batch_id" IS NOT NULL`)
+  await c.query(`CREATE UNIQUE INDEX IF NOT EXISTS opening_balances_closing_batch_fy_acct_uidx
+    ON "opening_balances" ("closing_batch_id", "fiscal_year_id", "account_id")
+    WHERE "closing_batch_id" IS NOT NULL`)
+}
 
 describe('Phase 4.2 PostgreSQL integration', () => {
   maybe('unique index blocks duplicate closing batch for same active triple', async () => {

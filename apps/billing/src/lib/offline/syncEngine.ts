@@ -22,6 +22,33 @@ export function isLocalId(v: unknown): boolean {
   return typeof v === 'string' && v.startsWith(LOCAL_PREFIX)
 }
 
+/**
+ * True for server-synchronous data-ops actions (`/data-ops/seed-demo`,
+ * `/data-ops/reset`, `/data-ops/cleanup`). These have no collection behind
+ * them, so queueing one as an offline write silently no-ops: batch sync has
+ * no `data-ops` collection to replay. Callers must send them `immediate`.
+ */
+export function isServerSynchronousPath(path: string): boolean {
+  const clean = path.split('?')[0].replace(/^\/+|\/+$/g, '')
+  return clean === 'data-ops' || clean.startsWith('data-ops/')
+}
+
+/**
+ * Split a pending outbox batch into stranded data-ops rows and real work.
+ * Older builds queued seed/reset/cleanup as bogus CRUD creates for a
+ * `data-ops` collection that batch sync silently drops; they would otherwise
+ * sit in the outbox forever and could replay an unexpected seed later.
+ */
+export function partitionStrandedDataOps<T extends { collection: string }>(
+  entries: T[],
+): { stale: T[]; pending: T[] } {
+  const stale = entries.filter((p) => p.collection === 'data-ops')
+  return {
+    stale,
+    pending: stale.length ? entries.filter((p) => p.collection !== 'data-ops') : entries,
+  }
+}
+
 export function isNetworkError(err: unknown): boolean {
   return err instanceof TypeError
 }

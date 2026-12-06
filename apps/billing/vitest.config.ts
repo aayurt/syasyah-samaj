@@ -16,7 +16,10 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify('test'),
   },
   resolve: {
-    alias: [{ find: /@\/(.*)/, replacement: path.resolve(__dirname, '../../src/$1') }],
+    alias: [
+      { find: '@shared', replacement: path.resolve(__dirname, '../../src/lib') },
+      { find: /@\/(.*)/, replacement: path.resolve(__dirname, '../../src/$1') },
+    ],
   },
   test: {
     environment: 'jsdom',

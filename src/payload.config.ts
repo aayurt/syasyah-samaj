@@ -73,6 +73,8 @@ import { CoaTemplateAccounts } from './collections/CoaTemplateAccounts'
 import { CoaTemplateGroups } from './collections/CoaTemplateGroups'
 import { OpeningBalanceLines } from './collections/OpeningBalanceLines'
 import { DataOps } from './collections/DataOps'
+import { companyConfigurationEndpoints } from './endpoints/companyConfiguration'
+import { companyUsersEndpoints } from './endpoints/companyUsers'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -138,8 +140,17 @@ export default buildConfig({
     push: process.env.NODE_ENV === 'development',
     pool: {
       connectionString: process.env.DATABASE_URI || '',
-      max: 4,
+      // 4 connections was too few for the SPA's polling plus cleanup traffic;
+      // when a client aborted mid-transaction the session stayed `idle in
+      // transaction` and starved the rest of the pool until a restart.
+      max: 10,
       idleTimeoutMillis: 30_000,
+      application_name: 'syasyah-app',
+      // Reap abandoned transactions (aborted HTTP requests), fail fast on row
+      // locks instead of hanging the request for minutes, and cap runaway
+      // statements so one bad delete cannot wedge the application.
+      options:
+        '-c idle_in_transaction_session_timeout=15000 -c lock_timeout=10000 -c statement_timeout=120000',
     },
   }),
   email: resendAdapter({
@@ -207,6 +218,7 @@ export default buildConfig({
   PayrollRunEmployees,
   ],
   cors: [getServerSideURL(), ...trustedOriginsValues].filter(Boolean),
+  endpoints: [...companyConfigurationEndpoints, ...companyUsersEndpoints],
   globals: [Header, Footer, BillingSettings, PayrollSettings],
   plugins: [
     ...plugins,

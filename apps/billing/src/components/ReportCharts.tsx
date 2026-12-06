@@ -14,6 +14,9 @@ export interface ReportBreakdownBarProps {
   totalLabel?: string
   className?: string
   showZero?: boolean
+  /** Format the raw values (defaults to the shared money formatter). Use an
+   *  integer formatter when the segments are counts rather than amounts. */
+  formatValue?: (value: number) => string
 }
 
 /**
@@ -26,6 +29,7 @@ export function ReportBreakdownBar({
   totalLabel,
   className = '',
   showZero = false,
+  formatValue = fmt,
 }: ReportBreakdownBarProps) {
   const validSegments = useMemo(
     () => segments.filter((s) => showZero || Math.abs(s.value) > 0),
@@ -48,7 +52,7 @@ export function ReportBreakdownBar({
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-600">{title}</h3>
           {totalLabel && (
             <span className="text-xs text-slate-500">
-              {totalLabel}: <strong className="font-mono text-slate-800">{fmt(sum)}</strong>
+              {totalLabel}: <strong className="font-mono text-slate-800">{formatValue(sum)}</strong>
             </span>
           )}
         </div>
@@ -62,7 +66,7 @@ export function ReportBreakdownBar({
           return (
             <div
               key={seg.label + idx}
-              title={`${seg.label}: ${fmt(seg.value)} (${pct.toFixed(1)}%)`}
+              title={`${seg.label}: ${formatValue(seg.value)} (${pct.toFixed(1)}%)`}
               className={`h-full transition-all duration-300 first:rounded-l-full last:rounded-r-full ${seg.color}`}
               style={{ width: `${pct}%`, minWidth: pct > 0 ? '6px' : '0' }}
             />
@@ -84,7 +88,7 @@ export function ReportBreakdownBar({
                 <span className="truncate font-medium">{seg.label}</span>
               </div>
               <div className="mt-1 flex items-baseline justify-between gap-1 font-mono">
-                <span className="font-semibold text-slate-900">{fmt(seg.value)}</span>
+                <span className="font-semibold text-slate-900">{formatValue(seg.value)}</span>
                 <span className="text-[11px] text-slate-500">{pct.toFixed(1)}%</span>
               </div>
               {seg.sublabel && <span className="mt-0.5 text-[10px] text-slate-400">{seg.sublabel}</span>}

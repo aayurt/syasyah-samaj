@@ -74,7 +74,8 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
         api<{ docs: Employee[] }>('/employees', {
           query: { limit: 500, sort: 'employeeId', ...tenantQuery },
         }),
-        api<{ docs: Account[] }>('/accounts', {
+        // Payload collection slug is `gl-accounts`, not `accounts`.
+        api<{ docs: Account[] }>('/gl-accounts', {
           query: { limit: 500, sort: 'name', ...tenantQuery },
         }),
       ])

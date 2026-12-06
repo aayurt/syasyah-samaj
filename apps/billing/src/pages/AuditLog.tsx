@@ -1,15 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Download, Filter } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { api, fmt, list } from '../lib/api'
+import { api } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
+import { useSortSearch } from '../lib/useSortSearch'
 import { todayAD } from '../lib/nepaliDate'
 import { ReportSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
 import NepaliDateInput from '../components/NepaliDateInput'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
 
 interface AuditLogEntry {
   id: number
@@ -98,7 +101,7 @@ export default function AuditLog() {
       if (to) where.createdAt = { ...where.createdAt, less_than_equal: to + 'T23:59:59.999Z' }
       if (actionFilter) where.action = { equals: actionFilter }
       if (entityFilter) where.entityType = { equals: entityFilter }
-      if (Object.keys(where).length > 0) q.where = where as any
+      if (Object.keys(where).length > 0) q.where = JSON.stringify(where)
       const res = await api<{ docs: AuditLogEntry[]; totalDocs: number }>('/audit-logs', { query: q })
       setLogs(res.docs)
       setTotal(res.totalDocs)
@@ -111,12 +114,34 @@ export default function AuditLog() {
 
   const toggle = (id: number) => setExpanded((prev) => {
     const next = new Set(prev)
-    next.has(id) ? next.delete(id) : next.add(id)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
     return next
   })
 
+  // Free-text search over user / entity / action plus column sorting. The date
+  // range and the two <select>s stay server-side; this narrows what they return.
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<AuditLogEntry>(logs, {
+    searchable: (l) =>
+      `${l.userName ?? ''} ${l.userRole ?? ''} ${l.entityLabel ?? ''} ${l.entityId ?? ''} ${
+        l.entityType ?? ''
+      } ${l.action ?? ''}`,
+    valueOf: (l, key) => {
+      switch (key) {
+        case 'createdAt': return l.createdAt ?? ''
+        case 'action': return l.action ?? ''
+        case 'entity': return `${l.entityType ?? ''} ${l.entityLabel ?? ''}`.trim()
+        case 'user': return l.userName ?? ''
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'createdAt', dir: 'desc' },
+  })
+
+  const expandedRows = useMemo(() => visible.filter((l) => expanded.has(l.id)), [visible, expanded])
+
   const csv = () => downloadCsv('audit-log.csv', ['Timestamp', 'Action', 'Entity', 'Label', 'User', 'Role'],
-    logs.map((l) => [l.createdAt, l.action, l.entityType, l.entityLabel || l.entityId, l.userName || '', l.userRole || '']))
+    visible.map((l) => [l.createdAt, l.action, l.entityType, l.entityLabel || l.entityId, l.userName || '', l.userRole || '']))
 
   // Collect unique entity types for filter
   const entityTypes = [...new Set(logs.map((l) => l.entityType))]
@@ -157,6 +182,11 @@ export default function AuditLog() {
           <option value="">{t('audit.allEntities', 'All Entities')}</option>
           {entityTypes.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
+        <SearchBox
+          value={query}
+          onChange={setQuery}
+          placeholder={t('audit.searchPlaceholder', 'Search user, entity or action…')}
+        />
       </div>
 
       {error && <p className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -165,23 +195,31 @@ export default function AuditLog() {
         <>
           <div className="mt-4 rounded-lg border border-slate-200 bg-white">
             <div className="border-b border-slate-200 px-4 py-3 text-sm text-slate-500">
-              {total} audit log{total !== 1 ? 's' : ''}
+              {query
+                ? t('audit.showingCount', 'Showing {shown} of {total} audit logs')
+                    .replace('{shown}', String(visible.length))
+                    .replace('{total}', String(total))
+                : `${total} audit log${total !== 1 ? 's' : ''}`}
             </div>
-            {logs.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-slate-400">{t('audit.noLogs', 'No audit logs yet.')}</p>
+            {visible.length === 0 ? (
+              <p className="px-4 py-8 text-center text-sm text-slate-400">
+                {query
+                  ? t('audit.noRowsMatch', 'No audit logs match this search.')
+                  : t('audit.noLogs', 'No audit logs yet.')}
+              </p>
             ) : (
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                    <th className="px-4 py-2">{t('audit.timestamp', 'Timestamp')}</th>
-                    <th className="px-4 py-2">{t('audit.action', 'Action')}</th>
-                    <th className="px-4 py-2">Entity</th>
-                    <th className="px-4 py-2">{t('audit.user', 'User')}</th>
+                    <SortableTh label={t('audit.timestamp', 'Timestamp')} sortKey="createdAt" sort={sort} onSort={toggleSort} />
+                    <SortableTh label={t('audit.action', 'Action')} sortKey="action" sort={sort} onSort={toggleSort} />
+                    <SortableTh label={t('audit.entity', 'Entity')} sortKey="entity" sort={sort} onSort={toggleSort} />
+                    <SortableTh label={t('audit.user', 'User')} sortKey="user" sort={sort} onSort={toggleSort} />
                     <th className="px-4 py-2 w-8"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {logs.map((log) => (
+                  {visible.map((log) => (
                     <tr key={log.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50">
                       <td className="px-4 py-2 text-slate-600 whitespace-nowrap">{formatDate(log.createdAt)}</td>
                       <td className="px-4 py-2">
@@ -199,7 +237,12 @@ export default function AuditLog() {
                       </td>
                       <td className="px-4 py-2">
                         {(log.before || log.after) && (
-                          <button onClick={() => toggle(log.id)} className="text-slate-400 hover:text-slate-700">
+                          <button
+                            onClick={() => toggle(log.id)}
+                            title={t('audit.toggleChanges', 'Show field changes')}
+                            aria-label={t('audit.toggleChanges', 'Show field changes')}
+                            className="text-slate-400 hover:text-slate-700"
+                          >
                             <Filter size={14} />
                           </button>
                         )}
@@ -211,8 +254,8 @@ export default function AuditLog() {
             )}
           </div>
 
-          {/* Expanded diffs */}
-          {logs.filter((l) => expanded.has(l.id)).map((log) => (
+          {/* Expanded diffs — kept in sync with the filtered/sorted rows */}
+          {expandedRows.map((log) => (
             <div key={`diff-${log.id}`} className="mt-2 rounded-lg border border-slate-200 bg-white p-5">
               <div className="flex items-center justify-between">
                 <div className="text-sm font-medium text-slate-700">

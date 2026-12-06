@@ -3,6 +3,10 @@
  * Skips cleanly when no DB/Payload is available.
  */
 const DB_URL = process.env.DATABASE_URI || process.env.POSTGRES_URL || 'postgresql://postgres:postgres@localhost:5432/syasyah'
+// Fixtures create parent-tenant mappings; unique codes keep sibling suites from
+// colliding on the same (tenant, code) rows.
+process.env.SEED_LOCAL = 'true'
+const RUN = Date.now().toString(36)
 
 let payload: any = null
 let dbAvailable = false
@@ -45,10 +49,11 @@ describe('Phase 5.1.3 Payload integration', () => {
 
   maybe('sourceTemplateAccount field exists on gl-accounts', async () => {
     // create a template account
-    const tmpl = await payload.create({ collection: 'coa-template-accounts', data: { name: 'T', code: 'T', type: 'asset', active: true }, overrideAccess: true })
+    const tmpl = await payload.create({ collection: 'coa-template-accounts', data: { name: `T-${RUN}`, code: `T-${RUN}`, type: 'asset', active: true }, overrideAccess: true })
     // create a gl account with sourceTemplateAccount
-    const tenant = (await payload.find({ collection: 'tenants', limit: 1, overrideAccess: true })).docs[0]
-    const acct = await payload.create({ collection: 'gl-accounts', data: { code: 'X', name: 'X', type: 'asset', tenant: tenant.id, sourceTemplateAccount: tmpl.id }, overrideAccess: true })
+    const tenant = (await payload.find({ collection: 'tenants', where: { parent: { exists: false } }, limit: 1, overrideAccess: true })).docs[0]
+    expect(tenant).toBeTruthy()
+    const acct = await payload.create({ collection: 'gl-accounts', data: { code: `X-${RUN}`, name: `X-${RUN}`, type: 'asset', tenant: tenant.id, sourceTemplateAccount: tmpl.id }, overrideAccess: true })
     const read = await payload.findByID({ collection: 'gl-accounts', id: acct.id, depth: 0, overrideAccess: true })
     expect((read as any).sourceTemplateAccount).toBeTruthy()
     // cleanup
@@ -58,9 +63,10 @@ describe('Phase 5.1.3 Payload integration', () => {
 
   maybe('duplicate active mapping rejected by DB', async () => {
     // rely on pg constraint; just ensure collection create path works
-    const tenant = (await payload.find({ collection: 'tenants', limit: 1, overrideAccess: true })).docs[0]
-    const tmpl = await payload.create({ collection: 'coa-template-accounts', data: { name: 'T2', code: 'T2', type: 'asset', active: true }, overrideAccess: true })
-    const acct = await payload.create({ collection: 'gl-accounts', data: { code: 'Y', name: 'Y', type: 'asset', tenant: tenant.id, sourceTemplateAccount: tmpl.id }, overrideAccess: true })
+    const tenant = (await payload.find({ collection: 'tenants', where: { parent: { exists: false } }, limit: 1, overrideAccess: true })).docs[0]
+    expect(tenant).toBeTruthy()
+    const tmpl = await payload.create({ collection: 'coa-template-accounts', data: { name: `T2-${RUN}`, code: `T2-${RUN}`, type: 'asset', active: true }, overrideAccess: true })
+    const acct = await payload.create({ collection: 'gl-accounts', data: { code: `Y-${RUN}`, name: `Y-${RUN}`, type: 'asset', tenant: tenant.id, sourceTemplateAccount: tmpl.id }, overrideAccess: true })
     const m1 = await payload.create({ collection: 'account-mappings', data: { parentTenant: tenant.id, sourceTenant: tenant.id, sourceAccount: acct.id, parentTemplateAccount: tmpl.id, scope: 'parent', status: 'active', tenant: tenant.id }, overrideAccess: true })
     let dupFailed = false
     try {
@@ -76,9 +82,10 @@ describe('Phase 5.1.3 Payload integration', () => {
   })
 
   maybe('inactive template cannot activate mapping', async () => {
-    const tenant = (await payload.find({ collection: 'tenants', limit: 1, overrideAccess: true })).docs[0]
-    const tmpl = await payload.create({ collection: 'coa-template-accounts', data: { name: 'T3', code: 'T3', type: 'asset', active: false, status: 'inactive' }, overrideAccess: true })
-    const acct = await payload.create({ collection: 'gl-accounts', data: { code: 'Z', name: 'Z', type: 'asset', tenant: tenant.id, sourceTemplateAccount: tmpl.id }, overrideAccess: true })
+    const tenant = (await payload.find({ collection: 'tenants', where: { parent: { exists: false } }, limit: 1, overrideAccess: true })).docs[0]
+    expect(tenant).toBeTruthy()
+    const tmpl = await payload.create({ collection: 'coa-template-accounts', data: { name: `T3-${RUN}`, code: `T3-${RUN}`, type: 'asset', active: false, status: 'inactive' }, overrideAccess: true })
+    const acct = await payload.create({ collection: 'gl-accounts', data: { code: `Z-${RUN}`, name: `Z-${RUN}`, type: 'asset', tenant: tenant.id, sourceTemplateAccount: tmpl.id }, overrideAccess: true })
     let failed = false
     try {
       await payload.create({ collection: 'account-mappings', data: { parentTenant: tenant.id, sourceTenant: tenant.id, sourceAccount: acct.id, parentTemplateAccount: tmpl.id, scope: 'parent', status: 'active', tenant: tenant.id }, overrideAccess: true })

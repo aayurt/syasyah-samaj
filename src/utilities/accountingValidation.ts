@@ -10,6 +10,8 @@
  * workflow needs it (e.g. posting gate).
  */
 
+import { round2 } from './journalValidation'
+
 export type ValidationSeverity = 'error' | 'warning' | 'info'
 
 export interface ValidationIssue {
@@ -445,7 +447,10 @@ export function validateOpeningBatch({
     seenCodes.add(key)
   }
 
-  if (Math.abs(totalDebit - totalCredit) > 0.01) {
+  // Compare at cent precision: raw float subtraction makes an exact 0.01
+  // difference behave inconsistently at the tolerance boundary.
+  const balanceDifference = round2(totalDebit - totalCredit)
+  if (Math.abs(balanceDifference) > 0.01) {
     issues.push(
       issue(
         'OPEN-010',

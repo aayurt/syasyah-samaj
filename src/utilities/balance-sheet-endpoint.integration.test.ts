@@ -1,4 +1,6 @@
 const DB_URL = process.env.DATABASE_URI || process.env.POSTGRES_URL || 'postgresql://postgres:postgres@localhost:5432/syasyah'
+// Fixtures create elevated-role users; the users hook otherwise flattens them to 'user'.
+process.env.SEED_LOCAL = 'true'
 import { purgeTestFixtures } from './testFixturesCleanup'
 
 let payload: any = null
@@ -51,11 +53,15 @@ function assetBalance(body: any) { return body.totals?.assets ?? 0 }
 describe('Balance Sheet endpoint (actual handler)', () => {
   maybe('1) verified linked OB JE counted once', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'BSE1', startDate: '2041-01-01', endDate: '2041-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2041-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, debit: 1000 }, { account: acctL.id, credit: 1000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { body } = await callBsEndpoint({ tenant: String(parent.id), from: '2041-02-01', to: '2041-12-31', fiscalYear: String(fy.id) })
     expect(body.reconciled).toBe(true)
     expect(assetBalance(body)).toBe(1000)
@@ -63,11 +69,15 @@ describe('Balance Sheet endpoint (actual handler)', () => {
 
   maybe('2) voided OB JE + reversal do not re-add original OB', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'BSE2', startDate: '2042-01-01', endDate: '2042-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 500, tenant: parent.id, status: 'approved' }, overrideAccess: true })
-    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -500, tenant: parent.id, status: 'approved' }, overrideAccess: true })
+    const obA = await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 500, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    const obL = await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -500, tenant: parent.id, status: 'approved' }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2042-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, debit: 500 }, { account: acctL.id, credit: 500 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obA.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obL.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     // Actual void workflow: create reversal + mark void
     await payload.create({ collection: 'journal-entries', data: { date: '2042-01-02', narration: '[VOID] OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acctA.id, credit: 500 }, { account: acctL.id, debit: 500 }] }, overrideAccess: true })
     await payload.update({ collection: 'journal-entries', id: je.id, data: { status: 'void' }, overrideAccess: true })
@@ -79,8 +89,10 @@ describe('Balance Sheet endpoint (actual handler)', () => {
 
   maybe('3) unresolved postedToJournal=true returns integrity warning and unreconciled', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'BSE3', startDate: '2043-01-01', endDate: '2043-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 300, tenant: parent.id, status: 'posted', postedToJournal: true }, overrideAccess: true })
-    await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -300, tenant: parent.id, status: 'posted', postedToJournal: true }, overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 300, tenant: parent.id, status: 'posted', postedToJournal: true }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -300, tenant: parent.id, status: 'posted', postedToJournal: true }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { body } = await callBsEndpoint({ tenant: String(parent.id), from: '2043-02-01', to: '2043-12-31', fiscalYear: String(fy.id) })
     expect(body.reconciled).toBe(false)
     expect(body.integrityWarnings.length).toBeGreaterThan(0)
@@ -90,15 +102,18 @@ describe('Balance Sheet endpoint (actual handler)', () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'BSE4', startDate: '2044-01-01', endDate: '2044-12-31', status: 'open', isActive: true }, overrideAccess: true })
     let rejected = false
     try {
-      await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 200, tenant: parent.id, status: 'posted', postedToJournal: true, postedJournalEntry: 999999 }, overrideAccess: true })
+      await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 200, tenant: parent.id, status: 'posted', postedToJournal: true, postedJournalEntry: 999999 }, context: { systemOpeningWrite: true },
+      overrideAccess: true })
     } catch (e) { rejected = true }
     expect(rejected).toBe(true)
   })
 
   maybe('5) unposted OB (postedToJournal=false) included as unposted opening balance', async () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'BSE5', startDate: '2045-01-01', endDate: '2045-12-31', status: 'open', isActive: true }, overrideAccess: true })
-    await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 400, tenant: parent.id, status: 'approved', postedToJournal: false }, overrideAccess: true })
-    await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -400, tenant: parent.id, status: 'approved', postedToJournal: false }, overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acctA.id, fiscalYear: fy.id, amount: 400, tenant: parent.id, status: 'approved', postedToJournal: false }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
+    await payload.create({ collection: 'opening-balances', data: { account: acctL.id, fiscalYear: fy.id, amount: -400, tenant: parent.id, status: 'approved', postedToJournal: false }, context: { systemOpeningWrite: true },
+    overrideAccess: true })
     const { body } = await callBsEndpoint({ tenant: String(parent.id), from: '2045-01-01', to: '2045-12-31', fiscalYear: String(fy.id) })
     expect(assetBalance(body)).toBe(400)
   })

@@ -1,4 +1,6 @@
 const DB_URL = process.env.DATABASE_URI || process.env.POSTGRES_URL || 'postgresql://postgres:postgres@localhost:5432/syasyah'
+// Fixtures create elevated-role users; the users hook otherwise flattens them to 'user'.
+process.env.SEED_LOCAL = 'true'
 import { purgeTestFixtures } from './testFixturesCleanup'
 
 let payload: any = null

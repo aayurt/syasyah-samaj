@@ -74,6 +74,7 @@ interface ApiOptions extends Omit<RequestInit, 'body'> {
 const TENANT_SCOPED_COLLECTIONS = new Set([
   'account-groups',
   'account-mappings',
+  'coa-template-accounts',
   'gl-accounts',
   'additional-salaries',
   'audit-logs',

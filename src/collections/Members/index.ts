@@ -1,5 +1,6 @@
 import { isAdmin } from '@/access/admin'
 import type { CollectionConfig } from 'payload'
+import { assertCompanyAccess } from '@/utilities/companyConfiguration'
 import { syncMembersFromGoogleSheet } from '@/utilities/syncSheets'
 import {
   scopedCreate,
@@ -20,7 +21,25 @@ export const Members: CollectionConfig = {
     update: scopedUpdate,
   },
   hooks: {
-    beforeValidate: [assignTenant],
+    beforeValidate: [
+      assignTenant,
+      async ({ req, operation }) => {
+        await assertCompanyAccess(req.payload, req, {
+          module: 'membership',
+          resource: 'members',
+          action: operation === 'create' ? 'create' : 'edit',
+        })
+      },
+    ],
+    beforeDelete: [
+      async ({ req }) => {
+        await assertCompanyAccess(req.payload, req, {
+          module: 'membership',
+          resource: 'members',
+          action: 'delete',
+        })
+      },
+    ],
   },
   admin: {
     useAsTitle: 'fullName',

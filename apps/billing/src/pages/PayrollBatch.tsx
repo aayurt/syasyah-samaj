@@ -5,11 +5,24 @@
  *
  * Route: /payroll/batch
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ArrowRight, Banknote, Calendar, CheckCircle2, Clock, RefreshCw, Trash2 } from 'lucide-react'
 import { api, fmt, list } from '../lib/api'
 import { useTenantQuery } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
+import { useT } from '../lib/i18n'
+import { useSortSearch } from '../lib/useSortSearch'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
+
+/** One per-employee payroll line on the selected run. */
+type PayrollLine = {
+  empCode?: string
+  name?: string
+  basic?: number
+  gross?: number
+  net?: number
+}
 
 type Stage =
   | 'setup'
@@ -38,12 +51,34 @@ const STAGE_ICONS: Record<Stage, any> = {
 }
 
 export default function PayrollBatch() {
+  const t = useT()
   const tenantQuery = useTenantQuery()
   const [stage, setStage] = useState<Stage>('setup')
   const [runs, setRuns] = useState<any[]>([])
   const [selectedRun, setSelectedRun] = useState<any>(null)
   const [loading, setLoading] = useState(false)
   const [running, setRunning] = useState<Stage | null>(null)
+
+  // Employee lines of the selected run — searchable by name/code, sorted by
+  // employee name ascending by default.
+  const lines = useMemo<PayrollLine[]>(
+    () => (selectedRun?.lines ?? []) as PayrollLine[],
+    [selectedRun],
+  )
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<PayrollLine>(lines, {
+    searchable: (r) => `${r.name ?? ''} ${r.empCode ?? ''}`,
+    valueOf: (r, key) => {
+      switch (key) {
+        case 'code': return r.empCode ?? ''
+        case 'name': return r.name ?? ''
+        case 'basic': return r.basic ?? 0
+        case 'gross': return r.gross ?? 0
+        case 'net': return r.net ?? 0
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'name', dir: 'asc' },
+  })
 
   const period = new Date().toISOString().slice(0, 7)
   const payDate = new Date().toISOString().slice(0, 10)
@@ -254,35 +289,55 @@ export default function PayrollBatch() {
           <p className="text-sm text-slate-500 mb-3">
             Review the per-employee lines. Exclude employees who should not be paid this period.
           </p>
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-500">
+              {visible.length} of {lines.length} line{lines.length === 1 ? '' : 's'}
+            </span>
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder={t('payroll.searchEmployee', 'Search employee or code…')}
+            />
+          </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-                  <th className="px-2 sm:px-3 py-1.5 sm:py-2">Code</th>
-                  <th className="px-2 sm:px-3 py-1.5 sm:py-2">Employee</th>
-                  <th className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">Basic</th>
-                  <th className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">Gross</th>
-                  <th className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">Net</th>
+                  <SortableTh label="Code" sortKey="code" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="Employee" sortKey="name" sort={sort} onSort={toggleSort} />
+                  <SortableTh label="Basic" sortKey="basic" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label="Gross" sortKey="gross" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label="Net" sortKey="net" sort={sort} onSort={toggleSort} align="right" />
                   <th className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">Include</th>
                 </tr>
               </thead>
               <tbody>
-                {(selectedRun.lines || []).map((line: any, i: number) => (
-                  <tr key={i} className="border-b border-slate-100 last:border-0">
-                    <td className="px-2 sm:px-3 py-1.5 sm:py-2 font-mono text-xs">{line.empCode}</td>
-                    <td className="px-2 sm:px-3 py-1.5 sm:py-2">{line.name}</td>
-                    <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{fmt(line.basic)}</td>
-                    <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{fmt(line.gross)}</td>
-                    <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{fmt(line.net)}</td>
-                    <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">
-                      <input
-                        type="checkbox"
-                        defaultChecked
-                        className="rounded border-slate-300"
-                      />
+                {visible.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="px-3 py-6 text-center text-xs text-slate-400">
+                      {query.trim()
+                        ? t('payroll.noLinesMatch', 'No employee lines match your search.')
+                        : t('payroll.noLines', 'No employee lines in this run.')}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  visible.map((line, i) => (
+                    <tr key={line.empCode || i} className="border-b border-slate-100 last:border-0">
+                      <td className="px-2 sm:px-3 py-1.5 sm:py-2 font-mono text-xs">{line.empCode}</td>
+                      <td className="px-2 sm:px-3 py-1.5 sm:py-2">{line.name}</td>
+                      <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{fmt(line.basic)}</td>
+                      <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{fmt(line.gross)}</td>
+                      <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{fmt(line.net)}</td>
+                      <td className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">
+                        <input
+                          type="checkbox"
+                          defaultChecked
+                          className="rounded border-slate-300"
+                        />
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

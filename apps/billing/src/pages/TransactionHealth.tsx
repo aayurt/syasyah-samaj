@@ -54,7 +54,7 @@ export default function TransactionHealth() {
         const [dRes, jRes, aRes, iRes, pRes] = await Promise.all([
           list<Document>('documents', { depth: 0, sort: 'date', limit: 5000, ...tenantQuery }),
           list<JournalEntry>('journal-entries', { depth: 0, sort: 'date', limit: 5000, ...tenantQuery }),
-          list<Account>('accounts', { depth: 0, sort: 'code', limit: 2000, ...tenantQuery }),
+          list<Account>('gl-accounts', { depth: 0, sort: 'code', limit: 2000, ...tenantQuery }),
           list<Item>('items', { depth: 0, sort: 'name', limit: 2000, ...tenantQuery }),
           list<Party>('parties', { depth: 0, sort: 'name', limit: 1000, ...tenantQuery }),
         ])

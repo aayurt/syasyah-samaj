@@ -107,11 +107,23 @@ export default function AccountGroupModal({
     setError(null)
 
     try {
+      // A heading always belongs to a company. Without an active company the
+      // server would reject the create (tenant is required), so fail fast in
+      // the UI with an actionable message instead of sending a broken write.
+      const resolvedTenant =
+        tenantId != null && String(tenantId).trim() !== '' ? tenantId : undefined
+      if (mode === 'create' && resolvedTenant == null) {
+        setError('Select a company before creating an account heading.')
+        setSaving(false)
+        return
+      }
+
       const payload = {
         name: name.trim(),
         code: code.trim() || undefined,
         description: description.trim() || undefined,
-        ...(tenantId ? { tenant: tenantId } : {}),
+        // Tenant is immutable after creation: updates never send it.
+        ...(mode === 'create' && resolvedTenant != null ? { tenant: resolvedTenant } : {}),
       }
 
       let result: AccountGroup | Account

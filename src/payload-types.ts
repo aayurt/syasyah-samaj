@@ -411,6 +411,171 @@ export interface Tenant {
    * Include VAT on invoices. Only for non-profits registered for VAT; profit-making organisations always charge VAT.
    */
   vatEnabled?: boolean | null;
+  /**
+   * Company-scoped features, transaction types, role permissions and approval rules. Leave untouched to inherit the organisation-wide defaults (all current capabilities preserved).
+   */
+  configuration?: {
+    /**
+     * Drives the preset applied to Features & Modules. Changing it does not delete data or postings.
+     */
+    organisationType?: ('general' | 'trading' | 'service' | 'non-profit' | 'membership' | 'other') | null;
+    modules?: {
+      /**
+       * Quotes, orders, sales invoices, credit notes and customer billing. Core — always enabled.
+       */
+      sales?: boolean | null;
+      /**
+       * Purchase orders and bills from suppliers. Core — always enabled.
+       */
+      purchases?: boolean | null;
+      /**
+       * Stock movements, goods received notes and delivery challans. Requires: sales, purchases.
+       */
+      inventory?: boolean | null;
+      /**
+       * Asset register, depreciation schedules and disposals. Requires: purchases.
+       */
+      fixedAssets?: boolean | null;
+      /**
+       * Expense claims submitted by staff and reimbursed by the company.
+       */
+      expenses?: boolean | null;
+      /**
+       * Import bank statements and reconcile them against the ledger.
+       */
+      bankReconciliation?: boolean | null;
+      /**
+       * Payroll runs, salary structures, tax and statutory registers.
+       */
+      payroll?: boolean | null;
+      /**
+       * Members, membership types and membership fee receipts.
+       */
+      membership?: boolean | null;
+      /**
+       * Donation receipts and donor tracking.
+       */
+      donations?: boolean | null;
+      /**
+       * Grant income, restricted funds and grant reporting. Requires: donations.
+       */
+      grants?: boolean | null;
+      /**
+       * Track income and costs by project or job.
+       */
+      projectAccounting?: boolean | null;
+      /**
+       * Allocate expenditure to cost centres.
+       */
+      costCentres?: boolean | null;
+      /**
+       * Group people and transactions by department.
+       */
+      departments?: boolean | null;
+    };
+    transactions?: {
+      /**
+       * A priced offer to a customer, convertible to a sales invoice. Module: sales.
+       */
+      salesQuote?: boolean | null;
+      /**
+       * A confirmed customer order, fulfilled by a delivery challan or invoice. Module: sales.
+       */
+      salesOrder?: boolean | null;
+      /**
+       * A customer bill that posts revenue and receivable. Module: sales.
+       */
+      salesInvoice?: boolean | null;
+      /**
+       * A sales return or reduction issued to a customer. Module: sales.
+       */
+      creditNote?: boolean | null;
+      /**
+       * An order placed with a supplier. Module: purchases.
+       */
+      purchaseOrder?: boolean | null;
+      /**
+       * A supplier bill that posts expense or inventory and payable. Module: purchases.
+       */
+      purchaseInvoice?: boolean | null;
+      /**
+       * A purchase return or reduction from a supplier. Module: purchases.
+       */
+      debitNote?: boolean | null;
+      /**
+       * Money received into cash or bank. Core — always enabled.
+       */
+      receiptVoucher?: boolean | null;
+      /**
+       * Money paid out of cash or bank. Core — always enabled.
+       */
+      paymentVoucher?: boolean | null;
+      /**
+       * A manual double-entry adjustment. Core — always enabled.
+       */
+      journalVoucher?: boolean | null;
+      /**
+       * A transfer between cash and bank accounts. Core — always enabled.
+       */
+      contra?: boolean | null;
+      /**
+       * Small cash expenses paid from the petty cash float. Module: expenses.
+       */
+      pettyCashVoucher?: boolean | null;
+      /**
+       * Records goods received against a purchase order. Module: inventory.
+       */
+      grn?: boolean | null;
+      /**
+       * Records goods delivered against a sales order. Module: inventory.
+       */
+      deliveryChallan?: boolean | null;
+      /**
+       * Membership subscription collected from a member. Module: membership.
+       */
+      membershipReceipt?: boolean | null;
+      /**
+       * A donation received from a donor. Module: donations.
+       */
+      donationReceipt?: boolean | null;
+      /**
+       * Legacy contra document type. Hidden from new entries. Core — always enabled.
+       */
+      contraVoucher?: boolean | null;
+    };
+    /**
+     * Company-specific permission overrides, keyed by company role. Example: { "accountant": ["sales-invoice:view", "sales-invoice:create"] }.
+     */
+    rolePermissions?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    approvalRules?: {
+      /**
+       * Expense claims must be approved before they can be reimbursed.
+       */
+      expenseClaimsRequireApproval?: boolean | null;
+      /**
+       * Only claims at or above this amount require approval (0 = all claims).
+       */
+      expenseClaimsThreshold?: number | null;
+    };
+    /**
+     * Last preset applied (organisation type or custom).
+     */
+    configPreset?: string | null;
+    /**
+     * 0 means the company has never saved a configuration and resolves from global defaults.
+     */
+    configVersion?: number | null;
+    configUpdatedAt?: string | null;
+    configUpdatedBy?: string | null;
+  };
   description?: string | null;
   coverImage?: (number | null) | Media;
   /**
@@ -591,7 +756,16 @@ export interface User {
   tenants?:
     | {
         tenant: number | Tenant;
-        roles: ('tenant-admin' | 'tenant-viewer')[];
+        roles: (
+          | 'tenant-admin'
+          | 'tenant-viewer'
+          | 'company-admin'
+          | 'accountant'
+          | 'manager'
+          | 'data-entry'
+          | 'inventory-manager'
+          | 'auditor'
+        )[];
         id?: string | null;
       }[]
     | null;
@@ -1531,6 +1705,7 @@ export interface Document {
   taxRate?: number | null;
   taxLines?:
     | {
+        taxType?: (number | null) | TaxType;
         name?: string | null;
         rate?: number | null;
         amount?: number | null;
@@ -1556,6 +1731,43 @@ export interface Document {
   party?: (number | null) | Party;
   date: string;
   fiscalYear?: (number | null) | FiscalYear;
+  tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Configurable taxes (VAT, GST, TDS…). The posting engine resolves each tax to its own sales/purchase ledger account.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "tax-types".
+ */
+export interface TaxType {
+  id: number;
+  /**
+   * Short code, e.g. VAT, GST-18, TDS-2.
+   */
+  code: string;
+  /**
+   * Display name, e.g. Output VAT, Input TDS.
+   */
+  name: string;
+  /**
+   * additive = VAT/GST added to net; inclusive = baked into gross; withholding = TDS deducted from the payment.
+   */
+  nature: 'additive' | 'inclusive' | 'withholding';
+  /**
+   * Percentage rate (0–100).
+   */
+  rate: number;
+  /**
+   * Output tax / TDS receivable ledger (used when this tax applies to sales).
+   */
+  salesAccount?: (number | null) | GlAccount;
+  /**
+   * Input tax / TDS payable ledger (used when this tax applies to purchases).
+   */
+  purchaseAccount?: (number | null) | GlAccount;
+  active?: boolean | null;
   tenant: number | Tenant;
   updatedAt: string;
   createdAt: string;
@@ -1619,43 +1831,6 @@ export interface Item {
    * Default description pre-filled on transaction lines.
    */
   defaultDescription?: string | null;
-  active?: boolean | null;
-  tenant: number | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Configurable taxes (VAT, GST, TDS…). The posting engine resolves each tax to its own sales/purchase ledger account.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "tax-types".
- */
-export interface TaxType {
-  id: number;
-  /**
-   * Short code, e.g. VAT, GST-18, TDS-2.
-   */
-  code: string;
-  /**
-   * Display name, e.g. Output VAT, Input TDS.
-   */
-  name: string;
-  /**
-   * additive = VAT/GST added to net; inclusive = baked into gross; withholding = TDS deducted from the payment.
-   */
-  nature: 'additive' | 'inclusive' | 'withholding';
-  /**
-   * Percentage rate (0–100).
-   */
-  rate: number;
-  /**
-   * Output tax / TDS receivable ledger (used when this tax applies to sales).
-   */
-  salesAccount?: (number | null) | GlAccount;
-  /**
-   * Input tax / TDS payable ledger (used when this tax applies to purchases).
-   */
-  purchaseAccount?: (number | null) | GlAccount;
   active?: boolean | null;
   tenant: number | Tenant;
   updatedAt: string;
@@ -2620,7 +2795,7 @@ export interface OpeningBalance {
   account: number | GlAccount;
   fiscalYear: number | FiscalYear;
   /**
-   * Opening balance for this account at the start of the fiscal year (signed by account type).
+   * Opening balance for this account at the start of the fiscal year. DIRECTIONAL sign convention: positive = debit, negative = credit — independent of account type, so liabilities/equity openings are stored negative.
    */
   amount?: number | null;
   postedToJournal?: boolean | null;
@@ -3152,7 +3327,7 @@ export interface PayrollSlip {
    */
   additionalSalary?:
     | {
-        additionalSalary?: (number | null) | AdditionalSalary;
+        source?: (number | null) | AdditionalSalary;
         amount?: number | null;
         type?: string | null;
         id?: string | null;
@@ -3175,7 +3350,7 @@ export interface PayrollSlip {
    */
   advanceRecovery?:
     | {
-        additionalSalary?: (number | null) | AdditionalSalary;
+        advance?: (number | null) | AdditionalSalary;
         amount?: number | null;
         id?: string | null;
       }[]
@@ -5227,6 +5402,7 @@ export interface DocumentsSelect<T extends boolean = true> {
   taxLines?:
     | T
     | {
+        taxType?: T;
         name?: T;
         rate?: T;
         amount?: T;
@@ -5343,6 +5519,60 @@ export interface TenantsSelect<T extends boolean = true> {
   allowSubCompanies?: T;
   isNonProfit?: T;
   vatEnabled?: T;
+  configuration?:
+    | T
+    | {
+        organisationType?: T;
+        modules?:
+          | T
+          | {
+              sales?: T;
+              purchases?: T;
+              inventory?: T;
+              fixedAssets?: T;
+              expenses?: T;
+              bankReconciliation?: T;
+              payroll?: T;
+              membership?: T;
+              donations?: T;
+              grants?: T;
+              projectAccounting?: T;
+              costCentres?: T;
+              departments?: T;
+            };
+        transactions?:
+          | T
+          | {
+              salesQuote?: T;
+              salesOrder?: T;
+              salesInvoice?: T;
+              creditNote?: T;
+              purchaseOrder?: T;
+              purchaseInvoice?: T;
+              debitNote?: T;
+              receiptVoucher?: T;
+              paymentVoucher?: T;
+              journalVoucher?: T;
+              contra?: T;
+              pettyCashVoucher?: T;
+              grn?: T;
+              deliveryChallan?: T;
+              membershipReceipt?: T;
+              donationReceipt?: T;
+              contraVoucher?: T;
+            };
+        rolePermissions?: T;
+        approvalRules?:
+          | T
+          | {
+              expenseClaimsRequireApproval?: T;
+              expenseClaimsThreshold?: T;
+            };
+        configPreset?: T;
+        configVersion?: T;
+        configUpdatedAt?: T;
+        configUpdatedBy?: T;
+      };
   description?: T;
   coverImage?: T;
   enabled?: T;
@@ -6123,7 +6353,7 @@ export interface PayrollSlipsSelect<T extends boolean = true> {
   additionalSalary?:
     | T
     | {
-        additionalSalary?: T;
+        source?: T;
         amount?: T;
         type?: T;
         id?: T;
@@ -6140,7 +6370,7 @@ export interface PayrollSlipsSelect<T extends boolean = true> {
   advanceRecovery?:
     | T
     | {
-        additionalSalary?: T;
+        advance?: T;
         amount?: T;
         id?: T;
       };

@@ -323,7 +323,7 @@ export function AnimatedSidebar({
 
       {/* ── 2. Navigation Content with Tree Guide ─────────────── */}
       <nav className="flex-1 space-y-3 overflow-y-auto overflow-x-hidden p-2 scrollbar-thin scrollbar-thumb-slate-200">
-        {navGroups.map((group) => {
+        {navGroups.map((group, groupIndex) => {
           const items = group.items.filter((item) => {
             if (item.feature && !features[item.feature]) return false
             if (item.centralOnly && !isCentral) return false
@@ -336,7 +336,11 @@ export function AnimatedSidebar({
             collapsed || !isGroup || !closedGroups[group.title as string]
 
           return (
-            <div key={group.items[0].to} className="space-y-1">
+            // Groups are keyed by index, not by their first item's path: two groups
+            // can legitimately start at the same route (`/payroll` appears both as a
+            // standalone link and as the first item of the Payroll group), and a
+            // duplicate key makes React drop one of them from the DOM.
+            <div key={`${groupIndex}-${group.items[0].to}`} className="space-y-1">
               {/* Group Label */}
               {isGroup && !collapsed && (
                 <button

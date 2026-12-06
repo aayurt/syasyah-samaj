@@ -1115,13 +1115,13 @@
     "semantic_hash": ""
   },
   "apps/billing/package.json": {
-    "mtime": 1793786945.1170719,
-    "ast_hash": "13d918ef96e673776658c0fa27a85891",
+    "mtime": 1796508816.2020175,
+    "ast_hash": "78de729d74fc2b0c9426754bfbb18ab3",
     "semantic_hash": ""
   },
   "apps/billing/src/App.tsx": {
-    "mtime": 1796237966.2408519,
-    "ast_hash": "6ccd1347105da55cdbbca21dbb512b65",
+    "mtime": 1796356558.67117,
+    "ast_hash": "702ea03879d1ee4d67a7b77b76bca131",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AIWorkspaceModal.tsx": {
@@ -1140,8 +1140,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/AccountsTable.tsx": {
-    "mtime": 1795894220.738212,
-    "ast_hash": "1db289ca7f2a1183607f0b07de68489d",
+    "mtime": 1796541112.142604,
+    "ast_hash": "313e8411c967f8fc7804a188881d1ab5",
     "semantic_hash": ""
   },
   "apps/billing/src/components/ActionMenu.tsx": {
@@ -1160,8 +1160,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/CoaSetupModal.tsx": {
-    "mtime": 1796062501.3369918,
-    "ast_hash": "5da5d67b76197596593848c570585a6a",
+    "mtime": 1796315222.0553098,
+    "ast_hash": "6916d8f43d039d840ee92cbc406f1111",
     "semantic_hash": ""
   },
   "apps/billing/src/components/CommandPalette.test.tsx": {
@@ -1310,8 +1310,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/PrintVoucher.test.tsx": {
-    "mtime": 1793534198.2185652,
-    "ast_hash": "57989b9f8ef9ad1e0b98fa23710235ee",
+    "mtime": 1796353396.8280942,
+    "ast_hash": "cc85b5d08f560ee915e03ccb6b785aa1",
     "semantic_hash": ""
   },
   "apps/billing/src/components/PrintVoucher.tsx": {
@@ -1425,8 +1425,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/ui/AnimatedSidebar.tsx": {
-    "mtime": 1796186471.3045914,
-    "ast_hash": "788c646f0969310ca8fc82a68a222ec9",
+    "mtime": 1796497075.325949,
+    "ast_hash": "71dc3f9f8b67837ddaf96ef46c29f7c1",
     "semantic_hash": ""
   },
   "apps/billing/src/components/ui/Breadcrumbs.tsx": {
@@ -1485,8 +1485,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/__tests__/i18n.test.tsx": {
-    "mtime": 1793646911.951795,
-    "ast_hash": "45677013bd1a189f0a494ec411b14b02",
+    "mtime": 1796315972.9375553,
+    "ast_hash": "6fb4d2c6e93676307ed81d43934324fb",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/__tests__/inventory-ledger.test.ts": {
@@ -1507,16 +1507,6 @@
   "apps/billing/src/lib/__tests__/members.test.ts": {
     "mtime": 1793691411.6959155,
     "ast_hash": "bb5566dbc05ec08214760c87a16c839d",
-    "semantic_hash": ""
-  },
-  "apps/billing/src/lib/__tests__/opening-balance-reconciliation.test.ts": {
-    "mtime": 1794236120.5649707,
-    "ast_hash": "9c56abe65ecb5c51dcdcdea155d17280",
-    "semantic_hash": ""
-  },
-  "apps/billing/src/lib/__tests__/openingBalances.test.ts": {
-    "mtime": 1793691450.499628,
-    "ast_hash": "6068bc892d2271eb6e503cc077c352b4",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/__tests__/parties.test.ts": {
@@ -1575,8 +1565,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/api.ts": {
-    "mtime": 1796149085.65618,
-    "ast_hash": "9fa109e0f513d0f4d7d816a4573e23d4",
+    "mtime": 1796407512.7189593,
+    "ast_hash": "f965519c4ef717ee7434f98a2bcd9c3a",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/appBase.ts": {
@@ -1610,8 +1600,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/dataOps.ts": {
-    "mtime": 1796031276.2888594,
-    "ast_hash": "39918facfe9b0d141375d7ec1c175732",
+    "mtime": 1796315245.1222095,
+    "ast_hash": "6c49a298518a05d644a265376b7c8f03",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/districts.ts": {
@@ -1660,8 +1650,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/fiscalYear.tsx": {
-    "mtime": 1796135693.344358,
-    "ast_hash": "ebda12209f4b7008496b6453fb0c8cd9",
+    "mtime": 1796330398.3372626,
+    "ast_hash": "fd566d6515dee95f156d3ae420a6ce98",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/gridNav.ts": {
@@ -1670,18 +1660,18 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n.tsx": {
-    "mtime": 1795964988.1839123,
-    "ast_hash": "431620ad2433ef21fbbc58abce14b377",
+    "mtime": 1796315961.7988462,
+    "ast_hash": "84407a9938d7ab72989ff0db76c73973",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/en.ts": {
-    "mtime": 1796236281.527839,
-    "ast_hash": "0566acee7abd0fd1941f9e84f4804701",
+    "mtime": 1796541462.1346743,
+    "ast_hash": "64c67a67ea3664c07bf16be58475a407",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne.ts": {
-    "mtime": 1796236281.5291715,
-    "ast_hash": "2e25c3cceec94d9d5a00709e14b40a96",
+    "mtime": 1796541464.7538655,
+    "ast_hash": "24dfb793d4e9b676a67a7a1d3189c7a8",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.execute.test.ts": {
@@ -1695,8 +1685,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.ts": {
-    "mtime": 1795338970.9816623,
-    "ast_hash": "29999426b4498945fb65c038232d92e6",
+    "mtime": 1796540243.3923714,
+    "ast_hash": "fbe7ca2a0c2e275faf7d540fa37ab1ac",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/indiaStates.ts": {
@@ -1715,8 +1705,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/offline/index.ts": {
-    "mtime": 1796031226.6055923,
-    "ast_hash": "65fef32736f24c751247c2beb2c6fdf4",
+    "mtime": 1796315298.4092674,
+    "ast_hash": "1699d49f9407075ea9e2641e90c4f905",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/offline/indexedDb.ts": {
@@ -1735,8 +1725,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/offline/syncEngine.ts": {
-    "mtime": 1796231285.4964743,
-    "ast_hash": "fed469877c082b20644f1eda7cde6149",
+    "mtime": 1796315279.7331154,
+    "ast_hash": "2dd5c0a5e9b22ec0d3dc079c7cef5337",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/offline/types.ts": {
@@ -1790,8 +1780,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/sync/SyncEngine.ts": {
-    "mtime": 1796031225.9649582,
-    "ast_hash": "ee85b7ac5ab3161840a800de725e3371",
+    "mtime": 1796315298.4095309,
+    "ast_hash": "c0b60ff6d6b62f8cba9a862a4d88c422",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/sync/adapters/IndexedDbAdapter.ts": {
@@ -1865,28 +1855,28 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Accounts.tsx": {
-    "mtime": 1796236264.0790448,
-    "ast_hash": "69e89ecc6bb1e4ca9bb458521613f471",
+    "mtime": 1796541129.7270231,
+    "ast_hash": "ebea9161f969688282236ddfa1c42c7d",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Aging.tsx": {
-    "mtime": 1794683888.219302,
-    "ast_hash": "7db634d1aa2c9dcba959968750bbf9e6",
+    "mtime": 1796541076.5309951,
+    "ast_hash": "95137e55208604ebdf4dda5b8776a63a",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/AuditLog.tsx": {
-    "mtime": 1794935714.7101393,
-    "ast_hash": "ea3128b2ed1eab46cb54bc94b3519eec",
+    "mtime": 1796541180.7320836,
+    "ast_hash": "70714f93f25811a86354e4bbb2b1edb6",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/BankReconciliation.tsx": {
-    "mtime": 1794935719.7217596,
-    "ast_hash": "de9a70c38bbc17d8ce6baae8d998f984",
+    "mtime": 1796376883.9909732,
+    "ast_hash": "5496b2f66e37697509589a5686559945",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Dashboard.tsx": {
-    "mtime": 1796121072.4174268,
-    "ast_hash": "d61b2d97c81a00d606806ad0c4e98c0c",
+    "mtime": 1796316098.128359,
+    "ast_hash": "a46675e94908749a379d69a418993716",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/DataManagement.tsx": {
@@ -1895,13 +1885,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Daybooks.tsx": {
-    "mtime": 1794683888.198373,
-    "ast_hash": "c86be143fec0048c24af2722add49505",
+    "mtime": 1796541164.1965008,
+    "ast_hash": "63f7585116f39680652c9f65c0118c75",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/ExpenseClaims.tsx": {
-    "mtime": 1795886856.325326,
-    "ast_hash": "65af5972322cc662a48d43e4e04d0d86",
+    "mtime": 1796541067.9563549,
+    "ast_hash": "caef0c3ad578b06ba6c55fe149d57056",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Items.tsx": {
@@ -1925,13 +1915,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Members.tsx": {
-    "mtime": 1795897106.082676,
-    "ast_hash": "c3ffb7cb9f4c74b406178e9807ce7c5c",
+    "mtime": 1796375478.3412378,
+    "ast_hash": "658017fd4b94b33e09431c73af96c271",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/MembershipTypes.tsx": {
-    "mtime": 1795897039.8831494,
-    "ast_hash": "444e06d2f06cd750adc0c594bcf84e07",
+    "mtime": 1796540328.4966488,
+    "ast_hash": "619096f3c2652895604a01fe78ce0f6c",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Parties.tsx": {
@@ -1945,13 +1935,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Payroll.tsx": {
-    "mtime": 1795886856.327605,
-    "ast_hash": "a82c564e5bca2bc14dd1cba60596c44b",
+    "mtime": 1796495981.3195455,
+    "ast_hash": "51e364652a534877df143d007e4ac948",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/PayrollBatch.tsx": {
-    "mtime": 1794935890.613373,
-    "ast_hash": "2cc5121b8ae614bb5fc4fbd00f359533",
+    "mtime": 1796541102.491107,
+    "ast_hash": "b5b1cae5fe42eee276fb005ee05290e8",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/PayrollGroups.tsx": {
@@ -1965,13 +1955,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/PayrollRegisters.tsx": {
-    "mtime": 1794938235.040751,
-    "ast_hash": "143de717686b2fb806bf6d684c383dca",
+    "mtime": 1796541117.6427836,
+    "ast_hash": "10c519c99c61af20bae48e737d4bd537",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/PayrollReports.tsx": {
-    "mtime": 1794935992.4160519,
-    "ast_hash": "82f00902143ded863bdf89f2e7ba82f0",
+    "mtime": 1796541132.0879118,
+    "ast_hash": "aad17da7715bee2dd50321b9ad5b3e75",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/PayrollSettings.tsx": {
@@ -2000,23 +1990,23 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/RecurringBilling.tsx": {
-    "mtime": 1795886856.328047,
-    "ast_hash": "2e5f4485e976b4ee23d0b841d97c9b58",
+    "mtime": 1796541098.2823918,
+    "ast_hash": "f883874f10ba123b7e5df9713076af16",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Settings.tsx": {
-    "mtime": 1796236242.0054626,
-    "ast_hash": "28ab1353983f5c66b551148ba8eb3584",
+    "mtime": 1796363955.9588916,
+    "ast_hash": "42381a004fa7348eee4aa542ad8f437d",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupOpeningBalances.tsx": {
-    "mtime": 1795897086.872744,
-    "ast_hash": "fad832f3daa821e4bd8353aff67d8a52",
+    "mtime": 1796321126.9213662,
+    "ast_hash": "44a7457c65c8757fceee0e4273dfc6ac",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard.tsx": {
-    "mtime": 1796126550.1784663,
-    "ast_hash": "6645c0d31369cf42768ac5619ac8ef0b",
+    "mtime": 1796376896.3815298,
+    "ast_hash": "8fe372ef24a38faf7189a167a54ee9f0",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Transfers.tsx": {
@@ -2030,13 +2020,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/VoucherForm.tsx": {
-    "mtime": 1796111310.0436745,
-    "ast_hash": "f3256c6be508fe315bf101fbe5a1cac7",
+    "mtime": 1796409300.30653,
+    "ast_hash": "1284e7197d8906c7a560ab0332074bae",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Vouchers.tsx": {
-    "mtime": 1795897091.174999,
-    "ast_hash": "4b5b588856822f10532a27b60b9b2039",
+    "mtime": 1796409320.7489707,
+    "ast_hash": "318077f345f9819294801cc387642cb4",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/reports/BalanceSheet.tsx": {
@@ -2135,8 +2125,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/test/renderEn.tsx": {
-    "mtime": 1793534198.2290742,
-    "ast_hash": "bedd143153f4973d5d52d470b5913b84",
+    "mtime": 1796315976.2692344,
+    "ast_hash": "10876fbc8b4d1947bde0f35a5dbe1035",
     "semantic_hash": ""
   },
   "apps/billing/src/test/setup.ts": {
@@ -2160,18 +2150,18 @@
     "semantic_hash": ""
   },
   "apps/billing/tsconfig.json": {
-    "mtime": 1793726080.3549907,
-    "ast_hash": "c9c3d177cf85f31269d5da19384e052f",
+    "mtime": 1796356398.0974715,
+    "ast_hash": "995d78a87ae612db3f29e16a036d6c43",
     "semantic_hash": ""
   },
   "apps/billing/vite.config.ts": {
-    "mtime": 1795964843.6911457,
-    "ast_hash": "80fce940939ba723b1d7169670c1be24",
+    "mtime": 1796356398.096158,
+    "ast_hash": "8de394e14ceccc62a251755e895103ff",
     "semantic_hash": ""
   },
   "apps/billing/vitest.config.ts": {
-    "mtime": 1794670047.6389775,
-    "ast_hash": "6fc179ed042a981b58fbaa34e0a3ccec",
+    "mtime": 1796356398.0969896,
+    "ast_hash": "f8fff3c756d0af2bba6d926fb72fc7a1",
     "semantic_hash": ""
   },
   "apps/desktop/build.mjs": {
@@ -2450,8 +2440,8 @@
     "semantic_hash": ""
   },
   "src/access/tenantScoped.ts": {
-    "mtime": 1795180385.4967422,
-    "ast_hash": "df22fd81124b6056140a253603878487",
+    "mtime": 1796353128.125273,
+    "ast_hash": "edabf1ba41908486427c2c4a5fe61a37",
     "semantic_hash": ""
   },
   "src/app/(payload)/admin/[[...segments]]/not-found.tsx": {
@@ -2925,13 +2915,13 @@
     "semantic_hash": ""
   },
   "src/collections/AccountGroups/index.ts": {
-    "mtime": 1796234744.5121744,
-    "ast_hash": "4ef4c28f48c52d869d48e23c9d03f2c5",
+    "mtime": 1796240381.241649,
+    "ast_hash": "4f66de5939107ad76476b02a9997d6fa",
     "semantic_hash": ""
   },
   "src/collections/Accounts/index.ts": {
-    "mtime": 1796234744.4711926,
-    "ast_hash": "1a5a089be8fc1d292a7be9ffc7bc951a",
+    "mtime": 1796449337.7840672,
+    "ast_hash": "2ff83c3d8e597c3f875e2a44551c7538",
     "semantic_hash": ""
   },
   "src/collections/AdditionalSalaries.ts": {
@@ -2965,8 +2955,8 @@
     "semantic_hash": ""
   },
   "src/collections/DataOps/index.ts": {
-    "mtime": 1796123628.3897114,
-    "ast_hash": "7093ecfa8a47f4d7166af2c89617fea3",
+    "mtime": 1796453544.379245,
+    "ast_hash": "fbd5078a4fc0a04c1e693ea0b89992e9",
     "semantic_hash": ""
   },
   "src/collections/DocSequences/index.ts": {
@@ -2975,8 +2965,8 @@
     "semantic_hash": ""
   },
   "src/collections/Documents/index.ts": {
-    "mtime": 1796143116.466304,
-    "ast_hash": "4a82470ecb172bfeb217546578873f3a",
+    "mtime": 1796447258.0016935,
+    "ast_hash": "a110ad26aac6344fca2fe136a78a1fbc",
     "semantic_hash": ""
   },
   "src/collections/Elders.ts": {
@@ -2995,8 +2985,8 @@
     "semantic_hash": ""
   },
   "src/collections/ExpenseClaims/index.ts": {
-    "mtime": 1796140975.313289,
-    "ast_hash": "af619c2784e1fb6df56a5d8bae4f9e72",
+    "mtime": 1796357537.665942,
+    "ast_hash": "cd395af335bb31a9773ca43960c12950",
     "semantic_hash": ""
   },
   "src/collections/Favorites/index.ts": {
@@ -3010,13 +3000,13 @@
     "semantic_hash": ""
   },
   "src/collections/FiscalYears/index.ts": {
-    "mtime": 1796137836.1400347,
-    "ast_hash": "318848eccc2a3f36825e39e81cdc3e88",
+    "mtime": 1796324089.546075,
+    "ast_hash": "2fb80a3f06a1afb8ae7d4d977f830a6a",
     "semantic_hash": ""
   },
   "src/collections/FixedAssets/index.ts": {
-    "mtime": 1795338971.026299,
-    "ast_hash": "6bd5016674896c9507e1426449f59ed7",
+    "mtime": 1796361272.0507524,
+    "ast_hash": "c147d06994781018c22b543450b3a839",
     "semantic_hash": ""
   },
   "src/collections/FlexibleBenefitReturns.ts": {
@@ -3025,13 +3015,13 @@
     "semantic_hash": ""
   },
   "src/collections/Items/index.ts": {
-    "mtime": 1796140373.844957,
-    "ast_hash": "22f174bf17742df6cda02dd26b901a03",
+    "mtime": 1796361243.6289582,
+    "ast_hash": "f3fff1674ac8db0012ab7acb8e5bf986",
     "semantic_hash": ""
   },
   "src/collections/JournalEntries/index.ts": {
-    "mtime": 1796230975.1861553,
-    "ast_hash": "7bbc159833632655e71fff3ab31efcb6",
+    "mtime": 1796486671.6637173,
+    "ast_hash": "9d3b645b0b3dc3b18310df9b65c11dcc",
     "semantic_hash": ""
   },
   "src/collections/LoanTypes.ts": {
@@ -3050,8 +3040,8 @@
     "semantic_hash": ""
   },
   "src/collections/Members/index.ts": {
-    "mtime": 1788944304.9550955,
-    "ast_hash": "0b2982057811d289e12cebbba9280610",
+    "mtime": 1796361272.0504768,
+    "ast_hash": "837d9dbdfc4782b08138d68afea8f84f",
     "semantic_hash": ""
   },
   "src/collections/MembershipTypes/index.ts": {
@@ -3070,8 +3060,8 @@
     "semantic_hash": ""
   },
   "src/collections/OpeningBalances/index.ts": {
-    "mtime": 1796151688.2596598,
-    "ast_hash": "dd8efd61dd40155616b6f43d107f76af",
+    "mtime": 1796353128.1256924,
+    "ast_hash": "eb8e9776dd1a4e33468e88d3e80f4328",
     "semantic_hash": ""
   },
   "src/collections/Orders/index.ts": {
@@ -3150,8 +3140,8 @@
     "semantic_hash": ""
   },
   "src/collections/PayrollSlips.ts": {
-    "mtime": 1793534198.2357786,
-    "ast_hash": "a17434d3f16ff609f5d64ad49877920b",
+    "mtime": 1796496606.5709443,
+    "ast_hash": "e544124e6810a49716f4c8026444f627",
     "semantic_hash": ""
   },
   "src/collections/Posts/hooks/populateAuthors.ts": {
@@ -3215,13 +3205,13 @@
     "semantic_hash": ""
   },
   "src/collections/Tenants/access/updateAndDelete.ts": {
-    "mtime": 1794291348.579022,
-    "ast_hash": "839393f89a947b92ae460f51da468e50",
+    "mtime": 1796356338.8807843,
+    "ast_hash": "130b8db88df972b3109945f70f66f362",
     "semantic_hash": ""
   },
   "src/collections/Tenants/index.ts": {
-    "mtime": 1796035503.1188817,
-    "ast_hash": "bcaad4acbf21361d0c4036f250e3f116",
+    "mtime": 1796360751.1209714,
+    "ast_hash": "d4e5c7aa2c8931f36a74aa885f0d7244",
     "semantic_hash": ""
   },
   "src/collections/Tickets/index.ts": {
@@ -3245,18 +3235,18 @@
     "semantic_hash": ""
   },
   "src/collections/Users/access/read.ts": {
-    "mtime": 1784288279.200257,
-    "ast_hash": "c31757af0bbe59c285084b05d84aa479",
+    "mtime": 1796356338.8801284,
+    "ast_hash": "ae3a876c9713e81a714f7d4b6cf0316a",
     "semantic_hash": ""
   },
   "src/collections/Users/access/updateAndDelete.ts": {
-    "mtime": 1784288279.2003448,
-    "ast_hash": "88c55d462d1576c2e8baae4f41ee9ffb",
+    "mtime": 1796356338.8798418,
+    "ast_hash": "fff2fe54f1bd6350c6e0e4052ca74eb9",
     "semantic_hash": ""
   },
   "src/collections/Users/index.ts": {
-    "mtime": 1794933392.524884,
-    "ast_hash": "c5193439d46a3012ed5f4ea5085f8525",
+    "mtime": 1796356345.9479592,
+    "ast_hash": "e82b4968022098b04fde7805ff9d53eb",
     "semantic_hash": ""
   },
   "src/components/AdminBar/index.tsx": {
@@ -3740,8 +3730,8 @@
     "semantic_hash": ""
   },
   "src/lib/auth/getCurrentUser.ts": {
-    "mtime": 1784288279.2131338,
-    "ast_hash": "19ef0cfeb81d07ec9f5b2c1b415f85fe",
+    "mtime": 1796375800.462644,
+    "ast_hash": "9b061c1fbb7d68e015d440909a8d12ce",
     "semantic_hash": ""
   },
   "src/lib/auth/roleRouting.ts": {
@@ -3890,8 +3880,8 @@
     "semantic_hash": ""
   },
   "src/migrations/20260819_p2_tally_vouchers_tax.ts": {
-    "mtime": 1787133693.0451207,
-    "ast_hash": "b782b14e54ec2d56916d4db7c1daeb0f",
+    "mtime": 1796447260.6129134,
+    "ast_hash": "b7cb35df8a622c2bd1739d62d7bbf5e0",
     "semantic_hash": ""
   },
   "src/migrations/20260824_void_items.ts": {
@@ -3935,18 +3925,18 @@
     "semantic_hash": ""
   },
   "src/migrations/index.ts": {
-    "mtime": 1796216491.4183068,
-    "ast_hash": "d097a103d11ffb4f3bc6e4b025493e85",
+    "mtime": 1796447954.204139,
+    "ast_hash": "213c0a4f50fe4837f7384fc6c20921c3",
     "semantic_hash": ""
   },
   "src/payload-types.ts": {
-    "mtime": 1796216670.5172434,
-    "ast_hash": "1ab531699dae1bf4597e1260efc4ae3c",
+    "mtime": 1796496612.7869103,
+    "ast_hash": "ac5f1a244b6d6b936d6bfdab03141968",
     "semantic_hash": ""
   },
   "src/payload.config.ts": {
-    "mtime": 1796154032.1407263,
-    "ast_hash": "219fb94897a79d4c27ef66ec4f6eb54c",
+    "mtime": 1796447669.4408123,
+    "ast_hash": "9b1daf895c87f8e8ec3df00b7e4bd3e4",
     "semantic_hash": ""
   },
   "src/plugins/index.ts": {
@@ -4150,13 +4140,13 @@
     "semantic_hash": ""
   },
   "src/utilities/payrollEngine.test.ts": {
-    "mtime": 1793534198.2440264,
-    "ast_hash": "f832d95bcd24c29fc9fb3d696737f26c",
+    "mtime": 1796496606.5717604,
+    "ast_hash": "68f5c04ba814e428a57eeed4dd2a9a11",
     "semantic_hash": ""
   },
   "src/utilities/payrollEngine.ts": {
-    "mtime": 1793534198.2442355,
-    "ast_hash": "b52aa14b179dabf3a68e23a43c77868d",
+    "mtime": 1796496606.5714974,
+    "ast_hash": "70d9a42303a3c23a7e963c1e56dffc64",
     "semantic_hash": ""
   },
   "src/utilities/payrollProcessor.ts": {
@@ -4360,8 +4350,8 @@
     "semantic_hash": ""
   },
   "USER.md": {
-    "mtime": 1788779352.5050666,
-    "ast_hash": "ee60eed870d5e067beeb7967c1d1f6a0",
+    "mtime": 1796421204.0959704,
+    "ast_hash": "8a844fee3ba7c560eca02be83b32eb28",
     "semantic_hash": ""
   },
   "apps/billing/.hermes/plans/2026-09-09_ui-cleanup-import-export.md": {
@@ -5060,8 +5050,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/ReportLayout.tsx": {
-    "mtime": 1795338970.9751742,
-    "ast_hash": "ed6a72dbaa5fe40ca14f1e77a704f2f9",
+    "mtime": 1796366754.8969944,
+    "ast_hash": "fd31e861d567b5f5d7d918b21d0c67dc",
     "semantic_hash": ""
   },
   "apps/billing/src/components/TransactionLine.tsx": {
@@ -5175,8 +5165,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/TaxReconciliation.tsx": {
-    "mtime": 1795338970.9902914,
-    "ast_hash": "c3f9cc7d7cc5b6b5cc41a0206facfa18",
+    "mtime": 1796495981.319808,
+    "ast_hash": "be00a34e5eb5f774ff40c0523272fa0f",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/TaxSummary.tsx": {
@@ -5195,8 +5185,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/TransactionHealth.tsx": {
-    "mtime": 1795338970.9909976,
-    "ast_hash": "6393a139ae18a9bc63e0f898c7cbf484",
+    "mtime": 1796495981.3201752,
+    "ast_hash": "c83adb379c8f61aabd6823a5388a4911",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/VoucherForm.test.tsx": {
@@ -5220,8 +5210,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/reports/MembershipFeeCollection.tsx": {
-    "mtime": 1795338971.000901,
-    "ast_hash": "dbeb4557d7149c52e7a5b07c415b03e3",
+    "mtime": 1796366759.369248,
+    "ast_hash": "41a5e0f5ef9a3c854d7eab6829dd3f1e",
     "semantic_hash": ""
   },
   "scripts/clear-local-data.ts": {
@@ -5300,8 +5290,8 @@
     "semantic_hash": ""
   },
   "src/collections/Documents/posting-rules.test.ts": {
-    "mtime": 1794723992.0967226,
-    "ast_hash": "baa3c1157bf621f129246bbd2d6cae05",
+    "mtime": 1796448069.388887,
+    "ast_hash": "d446cdd0af636aee43ef9c47acf462b9",
     "semantic_hash": ""
   },
   "src/collections/OpeningBalanceBatches/index.ts": {
@@ -5355,18 +5345,18 @@
     "semantic_hash": ""
   },
   "src/utilities/accountingValidation.test.ts": {
-    "mtime": 1796234744.5794458,
-    "ast_hash": "38d7bfc375db998b88722f1787000fdc",
+    "mtime": 1796320957.403155,
+    "ast_hash": "8c4b6c0cb8b65b46419252bd912d1565",
     "semantic_hash": ""
   },
   "src/utilities/accountingValidation.ts": {
-    "mtime": 1796234744.5553153,
-    "ast_hash": "acd6978c8ac7b46c351eb007edb67eb6",
+    "mtime": 1796320961.801894,
+    "ast_hash": "20d8a05df58374e3962d1f9c0ddcf00e",
     "semantic_hash": ""
   },
   "test-apis.sh": {
-    "mtime": 1794728725.4863906,
-    "ast_hash": "d0575e526f0af85f3c957a65a69e14f3",
+    "mtime": 1796329525.3495932,
+    "ast_hash": "09dde2573384e4295b667d9bacdcdb83",
     "semantic_hash": ""
   },
   ".hermes/plans/2026-11-20_235500-item-account-line-columns.md": {
@@ -5435,8 +5425,8 @@
     "semantic_hash": ""
   },
   "OPENING_BALANCE_AUDIT.md": {
-    "mtime": 1794729594.3781397,
-    "ast_hash": "1a66613ddb6502412b6e7a6dc175b7b1",
+    "mtime": 1796353614.4398162,
+    "ast_hash": "12a59653c34ec012aa48643630541c92",
     "semantic_hash": ""
   },
   "TODO_AI_IMPORT.md": {
@@ -5610,8 +5600,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/ReportCharts.tsx": {
-    "mtime": 1796120943.8121238,
-    "ast_hash": "0749e56919f1786b0aec6882c446f42d",
+    "mtime": 1796365127.2851079,
+    "ast_hash": "1891191e00e2e23c22764090a0177f78",
     "semantic_hash": ""
   },
   "apps/billing/src/components/ReportFilterBar.test.tsx": {
@@ -5675,8 +5665,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/AccountGroupModal.tsx": {
-    "mtime": 1795935602.131277,
-    "ast_hash": "6d965f7131034e7f936c029430e18549",
+    "mtime": 1796240275.739457,
+    "ast_hash": "12104a0f7997ee7ab9f39b3dbc202f4b",
     "semantic_hash": ""
   },
   "apps/billing/src/components/CompanySwitcher.tsx": {
@@ -5790,8 +5780,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard.test.tsx": {
-    "mtime": 1795963415.8244328,
-    "ast_hash": "1ab50709a91fd2ca411ca4f88d604f8b",
+    "mtime": 1796319013.641432,
+    "ast_hash": "64ae4a9db3e41567115bdc5f6557c0e6",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard/components/ChildrenCompanySection.tsx": {
@@ -5820,8 +5810,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard/components/SetupBoard.tsx": {
-    "mtime": 1796103803.1231155,
-    "ast_hash": "be3ac8644d3af8810a7fe984de122e82",
+    "mtime": 1796317568.9980245,
+    "ast_hash": "e726a350b8d028dcc89326d7bbeca9cc",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard/components/SetupContextBar.tsx": {
@@ -5835,8 +5825,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard/components/SetupMetrics.tsx": {
-    "mtime": 1795452164.2444794,
-    "ast_hash": "7d3d94798e34a6331b803f5f61408360",
+    "mtime": 1796316648.619298,
+    "ast_hash": "c90c84bb349218347240b97e8de7e1b0",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupWizard/components/SetupRail.tsx": {
@@ -6145,8 +6135,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Dashboard.test.tsx": {
-    "mtime": 1796120825.6087916,
-    "ast_hash": "03858786cef5e0b406f9a5f480bd59e1",
+    "mtime": 1796316141.235931,
+    "ast_hash": "d95af007f07eb81c3918758180b6afc4",
     "semantic_hash": ""
   },
   ".apps/billing/src/components/AddFiscalYearModal.tsx": {
@@ -6195,8 +6185,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/AccountMappings.tsx": {
-    "mtime": 1796149331.6836414,
-    "ast_hash": "43359939aaac0e8c0ac83add7fcc1204",
+    "mtime": 1796407522.977381,
+    "ast_hash": "ecee321f94d803e8c7e9c33c16c9fb05",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/reports/ConsolidatedTrialBalance.tsx": {
@@ -6230,13 +6220,13 @@
     "semantic_hash": ""
   },
   "src/collections/AccountMappings/account-mappings.payload.integration.test.ts": {
-    "mtime": 1796154606.8717608,
-    "ast_hash": "6f45da13df976b4c28130e3b45cd6702",
+    "mtime": 1796322334.7822275,
+    "ast_hash": "02555ba1e39da668bbd021975b34cebc",
     "semantic_hash": ""
   },
   "src/collections/AccountMappings/account-mappings.pg.integration.test.ts": {
-    "mtime": 1796156287.323136,
-    "ast_hash": "b0590329ddf4297e00460a537e6e6702",
+    "mtime": 1796322268.3231664,
+    "ast_hash": "a84b083c8537814eb398e16550489916",
     "semantic_hash": ""
   },
   "src/collections/AccountMappings/account-mappings.test.ts": {
@@ -6250,13 +6240,13 @@
     "semantic_hash": ""
   },
   "src/collections/AccountMappings/index.ts": {
-    "mtime": 1796216547.7260702,
-    "ast_hash": "1019236510a66744ee59c6c64893e51e",
+    "mtime": 1796405473.9340284,
+    "ast_hash": "01c6b208717abb9a9c7206475ce67a46",
     "semantic_hash": ""
   },
   "src/collections/ClosingBatches/index.ts": {
-    "mtime": 1796216560.6861887,
-    "ast_hash": "1abae23e84d3b7dd1ba0e7b06e2aef39",
+    "mtime": 1796352986.723416,
+    "ast_hash": "18cbc8fb1aff41355f3c9f96e8e9724f",
     "semantic_hash": ""
   },
   "src/collections/ClosingBatches/year-end-closing.acceptance.test.ts": {
@@ -6270,8 +6260,8 @@
     "semantic_hash": ""
   },
   "src/collections/ClosingBatches/year-end-closing.pg.integration.test.ts": {
-    "mtime": 1796154606.8723443,
-    "ast_hash": "1f67805e96bd080262d2db68bcd52365",
+    "mtime": 1796322263.4407444,
+    "ast_hash": "e0ad8f4a5b83dd04ae0f8ddc6575156a",
     "semantic_hash": ""
   },
   "src/collections/ClosingBatches/year-end-closing.test.ts": {
@@ -6290,7 +6280,7 @@
     "semantic_hash": ""
   },
   "src/collections/JournalEntries/fiscal-year-persistence.test.ts": {
-    "mtime": 1796141236.9748867,
+    "mtime": 1796329935.301092,
     "ast_hash": "27382379555cfa35c8710b99b1d84af9",
     "semantic_hash": ""
   },
@@ -6350,28 +6340,28 @@
     "semantic_hash": ""
   },
   "src/utilities/accountingEntity.ts": {
-    "mtime": 1796137806.4209378,
-    "ast_hash": "3215d19109d4f3b1e3e8de316f82bf92",
+    "mtime": 1796405284.324875,
+    "ast_hash": "7cfe91f57e37f2e7a78a7aa29347d160",
     "semantic_hash": ""
   },
   "src/utilities/balance-sheet-endpoint.integration.test.ts": {
-    "mtime": 1796184466.3701894,
-    "ast_hash": "f9c7cf1afc2e8b6bf24b371cfa13b436",
+    "mtime": 1796322170.0948756,
+    "ast_hash": "82ad83d45c212bf68c9cd39ad504d18b",
     "semantic_hash": ""
   },
   "src/utilities/balance-sheet-provenance.integration.test.ts": {
-    "mtime": 1796182979.2714744,
-    "ast_hash": "dd5913af9cb68a9724b9f73ccc6f37fd",
+    "mtime": 1796322040.5795035,
+    "ast_hash": "8cb69ea0acef02234178c2a2a627fbab",
     "semantic_hash": ""
   },
   "src/utilities/consolidated-tb-reconciliation.integration.test.ts": {
-    "mtime": 1796184103.9575634,
-    "ast_hash": "7c60deb328a46175e1552d7b3141c6a3",
+    "mtime": 1796321644.3511775,
+    "ast_hash": "b9596994eb7b580b6610a09c63c9ae33",
     "semantic_hash": ""
   },
   "src/utilities/consolidated-trial-balance.integration.test.ts": {
-    "mtime": 1796164391.5864296,
-    "ast_hash": "ce6217400325379fb30a2929d3c36cf2",
+    "mtime": 1796321644.3514838,
+    "ast_hash": "ab71e125f7d8ad9f73deb67d7d1e9a02",
     "semantic_hash": ""
   },
   "src/utilities/consolidatedTrialBalance.ts": {
@@ -6380,18 +6370,18 @@
     "semantic_hash": ""
   },
   "src/utilities/fiscal-boundary.integration.test.ts": {
-    "mtime": 1796184082.9059598,
-    "ast_hash": "309d0ea55c695c515ce5dd9d19fa58cc",
+    "mtime": 1796322040.579759,
+    "ast_hash": "0f42484d1bcdbc0065075e46c0d60c95",
     "semantic_hash": ""
   },
   "src/utilities/fiscalPeriod.ts": {
-    "mtime": 1796204753.308502,
-    "ast_hash": "2b9786e3245ee92c1f074544a714bb08",
+    "mtime": 1796352931.8643832,
+    "ast_hash": "7a3d123a1f03f2d0c380745de9d91c37",
     "semantic_hash": ""
   },
   "src/utilities/http-e2e.integration.test.ts": {
-    "mtime": 1796184852.952934,
-    "ast_hash": "db36928584b53880fd0a7b375e4c48db",
+    "mtime": 1796321826.8241146,
+    "ast_hash": "0ee5bcc94428b6c9c70c71ab6e9320e6",
     "semantic_hash": ""
   },
   "src/utilities/testFixturesCleanup.ts": {
@@ -6635,8 +6625,8 @@
     "semantic_hash": ""
   },
   "src/utilities/consolidated-statements.integration.test.ts": {
-    "mtime": 1796231259.176021,
-    "ast_hash": "8c24aff0e6968539d1db3b15f9f75b99",
+    "mtime": 1796353155.3640609,
+    "ast_hash": "321a5ac6f4550ba5ed8eb35e3ce2d9f5",
     "semantic_hash": ""
   },
   "src/utilities/consolidatedFinancialStatements.ts": {
@@ -6665,13 +6655,13 @@
     "semantic_hash": ""
   },
   "src/utilities/defaultChartOfAccounts.test.ts": {
-    "mtime": 1796234744.6363277,
-    "ast_hash": "3211646df608daf33dbc3bfc96925398",
+    "mtime": 1796240681.5228624,
+    "ast_hash": "489a7bf85459eb3246554d061da48be8",
     "semantic_hash": ""
   },
   "src/utilities/defaultChartOfAccounts.ts": {
-    "mtime": 1796234744.6158319,
-    "ast_hash": "957c8f13f86c2930f1a6de845b8b093a",
+    "mtime": 1796240259.717451,
+    "ast_hash": "b0b6ac9ad2c1d0366dad5a88a696393a",
     "semantic_hash": ""
   },
   "docs/plans/coa-audit/01-existing-architecture-inventory.md": {
@@ -6910,8 +6900,1743 @@
     "semantic_hash": ""
   },
   "memory/2026-12-03.md": {
-    "mtime": 1796236464.172664,
-    "ast_hash": "e0b79f5c5d221516c7ecc657a0990d13",
+    "mtime": 1796317944.6366806,
+    "ast_hash": "3115ecff1bb738c27d43e37e4047c228",
+    "semantic_hash": ""
+  },
+  "src/collections/AccountGroups/integrity.test.ts": {
+    "mtime": 1796240681.5079672,
+    "ast_hash": "f95a808c92ef04917f4dfdbd6b08f3b9",
+    "semantic_hash": ""
+  },
+  "src/migrations/20261210_120000_account_groups_integrity.ts": {
+    "mtime": 1796240299.7126777,
+    "ast_hash": "4601d57e11bb6370206c87e260f19a27",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/01-existing-group-inventory.md": {
+    "mtime": 1796240718.7056928,
+    "ast_hash": "70c748a0b7f2d5a4ba7db3d58cb91197",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/02-canonical-hierarchy-and-ownership.md": {
+    "mtime": 1796240727.8721097,
+    "ast_hash": "fcd37e7c936e37931cf8d972cc7b1474",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/03-duplicate-resolution-matrix.md": {
+    "mtime": 1796240750.2973447,
+    "ast_hash": "4d0e7da3ae5484188a9406ec29aff7df",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/04-data-migration-plan.md": {
+    "mtime": 1796240765.6225064,
+    "ast_hash": "4a5a59b269d421217f01abbdf90f49ff",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/05-api-and-authorization-fixes.md": {
+    "mtime": 1796315409.8789659,
+    "ast_hash": "7a1548cabd9aa1fbe5f684260684ee3e",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/06-test-and-regression-report.md": {
+    "mtime": 1796314587.963742,
+    "ast_hash": "581b5ebc366f102c6141540fe6b82ec6",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/07-completion-report.md": {
+    "mtime": 1796315409.8829262,
+    "ast_hash": "ca6a5661c3cf437b3cb6e27609f5e071",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/AccountsTable.emptyState.test.tsx": {
+    "mtime": 1796314511.4347868,
+    "ast_hash": "881312c74a4c5bc8e2cdb807ea888d50",
+    "semantic_hash": ""
+  },
+  "src/migrations/20261210_130000_account_parent_same_tenant.ts": {
+    "mtime": 1796312287.0556514,
+    "ast_hash": "b0c525bb8be0a3a4027eac48289afd31",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/assets/coa-current-parent.png": {
+    "mtime": 1796311865.6542318,
+    "ast_hash": "55f9e952b14b0833a0566812f635abf1",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/assets/coa-zero-heading-callout.png": {
+    "mtime": 1796313085.8504143,
+    "ast_hash": "e050d7812fec5755d610665ee81c2933",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/coaInUse.test.ts": {
+    "mtime": 1796314154.9433095,
+    "ast_hash": "7a7b7abff00ff455d523f4c0b69ae9f2",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/coaInUse.ts": {
+    "mtime": 1796314149.9253383,
+    "ast_hash": "c0a37237f9760faad9bb5ffacfb55557",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/offline/syncEngine.test.ts": {
+    "mtime": 1796315315.674802,
+    "ast_hash": "f9d0e7df412b227d3b386cb049fca81d",
+    "semantic_hash": ""
+  },
+  "docs/plans/coa-group-integrity/assets/coa-in-use-filter.png": {
+    "mtime": 1796314639.6065884,
+    "ast_hash": "0db5ff4dc5fb7159f7f5996d64ac0841",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/SetupWizard/components/SetupBoard.test.tsx": {
+    "mtime": 1796317608.7181,
+    "ast_hash": "3f1f12079f24288892cd73e96824a3b0",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/SetupOpeningBalances.test.tsx": {
+    "mtime": 1796321126.9218955,
+    "ast_hash": "d62febe9908ce56c46413d75b74bc21e",
+    "semantic_hash": ""
+  },
+  "src/migrations/20261211_120000_opening_balance_uniqueness.ts": {
+    "mtime": 1796320865.924917,
+    "ast_hash": "c3bd74b9bf37ec26aee29b9aa1f95a2d",
+    "semantic_hash": ""
+  },
+  "src/utilities/fiscal-close-opening-balances.integration.test.ts": {
+    "mtime": 1796321287.6921108,
+    "ast_hash": "fd816f71bb48f0d70ebee8b248d6acf1",
+    "semantic_hash": ""
+  },
+  "src/utilities/opening-balances.invariants.integration.test.ts": {
+    "mtime": 1796321428.6464465,
+    "ast_hash": "fffbc4a8abcc59e3addb14738f04f195",
+    "semantic_hash": ""
+  },
+  "src/utilities/openingPositions.test.ts": {
+    "mtime": 1796318956.8436577,
+    "ast_hash": "77a2d407976d229bafbdf1cab01ec818",
+    "semantic_hash": ""
+  },
+  "src/utilities/openingPositions.ts": {
+    "mtime": 1796318917.164469,
+    "ast_hash": "47e81bb483af69a5a3bbf9872ad1ea59",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/ConsolidatedStatementReport.test.tsx": {
+    "mtime": 1796353514.3147583,
+    "ast_hash": "758fab7e06b0d7b7374b134d33d0d694",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/ErrorBoundary.test.tsx": {
+    "mtime": 1796353279.785306,
+    "ast_hash": "4cadbf8cae17030fd3a364983f74f73d",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/LanguageSwitcher.test.tsx": {
+    "mtime": 1796353279.7806468,
+    "ast_hash": "9c0b236a25bc6541bd3d6c552873b1db",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/SetupBanner.test.tsx": {
+    "mtime": 1796353327.1650345,
+    "ast_hash": "2409a5c23264804e5cad1dbda2cc14ec",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/UpdatePrompt.test.tsx": {
+    "mtime": 1796353440.5490713,
+    "ast_hash": "97d3f538031009231149b43ee799f184",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/ui/Breadcrumbs.test.tsx": {
+    "mtime": 1796353279.7831247,
+    "ast_hash": "b25c900e7298dd64516aba8f1fb6e456",
+    "semantic_hash": ""
+  },
+  "src/types/pg.d.ts": {
+    "mtime": 1796353128.1258397,
+    "ast_hash": "695a91a2e200910647c525b56e3d7184",
+    "semantic_hash": ""
+  },
+  "memory/2026-12-04.md": {
+    "mtime": 1796437201.4244432,
+    "ast_hash": "079067bb60045fc400d330dcac3940d6",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/Settings.root.test.tsx": {
+    "mtime": 1796364060.798714,
+    "ast_hash": "d7094486138ab7d3bb9fcad06d9557f7",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/__tests__/capabilities.test.ts": {
+    "mtime": 1796356976.629472,
+    "ast_hash": "b2117e6195428ae690e7c63eeb800813",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/__tests__/permissions.test.ts": {
+    "mtime": 1796357007.772722,
+    "ast_hash": "51e1de171dd6f5cacc55a7f0e0430e42",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/companyConfiguration.tsx": {
+    "mtime": 1796376260.966697,
+    "ast_hash": "e444198319945786c70e4f5df4940f76",
+    "semantic_hash": ""
+  },
+  "src/endpoints/companyConfiguration/index.ts": {
+    "mtime": 1796360968.104658,
+    "ast_hash": "bbac23e6759260be14212a084cfc578a",
+    "semantic_hash": ""
+  },
+  "src/lib/capabilities.ts": {
+    "mtime": 1796356474.4720285,
+    "ast_hash": "a7b6cd567ce6336bece429dcca84e9ca",
+    "semantic_hash": ""
+  },
+  "src/lib/permissions.ts": {
+    "mtime": 1796357329.1169705,
+    "ast_hash": "ebfe59df1d718ef42cf5188b333795fb",
+    "semantic_hash": ""
+  },
+  "src/migrations/20261212_120000_company_configuration.ts": {
+    "mtime": 1796356827.1569111,
+    "ast_hash": "ddf57687563a6287c1e0a16e3e0dcaff",
+    "semantic_hash": ""
+  },
+  "src/utilities/companyConfiguration.test.ts": {
+    "mtime": 1796376700.016021,
+    "ast_hash": "a02d71e70bd6ed4102504307615f4fa8",
+    "semantic_hash": ""
+  },
+  "src/utilities/companyConfiguration.ts": {
+    "mtime": 1796376674.8840137,
+    "ast_hash": "5e17f8c84693fca33a08eaa410766c52",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/01-current-state-audit.md": {
+    "mtime": 1796356189.305975,
+    "ast_hash": "c81251d0e2180a5306080d8ab76a82fa",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/02-target-architecture.md": {
+    "mtime": 1796364074.1088114,
+    "ast_hash": "dffed0ad12b2a88d2fb54f430245a8d7",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/03-configuration-migration.md": {
+    "mtime": 1796357674.779065,
+    "ast_hash": "b87a3f70739ec9cc76df44858910ca2a",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/04-permission-matrix.md": {
+    "mtime": 1796364074.1093407,
+    "ast_hash": "e93d4c1bdf93b0e493258a932c500215",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/05-dependency-matrix.md": {
+    "mtime": 1796357696.8400202,
+    "ast_hash": "41458a770568de9ee6ead2498cbeaca9",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/06-test-plan.md": {
+    "mtime": 1796364074.11031,
+    "ast_hash": "ea7f7c72e5441d1871bf71b5c76e99cd",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/07-implementation-summary.md": {
+    "mtime": 1796364074.109966,
+    "ast_hash": "07eb1f4700edcef56adf277cff16a672",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/__tests__/companyConfiguration.test.tsx": {
+    "mtime": 1796376293.286896,
+    "ast_hash": "5e185ba3f225ed2d64225322c73d1d73",
+    "semantic_hash": ""
+  },
+  "src/endpoints/companyUsers/index.test.ts": {
+    "mtime": 1796363937.8867514,
+    "ast_hash": "99df695859a6d27ac80ca947e3fa7d37",
+    "semantic_hash": ""
+  },
+  "src/endpoints/companyUsers/index.ts": {
+    "mtime": 1796364103.6343658,
+    "ast_hash": "f7bb1085e260721e34be388c5024c99d",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/add-user-dialog.png": {
+    "mtime": 1796363968.2430506,
+    "ast_hash": "08de14ca3677e0f36e3d909fafa53992",
+    "semantic_hash": ""
+  },
+  "docs/plans/settings-reorganisation/settings-root.png": {
+    "mtime": 1796363967.1126888,
+    "ast_hash": "ab0e8b4d3eaac4aa268a4596d0fe064f",
+    "semantic_hash": ""
+  },
+  "tmp/member-edit-application-form.png": {
+    "mtime": 1796375622.5809598,
+    "ast_hash": "2d0b2bb9a86a852483bbfe67b905bff3",
+    "semantic_hash": ""
+  },
+  "tmp/members-application-view.png": {
+    "mtime": 1796363909.211556,
+    "ast_hash": "9e2d0e1fc94cb217f96c05e98193b413",
+    "semantic_hash": ""
+  },
+  "tmp/membership-fee-collection.png": {
+    "mtime": 1796366875.5955992,
+    "ast_hash": "d53c1e0744d6ab3d819c4aae92709ebb",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/AccountMappings.test.tsx": {
+    "mtime": 1796406733.454584,
+    "ast_hash": "2dc99b2e668c07123a49da39617f91b6",
+    "semantic_hash": ""
+  },
+  "src/utilities/accountingEntity.test.ts": {
+    "mtime": 1796406741.3455467,
+    "ast_hash": "36cfb30cb7086cd7fddce1651dfeca1c",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/VoucherFormTypeVisibility.test.tsx": {
+    "mtime": 1796409372.634916,
+    "ast_hash": "5726ba768098ac9200a8e58c08d6408f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/.state/baselines.json": {
+    "mtime": 1796453573.0234401,
+    "ast_hash": "b9756c24d344624bbd23b89d45d6fd7f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/.state/registry.json": {
+    "mtime": 1796538619.047381,
+    "ast_hash": "42152812fff65b644848e454f750aa5c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204200929.json": {
+    "mtime": 1796414969.9035199,
+    "ast_hash": "cebdc8f41bd83ec4ffc36b6690527d80",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204213938.json": {
+    "mtime": 1796420378.5357242,
+    "ast_hash": "4da102c22e12d974c32b25b88d17a5af",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204214013.json": {
+    "mtime": 1796420413.4994786,
+    "ast_hash": "1d823ca4d2c27ff11ff293e8eaa65d98",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204214922.json": {
+    "mtime": 1796420962.8158822,
+    "ast_hash": "0e57c11b67bb87c41fc72484a154d2d8",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204215139.json": {
+    "mtime": 1796421099.6317306,
+    "ast_hash": "c2359ed09b8d895304d4ccfa25f1dbe5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204215409.json": {
+    "mtime": 1796421249.6573064,
+    "ast_hash": "ace4f422ef2a7a6a7e8818c718b0738e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204215655.json": {
+    "mtime": 1796421415.0873396,
+    "ast_hash": "ffe6c3f16f3bf5303bc3ce2eaa2afe47",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204220146.json": {
+    "mtime": 1796421706.7078001,
+    "ast_hash": "4501db5cfa8858bc6dee832faa9985a7",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/package.json": {
+    "mtime": 1796410677.7986388,
+    "ast_hash": "6cbccf1314bb69abd4c1feecd81102c5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-1/report.json": {
+    "mtime": 1796416628.44032,
+    "ast_hash": "96fe7a46c44b69c71bc3519b75d9d482",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-2/report.json": {
+    "mtime": 1796416759.7694001,
+    "ast_hash": "bdde8c0a084af0b52dd4966cd1190dab",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-3/report.json": {
+    "mtime": 1796416904.4716754,
+    "ast_hash": "595acec108bf96c255147b2f77971840",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-4/report.json": {
+    "mtime": 1796417182.6140976,
+    "ast_hash": "db921ce921e16129f4cacf9ae4c3b9d2",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-5/report.json": {
+    "mtime": 1796417363.0953612,
+    "ast_hash": "1e7094c4276d6020fa8e1d24d19c8ba1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-full-1/report.json": {
+    "mtime": 1796419809.9051254,
+    "ast_hash": "f9c08d18e6b36eb658e66039ea633f40",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-1/report.json": {
+    "mtime": 1796417632.6111631,
+    "ast_hash": "15a6d7e2d1ab971440581ef1ef696182",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-2/report.json": {
+    "mtime": 1796417846.4994729,
+    "ast_hash": "2a1091d1bd8b004cdef87e589d8e12d1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-3/report.json": {
+    "mtime": 1796418749.258908,
+    "ast_hash": "f4e173708b11b1b5267f983b138554cb",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-4/report.json": {
+    "mtime": 1796419005.2694843,
+    "ast_hash": "f979d210b481e553c3590ec091aca7fe",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-5/report.json": {
+    "mtime": 1796419255.9965293,
+    "ast_hash": "884e68a833e0edc9e5fa0ec0cee4edd0",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-1/report.json": {
+    "mtime": 1796413348.862814,
+    "ast_hash": "efe56261f35a3e256329a71aee5c5dba",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-10/report.json": {
+    "mtime": 1796415862.201359,
+    "ast_hash": "e417ab2fc4189a5715e06729f344c041",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-11/report.json": {
+    "mtime": 1796416042.0018427,
+    "ast_hash": "88ddf5d00890beecba259bc5d349e2b3",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-12/report.json": {
+    "mtime": 1796416215.0074294,
+    "ast_hash": "9b6663752dbe873b1557903acfb6b4d1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-13/report.json": {
+    "mtime": 1796416371.0037537,
+    "ast_hash": "fa734e3f52c16c5bce9f7c5c8272c1e1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-14/report.json": {
+    "mtime": 1796416528.4172044,
+    "ast_hash": "f5125b1ba6f807b2b2077fe3a7b0fae7",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-15/report.json": {
+    "mtime": 1796417499.3380275,
+    "ast_hash": "526829b6cc22e131840228ace4b6ec45",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-16/report.json": {
+    "mtime": 1796419418.7579021,
+    "ast_hash": "5f7450ea843232465ad170672cecd767",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-2/report.json": {
+    "mtime": 1796413514.1957421,
+    "ast_hash": "90312bd152d28d232486ac292ac5ae4d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-3/report.json": {
+    "mtime": 1796414069.7956603,
+    "ast_hash": "46e0e8f1e66f315267ed1b0e4fbd7368",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-4/report.json": {
+    "mtime": 1796414632.0243626,
+    "ast_hash": "dac14add641e95744cb1fae053a5f32b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-5/report.json": {
+    "mtime": 1796414944.7281542,
+    "ast_hash": "9e1bf79de77ee5c3f56e53a69c8d46e0",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-6/report.json": {
+    "mtime": 1796415521.669044,
+    "ast_hash": "cabf8dd92658bb60f63602331c9151d5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-7/report.json": {
+    "mtime": 1796415587.7175324,
+    "ast_hash": "dc10a161decd30792e603fe47fe6a427",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-8/report.json": {
+    "mtime": 1796415650.3438842,
+    "ast_hash": "be8b0ac818ada4c5b4bb4bbab7ed6237",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-9/report.json": {
+    "mtime": 1796415749.382315,
+    "ast_hash": "8d8f05672fd330425ddc5310abbdfd76",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/mcp-stdio-smoke.ts": {
+    "mtime": 1796420173.3960254,
+    "ast_hash": "84bb592265461a32c3d61182fc80b2cd",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/smoke.ts": {
+    "mtime": 1796410984.8469112,
+    "ast_hash": "9a3e5406686a5ea59290d6112bdea55d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/cli.ts": {
+    "mtime": 1796413243.938234,
+    "ast_hash": "9c54190ec1790f69fcff109dea9db085",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/config.ts": {
+    "mtime": 1796410972.687416,
+    "ast_hash": "f71f5727115facd8a59f4100f278a4ea",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/db/contract.ts": {
+    "mtime": 1796410952.009968,
+    "ast_hash": "bcbf03265c8ef24ddb89a107b1474837",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/db/index.ts": {
+    "mtime": 1796415516.120441,
+    "ast_hash": "2aff91d8dabea345866b9486bc4ced58",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/db/schema.ts": {
+    "mtime": 1796412943.5538235,
+    "ast_hash": "8a655c64c42328bc8e100061279eaea9",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/discovery/catalog.ts": {
+    "mtime": 1796410793.572893,
+    "ast_hash": "ad477c47afffe55d8d685c5f1ad977bf",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/discovery/environment.ts": {
+    "mtime": 1796410826.3642106,
+    "ast_hash": "825618bdc1975036a8218a0f1571a952",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/http/client.ts": {
+    "mtime": 1796415360.391892,
+    "ast_hash": "8c562c342b3124e58bb5a3c1715b5973",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/http/errors.ts": {
+    "mtime": 1796410692.7895577,
+    "ast_hash": "4247b3d0d8422c9125620e8dc8c2b501",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/http/nodeFetch.ts": {
+    "mtime": 1796415408.9227905,
+    "ast_hash": "b62aa21c42c43c90e4f10b788f52fcb0",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/index.ts": {
+    "mtime": 1796413239.2548647,
+    "ast_hash": "a1bd842f18e16128b5a262ea4b8d1212",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/logger.ts": {
+    "mtime": 1796410684.875926,
+    "ast_hash": "f676365979e36fc646c2ee8db2dc3498",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/mcp/registry.ts": {
+    "mtime": 1796411387.7593489,
+    "ast_hash": "bf1d2e7781ff69bc1456516fb543389f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/mcp/toolIndex.ts": {
+    "mtime": 1796416134.106204,
+    "ast_hash": "79c8ab77940b2ca643a50208b59580e5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/runner/context.ts": {
+    "mtime": 1796415795.8129156,
+    "ast_hash": "c08fdcf83ee0cf4dbbaa70ac5daaef36",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/runner/index.ts": {
+    "mtime": 1796417235.7784882,
+    "ast_hash": "7c432917414050b4b77b0a99a8c36780",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/runner/report.ts": {
+    "mtime": 1796417235.7788048,
+    "ast_hash": "71e5f21c6a2d796e88ee28e6a61c0925",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/runner/suites.ts": {
+    "mtime": 1796413135.4452193,
+    "ast_hash": "98abb887065d60294d1c9fea71365555",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/runner/types.ts": {
+    "mtime": 1796417235.7782037,
+    "ast_hash": "5f836d046cf859c9492aa9af4ff60687",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/core.ts": {
+    "mtime": 1796448737.054636,
+    "ast_hash": "0bf05a9960f8a563e222b539deb59ea9",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/fiscal.ts": {
+    "mtime": 1796417042.581498,
+    "ast_hash": "50eab8afb790fc7ab351b3013825c234",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/helpers.ts": {
+    "mtime": 1796448068.5726511,
+    "ast_hash": "4b701aa5eab1f37bb7037e260a441baf",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/index.ts": {
+    "mtime": 1796413131.8821654,
+    "ast_hash": "819974e64ae50cad06614d91b88ce286",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/isolation.ts": {
+    "mtime": 1796419014.3664284,
+    "ast_hash": "33bb66ea277c2bf9808c64c1255200fe",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/nonprofit.ts": {
+    "mtime": 1796417077.5125787,
+    "ast_hash": "86493acf08fe760e92a2182b302d5970",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/scenarios/rbac.ts": {
+    "mtime": 1796417879.4556367,
+    "ast_hash": "9bbdfbf47ee38a201d16ecebb9f365f2",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/state/registry.ts": {
+    "mtime": 1796411470.4799972,
+    "ast_hash": "70030cdccefb0c8fd8d7419597ff02e0",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/accounts.ts": {
+    "mtime": 1796413100.3997028,
+    "ast_hash": "ef3397ac4081cce43180f1498256222c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/cleanup-plan.ts": {
+    "mtime": 1796412852.856927,
+    "ast_hash": "8ef7a079f32ff6c921748532e873129b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/contract.ts": {
+    "mtime": 1796410947.4875555,
+    "ast_hash": "d8f28fe702a0f3f9d436637d9bb13e65",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/index.ts": {
+    "mtime": 1796452858.6241298,
+    "ast_hash": "9f2ddcc0b6002754ae7857b19db10651",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/manual-coa.ts": {
+    "mtime": 1796412840.119097,
+    "ast_hash": "b88446c38d0d0f196b7cbaa38dabf221",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/persist.ts": {
+    "mtime": 1796412865.6371496,
+    "ast_hash": "d4ba393af472a2940734599edcbb1f41",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/spec.ts": {
+    "mtime": 1796413639.0722039,
+    "ast_hash": "1212b48b98c4b890574cf650d0c535b0",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/accountingSetup.ts": {
+    "mtime": 1796417254.500044,
+    "ast_hash": "d936168ff7485119e30892d640a0bdcd",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/auth.ts": {
+    "mtime": 1796417645.9785278,
+    "ast_hash": "ee5a2a2b5312075317efdfe7a539737f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/billingSettings.ts": {
+    "mtime": 1796416246.6197894,
+    "ast_hash": "882c509d7279a2b87150fa7a1ce2989c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/cleanup.ts": {
+    "mtime": 1796413196.6043658,
+    "ast_hash": "2babe06e3cb990406806eccb357b3b9e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/database.ts": {
+    "mtime": 1796413187.4727817,
+    "ast_hash": "c92b686ba890531ed64c2592d6149bdf",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/discovery.ts": {
+    "mtime": 1796411632.4316883,
+    "ast_hash": "ed36b5d6e7ac396bfc5da669f70a6ba6",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/organizations.ts": {
+    "mtime": 1796417654.179968,
+    "ast_hash": "89910bb606a4037370a180df6c9e5d85",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/reports.ts": {
+    "mtime": 1796411591.9705327,
+    "ast_hash": "7a4889d97c62bd3850f8b515d31d1e4d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/shared.ts": {
+    "mtime": 1796411387.7591476,
+    "ast_hash": "dfc814b084f05991cbb0022222962595",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/testing.ts": {
+    "mtime": 1796413215.1974127,
+    "ast_hash": "64d9c989a0b5c773d07c2a2e307b089c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/transactions.ts": {
+    "mtime": 1796483578.5955114,
+    "ast_hash": "21e79de3883506d44c991d2be99d30c8",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/tools/validation.ts": {
+    "mtime": 1796413176.8164062,
+    "ast_hash": "d6f1b1cdf95311ed5999118818b70b4e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/types.ts": {
+    "mtime": 1796410692.777379,
+    "ast_hash": "94a89315d9af1521e5af02892f58bb40",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/utils/fs.ts": {
+    "mtime": 1796410815.5698504,
+    "ast_hash": "05c2ff975f2cfe7bbcdcc8f454f789f5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/aggregate.ts": {
+    "mtime": 1796413032.6223748,
+    "ast_hash": "15054e92277e4af45063bda01a72e1d6",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/balance-sheet.ts": {
+    "mtime": 1796413938.289077,
+    "ast_hash": "2017bdd0a0b95f830360fb3946b9e2c6",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/cash-flow.ts": {
+    "mtime": 1796413489.9745367,
+    "ast_hash": "6943486cddac2ea14588f03b8d8b6c5a",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/checks.ts": {
+    "mtime": 1796412995.4750543,
+    "ast_hash": "7043cb036251b4ce8dad02e8a2de8529",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/classify.ts": {
+    "mtime": 1796413039.941336,
+    "ast_hash": "d58ff168585b4ec7145147d3a15e8175",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/compare.ts": {
+    "mtime": 1796416536.4784858,
+    "ast_hash": "a3f8ebfa9a5e380af934e1bba7e935b4",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/contract.ts": {
+    "mtime": 1796410947.480439,
+    "ast_hash": "4c6a19c205598ce7f8e0526763ab1054",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/double-entry.ts": {
+    "mtime": 1796413271.4730914,
+    "ast_hash": "00d9619f0eadbad6a509880b2dd54174",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/fixed-assets.ts": {
+    "mtime": 1796413534.8499894,
+    "ast_hash": "8d117eed4311e0fec6b9ef0fb143e53e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/index.ts": {
+    "mtime": 1796413221.3004813,
+    "ast_hash": "93f9a5d7e1ec3711d04adca7229c1cf9",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/inventory.ts": {
+    "mtime": 1796413279.1936564,
+    "ast_hash": "7f2c11915ef1e9c41269d81cb4410c10",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/journal.ts": {
+    "mtime": 1796413257.6340668,
+    "ast_hash": "8b0a796554d71279403230ef491ca87c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/ledger.ts": {
+    "mtime": 1796413162.2447195,
+    "ast_hash": "66d9a3d8413185149dfc00cde939e780",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/load.ts": {
+    "mtime": 1796489494.0819814,
+    "ast_hash": "428685c087cf4d86acb7c75dbe40e943",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/opening-closing.ts": {
+    "mtime": 1796413257.633824,
+    "ast_hash": "e2f1404a8353a35d41a64b35890c39ed",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/pnl.ts": {
+    "mtime": 1796413075.2551947,
+    "ast_hash": "3bd26d0839e0d32a13fba9ecaaa0ef64",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/trial-balance.ts": {
+    "mtime": 1796413036.879658,
+    "ast_hash": "bd8f8f6cfe3f4212148d49cb17e3bd8b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/util.ts": {
+    "mtime": 1796413502.810969,
+    "ast_hash": "8ec78cbbe922a20ccbf2dd3f6cd27fcd",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/vat.ts": {
+    "mtime": 1796413360.5619512,
+    "ast_hash": "0c7246a31dc3180ad982cc9cc23cbf40",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/db/inspector.test.ts": {
+    "mtime": 1796413090.6504023,
+    "ast_hash": "458b8fac6030ab760d9932c38cad970d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/db/schema.test.ts": {
+    "mtime": 1796413084.3871057,
+    "ast_hash": "1b6f35eda6baa7a920c6715a93514dd1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/testkit/accounts.test.ts": {
+    "mtime": 1796413068.032998,
+    "ast_hash": "dd46937819dd518c24a9cdf2d28d3312",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/testkit/cleanup.test.ts": {
+    "mtime": 1796414294.0403898,
+    "ast_hash": "c83ff2126946c9c1dd201b4a83dcef55",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/testkit/spec.test.ts": {
+    "mtime": 1796415531.9415638,
+    "ast_hash": "42ab180864457c6a8a682dd851a817a5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/accounting.test.ts": {
+    "mtime": 1796413502.8112493,
+    "ast_hash": "19656b553518372df6476d5c17dadc7b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/compare.test.ts": {
+    "mtime": 1796413636.9685957,
+    "ast_hash": "42f9df46f83d1721562fa3c6a1132b8b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/fixtures.ts": {
+    "mtime": 1796413416.7326257,
+    "ast_hash": "9397e95d1ad8590e285b74ab77184f1e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/journal.test.ts": {
+    "mtime": 1796413581.2897847,
+    "ast_hash": "68c6dbc086ad9c26d5fab8587706ae03",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/live.test.ts": {
+    "mtime": 1796489501.1455371,
+    "ast_hash": "8856ad507bc256991ce11c3abbdd018f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/loader.test.ts": {
+    "mtime": 1796490340.1973522,
+    "ast_hash": "21972368877644d734bf9e047efc67d7",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/util.test.ts": {
+    "mtime": 1796413427.495874,
+    "ast_hash": "4687559230f5e24432850fbdea0a027e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tests/validation/vat-inventory-fixed.test.ts": {
+    "mtime": 1796413538.692375,
+    "ast_hash": "a1026825e7e116b6b311dfbb4ca581d2",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/tsconfig.json": {
+    "mtime": 1796410677.8074343,
+    "ast_hash": "d765e94e1de694b515a53ae702f8cb00",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/vitest.config.ts": {
+    "mtime": 1796411248.5414302,
+    "ast_hash": "8dea7533a7ba8f4ee8b7ae9f0492d889",
+    "semantic_hash": ""
+  },
+  "MEMORY.md": {
+    "mtime": 1796537907.4131858,
+    "ast_hash": "6c25db47bb82c8c79b22e42af9b9ba83",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/README.md": {
+    "mtime": 1796420196.8479629,
+    "ast_hash": "25ed3791b3cfd86e62d3149c59f4e495",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/ACCOUNTING_VALIDATION.md": {
+    "mtime": 1796413987.518279,
+    "ast_hash": "8e22e161d7539fd83c57d64e9415f12e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/AI_AGENT_GUIDE.md": {
+    "mtime": 1796414010.86944,
+    "ast_hash": "4fb0f60bd921baaf37fdc043bbe30e25",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/API_SURFACE_MAP.md": {
+    "mtime": 1796412726.3908815,
+    "ast_hash": "41813de43ae02fe668bcb680a1d7ff4c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/ARCHITECTURE.md": {
+    "mtime": 1796413554.3053253,
+    "ast_hash": "c068838ac3e778e649675fcc8d849381",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/BUSINESS_RULES.md": {
+    "mtime": 1796412733.1583614,
+    "ast_hash": "50981b339e809ec74e94edb75d38e752",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/MCP_TOOLS.md": {
+    "mtime": 1796420196.8476703,
+    "ast_hash": "bb66e8867fd80461309ca18b50fa097e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/REGRESSION_RUNS.md": {
+    "mtime": 1796453911.60091,
+    "ast_hash": "849f37b0c687c2e17059405862e167eb",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/SAFETY_AND_CLEANUP.md": {
+    "mtime": 1796421766.4083188,
+    "ast_hash": "8d67c8500de43ceb3fa76b9d525a2205",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/docs/SCENARIOS.md": {
+    "mtime": 1796413620.067656,
+    "ast_hash": "dad47d84f267bf131471428cb187708e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-1/report.md": {
+    "mtime": 1796416628.4409208,
+    "ast_hash": "0e24f79cb52cfbcb74d3694064f13a19",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-2/report.md": {
+    "mtime": 1796416759.7699356,
+    "ast_hash": "3cb5a49144b0a39c37991495ca9bd797",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-3/report.md": {
+    "mtime": 1796416904.4722998,
+    "ast_hash": "413451342636414afb3a2a04fdd327e6",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-4/report.md": {
+    "mtime": 1796417182.6151254,
+    "ast_hash": "6c057aa15b6aa9a7ed04fef7303ac15f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-accounting-5/report.md": {
+    "mtime": 1796417363.0960367,
+    "ast_hash": "b0dce3cefdd278b2f4db82c442cfa366",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-full-1/report.md": {
+    "mtime": 1796419809.9060266,
+    "ast_hash": "611859ef9e6c3187a4dd0e3f95cae789",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-1/report.md": {
+    "mtime": 1796417632.611655,
+    "ast_hash": "8ce4202c4c98a61b0002bfbb15a09ed5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-2/report.md": {
+    "mtime": 1796417846.5001805,
+    "ast_hash": "fcecfcfead2d72ea762b8f367f119668",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-3/report.md": {
+    "mtime": 1796418749.2602165,
+    "ast_hash": "89ebd8a030024a1565f2e08c52a221b1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-4/report.md": {
+    "mtime": 1796419005.2704592,
+    "ast_hash": "c2e7c14c483a7751a5451b957803bb04",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-security-5/report.md": {
+    "mtime": 1796419255.9974458,
+    "ast_hash": "5be446c7e61d424c8c869d68dfb9a2bb",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-1/report.md": {
+    "mtime": 1796413348.8631628,
+    "ast_hash": "55d34dfd9ff5806a55d04f802e46c191",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-10/report.md": {
+    "mtime": 1796415862.2018948,
+    "ast_hash": "b789a1e4d494066c977a49de8ef6a217",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-11/report.md": {
+    "mtime": 1796416042.0024257,
+    "ast_hash": "87e5fb417758c13bedab726a0c354e9b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-12/report.md": {
+    "mtime": 1796416215.0081663,
+    "ast_hash": "9bf54989ee2404fec0141bb5946488ac",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-13/report.md": {
+    "mtime": 1796416371.0042856,
+    "ast_hash": "e869b996c3f3d2809e3724096ae7c70c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-14/report.md": {
+    "mtime": 1796416528.4181376,
+    "ast_hash": "b693b844736a1072674ae79a095b214b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-15/report.md": {
+    "mtime": 1796417499.3388145,
+    "ast_hash": "b7eddbc368df71f84a3160c684a6e755",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-16/report.md": {
+    "mtime": 1796419418.758412,
+    "ast_hash": "8c3fd2b416abc7b4feb83ab9279c19d9",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-2/report.md": {
+    "mtime": 1796413514.1960607,
+    "ast_hash": "3bb7d4f0ec9c14adec754f3001c92f99",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-3/report.md": {
+    "mtime": 1796414069.7960165,
+    "ast_hash": "511123e1765c24351c478bd4fba4c109",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-4/report.md": {
+    "mtime": 1796414632.0247893,
+    "ast_hash": "f06f70a3483361667b5e868e026fd98c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-5/report.md": {
+    "mtime": 1796414944.7284117,
+    "ast_hash": "691318a95970b1dbf414492fae088370",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-6/report.md": {
+    "mtime": 1796415521.6697016,
+    "ast_hash": "27e7a489a0ef37fc82d0e59d6f2c4a6c",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-7/report.md": {
+    "mtime": 1796415587.718038,
+    "ast_hash": "08e0936fcc270b1ab961f315a4e28b10",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-8/report.md": {
+    "mtime": 1796415650.3443344,
+    "ast_hash": "abf0eaf8386fa73092fd3b9a49e0d080",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/lead-smoke-9/report.md": {
+    "mtime": 1796415749.3828619,
+    "ast_hash": "ba242b1055c666bbb88937e8dce41b9b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/db/NOTES.md": {
+    "mtime": 1796415575.5922525,
+    "ast_hash": "e6bc3e4e97955328284a6b6b9ff5b7ac",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/testkit/NOTES.md": {
+    "mtime": 1796415585.139236,
+    "ast_hash": "c5f5756f0560822e418d7774ee67cf27",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/src/validation/NOTES.md": {
+    "mtime": 1796415101.762127,
+    "ast_hash": "efc9e0d58faef8eca1239f3e825d4ffa",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/lib/ensureCompany.ts": {
+    "mtime": 1796498082.411807,
+    "ast_hash": "71217b66f918266b4d980a4fe46ff326",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/playwright.config.ts": {
+    "mtime": 1796508812.641938,
+    "ast_hash": "834d6f208a99cc307bbe0d4bac548829",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/a11y.spec.ts": {
+    "mtime": 1796499412.6057878,
+    "ast_hash": "e452e6438d74289503a4f3447d0a2196",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/auth.setup.ts": {
+    "mtime": 1796498177.7050755,
+    "ast_hash": "806798117badefd47d68694008e52781",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/data.spec.ts": {
+    "mtime": 1796500550.902174,
+    "ast_hash": "a0a47c1e6a135b07b2a3c4fefe30c12c",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/navigation.spec.ts": {
+    "mtime": 1796499833.5674272,
+    "ast_hash": "2dc0f5caf67d5bbd30a83280294eda2c",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/offline.spec.ts": {
+    "mtime": 1796510954.9524138,
+    "ast_hash": "ee87429795ef4664004226684e3d2214",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/persona.spec.ts": {
+    "mtime": 1796505408.8954966,
+    "ast_hash": "afa103e10b9074d9e9e9ebff419233ec",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/reports.spec.ts": {
+    "mtime": 1796508812.6416593,
+    "ast_hash": "3cac762a27e27456acf953e46e526f37",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/responsive.spec.ts": {
+    "mtime": 1796501617.6619194,
+    "ast_hash": "768535f06d7ddb013b29587c2f195265",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/security.spec.ts": {
+    "mtime": 1796501467.3500202,
+    "ast_hash": "cf81e95eefef1e7c10ceea9523ec7201",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/settings.spec.ts": {
+    "mtime": 1796501612.8437893,
+    "ast_hash": "5775e2f0fd2f8db36105a1dba9b0a9f1",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/shell.spec.ts": {
+    "mtime": 1796498928.0419924,
+    "ast_hash": "533eb030efa70508afa216957a25bb74",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/collectionSlugs.test.ts": {
+    "mtime": 1796499565.5952892,
+    "ast_hash": "d12d6c3272185fe154bd57d920647cae",
+    "semantic_hash": ""
+  },
+  "src/collections/DataOps/purgeTenant.test.ts": {
+    "mtime": 1796453377.279075,
+    "ast_hash": "40d20b9c8ff80b763a5644a388d4fa9c",
+    "semantic_hash": ""
+  },
+  "src/collections/DataOps/purgeTenant.ts": {
+    "mtime": 1796453315.8331993,
+    "ast_hash": "7c90749c2dc3689568bd54d4126f2c06",
+    "semantic_hash": ""
+  },
+  "src/migrations/20261213_120000_documents_tax_lines_tax_type.ts": {
+    "mtime": 1796447259.8000891,
+    "ast_hash": "042fe4663496ac1ba9771811d077b708",
+    "semantic_hash": ""
+  },
+  "src/migrations/20261213_120500_tenants_locales_parent_index.ts": {
+    "mtime": 1796447953.4716926,
+    "ast_hash": "e51942ae48c42d5a6ec3033870a18b1d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204220403.json": {
+    "mtime": 1796421843.9000494,
+    "ast_hash": "b0294602f0bc8d09f5fa02b83ecafb82",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261204231628.json": {
+    "mtime": 1796426188.6371086,
+    "ast_hash": "1b532ec39d7e7d860133f5a10d403a96",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205022146.json": {
+    "mtime": 1796437306.0583208,
+    "ast_hash": "f0b585fd47d2c01b47d4bec4c21259b1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205041500.json": {
+    "mtime": 1796444100.3844147,
+    "ast_hash": "1a15545f9cd4f8ec8b657ca99c4617db",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205044405.json": {
+    "mtime": 1796445845.848521,
+    "ast_hash": "ec603439e43e95e4bd5fa11005b7ca61",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205063620.json": {
+    "mtime": 1796452580.3558269,
+    "ast_hash": "cf989494291467d8404f2ec302405e02",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205064157.json": {
+    "mtime": 1796452917.2813914,
+    "ast_hash": "1ceeeddc6f43b783d18fa6a6d6a7dcbd",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205065045.json": {
+    "mtime": 1796453445.4687376,
+    "ast_hash": "7efb1119439a504311993dfb5588d2a8",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205065253.json": {
+    "mtime": 1796453573.0238767,
+    "ast_hash": "dc1004c2e1dccdbabea72b771baa43e3",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/logs/cleanup-20261205065353.json": {
+    "mtime": 1796453633.221322,
+    "ast_hash": "039ff16dbae7ecd62e1b56b2290c77c5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/d1-verify-1796448320/report.json": {
+    "mtime": 1796448497.8177502,
+    "ast_hash": "1f07419ee236c68fba5a897b66c751be",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/d1-verify2-1796448776/report.json": {
+    "mtime": 1796448964.5012205,
+    "ast_hash": "f45983bd37a43d89bb55203bd5c3ecb5",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxanha93_1/report.json": {
+    "mtime": 1796489681.9273512,
+    "ast_hash": "cffaaf234d3914d824fbe9d9121ee40a",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxanksxs_1/report.json": {
+    "mtime": 1796489807.9719179,
+    "ast_hash": "1118d7b8750ed90a673b7ce43522231d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxannghy_1/report.json": {
+    "mtime": 1796490283.3229997,
+    "ast_hash": "1e06bb6e5fa9ce5ebfe8997e0b9b526f",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxanyzzr_1/report.json": {
+    "mtime": 1796490774.0921297,
+    "ast_hash": "a3befe580cfca9782826b6ba76cb5411",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/.probe6.ts": {
+    "mtime": 1796492044.7541277,
+    "ast_hash": "a70ef61fb65905d2521745849ec90cb4",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/purge-leftovers.ts": {
+    "mtime": 1796453865.53276,
+    "ast_hash": "f2ddedfee2231d4994d90a9488231e1b",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/seed-syasyah.ts": {
+    "mtime": 1796487084.161457,
+    "ast_hash": "0181e995dfa02259afdbe5349641bf39",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/verify-syasyah-detail.ts": {
+    "mtime": 1796488850.892648,
+    "ast_hash": "e586bde23811bb0768e77825a124ba14",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/scripts/verify-syasyah.ts": {
+    "mtime": 1796485633.3367262,
+    "ast_hash": "69b9fb354ab5cb940165e3a73e2f60db",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/.tmp/smoke-login.json": {
+    "mtime": 1796497441.8750107,
+    "ast_hash": "f443e0ba3f77f689e2dcfd841a17e958",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/data/audit-status.json": {
+    "mtime": 1796497901.7019906,
+    "ast_hash": "fb1d73447bab7b439d32859f89da6caf",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/data/known-redirects.json": {
+    "mtime": 1796499821.9265294,
+    "ast_hash": "9e3ca074e7164c60899b17cc71a37f58",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/data/routes.json": {
+    "mtime": 1796493907.6910796,
+    "ast_hash": "cee6af25ddbcdcc96533b5dfab38c836",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/lib/apiMcp.mjs": {
+    "mtime": 1796499954.3205667,
+    "ast_hash": "69c816e6b15231ce4c997c628993dd44",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/lib/mcp.mjs": {
+    "mtime": 1796497408.1670756,
+    "ast_hash": "3143f6115179dc3227c3540b257ef707",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/lib/session.mjs": {
+    "mtime": 1796497408.1673524,
+    "ast_hash": "12d04604f7c05c861bcbae38464bc32d",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/mcp.config.json": {
+    "mtime": 1796497240.4029295,
+    "ast_hash": "214d0afbb7ec8d6af1b9e60067da620f",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/mcp.json": {
+    "mtime": 1796497245.4147286,
+    "ast_hash": "a4655b2164519159cb9a59ae67615312",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/package.json": {
+    "mtime": 1796494604.4595513,
+    "ast_hash": "7168318da59909afa139f369dfb71810",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/audit-routes.mjs": {
+    "mtime": 1796496842.958599,
+    "ast_hash": "23cd40735c30e606577da22d5b910b6e",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/build-inventory.mjs": {
+    "mtime": 1796499821.9821055,
+    "ast_hash": "ad6a3d66972e7928d6f5c515fbdc3096",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/extract-routes.mjs": {
+    "mtime": 1796493904.2597668,
+    "ast_hash": "cbe5704b7e75cc28adce9775124b2184",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/persona-matrix.mjs": {
+    "mtime": 1796537957.460164,
+    "ast_hash": "d6aab4133947810510c828c6a4573f0d",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/preflight.mjs": {
+    "mtime": 1796493393.0158272,
+    "ast_hash": "72963ec41546f285f513f7a19db10697",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/reachability.mjs": {
+    "mtime": 1796508859.0821862,
+    "ast_hash": "937ebd78e5c8829ecd6e76fca2c01368",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/reconcile.mjs": {
+    "mtime": 1796500385.9269946,
+    "ast_hash": "b3b69e701c07b6fc538bcd777490d2d6",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/run-all.mjs": {
+    "mtime": 1796501725.6901724,
+    "ast_hash": "5000b5ce18257ea17b1fcdef4a2dc09c",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/smoke-login.mjs": {
+    "mtime": 1796497379.3510993,
+    "ast_hash": "76bd184de435b9374913eedbd68f8c88",
+    "semantic_hash": ""
+  },
+  "docs/plans/2026-12-05-ui-mcp-playwright.md": {
+    "mtime": 1796491244.036611,
+    "ast_hash": "598bcc8f058fbb3006aa64b4f2bc24b6",
+    "semantic_hash": ""
+  },
+  "docs/qa/acceptance.md": {
+    "mtime": 1796538647.4602692,
+    "ast_hash": "53ee8c5bf51a7f9a833429290a845cbb",
+    "semantic_hash": ""
+  },
+  "docs/qa/audit-findings.md": {
+    "mtime": 1796537622.7633922,
+    "ast_hash": "49f07023dbbda1f4281b087c70a2f92c",
+    "semantic_hash": ""
+  },
+  "docs/qa/permission-matrix.md": {
+    "mtime": 1796538642.5152538,
+    "ast_hash": "2ec53d8e3a8f61344196766f800f1f65",
+    "semantic_hash": ""
+  },
+  "docs/qa/reachability.md": {
+    "mtime": 1796509667.834576,
+    "ast_hash": "c89b584addba2e0e3d064f7847f46e7b",
+    "semantic_hash": ""
+  },
+  "docs/qa/reconciliation.md": {
+    "mtime": 1796501772.2823913,
+    "ast_hash": "a51677f12f6042cc5e4ba6d0a2a1d10c",
+    "semantic_hash": ""
+  },
+  "docs/qa/report.md": {
+    "mtime": 1796538679.2781286,
+    "ast_hash": "09cf66136ad8bad35b953fdf5546d4e4",
+    "semantic_hash": ""
+  },
+  "docs/qa/screen-inventory.md": {
+    "mtime": 1796499829.2007735,
+    "ast_hash": "c9724f4c79ce01391309e36fca1eb944",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/balance_sheet_fy_2081_082.md": {
+    "mtime": 1796498571.4671843,
+    "ast_hash": "122de11c2699fcdd1db38c4d49c80b13",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/income_and_expenditure_statement_fy_2081_082.md": {
+    "mtime": 1796498571.4712112,
+    "ast_hash": "c31bd7ff35facc14de1e71a6bd524306",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_1_fund_details_fy_2081_082.md": {
+    "mtime": 1796498571.5022635,
+    "ast_hash": "f9770640b7c0fc5bf9a7c07d30bd66af",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_2_cash_and_bank_balance_fy_2081_082.md": {
+    "mtime": 1796498571.5238936,
+    "ast_hash": "86c794c4648a95f405dc3a70d44ff35c",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_3_fixed_assets_statement_fy_2081_082.md": {
+    "mtime": 1796498571.5281043,
+    "ast_hash": "5dea56098b02aa70c2a3520377bf498f",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_4_program_expenses_statement.md": {
+    "mtime": 1796498571.5310647,
+    "ast_hash": "21c5a0bd13191cf4cbeabadc84d3708c",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_5_palisha_day_expenses_statement.md": {
+    "mtime": 1796498571.5337977,
+    "ast_hash": "8708b3a5f24935c5d342ac3b8687b2ba",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_6_area_wise_income_statement.md": {
+    "mtime": 1796498571.542842,
+    "ast_hash": "1f0d72e350b7815c4a8df5f69986f4af",
+    "semantic_hash": ""
+  },
+  "docs/syasya-data/schedule_7_area_wise_expenditure_statement.md": {
+    "mtime": 1796498571.557163,
+    "ast_hash": "ab225680fa72b782ca7e8a5f0ea64311",
+    "semantic_hash": ""
+  },
+  "docs/syasyah-fy2081-82-statement.md": {
+    "mtime": 1796488904.5542047,
+    "ast_hash": "f2b31bacd7689d7921228ac167ae1b85",
+    "semantic_hash": ""
+  },
+  "memory/2026-12-05.md": {
+    "mtime": 1796505501.9115272,
+    "ast_hash": "e9545ceab919204ec0657168eeafedeb",
+    "semantic_hash": ""
+  },
+  "memory/2026-12-06.md": {
+    "mtime": 1796538651.1459558,
+    "ast_hash": "a4a1a91519d02a4e15595fb81b79d22d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/d1-verify-1796448320/report.md": {
+    "mtime": 1796448497.818686,
+    "ast_hash": "392bd7bac607317f0b49551c349014c1",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/d1-verify2-1796448776/report.md": {
+    "mtime": 1796448964.502197,
+    "ast_hash": "b36ffd51b9535d924477c3e22fca3658",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxanha93_1/report.md": {
+    "mtime": 1796489681.927962,
+    "ast_hash": "21da91919536a15e973bbc44d3140acf",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxanksxs_1/report.md": {
+    "mtime": 1796489807.972695,
+    "ast_hash": "a525a5c4084ba2b38c78d26af9c95f67",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxannghy_1/report.md": {
+    "mtime": 1796490283.3236923,
+    "ast_hash": "60a38c5ba17d18a727f41bf1ee8dedae",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxanyzzr_1/report.md": {
+    "mtime": 1796490774.0931747,
+    "ast_hash": "dae3ef66ed652f835b4583413716772c",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/.tmp/login-snapshot.yml": {
+    "mtime": 1796497391.3618383,
+    "ast_hash": "066e92458318a8e81405fbe7d52bb782",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/README.md": {
+    "mtime": 1796538679.2785738,
+    "ast_hash": "659a161fb7d222c386dc84bbff9a71f3",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/agents/qa-explorer.md": {
+    "mtime": 1796509684.323318,
+    "ast_hash": "0492e4b7a34df788b10490c18ca05799",
+    "semantic_hash": ""
+  },
+  "accounts_groups.png": {
+    "mtime": 1796497750.8465974,
+    "ast_hash": "bef9d776b70fb84186e35b037b04ef4d",
+    "semantic_hash": ""
+  },
+  "accounts_mappings.png": {
+    "mtime": 1796497753.2641473,
+    "ast_hash": "bef9d776b70fb84186e35b037b04ef4d",
+    "semantic_hash": ""
+  },
+  "accounts_templates.png": {
+    "mtime": 1796497755.6800091,
+    "ast_hash": "0ab9c7f5b8b28ad333a775e3dea6c852",
+    "semantic_hash": ""
+  },
+  "bank_reconciliation.png": {
+    "mtime": 1796497767.33921,
+    "ast_hash": "8449d9298c9161693b5fa2f2c8a32d94",
+    "semantic_hash": ""
+  },
+  "expense_claims.png": {
+    "mtime": 1796494441.5287158,
+    "ast_hash": "bd7469f9562693b4f64f8fcac1f48cee",
+    "semantic_hash": ""
+  },
+  "payroll.png": {
+    "mtime": 1796496862.992791,
+    "ast_hash": "72c6541e1118e4886c4d05a4c91dee80",
+    "semantic_hash": ""
+  },
+  "payroll_employees.png": {
+    "mtime": 1796494464.3905654,
+    "ast_hash": "5127668b69f40c3905916f28bbe4dfc8",
+    "semantic_hash": ""
+  },
+  "payroll_reports.png": {
+    "mtime": 1796494471.1419885,
+    "ast_hash": "84eb365e70882f1795dbbd01bf4361b1",
+    "semantic_hash": ""
+  },
+  "payroll_settings.png": {
+    "mtime": 1796494193.3336794,
+    "ast_hash": "c5c98808e609effaf3456d94d42f8dbe",
+    "semantic_hash": ""
+  },
+  "reports_consolidated_balance_sheet.png": {
+    "mtime": 1796497826.9442806,
+    "ast_hash": "4d4d237863ee134a7cb33f70e1b201ac",
+    "semantic_hash": ""
+  },
+  "reports_consolidated_profit_loss.png": {
+    "mtime": 1796497829.2278018,
+    "ast_hash": "35b9df0348040e17df894c527ed27942",
+    "semantic_hash": ""
+  },
+  "reports_consolidated_trial_balance.png": {
+    "mtime": 1796497831.511364,
+    "ast_hash": "eab6ffffb8508b1623d0379b85254c39",
+    "semantic_hash": ""
+  },
+  "reports_tax_reconciliation.png": {
+    "mtime": 1796494539.891008,
+    "ast_hash": "664e0dca293617c1527774768b93cd46",
+    "semantic_hash": ""
+  },
+  "reports_transaction_health.png": {
+    "mtime": 1796494551.207263,
+    "ast_hash": "f8fbcf4fb8855b38cb050ad65d411ec0",
+    "semantic_hash": ""
+  },
+  "root.png": {
+    "mtime": 1796497743.4703777,
+    "ast_hash": "eb799c98e8428eb60cbb7da49226e2de",
+    "semantic_hash": ""
+  },
+  "smoke-login.png": {
+    "mtime": 1796497441.785732,
+    "ast_hash": "45347476ac5354ff6a033f22adb3823e",
+    "semantic_hash": ""
+  },
+  "transaction_entry.png": {
+    "mtime": 1796497892.694908,
+    "ast_hash": "fd31f7f0e1fe412e812165bd477d3ff3",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/a11y-detail.mjs": {
+    "mtime": 1796511784.4300508,
+    "ast_hash": "9cf5b246a61f13963ea41246f750ecf9",
+    "semantic_hash": ""
+  },
+  "docs/qa/a11y-detail.md": {
+    "mtime": 1796511826.2063093,
+    "ast_hash": "81128431568c112ed799864674c4cda6",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/create-qa-company.mjs": {
+    "mtime": 1796535877.3233848,
+    "ast_hash": "a126c0f7555ba1b0a13cd79ed23333e6",
+    "semantic_hash": ""
+  },
+  "tools/ui-qa/scripts/write-path.mjs": {
+    "mtime": 1796537432.6686506,
+    "ast_hash": "2701adf03edaa71c15c322a3948a1257",
+    "semantic_hash": ""
+  },
+  "docs/qa/write-path.md": {
+    "mtime": 1796537462.22309,
+    "ast_hash": "bb0cfaa035f1ee503480c2cb85cb1146",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts": {
+    "mtime": 1796537688.5619483,
+    "ast_hash": "f7ad641d2fe91c6929114dcb9ec02b73",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts-snapshots/accounts-chromium-darwin.png": {
+    "mtime": 1796537721.1982865,
+    "ast_hash": "483e86015d3f364c8f161c2ec55b996c",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts-snapshots/balance-sheet-chromium-darwin.png": {
+    "mtime": 1796537730.9350655,
+    "ast_hash": "b7e219b5cb359183da1e0aa1ddccc9bc",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts-snapshots/dashboard-chromium-darwin.png": {
+    "mtime": 1796537718.4097502,
+    "ast_hash": "0c1a6502d47f1b80c6ff2126c4b87f5c",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts-snapshots/journal-voucher-chromium-darwin.png": {
+    "mtime": 1796537725.7445776,
+    "ast_hash": "6b0a816f5d546dbfb9a31efe2c0ec5f2",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts-snapshots/settings-chromium-darwin.png": {
+    "mtime": 1796537829.892138,
+    "ast_hash": "3ac6669b03fad0dab528e72481010532",
+    "semantic_hash": ""
+  },
+  "apps/billing/e2e-real/specs/visual.spec.ts-snapshots/trial-balance-chromium-darwin.png": {
+    "mtime": 1796537728.6474593,
+    "ast_hash": "2ded980973b866d0918212d40b8c1b47",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/MembershipTypes.test.tsx": {
+    "mtime": 1796540316.870929,
+    "ast_hash": "fd3471b06147bf46d653c98918036647",
+    "semantic_hash": ""
+  },
+  "tmp/mtype-drawer.png": {
+    "mtime": 1796540538.5390508,
+    "ast_hash": "645b055d9fa71caa5f5d14df5aa26b36",
+    "semantic_hash": ""
+  },
+  "tmp/mtype-page.png": {
+    "mtime": 1796540531.5158494,
+    "ast_hash": "713e7ead0a99b7241b38d7a3acd3086a",
+    "semantic_hash": ""
+  },
+  "tmp/mtype-sorted.png": {
+    "mtime": 1796540536.4344692,
+    "ast_hash": "713e7ead0a99b7241b38d7a3acd3086a",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/AccountsTable.sort.test.tsx": {
+    "mtime": 1796541818.2150345,
+    "ast_hash": "4b9c61b255122a955d94137e4dad44a1",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/Aging.test.tsx": {
+    "mtime": 1796541149.6765473,
+    "ast_hash": "131419041da1c559b0363bf824d35bf9",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/AuditLog.test.tsx": {
+    "mtime": 1796541133.8519018,
+    "ast_hash": "c17d3f325669c761bfdcbc1df21b04ba",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/Daybooks.test.tsx": {
+    "mtime": 1796541124.81325,
+    "ast_hash": "1a555f5470251d3b6ac436b1f56992bc",
     "semantic_hash": ""
   }
 }

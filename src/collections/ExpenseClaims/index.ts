@@ -9,6 +9,7 @@ import {
 import type { CollectionConfig, PayloadRequest } from 'payload'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { resolveTransactionFiscalYear } from '@/utilities/fiscalPeriod'
+import { assertModuleEnabled, assertPermission } from '@/utilities/companyConfiguration'
 
 /**
  * Expense Claims (Manager.io-style).
@@ -117,8 +118,11 @@ export const ExpenseClaims: CollectionConfig = {
         }
         const id = req.routeParams?.id as string
         try {
-          const doc = (await req.payload.findByID({ collection: 'expense-claims', id, depth: 0 })) as any
-          if (!doc) return Response.json({ error: 'Not found' }, { status: 404 })
+          const existing = (await req.payload.findByID({ collection: 'expense-claims', id, depth: 0 })) as any
+          if (!existing) return Response.json({ error: 'Not found' }, { status: 404 })
+          await assertModuleEnabled(req.payload, existing.tenant, 'expenses')
+          await assertPermission(req.payload, req.user, existing.tenant, 'expense-claims', 'create')
+          const doc = existing
           if (doc.status !== 'draft') return Response.json({ error: 'Only draft claims can be submitted' }, { status: 409 })
           const updated = await req.payload.update({
             collection: 'expense-claims', id: doc.id,
@@ -142,6 +146,8 @@ export const ExpenseClaims: CollectionConfig = {
         try {
           const doc = (await req.payload.findByID({ collection: 'expense-claims', id, depth: 0 })) as any
           if (!doc) return Response.json({ error: 'Not found' }, { status: 404 })
+          await assertModuleEnabled(req.payload, doc.tenant, 'expenses')
+          await assertPermission(req.payload, req.user, doc.tenant, 'expense-claims', 'approve')
           if (doc.status !== 'submitted') return Response.json({ error: 'Only submitted claims can be approved' }, { status: 409 })
 
           const settings = await getSettings(req.payload)
@@ -211,6 +217,8 @@ export const ExpenseClaims: CollectionConfig = {
         try {
           const doc = (await req.payload.findByID({ collection: 'expense-claims', id, depth: 0 })) as any
           if (!doc) return Response.json({ error: 'Not found' }, { status: 404 })
+          await assertModuleEnabled(req.payload, doc.tenant, 'expenses')
+          await assertPermission(req.payload, req.user, doc.tenant, 'expense-claims', 'reject')
           if (doc.status !== 'submitted') return Response.json({ error: 'Only submitted claims can be rejected' }, { status: 409 })
 
           let reason = 'Rejected'
@@ -241,6 +249,8 @@ export const ExpenseClaims: CollectionConfig = {
         try {
           const doc = (await req.payload.findByID({ collection: 'expense-claims', id, depth: 0 })) as any
           if (!doc) return Response.json({ error: 'Not found' }, { status: 404 })
+          await assertModuleEnabled(req.payload, doc.tenant, 'expenses')
+          await assertPermission(req.payload, req.user, doc.tenant, 'expense-claims', 'post')
           if (doc.status !== 'approved') return Response.json({ error: 'Only approved claims can be reimbursed' }, { status: 409 })
 
           const settings = await getSettings(req.payload)

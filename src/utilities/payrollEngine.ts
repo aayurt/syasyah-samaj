@@ -108,7 +108,7 @@ export interface PayrollSlipField {
   paymentJournalEntry?: number | { id: number } | null
   paidAt?: string | null
   additionalSalary?: Array<{
-    additionalSalary?: number | { id: number } | null
+    source?: number | { id: number } | null
     amount?: number | null
     type?: string | null
   }> | null
@@ -119,7 +119,7 @@ export interface PayrollSlipField {
     interestAmount?: number | null
   }> | null
   advanceRecovery?: Array<{
-    additionalSalary?: number | { id: number } | null
+    advance?: number | { id: number } | null
     amount?: number | null
   }> | null
   flexibleBenefits?: Array<{

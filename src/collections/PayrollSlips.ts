@@ -430,7 +430,11 @@ export const PayrollSlips: CollectionConfig = {
       type: 'array',
       admin: { description: 'Additional salary entries (advances, loans, etc.)' },
       fields: [
-        { name: 'additionalSalary', type: 'relationship', relationTo: 'additional-salaries' },
+        // `source`, not `additionalSalary`: a field cannot share its name with the
+        // array that contains it. Payload registered two relations named
+        // `additionalSalary` for payroll_slips_additional_salary, and every
+        // GET /api/payroll-slips answered 500 ("multiple relations with name ...").
+        { name: 'source', type: 'relationship', relationTo: 'additional-salaries' },
         { name: 'amount', type: 'number', defaultValue: 0 },
         { name: 'type', type: 'text' },
       ],
@@ -455,7 +459,11 @@ export const PayrollSlips: CollectionConfig = {
       type: 'array',
       admin: { description: 'Advance recovery entries' },
       fields: [
-        { name: 'additionalSalary', type: 'relationship', relationTo: 'additional-salaries' },
+        // Named `advance`, not `additionalSalary`: Payload's Postgres adapter registers
+        // one relation per field name, so reusing `additionalSalary` here (as the
+        // `additionalSalary` array does) produced two relations with the same name and
+        // made GET /api/payroll-slips fail with a 500.
+        { name: 'advance', type: 'relationship', relationTo: 'additional-salaries' },
         { name: 'amount', type: 'number', defaultValue: 0 },
       ],
     },

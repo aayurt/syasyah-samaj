@@ -7,6 +7,7 @@ import {
   scopedUpdate,
 } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
+import { assertCompanyAccess } from '@/utilities/companyConfiguration'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { computeStockLedger } from '@/utilities/stockValuation'
@@ -191,6 +192,13 @@ export const Items: CollectionConfig = {
   hooks: {
     beforeValidate: [
       assignTenant,
+      async ({ req, operation }) => {
+        await assertCompanyAccess(req.payload, req, {
+          module: 'inventory',
+          resource: 'items',
+          action: operation === 'create' ? 'create' : 'edit',
+        })
+      },
       ({ data }) => {
         const d = data as any
         const opening = toNum(d.openingStock)
@@ -198,6 +206,15 @@ export const Items: CollectionConfig = {
           throw new Error('Opening stock cannot be negative.')
         }
         return data
+      },
+    ],
+    beforeDelete: [
+      async ({ req }) => {
+        await assertCompanyAccess(req.payload, req, {
+          module: 'inventory',
+          resource: 'items',
+          action: 'delete',
+        })
       },
     ],
   },

@@ -132,6 +132,10 @@ export default function BankReconciliation() {
         'bank-statements/import',
         {
           method: 'POST',
+          // Custom collection endpoint, not a standard `bank-statements`
+          // create: queuing it to the outbox would replay it as a bogus
+          // statement create instead of importing the CSV.
+          immediate: true,
           body: {
             account: Number(selectedAccount),
             csv: csvText,

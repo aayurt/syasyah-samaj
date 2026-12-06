@@ -1,19 +1,5 @@
 import React, { useMemo } from 'react'
-import {
-  CheckCircle2,
-  Circle,
-  Layers,
-  Database,
-  CalendarDays,
-  Tag,
-  UserPlus,
-  Package,
-  Users,
-  Hourglass,
-  ArrowRight,
-  Sparkles,
-  Loader2,
-} from 'lucide-react'
+import { CheckCircle2, Circle, CircleDot, ArrowRight, Sparkles, Loader2 } from 'lucide-react'
 import type { StepDef } from '../types'
 import { useT } from '../../../lib/i18n'
 import { SEED_KEYS } from '../../../lib/dataOps'
@@ -41,13 +27,10 @@ export function SetupBoard({
 
   const allSteps = useMemo(() => [...requiredSteps, ...optionalSteps], [requiredSteps, optionalSteps])
 
-  const statusOf = (step: StepDef) => {
-    const done = Boolean(satisfied[step.key])
-    const active = allSteps.indexOf(step) === stepIdx
-    if (active) return 'active'
-    if (done) return 'done'
-    return 'pending'
-  }
+  const isDone = (step: StepDef) => Boolean(satisfied[step.key])
+  const isActive = (step: StepDef) => allSteps.indexOf(step) === stepIdx
+  const pendingSteps = allSteps.filter((s) => !isDone(s))
+  const doneSteps = allSteps.filter(isDone)
 
   return (
     <div className="mb-6">
@@ -59,46 +42,32 @@ export function SetupBoard({
         </p>
       </div>
 
-      {/* Board */}
-      <div className="grid gap-4 md:grid-cols-3">
-        {/* Pending column */}
+      {/* Board — the step being worked on stays in its own column and is
+          marked with a pulsing "active" icon instead of being lifted into a
+          separate "In Progress" card. */}
+      <div className="grid gap-4 md:grid-cols-2">
+        {/* To Do column */}
         <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
           <div className="flex items-center gap-2 mb-3">
             <Circle size={16} className="text-slate-400" />
             <h3 className="text-sm font-semibold text-slate-700">To Do</h3>
             <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full">
-              {allSteps.filter(s => statusOf(s) === 'pending').length}
+              {pendingSteps.length}
             </span>
           </div>
           <div className="space-y-2">
-            {allSteps.filter(s => statusOf(s) === 'pending').map(step => (
-              <StepCard key={step.key} step={step} busy={busy} onSelectStep={onSelectStep} stepIdx={allSteps.indexOf(step)} />
+            {pendingSteps.map((step) => (
+              <StepCard
+                key={step.key}
+                step={step}
+                busy={busy}
+                onSelectStep={onSelectStep}
+                active={isActive(step)}
+                stepIdx={allSteps.indexOf(step)}
+              />
             ))}
-            {allSteps.filter(s => statusOf(s) === 'pending').length === 0 && (
+            {pendingSteps.length === 0 && (
               <p className="text-xs text-slate-400 text-center py-2">Nothing left to do here.</p>
-            )}
-          </div>
-        </div>
-
-        {/* Active column */}
-        <div className="rounded-xl border border-crimson-200 bg-crimson-50/30 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <Circle size={16} className="text-crimson-500" />
-            <h3 className="text-sm font-semibold text-slate-900">In Progress</h3>
-            <span className="text-[10px] font-medium text-crimson-600 bg-crimson-100 px-1.5 py-0.5 rounded-full">
-              {allSteps.filter(s => statusOf(s) === 'active').length || 1}
-            </span>
-          </div>
-          <div className="space-y-2">
-            {allSteps.filter(s => statusOf(s) === 'active').map(step => (
-              <StepCard key={step.key} step={step} busy={busy} onSelectStep={onSelectStep} highlighted stepIdx={allSteps.indexOf(step)} />
-            ))}
-            {/* If no step is active but there are pending steps, show first pending */}
-            {allSteps.filter(s => statusOf(s) === 'active').length === 0 && allSteps.filter(s => statusOf(s) === 'pending').length > 0 && (
-              <StepCard step={allSteps[0]} busy={busy} onSelectStep={onSelectStep} highlighted stepIdx={0} />
-            )}
-            {allSteps.filter(s => statusOf(s) === 'pending').length === 0 && (
-              <p className="text-xs text-crimson-500 text-center py-2">All done — you're ready!</p>
             )}
           </div>
         </div>
@@ -109,15 +78,26 @@ export function SetupBoard({
             <CheckCircle2 size={16} className="text-emerald-500" />
             <h3 className="text-sm font-semibold text-slate-900">Done</h3>
             <span className="text-[10px] font-medium text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded-full">
-              {allSteps.filter(s => statusOf(s) === 'done').length}
+              {doneSteps.length}
             </span>
           </div>
           <div className="space-y-2">
-            {allSteps.filter(s => statusOf(s) === 'done').map(step => (
-              <StepCard key={step.key} step={step} busy={busy} onSelectStep={onSelectStep} done stepIdx={allSteps.indexOf(step)} />
+            {doneSteps.map((step) => (
+              <StepCard
+                key={step.key}
+                step={step}
+                busy={busy}
+                onSelectStep={onSelectStep}
+                active={isActive(step)}
+                done
+                stepIdx={allSteps.indexOf(step)}
+              />
             ))}
-            {allSteps.filter(s => statusOf(s) === 'done').length === 0 && (
+            {doneSteps.length === 0 && (
               <p className="text-xs text-slate-400 text-center py-2">No steps completed yet.</p>
+            )}
+            {pendingSteps.length === 0 && (
+              <p className="text-xs text-emerald-600 text-center py-2">All done — you're ready!</p>
             )}
           </div>
         </div>
@@ -142,14 +122,14 @@ function StepCard({
   step,
   busy,
   onSelectStep,
-  highlighted,
+  active,
   done,
   stepIdx,
 }: {
   step: StepDef
   busy: string
   onSelectStep: (idx: number) => void
-  highlighted?: boolean
+  active?: boolean
   done?: boolean
   stepIdx: number
 }) {
@@ -160,6 +140,7 @@ function StepCard({
     <div
       role="button"
       tabIndex={0}
+      aria-current={active ? 'step' : undefined}
       onClick={() => !isBusy && onSelectStep(stepIdx)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
@@ -170,27 +151,38 @@ function StepCard({
       className={`group flex items-start gap-3 rounded-lg border p-3 transition-colors ${
         done
           ? 'border-emerald-200 bg-emerald-50/40 cursor-default'
-          : highlighted
-            ? 'border-crimson-300 bg-white shadow-sm cursor-pointer hover:border-crimson-400'
+          : active
+            ? 'border-crimson-300 bg-white shadow-sm ring-1 ring-crimson-200 cursor-pointer hover:border-crimson-400'
             : 'border-slate-200 bg-white cursor-pointer hover:border-slate-300 hover:bg-slate-50'
       } ${isBusy ? 'opacity-60 pointer-events-none' : ''}`}
     >
       <div className={`flex size-9 shrink-0 items-center justify-center rounded-lg font-bold text-sm ${
         done
           ? 'bg-emerald-100 text-emerald-600'
-          : highlighted
+          : active
             ? 'bg-crimson-100 text-crimson-600'
             : 'bg-slate-100 text-slate-500 group-hover:bg-crimson-50 group-hover:text-crimson-600'
       }`}>
-        {done ? <CheckCircle2 size={18} /> : <Circle size={18} />}
+        {done ? (
+          <CheckCircle2 size={18} />
+        ) : active ? (
+          <CircleDot size={18} className={isBusy ? '' : 'animate-pulse'} />
+        ) : (
+          <Circle size={18} />
+        )}
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <span className={`text-sm font-semibold ${
-            done ? 'text-emerald-800' : highlighted ? 'text-slate-900' : 'text-slate-800'
+            done ? 'text-emerald-800' : 'text-slate-800 group-hover:text-slate-900'
           }`}>
             {step.title}
           </span>
+          {active && (
+            <span className="text-[10px] font-semibold text-crimson-600 bg-crimson-100 px-1.5 py-0.5 rounded-full">
+              {t('setup.activeStep', 'Active')}
+            </span>
+          )}
           {step.optional && (
             <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full">
               optional

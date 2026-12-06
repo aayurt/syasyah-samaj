@@ -6,8 +6,10 @@
  * years — those are separate setup domains.
  *
  * Idempotent: running it twice creates nothing new. Existing accounts are
- * matched by (tenant, code); existing headings by (tenant, name), with legacy
- * shared (tenant = null) headings reused when present.
+ * matched by (tenant, code); existing headings by (tenant, name). Headings are
+ * always created as company-owned copies — legacy shared (tenant = null)
+ * headings are read-only compatibility data and are never adopted by a new
+ * company's chart.
  */
 
 export type DefaultAccountGroup = {
@@ -309,13 +311,13 @@ export async function initializeChart(
   // ── Headings ────────────────────────────────────────────────────────
   const groupIdByName = new Map<string, any>()
   for (const group of DEFAULT_ACCOUNT_GROUPS) {
+    // Company-owned heading only. Shared legacy (tenant = null) rows are not
+    // adopted: a new company gets independent copies so headings cannot be
+    // mutated through another company's chart.
     const existing = await payload.find({
       collection: 'account-groups',
       where: {
-        and: [
-          { name: { equals: group.name } },
-          { or: [{ tenant: { equals: tenant } }, { tenant: { equals: null } }] },
-        ],
+        and: [{ name: { equals: group.name } }, { tenant: { equals: tenant } }],
       },
       limit: 1,
       depth: 0,

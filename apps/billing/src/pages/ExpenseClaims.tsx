@@ -6,8 +6,11 @@ import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import { todayAD } from '../lib/nepaliDate'
 import type { ExpenseClaim, Party, Account } from '../lib/types'
+import { useSortSearch } from '../lib/useSortSearch'
 import Drawer from '../components/Drawer'
 import SearchSelect from '../components/SearchSelect'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-600',
@@ -44,18 +47,14 @@ export default function ExpenseClaims() {
   }, [tenantQuery])
   useEffect(() => { load() }, [load])
 
-  const filtered = useMemo(() => {
-    if (filter === 'all') return claims
-    if (filter === 'billable') return claims.filter((c) => c.billable && !c.billedInvoiceId && ['approved', 'reimbursed'].includes(c.status))
-    return claims.filter((c) => c.status === filter)
-  }, [claims, filter])
-
   // ── Related data ───────────────────────────────────────────────
   const [parties, setParties] = useState<Party[]>([])
   const [accounts, setAccounts] = useState<Account[]>([])
   useEffect(() => {
     api<{ docs: Party[] }>('/parties', { query: { limit: 500, sort: 'name', ...tenantQuery } }).then((r) => setParties(r.docs || [])).catch(() => { })
-    api<{ docs: Account[] }>('/accounts', { query: { limit: 500, sort: 'name', ...tenantQuery } }).then((r) => setAccounts(r.docs || [])).catch(() => { })
+    // The GL chart lives at `gl-accounts`; `accounts` is not a Payload collection
+    // (see lib/excel/entities.ts: "never 'accounts'"). Requesting the wrong slug 403s.
+    api<{ docs: Account[] }>('/gl-accounts', { query: { limit: 500, sort: 'name', ...tenantQuery } }).then((r) => setAccounts(r.docs || [])).catch(() => { })
   }, [tenantQuery])
 
   const partyName = useMemo(() => {
@@ -63,6 +62,39 @@ export default function ExpenseClaims() {
     for (const p of parties) m.set(String(p.id), p.name)
     return (id: number | string) => m.get(String(id)) || `#${id}`
   }, [parties])
+
+  const partyOf = (c: ExpenseClaim) =>
+    c.party ? partyName(typeof c.party === 'object' ? c.party.id : c.party) : ''
+
+  // Search + column sort, then the status chips filter on top of the sorted rows.
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<ExpenseClaim>(claims, {
+    searchable: (c) =>
+      [
+        c.claimNumber,
+        c.claimant,
+        ...(c.lines || []).map((l) => l.description),
+        partyOf(c),
+        String(c.totalAmount ?? ''),
+      ].join(' '),
+    valueOf: (c, key) => {
+      switch (key) {
+        case 'claimNumber': return c.claimNumber
+        case 'claimant': return c.claimant
+        case 'date': return c.date
+        case 'totalAmount': return Number(c.totalAmount) || 0
+        case 'billable': return c.billable ? 1 : 0
+        case 'status': return c.status
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'date', dir: 'desc' },
+  })
+
+  const filtered = useMemo(() => {
+    if (filter === 'all') return visible
+    if (filter === 'billable') return visible.filter((c) => c.billable && !c.billedInvoiceId && ['approved', 'reimbursed'].includes(c.status))
+    return visible.filter((c) => c.status === filter)
+  }, [visible, filter])
 
   // ── Create form ────────────────────────────────────────────────
   const [showForm, setShowForm] = useState(false)
@@ -174,10 +206,17 @@ export default function ExpenseClaims() {
           <Receipt size={18} className="mr-1.5 inline text-slate-400" />
           {t('expenseClaims.title', 'Expense Claims')}
         </h1>
-        <button onClick={() => { setError(''); setShowForm(true) }}
-          className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700">
-          <Plus size={14} /> {t('expenseClaims.newClaim', 'New Claim')}
-        </button>
+        <div className="flex items-center gap-2">
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder={t('expenseClaims.searchPlaceholder', 'Search claim no, description, party or amount…')}
+          />
+          <button onClick={() => { setError(''); setShowForm(true) }}
+            className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700">
+            <Plus size={14} /> {t('expenseClaims.newClaim', 'New Claim')}
+          </button>
+        </div>
       </div>
 
       {/* ── Billable summary ─────────────────────────────────── */}
@@ -307,19 +346,23 @@ export default function ExpenseClaims() {
         ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <Receipt size={32} className="mx-auto mb-2 text-slate-300" />
-            <p className="text-sm text-slate-400">{t('expenseClaims.noClaims', 'No expense claims yet.')}</p>
+            <p className="text-sm text-slate-400">
+              {query.trim() || filter !== 'all'
+                ? t('expenseClaims.noClaimsMatch', 'No claims match your search.')
+                : t('expenseClaims.noClaims', 'No expense claims yet.')}
+            </p>
           </div>
         ) : (
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Number</th>
-                <th className="px-4 py-3">{t('expenseClaims.title', 'Claimant')}</th>
-                <th className="px-4 py-3">{t('common.date', 'Date')}</th>
-                <th className="px-4 py-3 text-right">{t('common.amount', 'Amount')}</th>
-                <th className="px-4 py-3">{t('expenseClaims.title', 'Billable')}</th>
-                <th className="px-4 py-3">{t('common.status', 'Status')}</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <SortableTh label={t('expenseClaims.columnNumber', 'Number')} sortKey="claimNumber" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('expenseClaims.columnClaimant', 'Claimant')} sortKey="claimant" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.date', 'Date')} sortKey="date" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.amount', 'Amount')} sortKey="totalAmount" sort={sort} onSort={toggleSort} align="right" />
+                <SortableTh label={t('expenseClaims.billable', 'Billable')} sortKey="billable" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.status', 'Status')} sortKey="status" sort={sort} onSort={toggleSort} />
+                <th className="px-4 py-3 text-right">{t('settings.actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

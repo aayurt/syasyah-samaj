@@ -53,3 +53,5 @@ graphify-data/
 *.dump
 
 graphify-out/
+# QA harness caches (Playwright MCP profiles, browsers, artifacts)
+.cache/

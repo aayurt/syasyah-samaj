@@ -1,11 +1,15 @@
-import { useEffect, useState } from 'react'
-import { Download, Plus, Pencil, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Download, Plus, Pencil, Trash2, Upload } from 'lucide-react'
 import { api, useSyncState, fmt } from '../lib/api'
 import { useT } from '../lib/i18n'
 import { downloadCsv } from '../lib/csv'
+import { normalizeEntityDocs, parseImportFile } from '../lib/importExport'
+import ImportPreviewModal from '../components/ImportPreviewModal'
 import { pushToast } from '../lib/toast'
+import { useSortSearch } from '../lib/useSortSearch'
 import Drawer from '../components/Drawer'
 import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
 
 type MembershipType = {
   id: number
@@ -16,7 +20,13 @@ type MembershipType = {
   active: boolean
 }
 
-const emptyForm = { name: '', fee: '', periodMonths: '12', description: '' }
+type StatusFilter = 'all' | 'active' | 'inactive'
+
+type FormState = { name: string; fee: string; periodMonths: string; description: string; active: boolean }
+
+const emptyForm: FormState = { name: '', fee: '', periodMonths: '12', description: '', active: true }
+
+const COLLECTION = 'membership-types'
 
 export default function MembershipTypes() {
   const t = useT()
@@ -26,7 +36,9 @@ export default function MembershipTypes() {
   const [form, setForm] = useState(emptyForm)
   const [editing, setEditing] = useState<number | null>(null)
   const [showForm, setShowForm] = useState(false)
-  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState<StatusFilter>('all')
+  const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const load = () => {
     setLoading(true)
@@ -36,35 +48,64 @@ export default function MembershipTypes() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { load() }, [])
+  // Reload whenever the cache version advances (initial mount + after a background sync)
+  useEffect(() => { load() }, [cacheVersion])
 
-  const filtered = search
-    ? types.filter((t) => t.name.toLowerCase().includes(search.toLowerCase()))
-    : types
+  // Search + column sort, then the status filter on top of the sorted rows.
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<MembershipType>(types, {
+    searchable: (r) => `${r.name} ${r.description ?? ''}`,
+    valueOf: (r, key) => {
+      switch (key) {
+        case 'name': return r.name
+        case 'fee': return r.fee
+        case 'periodMonths': return r.periodMonths
+        case 'active': return r.active ? 1 : 0
+        case 'description': return r.description ?? ''
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'name', dir: 'asc' },
+  })
+
+  const filtered = useMemo(
+    () => (status === 'all' ? visible : visible.filter((r) => (status === 'active' ? r.active : !r.active))),
+    [visible, status],
+  )
+
+  const handleImportFile = async (file: File) => {
+    try {
+      const parsed = await parseImportFile<Record<string, unknown>>(file, COLLECTION)
+      // This page owns one collection — never let a filename guess redirect the
+      // import (e.g. "members.csv" would otherwise be posted as members).
+      setImportData({ collection: COLLECTION, docs: normalizeEntityDocs(COLLECTION, parsed.docs) })
+    } catch (err) {
+      pushToast('error', t('membershipTypes.importFailed', 'Could not read that file'), err instanceof Error ? err.message : String(err))
+    }
+  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     const body = {
-      name: form.name,
+      name: form.name.trim(),
       fee: Number(form.fee),
       periodMonths: Number(form.periodMonths) || 12,
-      description: form.description,
-      active: true,
+      description: form.description.trim(),
+      active: form.active,
     }
     try {
-      if (editing) {
+      if (editing !== null) {
         await api(`/membership-types/${editing}`, { method: 'PATCH', body })
-        pushToast('success', 'Membership type updated')
+        pushToast('success', t('membershipTypes.updated', 'Membership type updated'))
       } else {
         await api('/membership-types', { method: 'POST', body })
-        pushToast('success', 'Membership type created')
+        pushToast('success', t('membershipTypes.created', 'Membership type created'))
       }
       setForm(emptyForm)
       setEditing(null)
       setShowForm(false)
       load()
     } catch (err) {
-      pushToast('error', 'Failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('membershipTypes.saveFailed', 'Could not save'), err instanceof Error ? err.message : String(err))
     }
   }
 
@@ -74,19 +115,20 @@ export default function MembershipTypes() {
       fee: String(t.fee),
       periodMonths: String(t.periodMonths),
       description: t.description || '',
+      active: t.active,
     })
     setEditing(t.id)
     setShowForm(true)
   }
 
-  const handleDelete = async (t: MembershipType) => {
-    if (!confirm(`Delete "${t.name}"?`)) return
+  const handleDelete = async (row: MembershipType) => {
+    if (!confirm(t('membershipTypes.deleteConfirm', 'Delete "{name}"?').replace('{name}', row.name))) return
     try {
-      await api(`/membership-types/${t.id}`, { method: 'DELETE' })
-      pushToast('success', 'Deleted')
+      await api(`/membership-types/${row.id}`, { method: 'DELETE' })
+      pushToast('success', t('membershipTypes.deleted', 'Membership type deleted'))
       load()
     } catch (err) {
-      pushToast('error', 'Failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('membershipTypes.saveFailed', 'Could not save'), err instanceof Error ? err.message : String(err))
     }
   }
 
@@ -95,8 +137,27 @@ export default function MembershipTypes() {
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-800">{t('membershipTypes.title', 'Membership Types')}</h1>
         <div className="flex items-center gap-3">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".csv,.xlsx,.xls,.json"
+            className="hidden"
+            onChange={async (e) => {
+              const file = e.target.files?.[0]
+              if (file) await handleImportFile(file)
+              e.target.value = ''
+            }}
+          />
           <button
-            onClick={() => downloadCsv('membership-types.csv', ['Name', 'Fee', 'Period (months)', 'Description', 'Active'],
+            onClick={() => fileInputRef.current?.click()}
+            title={t('membershipTypes.importHint', 'Import CSV, Excel or JSON')}
+            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          >
+            <Upload size={14} /> {t('import.button', 'Import')}
+          </button>
+          <button
+            onClick={() => downloadCsv('membership-types.csv',
+              ['Name', 'Fee (NPR)', 'Period (Months)', 'Description', 'Active'],
               filtered.map((t) => [t.name, t.fee, t.periodMonths, t.description || '', t.active ? 'Yes' : 'No']))
             }
             disabled={filtered.length === 0}
@@ -104,7 +165,17 @@ export default function MembershipTypes() {
           >
             <Download size={14} /> CSV
           </button>
-          <SearchBox value={search} onChange={setSearch} placeholder={t('membershipTypes.searchPlaceholder', 'Search types…')} />
+          <SearchBox value={query} onChange={setQuery} placeholder={t('membershipTypes.searchPlaceholder', 'Search types…')} />
+          <select
+            value={status}
+            onChange={(e) => setStatus(e.target.value as StatusFilter)}
+            aria-label={t('membershipTypes.filterStatus', 'Filter by status')}
+            className="cursor-pointer rounded border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:border-crimson-500 focus:outline-none"
+          >
+            <option value="all">{t('membershipTypes.filterAll', 'All statuses')}</option>
+            <option value="active">{t('status.active', 'Active')}</option>
+            <option value="inactive">{t('membershipTypes.inactive', 'Inactive')}</option>
+          </select>
           <button
             onClick={() => { setEditing(null); setForm(emptyForm); setShowForm(true) }}
             className="inline-flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
@@ -118,54 +189,88 @@ export default function MembershipTypes() {
       <Drawer
         isOpen={showForm}
         onClose={() => { setShowForm(false); setEditing(null); setForm(emptyForm) }}
-        title={editing ? 'Edit Membership Type' : 'New Membership Type'}
-        subtitle={editing ? 'Modify membership type details.' : 'Create a new membership type.'}
+        title={editing !== null ? t('membershipTypes.editType', 'Edit Membership Type') : t('membershipTypes.newType', 'New Membership Type')}
+        subtitle={editing !== null
+          ? t('membershipTypes.editSubtitle', 'Modify membership type details.')
+          : t('membershipTypes.newSubtitle', 'Create a new membership type.')}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? 'Edit Membership Type' : 'New Membership Type'}
-          </h3>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">{t('common.name', 'Name')}</span>
             <input
               type="text"
-              placeholder={t('common.name', 'Name')}
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
               required
-              className="rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
+              className="w-full rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
             />
+          </label>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">{t('membershipTypes.fee', 'Fee (NPR)')}</span>
+              <input
+                type="number"
+                value={form.fee}
+                onChange={(e) => setForm({ ...form, fee: e.target.value })}
+                required
+                min={0}
+                step="0.01"
+                className="w-full rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-slate-600">{t('membershipTypes.period', 'Period (months)')}</span>
+              <input
+                type="number"
+                value={form.periodMonths}
+                onChange={(e) => setForm({ ...form, periodMonths: e.target.value })}
+                min={1}
+                className="w-full rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-slate-600">{t('common.description', 'Description')}</span>
+            <textarea
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              rows={3}
+              placeholder={t('membershipTypes.descriptionPlaceholder', 'Optional notes shown in reports')}
+              className="w-full resize-y rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
+            />
+          </label>
+
+          <label className="flex items-start gap-2 rounded border border-slate-200 bg-slate-50 px-3 py-2.5">
             <input
-              type="number"
-              placeholder={t('membershipTypes.fee', 'Fee (NPR)')}
-              value={form.fee}
-              onChange={(e) => setForm({ ...form, fee: e.target.value })}
-              required
-              min={0}
-              className="rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
+              type="checkbox"
+              checked={form.active}
+              onChange={(e) => setForm({ ...form, active: e.target.checked })}
+              className="mt-0.5 rounded"
             />
-            <input
-              type="number"
-              placeholder={t('membershipTypes.period', 'Period (months)')}
-              value={form.periodMonths}
-              onChange={(e) => setForm({ ...form, periodMonths: e.target.value })}
-              min={1}
-              className="rounded border border-slate-300 px-3 py-2 text-sm focus:border-crimson-500 focus:outline-none"
-            />
-            <div className="flex gap-2">
-              <button
-                type="submit"
-                className="rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700"
-              >
-                {editing ? t('modal.update', 'Update') : t('modal.create', 'Create')}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setShowForm(false); setEditing(null); setForm(emptyForm) }}
-                className="rounded border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
-              >
-                {t('common.cancel', 'Cancel')}
-              </button>
-            </div>
+            <span>
+              <span className="block text-sm font-medium text-slate-700">{t('status.active', 'Active')}</span>
+              <span className="block text-xs text-slate-500">
+                {t('membershipTypes.activeHint', 'Inactive types stay in reports and history but should not be assigned to new members.')}
+              </span>
+            </span>
+          </label>
+
+          <div className="flex gap-2 pt-2">
+            <button
+              type="submit"
+              className="rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700"
+            >
+              {editing !== null ? t('modal.update', 'Update') : t('modal.create', 'Create')}
+            </button>
+            <button
+              type="button"
+              onClick={() => { setShowForm(false); setEditing(null); setForm(emptyForm) }}
+              className="rounded border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            >
+              {t('common.cancel', 'Cancel')}
+            </button>
           </div>
         </form>
       </Drawer>
@@ -174,18 +279,20 @@ export default function MembershipTypes() {
         <div className="py-12 text-center text-sm text-slate-400">{t('common.loading', 'Loading…')}</div>
       ) : filtered.length === 0 ? (
         <div className="py-12 text-center text-sm text-slate-400">
-          {search ? t('membershipTypes.noTypesMatch', 'No types match.') : t('membershipTypes.noMembershipTypes', 'No membership types yet.')}
+          {query || status !== 'all'
+            ? t('membershipTypes.noTypesMatch', 'No types match.')
+            : t('membershipTypes.noMembershipTypes', 'No membership types yet.')}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
           <table className="w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">{t('common.name', 'Name')}</th>
-                <th className="px-4 py-3">{t('membershipTypes.fee', 'Fee')}</th>
-                <th className="px-4 py-3">{t('membershipTypes.period', 'Period')}</th>
-                <th className="px-4 py-3">{t('common.description', 'Description')}</th>
-                <th className="px-4 py-3">{t('status.active', 'Active')}</th>
+                <SortableTh label={t('common.name', 'Name')} sortKey="name" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('membershipTypes.fee', 'Fee')} sortKey="fee" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('membershipTypes.period', 'Period')} sortKey="periodMonths" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.description', 'Description')} sortKey="description" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.status', 'Status')} sortKey="active" sort={sort} onSort={toggleSort} />
                 <th className="px-4 py-3 text-right">{t('settings.actions', 'Actions')}</th>
               </tr>
             </thead>
@@ -226,6 +333,18 @@ export default function MembershipTypes() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {importData && (
+        <ImportPreviewModal
+          collection={importData.collection}
+          docs={importData.docs}
+          onClose={() => setImportData(null)}
+          onImported={() => {
+            setImportData(null)
+            load()
+          }}
+        />
       )}
     </div>
   )

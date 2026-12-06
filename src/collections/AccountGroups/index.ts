@@ -29,6 +29,25 @@ export const accountTypeOptions = [
   { label: 'Expense', value: 'expense' },
 ]
 
+/** Trimmed, non-empty string or undefined (keeps "" out of required fields). */
+const trimText = (value: unknown): string | undefined => {
+  if (typeof value !== 'string') return undefined
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : undefined
+}
+
+/** Stable id string for a relationship value (number, id string or populated doc). */
+const idOf = (value: unknown): string | undefined => {
+  if (value == null) return undefined
+  if (typeof value === 'object') return idOf((value as any).id)
+  const id = String(value).trim()
+  return id.length > 0 ? id : undefined
+}
+
+/** Case/whitespace-insensitive comparison key for heading names. */
+const normalisedName = (value: unknown): string =>
+  typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').toLowerCase() : ''
+
 export const AccountGroups: CollectionConfig = {
   slug: 'account-groups',
   admin: {
@@ -77,26 +96,68 @@ export const AccountGroups: CollectionConfig = {
       },
     ],
     beforeValidate: [
+      // COA group integrity (Phase 1.x):
+      //  - a heading always belongs to exactly one company (tenant); shared
+      //    tenant-null rows are legacy read-only data, never created through
+      //    the API;
+      //  - ownership is immutable after creation (a dedicated migration, not an
+      //    ordinary update, is the only way to reassign);
+      //  - parents must belong to the same company and the tree cannot cycle;
+      //  - codes are unique within a company and names are unique among
+      //    siblings, so repeated "Current Assets"/"G" headings cannot be
+      //    created by retries or concurrent requests.
       async ({ data, req, originalDoc, operation }) => {
         const d = data as any
         if (!d) return data
+        const payload = req?.payload
+        const currentId = operation === 'update' ? idOf(originalDoc?.id ?? d.id) : undefined
+
+        // Normalise text so "" and "  " are not treated as a valid code/name.
+        const trimmedName = trimText(d.name)
+        if (trimmedName !== undefined) d.name = trimmedName
+        const trimmedCode = trimText(d.code)
+        if ('code' in d) d.code = trimmedCode
 
         // Ownership is server-assigned. Illaka users may only create groups
         // for their own tenant; no client-supplied tenant can override it.
         if (isIllakaUser(req?.user)) {
           const forced = userTenantId(req.user)
-          if (forced !== undefined) d.tenant = forced
+          if (forced === undefined) {
+            throw new Error('Your user is not linked to a company, so headings cannot be created.')
+          }
+          d.tenant = forced
+        }
+
+        const originalTenant = idOf((originalDoc as any)?.tenant)
+        const requestedTenant = idOf(d.tenant)
+
+        if (operation === 'create' && requestedTenant === undefined) {
+          throw new Error(
+            'An account heading must belong to a company. Select the active company and try again.',
+          )
         }
 
         // Shared legacy groups (tenant = null) are administrative data; only a
-        // super-admin may change or reassign them until ownership is decided.
-        const existingTenant = (originalDoc as any)?.tenant
-        if (operation === 'update' && existingTenant == null && req?.user?.role !== 'super-admin') {
-          throw new Error('Shared account headings can only be changed by a super-admin.')
+        // super-admin may change them until an explicit ownership migration is
+        // approved. Reassigning ownership through an ordinary update is never
+        // allowed.
+        if (operation === 'update') {
+          if (originalTenant == null && req?.user?.role !== 'super-admin') {
+            throw new Error('Shared account headings can only be changed by a super-admin.')
+          }
+          if (requestedTenant !== undefined && requestedTenant !== originalTenant) {
+            throw new Error(
+              'The company ownership of an account heading cannot be changed. Create a new heading instead.',
+            )
+          }
         }
 
+        // Effective company: create must supply one; update inherits the
+        // existing owner unless the caller is (illegally) changing it.
+        const effectiveTenant = requestedTenant ?? originalTenant
+
         // Prevent self-referential parent
-        if (d.parent && String(d.parent) === String(d.id)) {
+        if (currentId && idOf(d.parent) === currentId) {
           throw new Error('An account group cannot be its own parent.')
         }
 
@@ -109,18 +170,101 @@ export const AccountGroups: CollectionConfig = {
             .slice(0, 20)
         }
 
-        // Auto-compute hierarchy level from parent chain.
-        if (d.parent && req?.payload) {
-          const parentId = typeof d.parent === 'object' ? d.parent?.id : d.parent
-          const parent = await req.payload.findByID({
-            collection: 'account-groups',
-            id: parentId,
-            depth: 0,
-            overrideAccess: true,
-          })
-          d.level = Number((parent as any)?.level ?? 0) + 1
+        // Resolve the parent once: same-company ownership, no cycles, level.
+        let parent: any = null
+        const parentRef = d.parent
+        if (parentRef != null) {
+          if (!payload) throw new Error('Parent account heading could not be validated.')
+          const parentId = idOf(parentRef)
+          parent = await payload
+            .findByID({
+              collection: 'account-groups',
+              id: parentId as any,
+              depth: 0,
+              overrideAccess: true,
+            })
+            .catch(() => null)
+          if (!parent) throw new Error('The selected parent heading no longer exists.')
+          if (idOf(parent.tenant) !== effectiveTenant) {
+            throw new Error('A parent heading must belong to the same company.')
+          }
+
+          // Walk the parent chain (bounded) so moving a heading cannot create a
+          // loop in the hierarchy.
+          let cursor: any = parent
+          for (let depth = 0; cursor && depth < 32; depth += 1) {
+            if (currentId && idOf(cursor.id) === currentId) {
+              throw new Error('A heading cannot be moved underneath one of its own children.')
+            }
+            const nextRef = cursor.parent
+            cursor =
+              nextRef != null
+                ? await payload
+                    .findByID({
+                      collection: 'account-groups',
+                      id: idOf(nextRef) as any,
+                      depth: 0,
+                      overrideAccess: true,
+                    })
+                    .catch(() => null)
+                : null
+          }
+          d.parent = parent.id
+          d.level = Number(parent.level ?? 0) + 1
+        } else if ('parent' in d) {
+          d.level = 0
         } else if (d.level == null) {
           d.level = 0
+        }
+
+        // Uniqueness policy: code unique per company; name unique among
+        // siblings. Cross-company repeats are legitimate and left untouched.
+        if (payload && effectiveTenant !== undefined) {
+          const idClause = currentId ? [{ id: { not_equals: currentId } }] : []
+          if (operation === 'create' || 'code' in d) {
+            const codeClash = await payload.find({
+              collection: 'account-groups',
+              where: {
+                and: [
+                  { tenant: { equals: effectiveTenant } },
+                  { code: { equals: d.code } },
+                  ...idClause,
+                ],
+              },
+              limit: 1,
+              depth: 0,
+              overrideAccess: true,
+            })
+            if (codeClash.docs.length > 0) {
+              throw new Error(`A heading with the code "${d.code}" already exists in this company.`)
+            }
+          }
+
+          if (operation === 'create' || 'name' in d) {
+            const siblings = await payload.find({
+              collection: 'account-groups',
+              where: {
+                and: [
+                  { tenant: { equals: effectiveTenant } },
+                  { parent: { equals: parent ? parent.id : null } },
+                ],
+              },
+              limit: 1000,
+              depth: 0,
+              overrideAccess: true,
+            })
+            const wanted = normalisedName(d.name)
+            const nameClash = (siblings.docs as any[]).find(
+              (doc) => idOf(doc.id) !== currentId && normalisedName(doc.name) === wanted,
+            )
+            if (nameClash) {
+              throw new Error(
+                parent
+                  ? `A heading named "${d.name}" already exists under that parent heading.`
+                  : `A heading named "${d.name}" already exists in this company.`,
+              )
+            }
+          }
         }
 
         return data
@@ -179,7 +323,8 @@ export const AccountGroups: CollectionConfig = {
         position: 'sidebar',
       },
     },
-    // Optional tenant scoping — metadata only in v1, not enforced
+    // Company ownership — required for every new heading; enforced in the
+    // beforeValidate hook (tenant-null rows are legacy shared data only).
     {
       name: 'tenant',
       type: 'relationship',
@@ -397,18 +542,43 @@ export const AccountGroups: CollectionConfig = {
           },
         ]
 
+        // Headings are company-owned. The old implementation created global
+        // (tenant = null) headings shared by every company and matched existing
+        // rows by code alone — a second seed for another company silently
+        // reused the first company's headings and repeated codes. Resolve the
+        // target company server-side and reuse only headings of that company.
+        const body = ((await req.json?.()) as { tenant?: number | string } | undefined) ?? {}
+        const rawTenant = body.tenant != null ? String(body.tenant).trim() : undefined
+        const tenant =
+          rawTenant && Number.isFinite(Number(rawTenant)) ? Number(rawTenant) : rawTenant
+        if (!tenant) {
+          return Response.json(
+            { error: 'A company (tenant) is required to seed account headings.' },
+            { status: 400 },
+          )
+        }
+        const tenantDoc = await req.payload
+          .findByID({ collection: 'tenants', id: tenant as any, depth: 0, overrideAccess: true })
+          .catch(() => null)
+        if (!tenantDoc) {
+          return Response.json({ error: 'Unknown company (tenant).' }, { status: 400 })
+        }
+
         const createdByCode = new Map<string, any>()
         let created = 0
         let skipped = 0
         for (const g of defaultGroups) {
           const existing = await req.payload.find({
             collection: 'account-groups',
-            where: { code: { equals: g.code } },
+            where: { and: [{ code: { equals: g.code } }, { tenant: { equals: tenant } }] },
             limit: 1,
             depth: 0,
             overrideAccess: true,
           })
           if (existing.docs.length > 0) {
+            // Keep resolved parents in the map so children of already-existing
+            // headings still get their parent relationship on a retry.
+            createdByCode.set(g.code, existing.docs[0])
             skipped++
             continue
           }
@@ -425,7 +595,7 @@ export const AccountGroups: CollectionConfig = {
 
           const createdGrp = await req.payload.create({
             collection: 'account-groups',
-            data: { ...g, parent: parentId, level } as any,
+            data: { ...g, tenant, parent: parentId, level } as any,
             overrideAccess: true,
           })
           createdByCode.set(g.code, createdGrp)
@@ -433,9 +603,10 @@ export const AccountGroups: CollectionConfig = {
         }
 
         return Response.json({
-          message: `Seeded ${created} default account groups (${skipped} already existed).`,
+          message: `Seeded ${created} default account headings for company ${tenant} (${skipped} already existed).`,
           created,
           skipped,
+          tenant,
         })
       },
     },

@@ -1,0 +1,40 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@0.0.86",
+        "--headless",
+        "--no-sandbox",
+        "--ignore-roots",
+        "--ignore-https-errors",
+        "--viewport-size",
+        "1440x900",
+        "--output-dir",
+        ".cache/pw-mcp-out",
+        "--user-data-dir",
+        ".cache/pwmcp-profiles",
+        "--test-id-attribute",
+        "data-testid",
+        "--timeout-navigation",
+        "60000",
+        "--config",
+        "tools/ui-qa/mcp.config.json"
+      ],
+      "env": {
+        "HOME": ".cache/home",
+        "PLAYWRIGHT_BROWSERS_PATH": ".cache/home/pw-browsers",
+        "PWMCP_PROFILES_DIR_FOR_TEST": ".cache/pwmcp-profiles"
+      },
+      "notes": [
+        "HOME is redirected into the workspace because the DSH file sandbox denies writes to ~/Library/Caches, which Playwright needs for browser registry and profiles.",
+        "--no-sandbox is required: Chrome's own sandbox cannot initialise in this environment (sandbox initialization failed: Operation not permitted -> GPU process crash -> SIGTRAP).",
+        "--ignore-https-errors is required for the self-signed certificate at https://sysyah.local.",
+        "Only one browser driver may run at a time; do not point this at the same profile as tools/api-mcp or the e2e suite.",
+        "Browsers are pinned by the MCP version; install with: PLAYWRIGHT_BROWSERS_PATH=.cache/home/pw-browsers npx playwright@1.66.0-alpha-2026-11-18 install chromium chromium-headless-shell",
+        "mcp.config.json maps sysyah.local -> 127.0.0.1 inside Chromium (--host-resolver-rules): macOS consults the mDNS resolver for .local names first and waits out its 5s timeout, so without this every request (and every sign-in) pays ~5s even though the server answers in ~50ms."
+      ]
+    }
+  }
+}

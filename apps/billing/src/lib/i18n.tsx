@@ -5,7 +5,9 @@ import { ne } from './i18n/ne'
 export type Lang = 'en' | 'ne'
 
 const STORAGE_KEY = 'ui-lang'
-const DEFAULT_LANG: Lang = 'ne'
+// English is the first-run default, including the login screen. Nepali is
+// still available via the language switcher and is remembered once chosen.
+const DEFAULT_LANG: Lang = 'en'
 
 type LangContextValue = {
   lang: Lang

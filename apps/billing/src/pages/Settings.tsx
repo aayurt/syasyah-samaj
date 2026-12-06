@@ -26,6 +26,15 @@ import {
   X,
   Type,
   CalendarDays,
+  Users,
+  ShieldCheck,
+  SlidersHorizontal,
+  Receipt,
+  Boxes,
+  Landmark,
+  FileCheck2,
+  History,
+  GitBranch,
 } from 'lucide-react'
 import { api, fmt, protectGlobalsFields, useSyncState } from '../lib/api'
 import { authClient, clearCachedSession, isAdminUser, isSuperAdminUser } from '../lib/auth'
@@ -35,9 +44,24 @@ import { useFiscalYear, findOverlappingFiscalYear } from '../lib/fiscalYear'
 import ExportModal from '../components/ExportModal'
 import ImportPreviewModal from '../components/ImportPreviewModal'
 import { parseImportFile } from '../lib/importExport'
-import { useTenant } from '../lib/tenant'
+import { useTenant, useTenantQuery } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
 import { CURRENCIES } from '../lib/types'
+import {
+  MODULES,
+  TRANSACTIONS,
+  TRANSACTION_LABELS,
+  MODULE_LABELS,
+  withModuleEnabled,
+} from '@shared/capabilities'
+import {
+  COMPANY_ROLES,
+  PERMISSION_ACTIONS,
+  RESOURCES,
+  ROLE_LABELS,
+  COMPANY_ROLE_PRESETS,
+} from '@shared/permissions'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import type { Account, AccountGroup, AccountType, BillingSettings, Currency, FiscalYear } from '../lib/types'
 import { useLang, useT } from '../lib/i18n'
 import { useTooltips } from '../hooks/useTooltips'
@@ -89,6 +113,366 @@ function LanguageToggle() {
   )
 }
 
+/* ─── Company users panel ─────────────────────────────────── */
+function CompanyUsersPanel({
+  tenantId,
+  t,
+}: {
+  tenantId: string | null
+  t: (key: string, fallback?: string) => string
+}) {
+  const [users, setUsers] = useState<any[]>([])
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const [reloadToken, setReloadToken] = useState(0)
+
+  useEffect(() => {
+    const reload = () => setReloadToken((token) => token + 1)
+    window.addEventListener('billing-users-changed', reload)
+    return () => window.removeEventListener('billing-users-changed', reload)
+  }, [])
+
+  useEffect(() => {
+    if (!tenantId) return
+    let cancelled = false
+    setLoading(true)
+    setFailed(false)
+    api<{ docs: any[] }>('/users', { query: { limit: 200, depth: 0 }, immediate: true })
+      .then((res) => {
+        if (cancelled) return
+        const idOf = (v: any) => (v && typeof v === 'object' ? String(v.id) : String(v ?? ''))
+        const scoped = (res.docs || []).filter((u) =>
+          (u.tenants || []).some((row: any) => idOf(row?.tenant) === String(tenantId)),
+        )
+        setUsers(scoped)
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [tenantId, reloadToken])
+
+  if (!tenantId) {
+    return <p className="text-sm text-slate-500">{t('settings.selectCompanyFirst', 'Select a company first.')}</p>
+  }
+  if (loading && users.length === 0) {
+    return <p className="text-sm text-slate-500">{t('common.loading', 'Loading…')}</p>
+  }
+  if (failed) {
+    return (
+      <p className="text-sm text-slate-500">
+        {t('settings.usersUnavailable', 'You do not have permission to list users for this company.')}
+      </p>
+    )
+  }
+  if (users.length === 0) {
+    return (
+      <p className="text-sm text-slate-500">
+        {t('settings.noUsers', 'No users are assigned to this company yet.')}
+      </p>
+    )
+  }
+
+  return (
+    <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+      {users.map((user) => {
+        const rows = (user.tenants || []).filter((row: any) => {
+          const id = row?.tenant && typeof row.tenant === 'object' ? row.tenant.id : row?.tenant
+          return String(id ?? '') === String(tenantId)
+        })
+        const roles = rows.flatMap((row: any) => row.roles || [])
+        return (
+          <div key={user.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
+            <div>
+              <div className="text-sm font-medium text-slate-800">
+                {user.name || user.email || `User ${user.id}`}
+              </div>
+              <div className="text-xs text-slate-500">{user.email}</div>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {roles.length > 0 ? (
+                roles.map((role: string) => (
+                  <span
+                    key={role}
+                    className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600"
+                  >
+                    {ROLE_LABELS[role] ?? role}
+                  </span>
+                ))
+              ) : (
+                <span className="text-[11px] text-slate-400">
+                  {t('settings.noCompanyRole', 'No company role')}
+                </span>
+              )}
+            </div>
+          </div>
+        )
+      })}
+      <div className="px-4 py-3">
+        {/* Payload Admin must load as a full document, not through the billing router. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a href="/admin/collections/users" className="text-xs font-medium text-crimson-600 hover:underline">
+          {t('settings.manageUsers', 'Manage users and company roles →')}
+        </a>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Add user dialog ──────────────────────────────────────── */
+const NEW_USER_ROLES = COMPANY_ROLES.filter((role) => !role.startsWith('tenant-'))
+
+function AddUserDialog({
+  open,
+  tenantId,
+  t,
+  onClose,
+}: {
+  open: boolean
+  tenantId: string | null
+  t: (key: string, fallback?: string) => string
+  onClose: () => void
+}) {
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [password, setPassword] = useState('')
+  const [roles, setRoles] = useState<string[]>(['data-entry'])
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const nameRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    setName('')
+    setEmail('')
+    setPhoneNumber('')
+    setPassword('')
+    setRoles(['data-entry'])
+    setError('')
+    setSaving(false)
+    const timer = window.setTimeout(() => nameRef.current?.focus(), 50)
+    return () => window.clearTimeout(timer)
+  }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !saving) onClose()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, saving, onClose])
+
+  if (!open) return null
+
+  const toggleRole = (role: string) => {
+    setRoles((current) =>
+      current.includes(role) ? current.filter((value) => value !== role) : [...current, role],
+    )
+  }
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    setError('')
+    if (!tenantId) {
+      setError(t('settings.selectCompanyFirst', 'Select a company first.'))
+      return
+    }
+    setSaving(true)
+    try {
+      await api('/company-users', {
+        method: 'POST',
+        body: { tenantId, name, email, phoneNumber, password, roles },
+        // User management writes must reach the server now: a queued outbox
+        // create would show success while the login does not yet exist.
+        immediate: true,
+      })
+      window.dispatchEvent(new CustomEvent('billing-users-changed', { detail: { tenantId } }))
+      pushToast('success', t('settings.userCreated', 'User created successfully.'))
+      onClose()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t('settings.userCreateFailed', 'Could not create user.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/40 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-user-title"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-2xl"
+      >
+        <div className="flex items-start justify-between border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 id="add-user-title" className="text-lg font-semibold text-slate-900">
+              {t('settings.addUserTitle', 'Add user')}
+            </h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              {t('settings.addUserSubtitle', 'Create a login and give this person access to the active company.')}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label={t('common.close', 'Close')}
+            className="rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700 disabled:opacity-40"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        <form onSubmit={submit} className="space-y-4 px-5 py-4">
+          {error && (
+            <p role="alert" className="rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              {error}
+            </p>
+          )}
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-xs font-medium text-slate-600">
+              {t('settings.fullName', 'Full name')}
+              <input
+                ref={nameRef}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                required
+                autoComplete="name"
+                className={inputCls}
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600">
+              {t('settings.email', 'Email')}
+              <input
+                type="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                required
+                autoComplete="email"
+                className={inputCls}
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600">
+              {t('settings.phoneOptional', 'Phone (optional)')}
+              <input
+                type="tel"
+                value={phoneNumber}
+                onChange={(event) => setPhoneNumber(event.target.value)}
+                autoComplete="tel"
+                className={inputCls}
+              />
+            </label>
+            <label className="text-xs font-medium text-slate-600">
+              {t('settings.temporaryPassword', 'Temporary password')}
+              <input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                required
+                minLength={8}
+                autoComplete="new-password"
+                className={inputCls}
+              />
+              <span className="mt-1 block text-[11px] font-normal text-slate-400">
+                {t('settings.passwordHint', 'At least 8 characters. Share it securely; the user can change it later.')}
+              </span>
+            </label>
+          </div>
+
+          <fieldset>
+            <legend className="text-xs font-medium text-slate-600">
+              {t('settings.companyRoles', 'Company roles')}
+            </legend>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              {t('settings.companyRolesHint', 'Permissions come from these roles for the active company only.')}
+            </p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {NEW_USER_ROLES.map((role) => {
+                const preset = COMPANY_ROLE_PRESETS[role]
+                return (
+                  <label
+                    key={role}
+                    className={`flex cursor-pointer items-start gap-2 rounded-lg border px-3 py-2.5 transition-colors ${roles.includes(role) ? 'border-crimson-300 bg-crimson-50' : 'border-slate-200 hover:bg-slate-50'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={roles.includes(role)}
+                      onChange={() => toggleRole(role)}
+                      className="mt-0.5 h-4 w-4 accent-crimson-600"
+                    />
+                    <span>
+                      <span className="block text-sm font-medium text-slate-800">
+                        {ROLE_LABELS[role] ?? role}
+                      </span>
+                      <span className="block text-[11px] text-slate-400">
+                        {preset?.description ?? ''}
+                      </span>
+                    </span>
+                  </label>
+                )
+              })}
+            </div>
+          </fieldset>
+
+          <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={saving}
+              className="rounded px-4 py-1.5 text-sm text-slate-500 hover:bg-slate-100 disabled:opacity-40"
+            >
+              {t('common.cancel', 'Cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={saving || roles.length === 0}
+              className="rounded bg-crimson-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {saving ? t('settings.creatingUser', 'Creating…') : t('settings.createUser', 'Create user')}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  )
+}
+
+function AddUserButton({
+  tenantId,
+  t,
+  className = '',
+}: {
+  tenantId: string | null
+  t: (key: string, fallback?: string) => string
+  className?: string
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label={t('settings.addUser', 'Add user')}
+        className={`inline-flex items-center gap-1.5 rounded-md bg-crimson-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-crimson-700 ${className}`}
+      >
+        <Plus size={14} />
+        {t('settings.add', 'Add')}
+      </button>
+      <AddUserDialog open={open} tenantId={tenantId} t={t} onClose={() => setOpen(false)} />
+    </>
+  )
+}
+
 /* ─── Accordion wrapper ────────────────────────────────────── */
 function Section({
   title,
@@ -99,6 +483,7 @@ function Section({
   saved,
   onSave,
   onCancel,
+  action,
 }: {
   title: string
   subtitle?: string
@@ -110,6 +495,7 @@ function Section({
   saved?: boolean
   onSave?: () => void
   onCancel?: () => void
+  action?: React.ReactNode
 }) {
   const t = useT()
   const navigate = useNavigate()
@@ -135,6 +521,7 @@ function Section({
             </div>
           </div>
         </div>
+        {action && <div className="ml-auto shrink-0">{action}</div>}
       </div>
       <div className="p-4 sm:p-5">
         {children}
@@ -217,6 +604,7 @@ export default function Settings() {
   const { section: activeSection } = useParams<{ section?: string }>()
   const { update: updateCalendar } = useCalendar()
   const { tenantId, tenants, setTenantId } = useTenant()
+  const tenantQuery = useTenantQuery()
   const { data: session } = authClient.useSession()
   const userRole = (session?.user as any)?.role as string | undefined
   const isAdmin = isAdminUser(userRole)
@@ -516,6 +904,138 @@ export default function Settings() {
     multiCompanyEnabled !== savedFeatures.current.multiCompany
   const [featuresSaved, setFeaturesSaved] = useState(false)
 
+  // ── Company configuration (Layers 1–3) ──
+  const companyConfiguration = useOptionalCompanyConfiguration()
+  const [moduleDraft, setModuleDraft] = useState<Record<string, boolean>>({})
+  const [moduleSaving, setModuleSaving] = useState(false)
+  const [transactionDraft, setTransactionDraft] = useState<Record<string, boolean>>({})
+  const [transactionSaving, setTransactionSaving] = useState(false)
+  const [approvalSaving, setApprovalSaving] = useState(false)
+  const [approvalDraft, setApprovalDraft] = useState({
+    expenseClaimsRequireApproval: false,
+    expenseClaimsThreshold: 0,
+  })
+  const [roleDraft, setRoleDraft] = useState<Record<string, string[]>>({})
+  const [roleSaving, setRoleSaving] = useState(false)
+  const [selectedRole, setSelectedRole] = useState<string>('accountant')
+  const [selectedResource, setSelectedResource] = useState<string>('sales-invoice')
+
+  useEffect(() => {
+    if (companyConfiguration.loading) return
+    setModuleDraft(
+      Object.fromEntries(MODULES.map((m) => [m.key, companyConfiguration.isModuleEnabled(m.key)])),
+    )
+    setTransactionDraft(
+      Object.fromEntries(
+        TRANSACTIONS.map((tr) => [tr.key, companyConfiguration.isTransactionEnabled(tr.key)]),
+      ),
+    )
+    setApprovalDraft(companyConfiguration.configuration.approvalRules)
+    setRoleDraft(companyConfiguration.configuration.rolePermissions ?? {})
+  }, [companyConfiguration.loading, companyConfiguration.tenantId, companyConfiguration.configuration])
+
+  const moduleDirty = MODULES.some(
+    (m) => !!moduleDraft[m.key] !== companyConfiguration.isModuleEnabled(m.key),
+  )
+  const transactionDirty = TRANSACTIONS.filter((tr) => !tr.hidden).some(
+    (tr) => !!transactionDraft[tr.key] !== companyConfiguration.isTransactionEnabled(tr.key),
+  )
+  const approvalDirty =
+    approvalDraft.expenseClaimsRequireApproval !==
+      companyConfiguration.configuration.approvalRules.expenseClaimsRequireApproval ||
+    Number(approvalDraft.expenseClaimsThreshold) !==
+      Number(companyConfiguration.configuration.approvalRules.expenseClaimsThreshold)
+
+  const saveModules = async () => {
+    setModuleSaving(true)
+    try {
+      let next = companyConfiguration.configuration
+      for (const m of MODULES) {
+        if (!!moduleDraft[m.key] !== companyConfiguration.isModuleEnabled(m.key)) {
+          next = withModuleEnabled(next, m.key, !!moduleDraft[m.key])
+        }
+      }
+      await companyConfiguration.saveConfiguration({
+        modules: next.modules,
+        transactions: next.transactions,
+        preset: 'custom',
+      })
+      pushToast('success', t('settings.modulesSaved', 'Modules updated for this company'))
+      window.dispatchEvent(new Event('billing-settings-changed'))
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Could not save modules')
+    } finally {
+      setModuleSaving(false)
+    }
+  }
+
+  const saveTransactions = async () => {
+    setTransactionSaving(true)
+    try {
+      await companyConfiguration.saveConfiguration({
+        transactions: transactionDraft as any,
+        preset: 'custom',
+      })
+      pushToast('success', t('settings.transactionsSaved', 'Transaction types updated'))
+      window.dispatchEvent(new Event('billing-settings-changed'))
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Could not save transaction types')
+    } finally {
+      setTransactionSaving(false)
+    }
+  }
+
+  const saveApprovals = async () => {
+    setApprovalSaving(true)
+    try {
+      await companyConfiguration.saveConfiguration({
+        approvalRules: {
+          expenseClaimsRequireApproval: approvalDraft.expenseClaimsRequireApproval,
+          expenseClaimsThreshold: Number(approvalDraft.expenseClaimsThreshold) || 0,
+        },
+        preset: 'custom',
+      })
+      pushToast('success', t('settings.approvalsSaved', 'Approval rules updated'))
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Could not save approval rules')
+    } finally {
+      setApprovalSaving(false)
+    }
+  }
+
+  const rolePermissionsFor = (role: string): string[] =>
+    roleDraft[role] ?? (COMPANY_ROLE_PRESETS[role]?.permissions ?? [])
+
+  const toggleRolePermission = (role: string, resource: string, action: string) => {
+    const current = new Set(rolePermissionsFor(role))
+    const pattern = `${resource}:${action}`
+    if (current.has(`${resource}:*`)) return
+    if (current.has(pattern)) current.delete(pattern)
+    else current.add(pattern)
+    setRoleDraft((prev) => ({ ...prev, [role]: Array.from(current) }))
+  }
+
+  const saveRoles = async () => {
+    setRoleSaving(true)
+    try {
+      // Materialise every role so a company never silently inherits a changed
+      // global preset after its first explicit save.
+      const next: Record<string, string[]> = {}
+      for (const role of COMPANY_ROLES) {
+        const list = roleDraft[role] ?? COMPANY_ROLE_PRESETS[role]?.permissions ?? []
+        next[role] = Array.from(new Set(list))
+      }
+      await companyConfiguration.saveConfiguration({ rolePermissions: next, preset: 'custom' })
+      setRoleDraft(next)
+      pushToast('success', t('settings.rolesSaved', 'Company permissions updated'))
+      window.dispatchEvent(new Event('billing-settings-changed'))
+    } catch (err) {
+      pushToast('error', err instanceof Error ? err.message : 'Could not save permissions')
+    } finally {
+      setRoleSaving(false)
+    }
+  }
+
   const toggleMultiCompany = async () => {
     if (!isSuperAdmin) {
       pushToast('error', 'Only Super Administrators can change the multi-company setting.')
@@ -805,9 +1325,9 @@ export default function Settings() {
     setCoaLoading(true)
     try {
       const [a, g, b] = await Promise.all([
-        api<{ docs: Account[] }>('/gl-accounts', { query: { depth: 1, sort: 'name', limit: 500 } }),
-        api<{ docs: AccountGroup[] }>('/account-groups', { query: { depth: 0, sort: 'name', limit: 100 } }),
-        api<{ docs: { account: { id: number }; balance: number }[] }>('/gl-accounts/balances', { query: { depth: 0, limit: 500 } }),
+        api<{ docs: Account[] }>('/gl-accounts', { query: { depth: 1, sort: 'name', limit: 500, ...tenantQuery } }),
+        api<{ docs: AccountGroup[] }>('/account-groups', { query: { depth: 0, sort: 'name', limit: 100, ...tenantQuery } }),
+        api<{ docs: { account: { id: number }; balance: number }[] }>('/gl-accounts/balances', { query: { depth: 0, limit: 500, ...tenantQuery } }),
       ])
       setCoaAccounts(a.docs || [])
       setCoaGroups(g.docs || [])
@@ -822,8 +1342,13 @@ export default function Settings() {
   useEffect(() => {
     load()
     loadSequences()
-    loadCoa()
   }, [])
+
+  // The COA summary (counts, default-account pickers) is company-scoped.
+  useEffect(() => {
+    loadCoa()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tenantId])
 
   // Default groups to expanded once they first load; user collapses persist.
   useEffect(() => {
@@ -1337,60 +1862,151 @@ export default function Settings() {
 
   const settingsCards = [
     {
+      id: 'company',
+      group: 'company' as const,
+      title: t('settings.companyProfile', 'Company Profile'),
+      subtitle: companyName || t('hint.company', 'Name, PAN and contact details'),
+      icon: Building2,
+    },
+    {
+      id: 'features',
+      group: 'company' as const,
+      title: t('settings.featuresModules', 'Features & Modules'),
+      subtitle: t('settings.featuresModulesSubtitle', 'Turn modules on or off for this company'),
+      icon: SlidersHorizontal,
+    },
+    {
+      id: 'transactions',
+      group: 'company' as const,
+      title: t('settings.transactionTypes', 'Transaction Types'),
+      subtitle: t('settings.transactionTypesSubtitle', 'Choose which vouchers and documents exist'),
+      icon: Receipt,
+    },
+    {
+      id: 'accounting',
+      group: 'company' as const,
+      title: t('settings.accountingConfiguration', 'Accounting Configuration'),
+      subtitle: t('settings.accountingConfigurationSubtitle', 'Chart of accounts, posting defaults and numbering'),
+      icon: FolderTree,
+    },
+    {
+      id: 'fiscal',
+      group: 'company' as const,
+      title: t('settings.fiscalSettings', 'Fiscal Year'),
+      subtitle: selectedFiscalYear
+        ? `${t('fy.workingYear', 'Working year')}: ${selectedFiscalYear.label || selectedFiscalYear.startDate}${selectedFiscalYear.status === 'closed' ? ` (${t('hint.fyStatusClosed', 'closed')})` : ''}`
+        : t('hint.fiscalYears', 'Define and close fiscal years'),
+      icon: Wallet,
+    },
+    {
       id: 'calendar',
-      title: t('settings.calendar'),
+      group: 'company' as const,
+      title: t('settings.calendar', 'Calendar'),
       subtitle: calSummary,
       icon: Calendar,
     },
     {
-      id: 'company',
-      title: t('settings.companyProfile'),
-      subtitle: companyName || t('hint.company'),
+      id: 'tax',
+      group: 'company' as const,
+      title: t('settings.taxBilling', 'Tax & Billing'),
+      subtitle: t('settings.taxBillingSubtitle', 'VAT registration, tax types and invoice behaviour'),
+      icon: Landmark,
+    },
+    {
+      id: 'inventory',
+      group: 'company' as const,
+      title: t('settings.inventorySettings', 'Inventory'),
+      subtitle: t('settings.inventorySettingsSubtitle', 'Items, stock movements and valuation'),
+      icon: Boxes,
+    },
+    {
+      id: 'fixed-assets',
+      group: 'company' as const,
+      title: t('settings.fixedAssetsSettings', 'Fixed Assets'),
+      subtitle: t('settings.fixedAssetsSettingsSubtitle', 'Asset register, depreciation and disposal'),
       icon: Building2,
     },
     {
-      id: 'fiscal',
-      title: t('settings.fiscalSettings'),
-      subtitle: selectedFiscalYear
-        ? `${t('fy.workingYear')}: ${selectedFiscalYear.label || selectedFiscalYear.startDate}${selectedFiscalYear.status === 'closed' ? ` (${t('hint.fyStatusClosed')})` : ''}`
-        : t('hint.fiscalYears'),
-      icon: Wallet,
+      id: 'users',
+      group: 'access' as const,
+      title: t('settings.users', 'Users'),
+      subtitle: t('settings.usersSubtitle', 'People with access to this company'),
+      icon: Users,
     },
     {
-      id: 'features',
-      title: t('settings.featureToggles', 'Feature Toggles'),
-      subtitle: `${payrollEnabled ? 'Payroll ON' : 'Payroll OFF'} · ${bankRecEnabled ? 'Bank Rec ON' : 'Bank Rec OFF'}`,
-      icon: ToggleLeft,
+      id: 'roles',
+      group: 'access' as const,
+      title: t('settings.rolesPermissions', 'Roles & Permissions'),
+      subtitle: t('settings.rolesPermissionsSubtitle', 'Granular, company-specific access control'),
+      icon: ShieldCheck,
+    },
+    {
+      id: 'approvals',
+      group: 'access' as const,
+      title: t('settings.approvalWorkflows', 'Approval Workflows'),
+      subtitle: t('settings.approvalWorkflowsSubtitle', 'Who must approve expenses and claims'),
+      icon: GitBranch,
     },
     {
       id: 'default-accounts',
+      group: 'accounting' as const,
       title: t('settings.defaultAccounts', 'Default Accounts'),
       subtitle: t('settings.accountsSubtitle', 'Map GL accounts to posting roles'),
       icon: Wallet,
     },
     {
       id: 'coa',
+      group: 'accounting' as const,
       title: t('settings.chartOfAccounts', 'Chart of Accounts'),
       subtitle: `${coaAccounts.length} accounts · ${coaGroups.length} groups`,
       icon: FolderTree,
     },
     {
-      id: 'language',
-      title: t('settings.language', 'Language'),
-      subtitle: 'English / नेपाली',
-      icon: Type,
-    },
-    {
       id: 'sequences',
+      group: 'accounting' as const,
       title: t('settings.numberSeries', 'Number Series'),
       subtitle: sequences.length ? `${sequences.length} series` : t('settings.noSeriesYet', 'No series yet'),
       icon: Hash,
     },
     {
+      id: 'language',
+      group: 'personal' as const,
+      title: t('settings.language', 'Language'),
+      subtitle: 'English / नेपाली',
+      icon: Type,
+    },
+    {
       id: 'account',
-      title: 'Account',
+      group: 'personal' as const,
+      title: t('settings.myAccount', 'My Account'),
       subtitle: t('settings.tutorialAndSignOut', 'Tutorial & sign out'),
       icon: HelpCircle,
+    },
+  ]
+
+  // Root view grouping: company configuration, then access management, then
+  // personal/system preferences. Accounting details live beneath the
+  // Accounting Configuration landing card.
+  const settingsGroups = [
+    {
+      id: 'company' as const,
+      title: t('settings.groups.companyConfig', 'Company Configuration'),
+      description: t('settings.groups.companyConfigDesc', 'Company identity, modules, transactions and accounting rules.'),
+    },
+    {
+      id: 'access' as const,
+      title: t('settings.groups.access', 'Access Management'),
+      description: t('settings.groups.accessDesc', 'Users, company roles, permissions and approval rules.'),
+    },
+    {
+      id: 'accounting' as const,
+      title: t('settings.groups.accountingConfig', 'Accounting Configuration'),
+      description: t('settings.groups.accountingConfigDesc', 'Chart of accounts, default posting accounts and document numbering.'),
+    },
+    {
+      id: 'personal' as const,
+      title: t('settings.groups.personal', 'System & Personal'),
+      description: t('settings.groups.personalDesc', 'Your language, account, help and audit history.'),
     },
   ]
 
@@ -1406,35 +2022,682 @@ export default function Settings() {
       {!activeSection && (
         <div>
           <h1 className="text-xl font-semibold text-slate-900">{t('settings.pageTitle')}</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage organization preferences, ledger defaults, and system configuration.</p>
-          <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
-            {settingsCards.map((card) => {
-              const Icon = card.icon
-              return (
-                <Link
-                  key={card.id}
-                  to={`/settings/${card.id}`}
-                  className="group flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-crimson-300 hover:shadow-md"
-                >
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-50 text-slate-600 transition-colors group-hover:bg-crimson-50 group-hover:text-crimson-600">
-                        <Icon size={20} />
+          <p className="mt-1 text-sm text-slate-500">
+            {t('settings.pageSubtitle', 'Manage organization preferences, ledger defaults, and system configuration.')}
+          </p>
+          {settingsGroups.map((group) => (
+            <section key={group.id} className="mt-6">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {group.title}
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-400">{group.description}</p>
+              <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
+                {settingsCards
+                  .filter((card) => card.group === group.id)
+                  .map((card) => {
+                    const Icon = card.icon
+                    return (
+                      <div
+                        key={card.id}
+                        className="group relative flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:border-crimson-300 hover:shadow-md"
+                      >
+                        <Link
+                          to={`/settings/${card.id}`}
+                          aria-label={card.title}
+                          className="absolute inset-0 z-0 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-crimson-500"
+                        />
+                        <div className="pointer-events-none relative z-10">
+                          <div className="flex items-center justify-between">
+                            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-50 text-slate-600 transition-colors group-hover:bg-crimson-50 group-hover:text-crimson-600">
+                              <Icon size={20} />
+                            </div>
+                            <ChevronRight size={16} className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-crimson-600" />
+                          </div>
+                          <h3 className="mt-4 text-base font-semibold text-slate-800 group-hover:text-crimson-600 transition-colors">
+                            {card.title}
+                          </h3>
+                          <p className="mt-1 text-xs text-slate-400 line-clamp-2">
+                            {card.subtitle}
+                          </p>
+                        </div>
+                        {card.id === 'users' && (
+                          <div className="pointer-events-auto relative z-20 mt-4 flex justify-end">
+                            <AddUserButton tenantId={tenantId} t={t} />
+                          </div>
+                        )}
                       </div>
-                      <ChevronRight size={16} className="text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-crimson-600" />
-                    </div>
-                    <h2 className="mt-4 text-base font-semibold text-slate-800 group-hover:text-crimson-600 transition-colors">
-                      {card.title}
-                    </h2>
-                    <p className="mt-1 text-xs text-slate-400 line-clamp-2">
-                      {card.subtitle}
-                    </p>
-                  </div>
-                </Link>
-              )
-            })}
-          </div>
+                    )
+                  })}
+              </div>
+            </section>
+          ))}
         </div>
+      )}
+
+      {/* ── Features & Modules (per company) ─────────────────── */}
+      {activeSection === 'features' && (
+        <Section
+          title={t('settings.featuresModules', 'Features & Modules')}
+          subtitle={t(
+            'settings.featuresModulesSubtitle',
+            'Turn modules on or off for this company. Dependencies are enforced automatically.',
+          )}
+          icon={SlidersHorizontal}
+        >
+          <div className="space-y-4">
+            <div className="rounded-lg border border-slate-200">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">
+                    {t('settings.companyModules', 'Modules for this company')}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {t(
+                      'settings.companyModulesHint',
+                      'Core accounting always stays on. Disabling a parent module disables the modules that depend on it.',
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void saveModules()}
+                  disabled={!moduleDirty || moduleSaving || !companyConfiguration.canConfigure}
+                  className="rounded-md bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {moduleSaving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
+                </button>
+              </div>
+              <div className="grid gap-2 p-4 sm:grid-cols-2">
+                {MODULES.map((m) => {
+                  const resolved = companyConfiguration.modules[m.key]
+                  const locked = !!m.core
+                  return (
+                    <label
+                      key={m.key}
+                      className={`flex items-start gap-3 rounded-lg border p-3 ${
+                        locked ? 'border-slate-100 bg-slate-50' : 'border-slate-200 bg-white'
+                      }`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={!!moduleDraft[m.key]}
+                        disabled={locked || !companyConfiguration.canConfigure}
+                        onChange={(e) =>
+                          setModuleDraft((prev) => ({ ...prev, [m.key]: e.target.checked }))
+                        }
+                        className="mt-0.5 h-4 w-4 accent-crimson-600"
+                      />
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-medium text-slate-800">{m.label}</span>
+                          {locked && (
+                            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                              {t('settings.core', 'Core')}
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 text-xs text-slate-500">{m.description}</p>
+                        {!locked && m.dependencies.length > 0 && (
+                          <p className="mt-1 text-[11px] text-amber-700">
+                            {t('settings.requires', 'Requires')}:{' '}
+                            {m.dependencies.map((d) => MODULE_LABELS[d]).join(', ')}
+                          </p>
+                        )}
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          {resolved?.available
+                            ? t('settings.enabled', 'Enabled')
+                            : t('settings.disabled', 'Disabled')}
+                        </p>
+                      </div>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-slate-800">
+                    {t('settings.globalPreferences', 'Organisation-wide preferences')}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    {t(
+                      'settings.globalPreferencesHint',
+                      'These apply to the whole organisation, not just this company.',
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void persistFeatures()}
+                  disabled={!featuresDirty}
+                  className="rounded-md bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {t('common.save', 'Save')}
+                </button>
+              </div>
+              <div className="space-y-4 p-4">
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={simplifiedInvEnabled}
+                    onChange={(e) => setSimplifiedInvEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-crimson-600"
+                  />
+                  <div>
+                    <div className="text-sm text-slate-700">
+                      {t('settings.simplifiedInvoice', 'Simplified invoice (VAT inclusive)')}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {simplifiedInvEnabled
+                        ? `${t('settings.simplifiedInvoiceOn', 'Shows VAT-inclusive totals under Rs.')} ${simplifiedInvThreshold}`
+                        : t('settings.simplifiedInvoiceOff', 'Always show the full tax breakdown')}
+                    </div>
+                  </div>
+                </label>
+                {simplifiedInvEnabled && (
+                  <div className="ml-7">
+                    <label className="text-xs text-slate-500">{t('settings.threshold', 'Threshold amount (Rs.)')}</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="100"
+                      value={simplifiedInvThreshold}
+                      onChange={(e) => setSimplifiedInvThreshold(e.target.value)}
+                      className="mt-1 w-32 rounded border border-slate-300 px-3 h-9 font-mono text-sm outline-none focus:border-slate-500"
+                    />
+                  </div>
+                )}
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={demoSeedEnabled}
+                    onChange={(e) => setDemoSeedEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-crimson-600"
+                  />
+                  <div>
+                    <div className="text-sm text-slate-700">{t('settings.demoSeed', 'Demo seed')}</div>
+                    <div className="text-xs text-slate-400">
+                      {t('settings.demoSeedHint', 'Allow the setup wizard and data management to add demo data')}
+                    </div>
+                  </div>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={nepaliDigitsEnabled}
+                    onChange={(e) => setNepaliDigitsEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-crimson-600"
+                  />
+                  <div>
+                    <div className="text-sm text-slate-700">{t('settings.nepaliDigits', 'Nepali digits (०१२३)')}</div>
+                    <div className="text-xs text-slate-400">
+                      {t('settings.nepaliDigitsHint', 'Show amounts with Devanagari digits and Indian-style grouping')}
+                    </div>
+                  </div>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={nepaliWordsOnPrintEnabled}
+                    onChange={(e) => setNepaliWordsOnPrintEnabled(e.target.checked)}
+                    className="h-4 w-4 accent-crimson-600"
+                  />
+                  <div>
+                    <div className="text-sm text-slate-700">
+                      {t('settings.nepaliWords', 'Amount in words in Nepali (on print)')}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {t('settings.nepaliWordsHint', 'Show the amount in Nepali words on previews and prints')}
+                    </div>
+                  </div>
+                </label>
+                <label className="flex items-center gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={tooltipEnabled}
+                    onChange={(e) => {
+                      const next = e.target.checked
+                      setTooltipEnabled(next)
+                      setContextTooltips(next)
+                    }}
+                    className="h-4 w-4 accent-crimson-600"
+                  />
+                  <div>
+                    <div className="text-sm text-slate-700">
+                      {t('settings.contextGuidance', 'Contextual guidance, helpers & tooltips')}
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      {t('settings.contextGuidanceOff', 'Disabled — hides tutorial banners and extra contextual tooltips')}
+                    </div>
+                  </div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {/* ── Transaction Types (per company) ──────────────────── */}
+      {activeSection === 'transactions' && (
+        <Section
+          title={t('settings.transactionTypes', 'Transaction Types')}
+          subtitle={t(
+            'settings.transactionTypesSubtitle',
+            'Choose which vouchers and documents this company can create. Core vouchers stay enabled.',
+          )}
+          icon={Receipt}
+          hasChanges={transactionDirty}
+          saved={false}
+          onSave={() => void saveTransactions()}
+          onCancel={() =>
+            setTransactionDraft(
+              Object.fromEntries(
+                TRANSACTIONS.map((tr) => [tr.key, companyConfiguration.isTransactionEnabled(tr.key)]),
+              ),
+            )
+          }
+        >
+          <div className="space-y-3">
+            {TRANSACTIONS.filter((tr) => !tr.hidden).map((tr) => (
+              <label
+                key={tr.key}
+                className={`flex items-start justify-between gap-3 rounded-lg border p-3 ${
+                  tr.core ? 'border-slate-100 bg-slate-50' : 'border-slate-200 bg-white'
+                }`}
+              >
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm font-medium text-slate-800">
+                      {TRANSACTION_LABELS[tr.key]}
+                    </span>
+                    {tr.core && (
+                      <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-600">
+                        {t('settings.core', 'Core')}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">{tr.description}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    {t('settings.module', 'Module')}: {MODULE_LABELS[tr.module]}
+                  </p>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={!!transactionDraft[tr.key]}
+                  disabled={tr.core || !companyConfiguration.canConfigure}
+                  onChange={(e) =>
+                    setTransactionDraft((prev) => ({ ...prev, [tr.key]: e.target.checked }))
+                  }
+                  className="mt-1 h-4 w-4 accent-crimson-600"
+                />
+              </label>
+            ))}
+            {transactionSaving && (
+              <p className="text-xs text-slate-500">{t('common.saving', 'Saving…')}</p>
+            )}
+          </div>
+        </Section>
+      )}
+
+      {/* ── Accounting Configuration landing ─────────────────── */}
+      {activeSection === 'accounting' && (
+        <Section
+          title={t('settings.accountingConfiguration', 'Accounting Configuration')}
+          subtitle={t(
+            'settings.accountingConfigurationSubtitle',
+            'Chart of accounts, default posting accounts and document numbering.',
+          )}
+          icon={FolderTree}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            {[
+              {
+                to: '/settings/default-accounts',
+                title: t('settings.defaultAccounts', 'Default Accounts'),
+                subtitle: t('settings.accountsSubtitle', 'Map GL accounts to posting roles'),
+              },
+              {
+                to: '/settings/coa',
+                title: t('settings.chartOfAccounts', 'Chart of Accounts'),
+                subtitle: `${coaAccounts.length} accounts · ${coaGroups.length} groups`,
+              },
+              {
+                to: '/settings/sequences',
+                title: t('settings.numberSeries', 'Number Series'),
+                subtitle: t('settings.numberSeriesSubtitle', 'Voucher numbering per document type'),
+              },
+              {
+                to: '/settings/fiscal',
+                title: t('settings.fiscalSettings', 'Fiscal Year'),
+                subtitle: t('settings.fiscalSettingsSubtitle', 'Working year, closure and freeze date'),
+              },
+              {
+                to: '/settings/calendar',
+                title: t('settings.calendar', 'Calendar'),
+                subtitle: calSummary,
+              },
+            ].map((item) => (
+              <button
+                key={item.to}
+                type="button"
+                onClick={() => navigate(item.to)}
+                className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-4 py-3 text-left hover:border-crimson-300"
+              >
+                <span>
+                  <span className="block text-sm font-medium text-slate-800">{item.title}</span>
+                  <span className="block text-xs text-slate-500">{item.subtitle}</span>
+                </span>
+                <ChevronRight size={16} className="text-slate-400" />
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
+
+      {/* ── Tax & Billing ────────────────────────────────────── */}
+      {activeSection === 'tax' && (
+        <Section
+          title={t('settings.taxBilling', 'Tax & Billing')}
+          subtitle={t(
+            'settings.taxBillingSubtitle',
+            'VAT registration, tax types and invoice behaviour.',
+          )}
+          icon={Landmark}
+        >
+          <div className="space-y-4">
+            <div className="rounded-lg border border-slate-200 p-4">
+              <div className="text-sm font-medium text-slate-800">
+                {t('settings.vatRegistered', 'VAT registered')}
+              </div>
+              <p className="text-xs text-slate-500">
+                {activeOrgTenant?.vatEnabled !== false
+                  ? t('settings.vatOn', 'VAT is charged on taxable sales and purchases for this organisation.')
+                  : t('settings.vatOff', 'VAT is not charged for this organisation.')}
+              </p>
+              {activeOrgTenant?.isNonProfit && (
+                <p className="mt-1 text-xs text-slate-400">
+                  {t('settings.nonProfitVat', 'Non-profit organisations only charge VAT when registered.')}
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/admin/collections/tax-types"
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {t('settings.manageTaxTypes', 'Manage tax types')}
+              </Link>
+              <button
+                type="button"
+                onClick={() => navigate('/settings/features')}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {t('settings.salesSettings', 'Sales & purchase modules')}
+              </button>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {/* ── Inventory ────────────────────────────────────────── */}
+      {activeSection === 'inventory' && (
+        <Section
+          title={t('settings.inventorySettings', 'Inventory')}
+          subtitle={t(
+            'settings.inventorySettingsSubtitle',
+            'Items, stock movements and valuation for this company.',
+          )}
+          icon={Boxes}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              {companyConfiguration.isModuleEnabled('inventory')
+                ? t('settings.inventoryOn', 'Inventory is enabled for this company.')
+                : t('settings.inventoryOff', 'Inventory is disabled. Enable it under Features & Modules to use items and stock.')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/inventory')}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {t('settings.openInventory', 'Open inventory')}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/settings/transactions')}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {t('settings.stockDocuments', 'Stock documents')}
+              </button>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {/* ── Fixed Assets ─────────────────────────────────────── */}
+      {activeSection === 'fixed-assets' && (
+        <Section
+          title={t('settings.fixedAssetsSettings', 'Fixed Assets')}
+          subtitle={t(
+            'settings.fixedAssetsSettingsSubtitle',
+            'Asset register, depreciation and disposal.',
+          )}
+          icon={Building2}
+        >
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              {companyConfiguration.isModuleEnabled('fixedAssets')
+                ? t('settings.fixedAssetsOn', 'Fixed assets are enabled for this company.')
+                : t('settings.fixedAssetsOff', 'Fixed assets are disabled. Enable the module to register and depreciate assets.')}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/fixed-assets')}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {t('settings.openFixedAssets', 'Asset register')}
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/reports/depreciation-schedule')}
+                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+              >
+                {t('settings.depreciationSchedule', 'Depreciation schedule')}
+              </button>
+            </div>
+          </div>
+        </Section>
+      )}
+
+      {/* ── Users ────────────────────────────────────────────── */}
+      {activeSection === 'users' && (
+        <Section
+          title={t('settings.users', 'Users')}
+          subtitle={t('settings.usersSubtitle', 'People with access to this company.')}
+          icon={Users}
+          action={<AddUserButton tenantId={tenantId} t={t} />}
+        >
+          <CompanyUsersPanel tenantId={tenantId} t={t} />
+        </Section>
+      )}
+
+      {/* ── Roles & Permissions ──────────────────────────────── */}
+      {activeSection === 'roles' && (
+        <Section
+          title={t('settings.rolesPermissions', 'Roles & Permissions')}
+          subtitle={t(
+            'settings.rolesPermissionsSubtitle',
+            'Granular, company-specific access control. Company Administrators can configure their own company.',
+          )}
+          icon={ShieldCheck}
+          hasChanges={false}
+          onSave={() => void saveRoles()}
+        >
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="text-xs font-medium text-slate-500">
+                  {t('settings.role', 'Role')}
+                </label>
+                <select
+                  value={selectedRole}
+                  onChange={(e) => setSelectedRole(e.target.value)}
+                  className="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-sm"
+                >
+                  {COMPANY_ROLES.map((role) => (
+                    <option key={role} value={role}>
+                      {ROLE_LABELS[role] ?? role}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-medium text-slate-500">
+                  {t('settings.resource', 'Resource')}
+                </label>
+                <select
+                  value={selectedResource}
+                  onChange={(e) => setSelectedResource(e.target.value)}
+                  className="mt-1 h-9 w-full rounded border border-slate-300 px-3 text-sm"
+                >
+                  {RESOURCES.map((resource) => (
+                    <option key={resource} value={resource}>
+                      {resource.replace(/-/g, ' ')}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200">
+              <div className="border-b border-slate-100 px-4 py-3">
+                <h3 className="text-sm font-semibold text-slate-800">
+                  {ROLE_LABELS[selectedRole] ?? selectedRole} · {selectedResource.replace(/-/g, ' ')}
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {t(
+                    'settings.permissionHint',
+                    'Allowed actions are enforced on the server for this company, regardless of what the UI shows.',
+                  )}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2 p-4">
+                {PERMISSION_ACTIONS.map((action) => {
+                  const list = rolePermissionsFor(selectedRole)
+                  const active = list.includes(`${selectedResource}:*`) || list.includes(`${selectedResource}:${action}`)
+                  return (
+                    <button
+                      key={action}
+                      type="button"
+                      disabled={!companyConfiguration.canConfigure}
+                      onClick={() => toggleRolePermission(selectedRole, selectedResource, action)}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-medium capitalize ${
+                        active
+                          ? 'border-crimson-600 bg-crimson-600 text-white'
+                          : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50'
+                      }`}
+                    >
+                      {action}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 p-4">
+              <div className="text-xs font-medium text-slate-500">
+                {t('settings.permissionSummary', 'Current permissions for this role')}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-1">
+                {rolePermissionsFor(selectedRole).length === 0 ? (
+                  <span className="text-xs text-slate-400">
+                    {t('settings.noPermissions', 'No permissions granted.')}
+                  </span>
+                ) : (
+                  rolePermissionsFor(selectedRole).map((pattern) => (
+                    <span
+                      key={pattern}
+                      className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] text-slate-600"
+                    >
+                      {pattern}
+                    </span>
+                  ))
+                )}
+              </div>
+            </div>
+            {roleSaving && <p className="text-xs text-slate-500">{t('common.saving', 'Saving…')}</p>}
+          </div>
+        </Section>
+      )}
+
+      {/* ── Approval Workflows ───────────────────────────────── */}
+      {activeSection === 'approvals' && (
+        <Section
+          title={t('settings.approvalWorkflows', 'Approval Workflows')}
+          subtitle={t(
+            'settings.approvalWorkflowsSubtitle',
+            'Only rules with a real workflow are configurable here. Expense claims are the current approval workflow.',
+          )}
+          icon={GitBranch}
+          hasChanges={approvalDirty}
+          onSave={() => void saveApprovals()}
+          onCancel={() =>
+            setApprovalDraft(companyConfiguration.configuration.approvalRules)
+          }
+        >
+          <div className="space-y-4">
+            <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-4">
+              <input
+                type="checkbox"
+                checked={approvalDraft.expenseClaimsRequireApproval}
+                onChange={(e) =>
+                  setApprovalDraft((prev) => ({
+                    ...prev,
+                    expenseClaimsRequireApproval: e.target.checked,
+                  }))
+                }
+                className="mt-0.5 h-4 w-4 accent-crimson-600"
+              />
+              <span>
+                <span className="block text-sm font-medium text-slate-800">
+                  {t('settings.expenseApproval', 'Expense claims require approval')}
+                </span>
+                <span className="block text-xs text-slate-500">
+                  {t(
+                    'settings.expenseApprovalHint',
+                    'Submitted claims must be approved before they can be reimbursed or posted.',
+                  )}
+                </span>
+              </span>
+            </label>
+            <div>
+              <label className="text-xs font-medium text-slate-500">
+                {t('settings.approvalThreshold', 'Approval threshold (Rs.)')}
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="100"
+                value={approvalDraft.expenseClaimsThreshold}
+                onChange={(e) =>
+                  setApprovalDraft((prev) => ({
+                    ...prev,
+                    expenseClaimsThreshold: Number(e.target.value) || 0,
+                  }))
+                }
+                className="mt-1 h-9 w-40 rounded border border-slate-300 px-3 font-mono text-sm"
+              />
+              <p className="mt-1 text-xs text-slate-400">
+                {t('settings.approvalThresholdHint', '0 means every claim requires approval.')}
+              </p>
+            </div>
+            {approvalSaving && <p className="text-xs text-slate-500">{t('common.saving', 'Saving…')}</p>}
+          </div>
+        </Section>
       )}
 
       {/* ── 1. Calendar ──────────────────────────────────────── */}
@@ -1729,7 +2992,7 @@ export default function Settings() {
                   <div className="py-6 text-center text-sm text-slate-400">Loading companies & branches…</div>
                 ) : parentCompanies.length === 0 ? (
                   <div className="rounded-lg border border-dashed border-slate-200 p-6 text-center text-sm text-slate-500">
-                    No companies configured yet. Click "Add Parent Company" to set up your first organization.
+                    No companies configured yet. Click &ldquo;Add Parent Company&rdquo; to set up your first organization.
                   </div>
                 ) : (
                   <div className="space-y-4">
@@ -1803,7 +3066,7 @@ export default function Settings() {
 
                             {children.length === 0 ? (
                               <p className="text-xs text-slate-400 italic py-2">
-                                No sub-companies under {parent.name} yet. Click "Add Sub-Company" above to add one.
+                                No sub-companies under {parent.name} yet. Click &ldquo;Add Sub-Company&rdquo; above to add one.
                               </p>
                             ) : (
                               <div className="overflow-x-auto rounded-lg border border-slate-100">
@@ -2253,201 +3516,6 @@ export default function Settings() {
         )
       })()}
 
-      {/* ── 4. Feature Toggles ───────────────────────────────── */}
-      {activeSection === 'features' && (
-        <Section
-          title={t('settings.featureToggles', 'Feature Toggles')}
-          subtitle={
-            `${payrollEnabled ? 'Payroll ON' : 'Payroll OFF'} · ${bankRecEnabled ? 'Bank Rec ON' : 'Bank Rec OFF'}`
-          }
-          icon={ToggleLeft}
-          hasChanges={featuresDirty}
-          saved={featuresSaved}
-          onSave={() => void persistFeatures()}
-          onCancel={cancelFeatures}
-        >
-          <div className="space-y-4">
-            {/* Payroll System Toggle */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={payrollEnabled}
-                  onChange={(e) => setPayrollEnabled(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm font-medium text-slate-800">{t('settings.payrollSystem', 'Payroll System')}</div>
-                <div className="text-xs text-slate-500">
-                  {payrollEnabled
-                    ? t('settings.payrollEnabledHint', 'Enabled — visible in header switcher and sidebar')
-                    : t('settings.payrollDisabledHint', 'Disabled — hidden from header switcher and sidebar')}
-                </div>
-              </div>
-            </label>
-
-            {/* Bank Reconciliation */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={bankRecEnabled}
-                  onChange={(e) => setBankRecEnabled(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm text-slate-700">Bank Reconciliation</div>
-                <div className="text-xs text-slate-400">
-                  {bankRecEnabled ? 'Enabled — visible in sidebar' : 'Disabled — hidden from sidebar'}
-                </div>
-              </div>
-            </label>
-
-            {/* Simplified Invoice */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={simplifiedInvEnabled}
-                  onChange={(e) => setSimplifiedInvEnabled(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm text-slate-700">Simplified Invoice (VAT Inclusive)</div>
-                <div className="text-xs text-slate-400">
-                  {simplifiedInvEnabled
-                    ? `Shows VAT-inclusive for totals under Rs. ${simplifiedInvThreshold}`
-                    : 'Always show full tax breakdown'}
-                </div>
-              </div>
-            </label>
-            {simplifiedInvEnabled && (
-              <div className="ml-14">
-                <label className="text-xs text-slate-500">Threshold amount (Rs.)</label>
-                <input
-                  type="number"
-                  min="0"
-                  step="100"
-                  value={simplifiedInvThreshold}
-                  onChange={(e) => setSimplifiedInvThreshold(e.target.value)}
-                  className="mt-1 w-32 rounded border border-slate-300 px-3 h-9 font-mono text-sm outline-none focus:border-slate-500"
-                />
-              </div>
-            )}
-
-            {/* Demo seed */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={demoSeedEnabled}
-                  onChange={(e) => setDemoSeedEnabled(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm text-slate-700">Demo seed</div>
-                <div className="text-xs text-slate-400">
-                  {demoSeedEnabled
-                    ? 'Enabled — Setup wizard & Data Management can add demo data'
-                    : 'Disabled — demo data seeding is rejected'}
-                </div>
-              </div>
-            </label>
-
-            {/* Nepali digits */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={nepaliDigitsEnabled}
-                  onChange={(e) => setNepaliDigitsEnabled(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm text-slate-700">{t('settings.nepaliDigits', 'Nepali digits (०१२३)')}</div>
-                <div className="text-xs text-slate-400">
-                  {nepaliDigitsEnabled
-                    ? t(
-                      'settings.nepaliDigitsHintOn',
-                      'Enabled — amounts show Devanagari digits with Indian-style grouping (११,५५,५३८)',
-                    )
-                    : t('settings.nepaliDigitsHint', 'Show amounts with Devanagari digits and Indian-style grouping')}
-                </div>
-              </div>
-            </label>
-
-            {/* Nepali amount-in-words on print */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={nepaliWordsOnPrintEnabled}
-                  onChange={(e) => setNepaliWordsOnPrintEnabled(e.target.checked)}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm text-slate-700">{t('settings.nepaliWords', 'Amount in words in Nepali (on print)')}</div>
-                <div className="text-xs text-slate-400">
-                  {nepaliWordsOnPrintEnabled
-                    ? t(
-                      'settings.nepaliWordsHintOn',
-                      'Enabled — voucher previews and prints show the amount in Nepali words',
-                    )
-                    : t('settings.nepaliWordsHint', 'Amount in words on voucher previews and prints stays in English')}
-                </div>
-              </div>
-            </label>
-
-            {/* Contextual Guidance & Tooltips toggle */}
-            <label className="flex items-center gap-3 cursor-pointer">
-              <div className="relative">
-                <input
-                  type="checkbox"
-                  checked={tooltipEnabled}
-                  onChange={(e) => {
-                    const next = e.target.checked
-                    setTooltipEnabled(next)
-                    setContextTooltips(next)
-                  }}
-                  className="peer sr-only"
-                />
-                <div className="h-6 w-11 rounded-full bg-slate-200 peer-checked:bg-crimson-600 transition-colors" />
-                <div className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5" />
-              </div>
-              <div>
-                <div className="text-sm font-medium text-slate-800">
-                  {t('settings.contextGuidance', 'Contextual Guidance, Helpers & Tooltips')}
-                </div>
-                <div className="text-xs text-slate-500">
-                  {tooltipEnabled
-                    ? t('settings.contextGuidanceOn', 'Enabled by default — displays tutorial banners, workflow tips, and field tooltips across each page.')
-                    : t('settings.contextGuidanceOff', 'Disabled — hides tutorial banners and extra contextual tooltips for an expert-only view.')}
-                </div>
-              </div>
-            </label>
-          </div>
-        </Section>
-      )}
-
-      {/* ── 5. Default Account Assignments (editable) ────────── */}
       {activeSection === 'default-accounts' && (
         <Section
           title={t('settings.defaultAccounts', 'Default Accounts')}

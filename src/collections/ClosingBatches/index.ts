@@ -11,6 +11,7 @@ import {
 import type { CollectionConfig } from 'payload'
 import { extractID } from '@/utilities/extractID'
 import { sumPostedByAccount } from '@/utilities/journalSums'
+import { summarizeOpeningPositions } from '@/utilities/openingPositions'
 import { round2, toNum } from '@/utilities/journalValidation'
 import {
   computeClosingReadiness,
@@ -85,28 +86,61 @@ async function releaseAdvisoryLock(client: any, key: string): Promise<void> {
   try { client.release() } catch { /* ignore */ }
 }
 
+/**
+ * Year-end inputs for one branch: posted ledger movement by account plus the
+ * canonical, provenance-aware opening position.
+ *
+ * Opening positions come from `summarizeOpeningPositions` (the same rules the
+ * balance/report endpoints use) so a posted opening-balance row that is already
+ * represented by its linked posted journal entry is counted exactly once. The
+ * previous hand-rolled version added every posted opening-balance row on top of
+ * the posted journal movement, which double-counted linked rows and inflated
+ * the carry-forward into the successor year.
+ *
+ * The returned `openingByAccount` map is directional (positive = debit,
+ * negative = credit), matching `opening-balances.amount`.
+ */
 async function computeBranchYearEnd(payload: any, branchId: number, sourceFyId: number) {
   const sums = await sumPostedByAccount(payload, {
     tenant: { equals: branchId },
     fiscalYear: { equals: sourceFyId },
   }, true)
+
   const obRes = await payload.find({
     collection: 'opening-balances',
     where: {
       and: [
         { fiscalYear: { equals: sourceFyId } },
         { tenant: { equals: branchId } },
-        { status: { equals: 'posted' } },
       ],
     },
-    limit: 1000,
+    limit: 2000,
     depth: 0,
     overrideAccess: true,
   })
-  const openingByAccount = new Map<number, number>()
-  for (const d of obRes.docs as any[]) {
-    openingByAccount.set(Number(d.account), toNum(d.amount))
-  }
+  const obDocs = (obRes.docs as any[]) || []
+  const linkedJeIds = Array.from(
+    new Set(
+      obDocs
+        .map((d) => {
+          const pj = d.postedJournalEntry
+          const raw = pj && typeof pj === 'object' ? pj.id : pj
+          return raw == null || raw === '' ? null : Number(raw)
+        })
+        .filter((id): id is number => id != null && Number.isFinite(id)),
+    ),
+  )
+  const linkedJes = linkedJeIds.length
+    ? (((await payload.find({
+        collection: 'journal-entries',
+        where: { id: { in: linkedJeIds } },
+        limit: linkedJeIds.length,
+        depth: 0,
+        overrideAccess: true,
+      }))?.docs as any[]) || [])
+    : []
+  const positions = summarizeOpeningPositions(obDocs, linkedJes)
+
   const acctRes = await payload.find({
     collection: 'gl-accounts',
     where: { tenant: { equals: branchId } },
@@ -114,7 +148,23 @@ async function computeBranchYearEnd(payload: any, branchId: number, sourceFyId: 
     depth: 0,
     overrideAccess: true,
   })
-  return { sums, openingByAccount, accounts: acctRes.docs as any[] }
+  const accounts = acctRes.docs as any[]
+
+  const openingByAccount = new Map<number, number>()
+  const hasFyStoreRows = positions.tenantsWithPositions.has(Number(branchId))
+  for (const a of accounts) {
+    const id = Number(a.id)
+    if (!Number.isFinite(id)) continue
+    if (hasFyStoreRows) {
+      // Canonical FY store wins for the whole tenant; no per-account legacy mix.
+      const s = positions.openingSums.get(id)
+      openingByAccount.set(id, round2((s?.debit ?? 0) - (s?.credit ?? 0)))
+    } else {
+      openingByAccount.set(id, round2(toNum(a.openingBalance)))
+    }
+  }
+
+  return { sums, openingByAccount, accounts, positions }
 }
 
 function expectedCarryForward(accounts: any[], sums: Map<number, { debit: number; credit: number }>, openingByAccount: Map<number, number>) {
@@ -122,7 +172,7 @@ function expectedCarryForward(accounts: any[], sums: Map<number, { debit: number
   for (const a of accounts) {
     if (a.type === 'income' || a.type === 'expense') continue
     const s = sums.get(Number(a.id)) || { debit: 0, credit: 0 }
-    const balance = round2((openingByAccount.get(Number(a.id)) ?? toNum(a.openingBalance)) + s.debit - s.credit)
+    const balance = round2((openingByAccount.get(Number(a.id)) ?? 0) + s.debit - s.credit)
     if (Math.abs(balance) >= 0.01) carry.push({ account: Number(a.id), amount: balance })
   }
   return carry
@@ -362,7 +412,7 @@ export const ClosingBatches: CollectionConfig = {
                 for (const a of accounts) {
                   if (a.type !== 'income' && a.type !== 'expense') continue
                   const s = sums.get(Number(a.id)) || { debit: 0, credit: 0 }
-                  const universalBalance = round2((openingByAccount.get(Number(a.id)) ?? toNum(a.openingBalance)) + s.debit - s.credit)
+                  const universalBalance = round2((openingByAccount.get(Number(a.id)) ?? 0) + s.debit - s.credit)
                   if (Math.abs(universalBalance) < 0.01) continue
                   const amt = Math.abs(universalBalance)
                   if (a.type === 'income') {

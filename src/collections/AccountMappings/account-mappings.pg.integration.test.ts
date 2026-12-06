@@ -26,6 +26,9 @@ async function ensureSchema(c: any) {
   await c.query(`ALTER TABLE "gl_accounts" ADD COLUMN IF NOT EXISTS "source_template_account_id" integer REFERENCES "coa_template_accounts"("id") ON DELETE SET NULL`)
   await c.query(`CREATE TABLE IF NOT EXISTS "account_mappings" ("id" serial PRIMARY KEY, "parent_tenant_id" integer, "source_tenant_id" integer, "source_account_id" integer, "parent_template_account_id" integer, "scope" varchar DEFAULT 'branch', "status" varchar DEFAULT 'active', "source" varchar DEFAULT 'manually-mapped', "validation" jsonb DEFAULT '{}'::jsonb, "audit_history" jsonb DEFAULT '[]'::jsonb, "tenant_id" integer, "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL, "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL)`)
   await c.query(`CREATE UNIQUE INDEX IF NOT EXISTS account_mappings_source_account_active_uidx ON "account_mappings" ("source_account_id") WHERE "status" = 'active'`)
+  // The nullable FK is what enables ON DELETE SET NULL; Payload's dev schema
+  // push can restore NOT NULL, so re-assert the migration's intent here.
+  await c.query(`ALTER TABLE "account_mappings" ALTER COLUMN "parent_template_account_id" DROP NOT NULL`)
   // ensure FK on parent_template_account_id
   await c.query(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname='account_mappings_parent_template_account_id_fkey') THEN ALTER TABLE "account_mappings" ADD CONSTRAINT account_mappings_parent_template_account_id_fkey FOREIGN KEY ("parent_template_account_id") REFERENCES "coa_template_accounts"("id") ON DELETE SET NULL; END IF; END $$`)
 }

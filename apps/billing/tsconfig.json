@@ -11,7 +11,11 @@
     "isolatedModules": true,
     "useDefineForClassFields": true,
     "noUnusedLocals": false,
-    "noUnusedParameters": false
+    "noUnusedParameters": false,
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["../../src/lib/*"]
+    }
   },
   "include": ["src"],
   "exclude": ["src/test", "src/lib/__tests__", "src/components/__tests__", "src/**/*.test.ts", "src/**/*.test.tsx", "src/**/*.spec.ts", "src/**/*.spec.tsx"]

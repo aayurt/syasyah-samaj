@@ -22,7 +22,10 @@ export const readAccess: Access<User> = ({ req, id }) => {
     getCollectionIDType({ payload: req.payload, collectionSlug: 'tenants' }),
   )
 
-  const adminTenantAccessIDs = getUserTenantIDs(req.user, 'tenant-admin')
+  const adminTenantAccessIDs = [
+    ...getUserTenantIDs(req.user, 'tenant-admin'),
+    ...getUserTenantIDs(req.user, 'company-admin'),
+  ]
 
   // Use cookie first, fallback to X-Tenant header
   const finalSelectedTenant = selectedTenant || req.headers.get('x-tenant')

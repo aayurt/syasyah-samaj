@@ -1,4 +1,6 @@
 const DB_URL = process.env.DATABASE_URI || process.env.POSTGRES_URL || 'postgresql://postgres:postgres@localhost:5432/syasyah'
+// Fixtures create elevated-role users; the users hook otherwise flattens them to 'user'.
+process.env.SEED_LOCAL = 'true'
 
 import { purgeTestFixtures } from './testFixturesCleanup'
 
@@ -104,8 +106,8 @@ describe('Balance Sheet provenance', () => {
     const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 1000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
     const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -1000, tenant: parent.id, status: 'approved' }, overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2026-01-01', narration: 'OB', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, debit: 1000 }, { account: acctC.id, credit: 1000 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true }, overrideAccess: true })
     // from=2026-02-01 (after start): should count 1000 once
     const res = await computeBS(payload, parent.id, '2026-02-01', '2026-12-31', fy.id)
     expect(res.net).toBe(1000)
@@ -116,8 +118,8 @@ describe('Balance Sheet provenance', () => {
     const ob = await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 500, tenant: parent.id, status: 'approved' }, overrideAccess: true })
     const obC = await payload.create({ collection: 'opening-balances', data: { account: acctC.id, fiscalYear: fy.id, amount: -500, tenant: parent.id, status: 'approved' }, overrideAccess: true })
     const je = await payload.create({ collection: 'journal-entries', data: { date: '2027-01-01', narration: 'OBV', status: 'posted', tenant: parent.id, fiscalYear: fy.id, lines: [{ account: acct.id, debit: 500 }, { account: acctC.id, credit: 500 }], isOpenBalanceEntry: true }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
-    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: ob.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true }, overrideAccess: true })
+    await payload.update({ collection: 'opening-balances', id: obC.id, data: { status: 'posted', postedToJournal: true, postedJournalEntry: je.id }, context: { systemOpeningWrite: true }, overrideAccess: true })
     await payload.update({ collection: 'journal-entries', id: je.id, data: { status: 'void' }, overrideAccess: true })
     // voided: isPosted returns false because linkedJe.status !== 'posted'
     const res = await computeBS(payload, parent.id, '2027-02-01', '2027-12-31', fy.id)
@@ -131,7 +133,7 @@ describe('Balance Sheet provenance', () => {
     const fy = await payload.create({ collection: 'fiscal-years', data: { tenant: parent.id, label: 'BSMISS', startDate: '2029-01-01', endDate: '2029-12-31', status: 'open', isActive: true }, overrideAccess: true })
     let rejected = false
     try {
-      await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 200, tenant: parent.id, status: 'posted', postedToJournal: true, postedJournalEntry: 999998 }, overrideAccess: true })
+      await payload.create({ collection: 'opening-balances', data: { account: acct.id, fiscalYear: fy.id, amount: 200, tenant: parent.id, status: 'posted', postedToJournal: true, postedJournalEntry: 999998 }, context: { systemOpeningWrite: true }, overrideAccess: true })
     } catch (e) { rejected = true }
     expect(rejected).toBe(true)
   })

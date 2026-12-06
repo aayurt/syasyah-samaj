@@ -1,0 +1,777 @@
+{
+  "generatedAt": "2026-12-05T18:05:07.678Z",
+  "source": "apps/billing/src/App.tsx",
+  "counts": {
+    "routes": 74,
+    "nav": 43,
+    "settingsSections": 17
+  },
+  "routes": [
+    {
+      "path": "*",
+      "component": null,
+      "params": false,
+      "element": "<Navigate to=\"/\" replace />"
+    },
+    {
+      "path": "/",
+      "component": "Dashboard",
+      "params": false,
+      "element": "<Dashboard />"
+    },
+    {
+      "path": "/account-mappings",
+      "component": "AccountMappings",
+      "params": false,
+      "element": "<AccountMappings />"
+    },
+    {
+      "path": "/accounts",
+      "component": "React",
+      "params": false,
+      "element": " coaUnifiedUi ? ( <React.Suspense fallback={<div className=\"p-6 text-sm text-slate-500\">Loading chart of accounts…</div>"
+    },
+    {
+      "path": "/accounts/groups",
+      "component": "React",
+      "params": false,
+      "element": " coaUnifiedUi ? ( <React.Suspense fallback={null}> <CoaModulePage tab=\"groups\" /> </React.Suspense> ) : ( <Navigate to=\""
+    },
+    {
+      "path": "/accounts/mappings",
+      "component": "React",
+      "params": false,
+      "element": " coaUnifiedUi ? ( <React.Suspense fallback={null}> <CoaModulePage tab=\"mappings\" /> </React.Suspense> ) : ( <Navigate to"
+    },
+    {
+      "path": "/accounts/templates",
+      "component": "React",
+      "params": false,
+      "element": " coaUnifiedUi ? ( <React.Suspense fallback={null}> <CoaModulePage tab=\"templates\" /> </React.Suspense> ) : ( <Navigate t"
+    },
+    {
+      "path": "/activity",
+      "component": "RecentActivity",
+      "params": false,
+      "element": "<RecentActivity />"
+    },
+    {
+      "path": "/aging",
+      "component": "Aging",
+      "params": false,
+      "element": "<ErrorBoundary><Aging /></ErrorBoundary>"
+    },
+    {
+      "path": "/ai",
+      "component": "AIPage",
+      "params": false,
+      "element": "<AIPage />"
+    },
+    {
+      "path": "/audit",
+      "component": "AuditLog",
+      "params": false,
+      "element": "<ErrorBoundary><AuditLog /></ErrorBoundary>"
+    },
+    {
+      "path": "/bank-reconciliation",
+      "component": "BankReconciliation",
+      "params": false,
+      "element": "<ErrorBoundary><BankReconciliation /></ErrorBoundary>"
+    },
+    {
+      "path": "/data-management",
+      "component": "DataManagement",
+      "params": false,
+      "element": "<DataManagement />"
+    },
+    {
+      "path": "/daybooks",
+      "component": "Daybooks",
+      "params": false,
+      "element": "<ErrorBoundary><Daybooks /></ErrorBoundary>"
+    },
+    {
+      "path": "/expense-claims",
+      "component": "ExpenseClaims",
+      "params": false,
+      "element": "<ExpenseClaims />"
+    },
+    {
+      "path": "/fixed-assets",
+      "component": "FixedAssets",
+      "params": false,
+      "element": "<FixedAssets />"
+    },
+    {
+      "path": "/inventory",
+      "component": "Items",
+      "params": false,
+      "element": "<Items />"
+    },
+    {
+      "path": "/journal",
+      "component": "Journal",
+      "params": false,
+      "element": "<Journal />"
+    },
+    {
+      "path": "/members",
+      "component": "Members",
+      "params": false,
+      "element": "<Members />"
+    },
+    {
+      "path": "/membership-types",
+      "component": "MembershipTypes",
+      "params": false,
+      "element": "<MembershipTypes />"
+    },
+    {
+      "path": "/opening-balances",
+      "component": "SetupOpeningBalances",
+      "params": false,
+      "element": "<ErrorBoundary><SetupOpeningBalances /></ErrorBoundary>"
+    },
+    {
+      "path": "/parties",
+      "component": "Parties",
+      "params": false,
+      "element": "<Parties />"
+    },
+    {
+      "path": "/payroll",
+      "component": "Payroll",
+      "params": false,
+      "element": "<Payroll />"
+    },
+    {
+      "path": "/payroll/batch",
+      "component": "PayrollBatch",
+      "params": false,
+      "element": "<PayrollBatch />"
+    },
+    {
+      "path": "/payroll/employees",
+      "component": "Payroll",
+      "params": false,
+      "element": "<Payroll initialTab=\"employees\" />"
+    },
+    {
+      "path": "/payroll/groups",
+      "component": "PayrollGroups",
+      "params": false,
+      "element": "<PayrollGroups />"
+    },
+    {
+      "path": "/payroll/registers",
+      "component": "PayrollRegisters",
+      "params": false,
+      "element": "<PayrollRegisters />"
+    },
+    {
+      "path": "/payroll/reports",
+      "component": "PayrollReports",
+      "params": false,
+      "element": "<PayrollReports />"
+    },
+    {
+      "path": "/payroll/settings",
+      "component": "PayrollSettings",
+      "params": false,
+      "element": "<PayrollSettings />"
+    },
+    {
+      "path": "/payroll/settings",
+      "component": "PayrollSettingsPage",
+      "params": false,
+      "element": "<PayrollSettingsPage />"
+    },
+    {
+      "path": "/posting",
+      "component": "Posting",
+      "params": false,
+      "element": "<Posting />"
+    },
+    {
+      "path": "/recurring-billing",
+      "component": "RecurringBilling",
+      "params": false,
+      "element": "<RecurringBilling />"
+    },
+    {
+      "path": "/reports",
+      "component": "ReportsHub",
+      "params": false,
+      "element": "<ReportsHub />"
+    },
+    {
+      "path": "/reports/balance-sheet",
+      "component": "BalanceSheet",
+      "params": false,
+      "element": "<ErrorBoundary><BalanceSheet /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/bank-statement",
+      "component": "BankStatement",
+      "params": false,
+      "element": "<ErrorBoundary><BankStatement /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/cash-flow",
+      "component": "CashFlowStatement",
+      "params": false,
+      "element": "<ErrorBoundary><CashFlowStatement /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/cash-statement",
+      "component": "CashStatement",
+      "params": false,
+      "element": "<ErrorBoundary><CashStatement /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/consolidated-balance-sheet",
+      "component": "ConsolidatedBalanceSheet",
+      "params": false,
+      "element": "<ErrorBoundary><ConsolidatedBalanceSheet /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/consolidated-profit-loss",
+      "component": "ConsolidatedProfitLoss",
+      "params": false,
+      "element": "<ErrorBoundary><ConsolidatedProfitLoss /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/consolidated-trial-balance",
+      "component": "ConsolidatedTrialBalance",
+      "params": false,
+      "element": "<ErrorBoundary><ConsolidatedTrialBalance /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/depreciation-schedule",
+      "component": "DepreciationSchedule",
+      "params": false,
+      "element": "<ErrorBoundary><DepreciationSchedule /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/donation-summary",
+      "component": "DonationSummary",
+      "params": false,
+      "element": "<ErrorBoundary><DonationSummary /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/expense-category",
+      "component": "ExpenseCategory",
+      "params": false,
+      "element": "<ErrorBoundary><ExpenseCategory /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/fixed-asset-summary",
+      "component": "FixedAssetSummary",
+      "params": false,
+      "element": "<ErrorBoundary><FixedAssetSummary /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/general-ledger",
+      "component": "GeneralLedger",
+      "params": false,
+      "element": "<ErrorBoundary><GeneralLedger /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/income-category",
+      "component": "IncomeCategory",
+      "params": false,
+      "element": "<ErrorBoundary><IncomeCategory /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/inventory-valuation",
+      "component": "InventoryValuation",
+      "params": false,
+      "element": "<ErrorBoundary><InventoryValuation /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/low-stock",
+      "component": "LowStockSummary",
+      "params": false,
+      "element": "<LowStockSummary />"
+    },
+    {
+      "path": "/reports/membership-fee-collection",
+      "component": "MembershipFeeCollection",
+      "params": false,
+      "element": "<ErrorBoundary><MembershipFeeCollection /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/party-statement",
+      "component": "PartyStatement",
+      "params": false,
+      "element": "<ErrorBoundary><PartyStatement /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/payables",
+      "component": "Payables",
+      "params": false,
+      "element": "<ErrorBoundary><Payables /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/pnl",
+      "component": "ProfitLoss",
+      "params": false,
+      "element": "<ErrorBoundary><ProfitLoss /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/purchase",
+      "component": "PurchaseReport",
+      "params": false,
+      "element": "<ErrorBoundary><PurchaseReport /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/receivables",
+      "component": "Receivables",
+      "params": false,
+      "element": "<ErrorBoundary><Receivables /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/sales",
+      "component": "SalesReport",
+      "params": false,
+      "element": "<ErrorBoundary><SalesReport /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/stock-quantity",
+      "component": "StockQuantity",
+      "params": false,
+      "element": "<ErrorBoundary><StockQuantity /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/tax-purchase",
+      "component": "TaxPurchase",
+      "params": false,
+      "element": "<ErrorBoundary><TaxPurchase /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/tax-reconciliation",
+      "component": "TaxReconciliation",
+      "params": false,
+      "element": "<ErrorBoundary><TaxReconciliation /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/tax-sales",
+      "component": "TaxSales",
+      "params": false,
+      "element": "<ErrorBoundary><TaxSales /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/tax-summary",
+      "component": "TaxSummary",
+      "params": false,
+      "element": "<ErrorBoundary><TaxSummary /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/taxable-purchases-supplier",
+      "component": "TaxablePurchasesPerSupplier",
+      "params": false,
+      "element": "<ErrorBoundary><TaxablePurchasesPerSupplier /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/taxable-sales-customer",
+      "component": "TaxableSalesPerCustomer",
+      "params": false,
+      "element": "<ErrorBoundary><TaxableSalesPerCustomer /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/transaction-health",
+      "component": "TransactionHealth",
+      "params": false,
+      "element": "<ErrorBoundary><TransactionHealth /></ErrorBoundary>"
+    },
+    {
+      "path": "/reports/vat-register",
+      "component": "VatRegister",
+      "params": false,
+      "element": "<ErrorBoundary><VatRegister /></ErrorBoundary>"
+    },
+    {
+      "path": "/settings",
+      "component": "Settings",
+      "params": false,
+      "element": "<Settings />"
+    },
+    {
+      "path": "/settings/:section",
+      "component": "Settings",
+      "params": true,
+      "element": "<Settings />"
+    },
+    {
+      "path": "/setup",
+      "component": "SetupWizard",
+      "params": false,
+      "element": "<SetupWizard />"
+    },
+    {
+      "path": "/transaction-entry",
+      "component": null,
+      "params": false,
+      "element": "<Navigate to=\"/vouchers/new/journal-voucher\" replace />"
+    },
+    {
+      "path": "/transfers",
+      "component": "Transfers",
+      "params": false,
+      "element": "<Transfers />"
+    },
+    {
+      "path": "/trial-balance",
+      "component": "TrialBalance",
+      "params": false,
+      "element": "<ErrorBoundary><TrialBalance /></ErrorBoundary>"
+    },
+    {
+      "path": "/vouchers",
+      "component": "Vouchers",
+      "params": false,
+      "element": " <ErrorBoundary> <Vouchers /> </ErrorBoundary> "
+    },
+    {
+      "path": "/vouchers",
+      "component": "Vouchers",
+      "params": false,
+      "element": "<Vouchers />"
+    },
+    {
+      "path": "/vouchers/edit/:id",
+      "component": "VoucherForm",
+      "params": true,
+      "element": "<ErrorBoundary><VoucherForm mode=\"edit\" /></ErrorBoundary>"
+    },
+    {
+      "path": "/vouchers/new/:docType?",
+      "component": "VoucherForm",
+      "params": true,
+      "element": "<VoucherForm mode=\"create\" />"
+    }
+  ],
+  "nav": [
+    {
+      "to": "/",
+      "label": "Dashboard",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/vouchers/new/journal-voucher",
+      "label": "All Transactions",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/transfers",
+      "label": "Transfers",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/posting",
+      "label": "Posting",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/daybooks",
+      "label": "Daybook",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/parties",
+      "label": "Parties",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/members",
+      "label": "Members",
+      "centralOnly": false,
+      "feature": "membership",
+      "disabled": false
+    },
+    {
+      "to": "/recurring-billing",
+      "label": "Billing",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/expense-claims",
+      "label": "Expenses",
+      "centralOnly": false,
+      "feature": "expenses",
+      "disabled": false
+    },
+    {
+      "to": "/inventory",
+      "label": "Inventory",
+      "centralOnly": false,
+      "feature": "inventory",
+      "disabled": false
+    },
+    {
+      "to": "/bank-reconciliation",
+      "label": "Bank Management",
+      "centralOnly": false,
+      "feature": "bankReconciliationEnabled",
+      "disabled": false
+    },
+    {
+      "to": "/fixed-assets",
+      "label": "Fixed Assets",
+      "centralOnly": false,
+      "feature": "fixedAssets",
+      "disabled": false
+    },
+    {
+      "to": "/reports/fixed-asset-summary",
+      "label": "Fixed Asset Summary",
+      "centralOnly": false,
+      "feature": "fixedAssets",
+      "disabled": false
+    },
+    {
+      "to": "/reports/depreciation-schedule",
+      "label": "Depreciation Schedule",
+      "centralOnly": false,
+      "feature": "fixedAssets",
+      "disabled": false
+    },
+    {
+      "to": "/reports/membership-fee-collection",
+      "label": "Membership Fee Collection",
+      "centralOnly": false,
+      "feature": "membership",
+      "disabled": false
+    },
+    {
+      "to": "/reports/donation-summary",
+      "label": "Donation Summary",
+      "centralOnly": false,
+      "feature": "donations",
+      "disabled": false
+    },
+    {
+      "to": "/accounts",
+      "label": "Chart of Accounts",
+      "centralOnly": false,
+      "feature": "coaUnifiedUi",
+      "disabled": false
+    },
+    {
+      "to": "/accounts",
+      "label": "Accounts",
+      "centralOnly": false,
+      "feature": "coaLegacyUi",
+      "disabled": false
+    },
+    {
+      "to": "/account-mappings",
+      "label": "Account Mappings",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/opening-balances",
+      "label": "Opening Balances",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/membership-types",
+      "label": "Membership Types",
+      "centralOnly": false,
+      "feature": "membership",
+      "disabled": false
+    },
+    {
+      "to": "/trial-balance",
+      "label": "Trial Balance",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/reports/consolidated-trial-balance",
+      "label": "Consolidated Trial Balance",
+      "centralOnly": true,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/reports/consolidated-balance-sheet",
+      "label": "Consolidated Balance Sheet",
+      "centralOnly": true,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/reports/consolidated-profit-loss",
+      "label": "Consolidated Profit & Loss",
+      "centralOnly": true,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/reports/pnl",
+      "label": "Profit & Loss",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/reports/balance-sheet",
+      "label": "Balance Sheet",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/reports",
+      "label": "Reports",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/audit",
+      "label": "Audit Log",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/data-management",
+      "label": "Data Management",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/approvals",
+      "label": "Approvals",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": true
+    },
+    {
+      "to": "/ai",
+      "label": "AI Import",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/activity",
+      "label": "Recent Activity",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/settings",
+      "label": "Settings",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll",
+      "label": "Payroll Runs",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll",
+      "label": "Payroll Runs",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll/groups",
+      "label": "Payroll Groups",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll/batch",
+      "label": "Payroll Batch",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll/employees",
+      "label": "Employees",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll/registers",
+      "label": "Statutory Registers",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll/reports",
+      "label": "Payroll Reports",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/payroll/settings",
+      "label": "Payroll Settings",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    },
+    {
+      "to": "/",
+      "label": "Switch to Accounting",
+      "centralOnly": false,
+      "feature": null,
+      "disabled": false
+    }
+  ],
+  "settingsSections": [
+    "company",
+    "features",
+    "transactions",
+    "accounting",
+    "fiscal",
+    "calendar",
+    "tax",
+    "inventory",
+    "fixed-assets",
+    "users",
+    "roles",
+    "approvals",
+    "default-accounts",
+    "coa",
+    "sequences",
+    "language",
+    "account"
+  ]
+}

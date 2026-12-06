@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Download, FileText, Printer, FileSearch } from 'lucide-react'
 import { api } from '../lib/api'
 import { useNavigate } from 'react-router-dom'
@@ -9,7 +9,10 @@ import DataStatus from '../components/DataStatus'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
-import type { AgingResponse, AgingRow } from '../lib/types'
+import { useSortSearch } from '../lib/useSortSearch'
+import type { AgingResponse, AgingRow, AgingParty } from '../lib/types'
+import SearchBox from '../components/SearchBox'
+import SortableTh from '../components/SortableTh'
 
 const BUCKETS = ['0-30', '31-60', '61-90', '90+'] as const
 
@@ -50,6 +53,22 @@ export default function Aging() {
     (r) => r.party.id === selected,
   ) ?? []
 
+  const parties = useMemo<AgingParty[]>(() => data?.parties ?? [], [data])
+
+  // Party search + per-column sort. The footer totals always come from
+  // `data.totals` — the whole set — so they stay a true control total even
+  // while the list below them is filtered or re-ordered.
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<AgingParty>(parties, {
+    searchable: (p) => `${p.party.name} ${p.party.id}`,
+    valueOf: (p, key) => {
+      if (key === 'party') return p.party.name
+      if (key === 'total') return p.total
+      const bucket = BUCKETS.find((b) => b === key)
+      return bucket ? p.buckets[bucket] ?? 0 : ''
+    },
+    defaultSort: { key: 'total', dir: 'desc' },
+  })
+
   const pdf = () => {
     if (!data) return
     exportReportPdf({
@@ -62,7 +81,7 @@ export default function Aging() {
       tables: [
         {
           columns: ['Party', ...BUCKETS, 'Total'],
-          rows: data.parties.map((p) => [
+          rows: visible.map((p) => [
             p.party.name,
             ...BUCKETS.map((b) => p.buckets[b] ?? ''),
             p.total,
@@ -100,11 +119,16 @@ export default function Aging() {
             ))}
           </div>
           <div className="print:hidden flex items-center gap-2">
+            <SearchBox
+              value={query}
+              onChange={setQuery}
+              placeholder={t('aging.searchPlaceholder', 'Search party…')}
+            />
             <button
               onClick={() => {
                 if (!data) return
                 downloadCsv(`aging-${side}.csv`, ['Party', ...BUCKETS, 'Total'],
-                  data.parties.map((p) => [p.party.name, ...BUCKETS.map((b) => p.buckets[b] || 0), p.total]))
+                  visible.map((p) => [p.party.name, ...BUCKETS.map((b) => p.buckets[b] || 0), p.total]))
               }}
               disabled={!data}
               className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
@@ -156,24 +180,31 @@ export default function Aging() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-4 py-2">{t('aging.party', 'Party')}</th>
+              <SortableTh label={t('aging.party', 'Party')} sortKey="party" sort={sort} onSort={toggleSort} />
               {BUCKETS.map((b) => (
-                <th key={b} className="px-4 py-2 text-right">
-                  {b} days
-                </th>
+                <SortableTh
+                  key={b}
+                  label={t('aging.bucketDays', '{bucket} days').replace('{bucket}', b)}
+                  sortKey={b}
+                  sort={sort}
+                  onSort={toggleSort}
+                  align="right"
+                />
               ))}
-              <th className="px-4 py-2 text-right">{t('aging.total', 'Total')}</th>
+              <SortableTh label={t('aging.total', 'Total')} sortKey="total" sort={sort} onSort={toggleSort} align="right" />
             </tr>
           </thead>
           <tbody>
-            {(!data || data.parties.length === 0) && (
+            {(!data || visible.length === 0) && (
               <tr>
                 <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
-                  {t('bankRec.noData', 'No data yet.')}
+                  {query
+                    ? t('aging.noRowsMatch', 'No parties match this search.')
+                    : t('bankRec.noData', 'No data yet.')}
                 </td>
               </tr>
             )}
-            {data?.parties.map((p) => (
+            {visible.map((p) => (
               <tr
                 key={p.party.id}
                 className={`border-b border-slate-50 hover:bg-slate-50 ${
@@ -219,7 +250,7 @@ export default function Aging() {
               </tr>
             ))}
           </tbody>
-          {data && data.parties.length > 0 && (
+          {data && parties.length > 0 && (
             <tfoot>
               <tr className="border-t border-slate-200 bg-slate-50">
                 <td className="px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-600">
@@ -249,7 +280,7 @@ export default function Aging() {
         <div className="mt-6 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div className="text-sm font-medium text-slate-700">
-              {t('bankRec.title', 'Open documents')} — {rows[0]?.party.name ?? ''}
+              {t('aging.openDocuments', 'Open documents')} — {rows[0]?.party.name ?? ''}
             </div>
             <button
               onClick={() => setSelected(null)}

@@ -209,3 +209,120 @@ describe('COA Master Validation — validateAccountData', () => {
     expect(result.valid).toBe(true)
   })
 })
+
+describe('Opening Balance Workflow — balance tolerance and accumulation', () => {
+  const line = (over: Record<string, unknown> = {}) => ({
+    accountId: 101,
+    accountCode: '1010',
+    accountName: 'Cash',
+    amount: 100,
+    isPosting: true,
+    isActive: true,
+    ...over,
+  })
+
+  it('accepts a balanced multi-line batch', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 101, accountCode: '1010', amount: 125000.5 }),
+        line({ accountId: 201, accountCode: '2010', amount: -80000 }),
+        line({ accountId: 301, accountCode: '3010', amount: -45000.5 }),
+      ],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.valid).toBe(true)
+  })
+
+  it('accepts a float difference of exactly 0.01 (round2 boundary)', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 101, accountCode: '1010', amount: 100.01 }),
+        line({ accountId: 102, accountCode: '2010', amount: -100 }),
+      ],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.issues.some((i) => i.code === 'OPEN-010')).toBe(false)
+  })
+
+  it('rejects a difference of 0.02 (just over tolerance)', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 101, accountCode: '1010', amount: 100.02 }),
+        line({ accountId: 102, accountCode: '2010', amount: -100 }),
+      ],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.issues.some((i) => i.code === 'OPEN-010')).toBe(true)
+  })
+
+  it('reports OPEN-010 once for the whole batch, not per line', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 101, accountCode: '1010', amount: 10 }),
+        line({ accountId: 102, accountCode: '1020', amount: -5 }),
+        line({ accountId: 201, accountCode: '2010', amount: -1 }),
+      ],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.issues.filter((i) => i.code === 'OPEN-010')).toHaveLength(1)
+  })
+
+  it('parses numeric strings before checking the balance', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 101, accountCode: '1010', amount: '1000.25' }),
+        line({ accountId: 102, accountCode: '2010', amount: '-1000.25' }),
+      ],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.valid).toBe(true)
+  })
+
+  it('detects duplicate account ids when no account code is supplied', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 42, accountCode: '', amount: 10 }),
+        line({ accountId: 42, accountCode: '', amount: -10 }),
+      ],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.issues.some((i) => i.code === 'OPEN-009')).toBe(true)
+  })
+
+  it('accumulates independent violations instead of stopping at the first', () => {
+    const result = validateOpeningBatch({
+      lines: [
+        line({ accountId: 101, accountCode: '1010', amount: 10, isPosting: false }),
+        line({ accountId: 102, accountCode: '2010', amount: -10, isActive: false }),
+      ],
+      fiscalYearStatus: 'closed',
+      existingBatch: true,
+      postingAllowed: false,
+    })
+    expect(result.valid).toBe(false)
+    expect(new Set(result.issues.map((i) => i.code))).toEqual(
+      new Set(['OPEN-001', 'OPEN-002', 'OPEN-004', 'OPEN-005', 'OPEN-011']),
+    )
+  })
+
+  it('keeps every issue actionable (code, field, message, suggestion)', () => {
+    const result = validateOpeningBatch({
+      lines: [line({ accountId: 101, accountCode: '1010', amount: 5 })],
+      fiscalYearStatus: 'open',
+      postingAllowed: true,
+    })
+    expect(result.issues.length).toBeGreaterThan(0)
+    for (const issue of result.issues) {
+      expect(issue.code).toMatch(/^OPEN-/)
+      expect(issue.field.length).toBeGreaterThan(0)
+      expect(issue.message.length).toBeGreaterThan(0)
+      expect(issue.suggestion).toBeTruthy()
+    }
+  })
+})

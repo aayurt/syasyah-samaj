@@ -62,7 +62,9 @@ export default function MembershipFeeCollection() {
         const typeId = typeof m.membershipType === 'number' || typeof m.membershipType === 'string'
           ? String(m.membershipType)
           : (m.membershipType?.id ?? null)
-        const mtype = typeId ? typeMap.get(typeId) : null
+        // typeMap is keyed by string ids; populated relations yield a
+        // numeric id, so normalise before lookup or the fee resolves to 0.
+        const mtype = typeId != null ? typeMap.get(String(typeId)) : null
         return {
           id: m.id,
           memberId: m.memberId || '',
@@ -87,8 +89,13 @@ export default function MembershipFeeCollection() {
 
   const filtered = useMemo(() =>
     rows.filter((r) => {
-      if (from && r.joinedDate && r.joinedDate < from) return false
-      if (to && r.joinedDate && r.joinedDate > to) return false
+      // joinedDate is a full ISO timestamp; compare date-only so a member
+      // joining on the `to` date isn't dropped by the time suffix. A member
+      // with no join date can't be placed in (or out of) the range, so drop
+      // them while a range is active rather than inflating the totals.
+      const joined = r.joinedDate ? r.joinedDate.slice(0, 10) : ''
+      const hasRange = Boolean(from || to)
+      if (hasRange && (!joined || (from && joined < from) || (to && joined > to))) return false
       if (paymentStatusFilter !== 'all' && r.paymentStatus !== paymentStatusFilter) return false
       if (query && !`${r.fullName} ${r.memberId} ${r.email} ${r.phoneNumber}`.toLowerCase().includes(query.toLowerCase())) return false
       return true
@@ -139,6 +146,10 @@ export default function MembershipFeeCollection() {
       titleKey="reports.membershipFeeCollection"
       description={t('reports.membershipFeeCollectionDesc', 'Member fee payment status and renewal dates')}
       descriptionKey="reports.membershipFeeCollectionDesc"
+      note={t(
+        'reports.membershipFeeCollectionNote',
+        'The date range filters by the date each member joined. Renewal Date is when that member’s current fee period ends — it is shown per member and does not drive the date filter.',
+      )}
       backTo="/reports"
       loading={loading}
       error={error}
@@ -163,10 +174,10 @@ export default function MembershipFeeCollection() {
                 onChange={(e) => setPaymentStatusFilter(e.target.value)}
                 className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-hidden"
               >
-                <option value="all">All Payment Status</option>
-                <option value="paid">Paid</option>
-                <option value="unpaid">Unpaid</option>
-                <option value="overdue">Overdue</option>
+                <option value="all">{t('reports.allPaymentStatus', 'All Payment Status')}</option>
+                <option value="paid">{t('reports.paid', 'Paid')}</option>
+                <option value="unpaid">{t('reports.unpaid', 'Unpaid')}</option>
+                <option value="overdue">{t('reports.overdue', 'Overdue')}</option>
               </select>
             </div>
           }
@@ -179,6 +190,7 @@ export default function MembershipFeeCollection() {
               <ReportBreakdownBar
                 title={t('reports.collectionStatus', 'Membership Dues Collection Status')}
                 totalLabel={t('reports.memberRoster', 'Total Members')}
+                formatValue={(v) => String(Math.round(v))}
                 segments={[
                   { label: t('reports.paid', 'Paid Up-to-date'), value: totals.paid, color: 'bg-emerald-500' },
                   { label: t('reports.unpaid', 'Unpaid Current'), value: totals.unpaid, color: 'bg-amber-500' },
@@ -193,7 +205,9 @@ export default function MembershipFeeCollection() {
                 percentage={totals.totalMembers > 0 ? (totals.paid / totals.totalMembers) * 100 : 0}
                 statusColor="text-emerald-700"
                 barColor="bg-emerald-500"
-                description={`${totals.paid} of ${totals.totalMembers} active roster members current on dues`}
+                description={t('reports.memberDuesCurrent', '{{paid}} of {{total}} active roster members current on dues')
+                  .replace('{{paid}}', String(totals.paid))
+                  .replace('{{total}}', String(totals.totalMembers))}
               />
             </div>
           </div>

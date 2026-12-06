@@ -57,9 +57,12 @@ export const isBillingUser = (user: User | null | undefined): boolean =>
  */
 export const resolveScopedTenant = (
   req: PayloadRequest,
-  explicit?: string | null,
+  explicit?: string | number | null,
 ): string | undefined => {
-  if (isCentralUser(req.user)) return explicit || undefined
+  // Callers pass either the raw query-string value (string) or a numeric id
+  // from a request body — normalise both to the string form used in `where`
+  // clauses and returned to clients.
+  if (isCentralUser(req.user)) return explicit != null && explicit !== '' ? String(explicit) : undefined
   const id = userTenantId(req.user)
   return id !== undefined ? String(id) : undefined
 }

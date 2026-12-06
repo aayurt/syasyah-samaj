@@ -5,7 +5,7 @@ import { isBillingUser, isCentralUser, isIllakaUser, resolveScopedTenant, userTe
 import type { CollectionConfig } from 'payload'
 import { assignTenant } from '@/utilities/tenantScope'
 import { extractID } from '@/utilities/extractID'
-import { resolveUserAccountingEntityId } from '@/utilities/accountingEntity'
+import { resolveRequestAccountingEntityId } from '@/utilities/accountingEntity'
 import {
   computeMappingValidation,
   isMappingActivatable,
@@ -35,18 +35,21 @@ export const AccountMappings: CollectionConfig = {
   access: {
     // Central users manage mappings only for their own parent accounting entity
     // and its children. Branch/illaka users are read-only on their own tenant.
+    // Super-admins seeded without a tenant assignment have no single entity:
+    // they keep org-wide access and the client scopes the list by company,
+    // instead of the whole page failing with "No accounting entity".
     create: async ({ req, data }: any) => {
       if (!isCentralUser(req.user)) return false
-      const entity = await resolveUserAccountingEntityId(req.payload, req.user)
-      if (!entity) return false
+      const entity = await resolveRequestAccountingEntityId(req.payload, req)
       const pt = data?.parentTenant ? extractID(data.parentTenant) : undefined
+      if (entity == null || entity === '') return pt != null
       return pt != null && String(pt) === String(entity)
     },
     read: async ({ req }: any) => {
       if (!req.user) return false
       if (isCentralUser(req.user)) {
-        const entity = await resolveUserAccountingEntityId(req.payload, req.user)
-        return entity ? { parentTenant: { equals: entity } } : false
+        const entity = await resolveRequestAccountingEntityId(req.payload, req)
+        return entity ? { parentTenant: { equals: entity } } : true
       }
       if (isIllakaUser(req.user) || req.user.role === 'viewer') {
         const id = userTenantId(req.user)
@@ -56,8 +59,9 @@ export const AccountMappings: CollectionConfig = {
     },
     update: async ({ req, id }: any) => {
       if (!isCentralUser(req.user)) return false
-      const entity = await resolveUserAccountingEntityId(req.payload, req.user)
-      if (!entity || !id) return false
+      if (!id) return false
+      const entity = await resolveRequestAccountingEntityId(req.payload, req)
+      if (entity == null || entity === '') return true
       try {
         const doc = await req.payload.findByID({ collection: 'account-mappings', id, depth: 0, overrideAccess: true })
         return String((doc as any)?.parentTenant && (typeof (doc as any).parentTenant === 'object' ? (doc as any).parentTenant.id : (doc as any).parentTenant)) === String(entity)
@@ -67,8 +71,9 @@ export const AccountMappings: CollectionConfig = {
     },
     delete: async ({ req, id }: any) => {
       if (!isCentralUser(req.user)) return false
-      const entity = await resolveUserAccountingEntityId(req.payload, req.user)
-      if (!entity || !id) return false
+      if (!id) return false
+      const entity = await resolveRequestAccountingEntityId(req.payload, req)
+      if (entity == null || entity === '') return true
       try {
         const doc = await req.payload.findByID({ collection: 'account-mappings', id, depth: 0, overrideAccess: true })
         return String((doc as any)?.parentTenant && (typeof (doc as any).parentTenant === 'object' ? (doc as any).parentTenant.id : (doc as any).parentTenant)) === String(entity)
@@ -90,15 +95,17 @@ export const AccountMappings: CollectionConfig = {
         const requestedTenant = searchParams.get('tenant')
         let allowedTenants: string[] | undefined
         if (isCentralUser(req.user)) {
-          const entity = await resolveUserAccountingEntityId(req.payload, req.user)
-          if (!entity) {
-            return Response.json({ error: 'No accounting entity' }, { status: 403 })
-          }
-          // Tenants under this accounting entity (parent + children).
-          const tRes = await req.payload.find({ collection: 'tenants', where: { or: [{ id: { equals: entity } }, { parent: { equals: entity } }] }, limit: 2000, depth: 0, overrideAccess: true })
-          allowedTenants = (tRes.docs as any[]).map((t) => String(t.id))
-          if (requestedTenant && !allowedTenants.includes(String(requestedTenant))) {
-            return Response.json({ error: 'Forbidden' }, { status: 403 })
+          // Falls back to the requested company for central users without a
+          // tenant assignment (seeded super-admin); otherwise the page 403'd
+          // with "No accounting entity" before it could load anything.
+          const entity = await resolveRequestAccountingEntityId(req.payload, req, requestedTenant)
+          if (entity) {
+            // Tenants under this accounting entity (parent + children).
+            const tRes = await req.payload.find({ collection: 'tenants', where: { or: [{ id: { equals: entity } }, { parent: { equals: entity } }] }, limit: 2000, depth: 0, overrideAccess: true })
+            allowedTenants = (tRes.docs as any[]).map((t) => String(t.id))
+            if (requestedTenant && !allowedTenants.includes(String(requestedTenant))) {
+              return Response.json({ error: 'Forbidden' }, { status: 403 })
+            }
           }
         } else {
           const id = userTenantId(req.user)
@@ -132,7 +139,15 @@ export const AccountMappings: CollectionConfig = {
             })
           : { docs: [] }
         const mappedSet = new Set((mappingRes.docs as any[]).map((m) => String(m.sourceAccount)))
-        const unmapped = accounts.filter((a) => !mappedSet.has(String(a.id)))
+        // Only mappable posting accounts are actionable: group/heading rows and
+        // inactive accounts cannot be posted to, so they would only clutter the
+        // page's "unmapped" list (and the create form).
+        const unmapped = accounts.filter(
+          (a) =>
+            a.postingAllowed !== false &&
+            a.active !== false &&
+            !mappedSet.has(String(a.id)),
+        )
         return Response.json({ docs: unmapped, total: unmapped.length })
       },
     },

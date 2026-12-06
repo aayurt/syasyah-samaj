@@ -66,6 +66,9 @@ export default defineConfig(({ command }) => ({
   //   - hosted under Payload → /app/ (set via VITE_BASE_PATH or the default)
   //   - bundled into Tauri   → /   (build.mjs sets VITE_BASE_PATH=/)
   base: '/app/',
+  resolve: {
+    alias: [{ find: '@shared', replacement: resolve(repoRoot, 'src/lib') }],
+  },
   plugins: [react(), tailwindcss(), versionPlugin()],
   define: {
     __APP_VERSION__: JSON.stringify(VERSION),

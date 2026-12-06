@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { Check, FolderTree, X, AlertCircle, Search, Shield } from 'lucide-react'
 import { LiquidButton } from './ui/LiquidButton'
-import { api } from '../lib/api'
+import { api, getEngine } from '../lib/api'
+import { runSeedSelective } from '../lib/dataOps'
 import { AccountType, AccountGroup } from '../lib/types'
 import { useTenant } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
@@ -85,14 +86,20 @@ export default function CoaSetupModal({
     setLoading(true)
     setError(null)
     try {
-      await api('/data-ops/seed-demo', {
-        method: 'POST',
-        body: {
-          chartOnly: true,
-          seeds: ['accountGroups', 'accounts', 'taxTypes'],
-          tenant: tenantId ? String(tenantId) : undefined,
-        },
-      })
+      const res = await runSeedSelective(String(tenantId), ['accountGroups', 'accounts', 'taxTypes'])
+      if (!res.ok) {
+        setError(res.error || 'Failed to apply standard structure.')
+        return
+      }
+      if (tenantId) {
+        const engine = getEngine()
+        const tenant = String(tenantId)
+        await Promise.all([
+          engine.invalidate('gl-accounts', tenant),
+          engine.invalidate('account-groups', tenant),
+          engine.invalidate('tax-types', tenant),
+        ])
+      }
       pushToast(
         'success',
         'Chart of Accounts Initialized',
@@ -119,6 +126,13 @@ export default function CoaSetupModal({
 
   const handleCreateCustom = async (e: React.FormEvent) => {
     e.preventDefault()
+    // Headings are company-owned; the server rejects tenant-less creates.
+    // Fail fast with a clear message when no company is active.
+    if (tenantId == null || String(tenantId).trim() === '') {
+      setError('Select a company before creating an account heading.')
+      return
+    }
+    setLoading(true)
     try {
       await api('/account-groups', {
         method: 'POST',
@@ -126,7 +140,7 @@ export default function CoaSetupModal({
           name: groupName.trim(),
           code: groupCode.trim() || undefined,
           type: groupType,
-          ...(tenantId ? { tenant: tenantId } : {}),
+          tenant: tenantId,
         },
       })
       onSuccess()
@@ -140,14 +154,15 @@ export default function CoaSetupModal({
 
   const handleEditGroup = async (e: React.FormEvent) => {
     e.preventDefault()
+    setLoading(true)
     try {
+      // Tenant ownership is immutable: never send it on update.
       await api(`/account-groups/${editGroup!.id}`, {
         method: 'PATCH',
         body: {
           name: groupName.trim(),
           code: groupCode.trim() || undefined,
           type: groupType,
-          ...(tenantId ? { tenant: tenantId } : {}),
         },
       })
       onSuccess()

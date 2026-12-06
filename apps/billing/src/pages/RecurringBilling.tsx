@@ -6,9 +6,12 @@ import { todayAD } from '../lib/nepaliDate'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
-import type { RecurringSchedule, RecurringFrequency, DocType, Party } from '../lib/types'
+import type { RecurringSchedule, RecurringFrequency, RecurringStatus, DocType, Party } from '../lib/types'
+import { useSortSearch } from '../lib/useSortSearch'
 import Drawer from '../components/Drawer'
+import SearchBox from '../components/SearchBox'
 import SearchSelect from '../components/SearchSelect'
+import SortableTh from '../components/SortableTh'
 
 const FREQ_OPTIONS: { value: RecurringFrequency; label: string }[] = [
   { value: 'weekly', label: 'Weekly' },
@@ -24,6 +27,15 @@ const DOCTYPES: { value: DocType; label: string }[] = [
   { value: 'membership-receipt', label: 'Membership Receipt' },
   { value: 'donation-receipt', label: 'Donation Receipt' },
 ]
+
+/** Sort rank for frequencies (shortest cycle first) rather than alphabetical. */
+const FREQ_ORDER: Record<RecurringFrequency, number> = {
+  weekly: 1,
+  biweekly: 2,
+  monthly: 3,
+  quarterly: 4,
+  yearly: 5,
+}
 
 const STATUS_COLORS: Record<string, string> = {
   active: 'bg-emerald-100 text-emerald-700',
@@ -187,6 +199,40 @@ export default function RecurringBilling() {
     return (id: number | string) => m.get(String(id)) || `#${id}`
   }, [parties])
 
+  // ── Search / status filter / column sort ───────────────────────
+  const [statusFilter, setStatusFilter] = useState<'all' | RecurringStatus>('all')
+
+  const partyLabel = (s: RecurringSchedule) =>
+    s.party ? partyName(typeof s.party === 'object' ? s.party.id : s.party) : ''
+
+  const { query, setQuery, sort, toggleSort, visible } = useSortSearch<RecurringSchedule>(schedules, {
+    searchable: (s) =>
+      [
+        s.name,
+        partyLabel(s),
+        s.narration ?? '',
+        ...(s.lines || []).map((l) => l.description),
+      ].join(' '),
+    valueOf: (s, key) => {
+      switch (key) {
+        case 'name': return s.name
+        case 'docType': return DOCTYPES.find((d) => d.value === s.docType)?.label ?? s.docType
+        case 'party': return partyLabel(s)
+        case 'frequency': return FREQ_ORDER[s.frequency] ?? 0
+        case 'nextRunDate': return s.nextRunDate
+        case 'generatedCount': return Number(s.generatedCount) || 0
+        case 'status': return s.status
+        default: return ''
+      }
+    },
+    defaultSort: { key: 'nextRunDate', dir: 'asc' },
+  })
+
+  const filtered = useMemo(
+    () => (statusFilter === 'all' ? visible : visible.filter((s) => s.status === statusFilter)),
+    [visible, statusFilter],
+  )
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -194,13 +240,31 @@ export default function RecurringBilling() {
           <CalendarClock size={18} className="mr-1.5 inline text-slate-400" />
           {t('recurringBilling.title', 'Recurring Billing')}
         </h1>
-        <button
-          onClick={() => { setShowForm(true); resetForm(); setError('') }}
-          className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
-        >
-          <Plus size={14} />
-          {t('recurringBilling.newSchedule', 'New Schedule')}
-        </button>
+        <div className="flex items-center gap-2">
+          <SearchBox
+            value={query}
+            onChange={setQuery}
+            placeholder={t('recurringBilling.searchPlaceholder', 'Search schedule or party…')}
+          />
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as 'all' | RecurringStatus)}
+            aria-label={t('recurringBilling.filterStatus', 'Filter by status')}
+            className="cursor-pointer rounded border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-600 hover:bg-slate-50 focus:border-crimson-500 focus:outline-none"
+          >
+            <option value="all">{t('recurringBilling.filterAll', 'All statuses')}</option>
+            <option value="active">{t('status.active', 'Active')}</option>
+            <option value="paused">{t('recurringBilling.paused', 'Paused')}</option>
+            <option value="completed">{t('recurringBilling.completed', 'Completed')}</option>
+          </select>
+          <button
+            onClick={() => { setShowForm(true); resetForm(); setError('') }}
+            className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
+          >
+            <Plus size={14} />
+            {t('recurringBilling.newSchedule', 'New Schedule')}
+          </button>
+        </div>
       </div>
 
       {/* ── Create form ────────────────────────────────────── */}
@@ -319,32 +383,42 @@ export default function RecurringBilling() {
       {/* ── Schedule list ──────────────────────────────────── */}
       <div className="rounded-lg border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-4 py-3 text-sm text-slate-500">
-          {t('recurringBilling.title', 'Schedules')}{loading ? '' : ` (${schedules.length})`}
+          {t('recurringBilling.title', 'Schedules')}{loading ? '' : ` (${filtered.length})`}
         </div>
         {loading && schedules.length === 0 ? (
           <p className="px-4 py-8 text-center text-sm text-slate-400">Loading…</p>
-        ) : schedules.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <CalendarClock size={32} className="mx-auto mb-2 text-slate-300" />
-            <p className="text-sm text-slate-400">{t('recurringBilling.noSchedules', 'No recurring schedules yet.')}</p>
-            <p className="mt-1 text-xs text-slate-400">Create one to auto-generate invoices on a schedule.</p>
+            {query.trim() || statusFilter !== 'all' ? (
+              <p className="text-sm text-slate-400">
+                {t('recurringBilling.noSchedulesMatch', 'No schedules match your search.')}
+              </p>
+            ) : (
+              <>
+                <p className="text-sm text-slate-400">{t('recurringBilling.noSchedules', 'No recurring schedules yet.')}</p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {t('recurringBilling.noSchedulesHint', 'Create one to auto-generate invoices on a schedule.')}
+                </p>
+              </>
+            )}
           </div>
         ) : (
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">{t('common.name', 'Name')}</th>
-                <th className="px-4 py-3">{t('common.type', 'Type')}</th>
-                <th className="px-4 py-3">{t('vouchers.columnParty', 'Party')}</th>
-                <th className="px-4 py-3">{t('recurringBilling.title', 'Frequency')}</th>
-                <th className="px-4 py-3">{t('recurringBilling.title', 'Next Run')}</th>
-                <th className="px-4 py-3">{t('recurringBilling.title', 'Generated')}</th>
-                <th className="px-4 py-3">{t('common.status', 'Status')}</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <SortableTh label={t('common.name', 'Name')} sortKey="name" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.type', 'Type')} sortKey="docType" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('vouchers.columnParty', 'Party')} sortKey="party" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('recurringBilling.frequency', 'Frequency')} sortKey="frequency" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('recurringBilling.nextRun', 'Next Run')} sortKey="nextRunDate" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('recurringBilling.generated', 'Generated')} sortKey="generatedCount" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.status', 'Status')} sortKey="status" sort={sort} onSort={toggleSort} />
+                <th className="px-4 py-3 text-right">{t('settings.actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {schedules.map((s) => (
+              {filtered.map((s) => (
                 <tr key={s.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium text-slate-800">{s.name}</td>
                   <td className="px-4 py-3 text-slate-600">

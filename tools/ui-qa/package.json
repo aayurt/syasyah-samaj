@@ -1,0 +1,18 @@
+{
+  "name": "@syasyah/ui-qa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "AI-assisted UI QA harness for the Syasyah Samaj billing app: Playwright MCP driver scripts, screen inventory tooling and audit reports.",
+  "scripts": {
+    "preflight": "node scripts/preflight.mjs",
+    "smoke": "node scripts/smoke-login.mjs",
+    "routes": "node scripts/extract-routes.mjs",
+    "inventory": "node scripts/build-inventory.mjs",
+    "audit": "node scripts/audit-routes.mjs",
+    "audit:demo": "node scripts/audit-routes.mjs --email demo@syasyahsamaj.com --password \"$UI_QA_DEMO_PASSWORD\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2"
+  }
+}

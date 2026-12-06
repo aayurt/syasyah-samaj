@@ -4,7 +4,7 @@ import { useT } from '../../../lib/i18n'
 
 interface SetupMetricsProps {
   isParent: boolean
-  illakaCount: number | null
+  subCompanyCount: number | null
   memberCount: number | null
   chartCount: number | null
   taxTypesCount: number | null
@@ -12,7 +12,7 @@ interface SetupMetricsProps {
 
 export const SetupMetrics: React.FC<SetupMetricsProps> = ({
   isParent,
-  illakaCount,
+  subCompanyCount,
   memberCount,
   chartCount,
   taxTypesCount,
@@ -28,10 +28,10 @@ export const SetupMetrics: React.FC<SetupMetricsProps> = ({
           </div>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              {t('setup.illakaCount', 'Sub-Companies')}
+              {t('setup.subCompanyCount', 'Sub-companies')}
             </div>
-            <div className="font-mono text-lg font-bold text-slate-800">
-              {illakaCount ?? '–'}
+            <div data-testid="metric-sub-companies-value" className="font-mono text-lg font-bold text-slate-800">
+              {subCompanyCount ?? '–'}
             </div>
           </div>
         </div>

@@ -7,6 +7,7 @@ import {
   scopedUpdate,
 } from '@/access/tenantScoped'
 import type { CollectionConfig } from 'payload'
+import { assertCompanyAccess } from '@/utilities/companyConfiguration'
 import { round2, toNum } from '@/utilities/journalValidation'
 import { getBillingSettings } from '@/utilities/billingSettings'
 import { assignTenant } from '@/utilities/tenantScope'
@@ -594,6 +595,13 @@ export const FixedAssets: CollectionConfig = {
   hooks: {
     beforeValidate: [
       assignTenant,
+      async ({ req, operation }) => {
+        await assertCompanyAccess(req.payload, req, {
+          module: 'fixedAssets',
+          resource: 'fixed-assets',
+          action: operation === 'create' ? 'create' : 'edit',
+        })
+      },
       ({ data }) => {
         const d = data as any
         const cost = toNum(d.purchaseCost)
@@ -612,6 +620,15 @@ export const FixedAssets: CollectionConfig = {
           throw new Error('Useful life cannot be negative.')
         }
         return data
+      },
+    ],
+    beforeDelete: [
+      async ({ req }) => {
+        await assertCompanyAccess(req.payload, req, {
+          module: 'fixedAssets',
+          resource: 'fixed-assets',
+          action: 'delete',
+        })
       },
     ],
   },

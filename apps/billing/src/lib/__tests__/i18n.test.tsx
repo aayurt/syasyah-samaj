@@ -12,7 +12,7 @@ describe('i18n System', () => {
   })
 
   describe('Language Context', () => {
-    it('defaults to Nepali', () => {
+    it('defaults to English', () => {
       const TestComponent = () => {
         const { lang } = useLang()
         return <span data-testid="lang">{lang}</span>
@@ -24,7 +24,7 @@ describe('i18n System', () => {
         </LangProvider>
       )
       
-      expect(screen.getByTestId('lang')).toHaveTextContent('ne')
+      expect(screen.getByTestId('lang')).toHaveTextContent('en')
     })
 
     it('switches language', () => {
@@ -33,7 +33,7 @@ describe('i18n System', () => {
         return (
           <div>
             <span data-testid="lang">{lang}</span>
-            <button onClick={() => setLang('en')} data-testid="switch">Switch</button>
+            <button onClick={() => setLang('ne')} data-testid="switch">Switch</button>
           </div>
         )
       }
@@ -44,11 +44,11 @@ describe('i18n System', () => {
         </LangProvider>
       )
       
-      expect(screen.getByTestId('lang')).toHaveTextContent('ne')
+      expect(screen.getByTestId('lang')).toHaveTextContent('en')
       
       fireEvent.click(screen.getByTestId('switch'))
       
-      expect(screen.getByTestId('lang')).toHaveTextContent('en')
+      expect(screen.getByTestId('lang')).toHaveTextContent('ne')
     })
 
     it('persists language in localStorage', () => {

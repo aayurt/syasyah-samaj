@@ -1,0 +1,23 @@
+tenant_id,code,name,old_parent_id,old_parent_tenant,new_parent_id,new_parent_code
+1,1100,Current Assets,53,8,19,1000
+1,1110,Cash in Hand,58,8,24,1100
+1,1120,Bank Account,58,8,24,1100
+1,1130,Accounts Receivable,58,8,24,1100
+1,2100,Current Liabilities,54,8,20,2000
+1,2110,Accounts Payable,59,8,25,2100
+1,4100,Membership Fees,56,8,22,4000
+1,4200,Donations,56,8,22,4000
+1,5100,Office Expenses,57,8,23,5000
+1,5110,Rent Expense,62,8,28,5100
+1,5120,Utilities Expense,62,8,28,5100
+2,1100,Current Assets,53,8,35,1000
+2,1110,Cash in Hand,58,8,40,1100
+2,1120,Bank Account,58,8,40,1100
+2,1130,Accounts Receivable,58,8,40,1100
+2,2100,Current Liabilities,54,8,36,2000
+2,2110,Accounts Payable,59,8,41,2100
+2,4100,Membership Fees,56,8,38,4000
+2,4200,Donations,56,8,38,4000
+2,5100,Office Expenses,57,8,39,5000
+2,5110,Rent Expense,62,8,44,5100
+2,5120,Utilities Expense,62,8,44,5100
