@@ -246,6 +246,46 @@ describe('Settings → Company Profile company setup', () => {
     await waitFor(() => expect(screen.queryByPlaceholderText('e.g. Syasyah Samaj')).toBeNull())
   })
 
+  it('opens the organisation editor as a dialog and closes it without saving on Escape', async () => {
+    const apiMock = mockApi()
+    renderSettings()
+    await waitForCompanyList()
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
+    const dialog = screen.getByRole('dialog', { name: /Edit Organisation/i })
+    expect(dialog).toBeInTheDocument()
+
+    const save = within(dialog).getByRole('button', { name: /^Save$/ })
+    expect(save).toBeDisabled()
+
+    const nameInput = within(dialog).getByPlaceholderText('e.g. Syasyah Samaj')
+    fireEvent.change(nameInput, { target: { value: 'Discarded Draft' } })
+    await waitFor(() => expect(save).toBeEnabled())
+
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(apiMock).not.toHaveBeenCalledWith('/tenants/1', expect.objectContaining({ method: 'PATCH' }))
+
+    // Reopening shows the saved values, not the discarded draft.
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
+    expect(screen.getByPlaceholderText('e.g. Syasyah Samaj')).toHaveValue('Acme')
+  })
+
+  it('closes the organisation dialog from the backdrop and the close button', async () => {
+    mockApi()
+    renderSettings()
+    await waitForCompanyList()
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
+    fireEvent.click(screen.getByTestId('edit-organisation-backdrop'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.click(screen.getByRole('button', { name: /Edit Organisation/i }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Close/i }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
   it('creates a parent company and announces the change so the header selector refreshes', async () => {
     const apiMock = mockApi()
     const changed = vi.fn()

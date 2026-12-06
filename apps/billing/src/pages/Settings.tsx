@@ -835,7 +835,6 @@ export default function Settings() {
     companyCode !== savedCompany.current.code ||
     companySlug !== savedCompany.current.slug ||
     companyActive !== savedCompany.current.active
-  const [companySaved, setCompanySaved] = useState(false)
 
   // Companies rendered by the Switch Organisation picker. Parent companies are
   // those without a parent reference; everything else nests under its parent.
@@ -1604,8 +1603,6 @@ export default function Settings() {
       slug: companySlug,
       active: companyActive,
     }
-    setCompanySaved(true)
-    setTimeout(() => setCompanySaved(false), 2000)
     // Fire-and-forget: sync to server in background
     api('/globals/billing-settings', { method: 'POST', body }).catch(() => { })
     // The org profile itself lives on the parent company. Persist it there too
@@ -1698,6 +1695,21 @@ export default function Settings() {
     cancelCompany()
     setEditingProfile(false)
   }
+
+  // Escape closes the organisation editor like any dialog.
+  useEffect(() => {
+    if (!editingProfile) return
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        cancelCompany()
+        setEditingProfile(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+    // cancelCompany only reads the saved snapshot refs/state setters.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingProfile])
 
   const handleSwitchCompany = (nextId: string) => {
     if (!nextId || nextId === String(tenantId)) {
@@ -3148,10 +3160,6 @@ export default function Settings() {
                 : companyName || t('hint.company')
             }
             icon={Building2}
-            hasChanges={editingProfile && companyDirty}
-            saved={editingProfile && companySaved}
-            onSave={editingProfile ? saveProfile : undefined}
-            onCancel={editingProfile ? cancelProfile : undefined}
             action={
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {!isIllaka && orgOptions.length > 1 && (
@@ -3177,8 +3185,7 @@ export default function Settings() {
               </div>
             }
           >
-            {!editingProfile ? (
-              <div className="space-y-4">
+            <div className="space-y-4">
                 {profileDisplay.isBranch && (
                   <div className="flex items-start gap-2 rounded-lg border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-800">
                     <GitBranch size={14} className="mt-0.5 shrink-0" />
@@ -3287,168 +3294,7 @@ export default function Settings() {
                   </div>
                 )}
               </div>
-            ) : (
-              <>
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                  <div className="sm:col-span-2">
-                    <label className="text-sm text-slate-600">{t('settings.companyName')}</label>
-                    <input
-                      type="text"
-                      value={companyName}
-                      onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="e.g. Syasyah Samaj"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-slate-600">{t('settings.defaultCurrency')}</label>
-                    <select
-                      value={companyCurrency}
-                      onChange={(e) => setCompanyCurrency(e.target.value as Currency)}
-                      className={inputCls}
-                    >
-                      {CURRENCIES.map((c) => (
-                        <option key={c.code} value={c.code}>{c.label}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-sm text-slate-600">{t('settings.panNumber')}</label>
-                    <input
-                      type="text"
-                      value={companyPan}
-                      onChange={(e) => setCompanyPan(e.target.value)}
-                      placeholder="e.g. 123456789"
-                      className={`${inputCls} font-mono`}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-slate-600">{t('settings.contactNumber')}</label>
-                    <input
-                      type="tel"
-                      value={companyContact}
-                      onChange={(e) => setCompanyContact(e.target.value)}
-                      placeholder="e.g. +977-1-4567890"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-slate-600">{t('common.email')}</label>
-                    <input
-                      type="email"
-                      value={companyEmail}
-                      onChange={(e) => setCompanyEmail(e.target.value)}
-                      placeholder="e.g. info@syasyahsamaj.com"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div>
-                    <label className="text-sm text-slate-600">{t('settings.logoUrl')}</label>
-                    <input
-                      type="text"
-                      value={companyLogo}
-                      onChange={(e) => setCompanyLogo(e.target.value)}
-                      placeholder="https://example.com/logo.png"
-                      className={inputCls}
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label className="text-sm text-slate-600">{t('settings.address')}</label>
-                    <textarea
-                      value={companyAddress}
-                      onChange={(e) => setCompanyAddress(e.target.value)}
-                      rows={2}
-                      placeholder="Registered address"
-                      className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                    />
-                  </div>
-                  <div className="sm:col-span-2 flex items-center gap-3">
-                    {isSuperAdmin ? (
-                      <label className="text-sm text-slate-600 cursor-pointer flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={isProfitMaking}
-                          onChange={(e) => setIsProfitMaking(e.target.checked)}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        />
-                        {t('settings.isProfitMaking')} — {t('settings.isProfitMakingHint')}
-                      </label>
-                    ) : (
-                      <p className="text-sm text-slate-600">
-                        {t('settings.orgProfile', 'Organisation profile')}:{' '}
-                        {isProfitMaking
-                          ? t('settings.isProfitMaking')
-                          : t('settings.nonProfitOrg', 'Non-profit organisation')}
-                        {' — '}
-                        {t('settings.orgProfileSuperAdmin', 'Only a super-admin can change this.')}
-                      </p>
-                    )}
-                  </div>
-                </div>
-                {companyLogo && (
-                  <div className="mt-3 flex items-center gap-3">
-                    <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
-                    <img
-                      src={companyLogo}
-                      alt="Logo"
-                      className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
-                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
-                    />
-                  </div>
-                )}
 
-                <div className="mt-5 border-t border-slate-200 pt-4">
-                  <h4 className="text-sm font-semibold text-slate-800">
-                    {t('settings.companyRecord', 'Company record')}
-                  </h4>
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    {t(
-                      'settings.companyRecordHint',
-                      'Internal identifiers and status. The slug is used in URL paths; inactive companies stay in the list but are marked as not in use.',
-                    )}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label className="text-sm text-slate-600">{t('settings.companyCode', 'Code')}</label>
-                      <input
-                        type="text"
-                        value={companyCode}
-                        onChange={(e) => setCompanyCode(e.target.value)}
-                        placeholder="e.g. C00"
-                        className={`${inputCls} font-mono uppercase`}
-                      />
-                    </div>
-                    <div>
-                      <label className="text-sm text-slate-600">{t('settings.slug', 'Slug')}</label>
-                      <input
-                        type="text"
-                        value={companySlug}
-                        onChange={(e) => setCompanySlug(e.target.value)}
-                        placeholder="e.g. syasyah-samaj"
-                        className={`${inputCls} font-mono`}
-                      />
-                      <p className="mt-1 text-[11px] text-slate-400">
-                        {t('settings.slugHint', 'Leave blank to derive from the name.')}
-                      </p>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
-                        <input
-                          type="checkbox"
-                          checked={companyActive}
-                          onChange={(e) => setCompanyActive(e.target.checked)}
-                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
-                        />
-                        {t('settings.companyActive', 'Active company')}
-                        <span className="text-xs font-normal text-slate-400">
-                          {t('settings.companyActiveHint', '— untick to keep the record but mark it inactive.')}
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </>
-            )}
 
             {/* ── Sub-Companies / Branches of the current parent organisation ── */}
             <div className="mt-8 border-t border-slate-200 pt-6" data-testid="children-companies">
@@ -3692,6 +3538,232 @@ export default function Settings() {
               </div>
             </div>
           </Section>
+
+          {editingProfile && (
+            <div className="fixed inset-0 z-50 flex justify-end" data-testid="edit-organisation-drawer">
+              <div
+                data-testid="edit-organisation-backdrop"
+                className="absolute inset-0 bg-slate-900/40 backdrop-blur-[1px]"
+                onClick={cancelProfile}
+                aria-hidden="true"
+              />
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-label={t('settings.editOrganisation', 'Edit Organisation')}
+                className="relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4">
+                  <div>
+                    <h3 className="text-base font-semibold text-slate-900">
+                      {t('settings.editOrganisation', 'Edit Organisation')}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {t(
+                        'settings.editOrganisationHint',
+                        'Profile details for this organisation, plus its internal company record.',
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={cancelProfile}
+                    aria-label={t('common.close', 'Close')}
+                    className="rounded-md p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-5 py-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-slate-600">{t('settings.companyName')}</label>
+                    <input
+                      type="text"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      placeholder="e.g. Syasyah Samaj"
+                      className={inputCls}
+                      autoFocus
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.defaultCurrency')}</label>
+                    <select
+                      value={companyCurrency}
+                      onChange={(e) => setCompanyCurrency(e.target.value as Currency)}
+                      className={inputCls}
+                    >
+                      {CURRENCIES.map((c) => (
+                        <option key={c.code} value={c.code}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.panNumber')}</label>
+                    <input
+                      type="text"
+                      value={companyPan}
+                      onChange={(e) => setCompanyPan(e.target.value)}
+                      placeholder="e.g. 123456789"
+                      className={`${inputCls} font-mono`}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.contactNumber')}</label>
+                    <input
+                      type="tel"
+                      value={companyContact}
+                      onChange={(e) => setCompanyContact(e.target.value)}
+                      placeholder="e.g. +977-1-4567890"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('common.email')}</label>
+                    <input
+                      type="email"
+                      value={companyEmail}
+                      onChange={(e) => setCompanyEmail(e.target.value)}
+                      placeholder="e.g. info@syasyahsamaj.com"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-slate-600">{t('settings.logoUrl')}</label>
+                    <input
+                      type="text"
+                      value={companyLogo}
+                      onChange={(e) => setCompanyLogo(e.target.value)}
+                      placeholder="https://example.com/logo.png"
+                      className={inputCls}
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-sm text-slate-600">{t('settings.address')}</label>
+                    <textarea
+                      value={companyAddress}
+                      onChange={(e) => setCompanyAddress(e.target.value)}
+                      rows={2}
+                      placeholder="Registered address"
+                      className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
+                    />
+                  </div>
+                  <div className="sm:col-span-2 flex items-center gap-3">
+                    {isSuperAdmin ? (
+                      <label className="text-sm text-slate-600 cursor-pointer flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isProfitMaking}
+                          onChange={(e) => setIsProfitMaking(e.target.checked)}
+                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        {t('settings.isProfitMaking')} — {t('settings.isProfitMakingHint')}
+                      </label>
+                    ) : (
+                      <p className="text-sm text-slate-600">
+                        {t('settings.orgProfile', 'Organisation profile')}:{' '}
+                        {isProfitMaking
+                          ? t('settings.isProfitMaking')
+                          : t('settings.nonProfitOrg', 'Non-profit organisation')}
+                        {' — '}
+                        {t('settings.orgProfileSuperAdmin', 'Only a super-admin can change this.')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {companyLogo && (
+                  <div className="mt-3 flex items-center gap-3">
+                    <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
+                    <img
+                      src={companyLogo}
+                      alt="Logo"
+                      className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
+                      onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
+                    />
+                  </div>
+                )}
+
+                <div className="mt-5 border-t border-slate-200 pt-4">
+                  <h4 className="text-sm font-semibold text-slate-800">
+                    {t('settings.companyRecord', 'Company record')}
+                  </h4>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {t(
+                      'settings.companyRecordHint',
+                      'Internal identifiers and status. The slug is used in URL paths; inactive companies stay in the list but are marked as not in use.',
+                    )}
+                  </p>
+                  <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="text-sm text-slate-600">{t('settings.companyCode', 'Code')}</label>
+                      <input
+                        type="text"
+                        value={companyCode}
+                        onChange={(e) => setCompanyCode(e.target.value)}
+                        placeholder="e.g. C00"
+                        className={`${inputCls} font-mono uppercase`}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-sm text-slate-600">{t('settings.slug', 'Slug')}</label>
+                      <input
+                        type="text"
+                        value={companySlug}
+                        onChange={(e) => setCompanySlug(e.target.value)}
+                        placeholder="e.g. syasyah-samaj"
+                        className={`${inputCls} font-mono`}
+                      />
+                      <p className="mt-1 text-[11px] text-slate-400">
+                        {t('settings.slugHint', 'Leave blank to derive from the name.')}
+                      </p>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-600">
+                        <input
+                          type="checkbox"
+                          checked={companyActive}
+                          onChange={(e) => setCompanyActive(e.target.checked)}
+                          className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                        />
+                        {t('settings.companyActive', 'Active company')}
+                        <span className="text-xs font-normal text-slate-400">
+                          {t('settings.companyActiveHint', '— untick to keep the record but mark it inactive.')}
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 px-5 py-3">
+                  <span className="text-xs text-slate-400">
+                    {companyDirty
+                      ? t('settings.unsavedChanges', 'Unsaved changes')
+                      : t('settings.noChanges', 'No changes yet')}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={cancelProfile}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100"
+                    >
+                      {t('common.cancel', 'Cancel')}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={saveProfile}
+                      disabled={!companyDirty}
+                      className="rounded-lg bg-crimson-600 px-3 py-1.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {t('common.save', 'Save')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <SwitchOrganisationModal
             open={switchOrgOpen}
