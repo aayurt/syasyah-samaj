@@ -281,16 +281,16 @@ export default function Parties() {
       <Drawer
         isOpen={showForm}
         onClose={() => { setShowForm(false); setEditing(null) }}
+        width="wide"
         title={editing ? 'Edit Party' : 'New Party'}
         subtitle={editing
           ? 'Modify party details and AR/AP account assignments.'
           : 'Create a new customer, vendor, or both.'}
       >
         <form onSubmit={save} className="space-y-4">
-          <h3 className="mb-3 text-sm font-semibold text-slate-700">
-            {editing ? 'Edit Party' : 'New Party'}
-          </h3>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+          {/* Phones get one field per row; the drawer is only ~420px at sm+, so
+              two columns is the widest layout these inputs can take. */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="text-sm text-slate-700">
               {t('common.name', 'Name')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
               <input
@@ -392,7 +392,7 @@ export default function Parties() {
               </select>
               {formErrors.payableAccount && <span className="mt-1 text-xs text-red-600">{formErrors.payableAccount}</span>}
             </label>
-            <label className="col-span-2 text-sm text-slate-700 md:col-span-3">
+            <label className="col-span-1 text-sm text-slate-700 sm:col-span-2">
               {t('parties.address', 'Address')}
               <textarea
                 rows={2}
@@ -402,12 +402,13 @@ export default function Parties() {
               />
             </label>
           </div>
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
             <LiquidButton
               type="submit"
               disabled={saving}
               variant="accent"
               size="sm"
+              className="w-full sm:w-auto"
             >
               {saving ? 'Saving…' : editing ? 'Update' : 'Save'}
             </LiquidButton>
@@ -415,6 +416,7 @@ export default function Parties() {
               type="button"
               variant="outline"
               size="sm"
+              className="w-full sm:w-auto"
               onClick={() => { setShowForm(false); setEditing(null) }}
             >
               Cancel

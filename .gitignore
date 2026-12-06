@@ -55,3 +55,6 @@ graphify-data/
 graphify-out/
 # QA harness caches (Playwright MCP profiles, browsers, artifacts)
 .cache/
+
+# Temporary QA screenshots/audits
+apps/billing/tmp-artifacts/
