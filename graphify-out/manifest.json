@@ -1995,8 +1995,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Settings.tsx": {
-    "mtime": 1796557091.962541,
-    "ast_hash": "9ddbe783efc7784d44760fd8e019555f",
+    "mtime": 1796579407.5769677,
+    "ast_hash": "42f0f9eb70302a8d9fe09bc44e3cd249",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/SetupOpeningBalances.tsx": {
@@ -8405,8 +8405,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-06.md": {
-    "mtime": 1796554138.6212738,
-    "ast_hash": "e194ffbfa4a6b19c766378270fcd008e",
+    "mtime": 1796580658.2684247,
+    "ast_hash": "eb0001db57a68027098d5b7e8abe3fe2",
     "semantic_hash": ""
   },
   "tools/api-mcp/reports/d1-verify-1796448320/report.md": {
@@ -8715,8 +8715,18 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Settings.companyTenant.test.tsx": {
-    "mtime": 1796557205.5283046,
-    "ast_hash": "66cb63dcfbbac0167096e3c63f2ff861",
+    "mtime": 1796579488.50532,
+    "ast_hash": "a11838be6ea5d0aff7433f4ad37ab758",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/SwitchOrganisationModal.test.tsx": {
+    "mtime": 1796579499.9115233,
+    "ast_hash": "49e655cf7f2b9f60cab6ac4f9e7ea97a",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/SwitchOrganisationModal.tsx": {
+    "mtime": 1796579282.6227655,
+    "ast_hash": "cb62887c7ff9b1dd7455de3054155271",
     "semantic_hash": ""
   }
 }
