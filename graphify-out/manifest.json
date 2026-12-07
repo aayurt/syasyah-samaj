@@ -1230,13 +1230,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/FiscalYearSwitcher.test.tsx": {
-    "mtime": 1796139029.979857,
-    "ast_hash": "153c4c16ded087f39f8419c7b350e4e9",
+    "mtime": 1796639767.1326027,
+    "ast_hash": "a440925b2aec81266638f638716a4441",
     "semantic_hash": ""
   },
   "apps/billing/src/components/FiscalYearSwitcher.tsx": {
-    "mtime": 1796138016.9590466,
-    "ast_hash": "e22ef7f6ecfcbdd5bd46a7d74b9db588",
+    "mtime": 1796639745.49148,
+    "ast_hash": "58a465cfa2c81c26394364b5cf5d9851",
     "semantic_hash": ""
   },
   "apps/billing/src/components/IllakaSwitcher.test.tsx": {
@@ -5635,8 +5635,8 @@
     "semantic_hash": ""
   },
   "apps/billing/e2e/specs/11-fiscal-year.spec.ts": {
-    "mtime": 1795852435.7458622,
-    "ast_hash": "ee0debbd5dd20a2a66f76c6d107c7d19",
+    "mtime": 1796639940.7997103,
+    "ast_hash": "b0c0df84482cd29130977bb831756662",
     "semantic_hash": ""
   },
   "apps/billing/e2e/specs/12-tax-types.spec.ts": {
@@ -8730,8 +8730,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-07.md": {
-    "mtime": 1796635606.9526863,
-    "ast_hash": "0e9f4ea9d5c15594bc532617ac609096",
+    "mtime": 1796640006.4151735,
+    "ast_hash": "c89982a74cfcb4a8833150b7fa92344f",
     "semantic_hash": ""
   },
   "apps/billing/tmp-artifacts/edit-organisation-drawer.png": {
@@ -8797,6 +8797,36 @@
   "tmp/journal-aligned.png": {
     "mtime": 1796637101.8753583,
     "ast_hash": "893b619568d891ebbea8f2e5761e1165",
+    "semantic_hash": ""
+  },
+  "tmp/recheck-sweep.json": {
+    "mtime": 1796639156.427695,
+    "ast_hash": "e822d64604d1ddb2da27eafb502a7a7e",
+    "semantic_hash": ""
+  },
+  "tmp/fy-header-settings.png": {
+    "mtime": 1796639828.0780494,
+    "ast_hash": "157ae95412c4d68d7c2618d76ef10d5d",
+    "semantic_hash": ""
+  },
+  "tmp/fy-settings-modal.png": {
+    "mtime": 1796639901.15643,
+    "ast_hash": "007c25138f737e6004ca45c926b75ccd",
+    "semantic_hash": ""
+  },
+  "tmp/fy-settings.png": {
+    "mtime": 1796639900.4279175,
+    "ast_hash": "2df5cafa1b842a9c25fc7ce5b10ab13c",
+    "semantic_hash": ""
+  },
+  "tmp/recheck-fixed-assets.png": {
+    "mtime": 1796639156.426636,
+    "ast_hash": "6634e221f442007d53d326f5abd39bc9",
+    "semantic_hash": ""
+  },
+  "tmp/recheck-journal.png": {
+    "mtime": 1796639155.6598308,
+    "ast_hash": "0b5a23b19851ceb3fc122ba19fe70e40",
     "semantic_hash": ""
   }
 }
