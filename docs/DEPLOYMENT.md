@@ -168,8 +168,65 @@ git revert <sha> && git push origin main
 
 Because build artifacts are rsynced separately from git, a source-only checkout does **not** restore an older SPA or `.next` build. To fully roll back a shipped build, restore the previous `apps/billing/dist` (and/or `.next`) from a backup or rebuild from the reverted commit and re-run the deploy.
 
+## Migrations, schema mirror & data copy (2026-12-07)
+
+Production DB now mirrors the local seeded database (schema **and** data) after the
+AI-Import deploy: 11 companies, 24 users, 2,464 GL accounts, 64 vouchers,
+64 journal entries, 9 fixed assets. Migration history is stamped for every file in
+`src/migrations/index.ts` (batch 1); the old `dev` row is gone.
+
+Lessons / runbook for the next time prod is (re)seeded:
+
+- **`payload migrate` cannot run on the VPS as-is**: the VPS runs Node 18.19.1 and
+  Payload 3.75 pulls undici 7, which crashes at import with
+  `ReferenceError: File is not defined`. Run migrations from the workstation with the
+  prod URI instead:
+
+  ```bash
+  PROD_URI=$(grep '^DATABASE_URI=' .env | head -1 | cut -d= -f2-)
+  printf 'y\n' | DATABASE_URI="$PROD_URI" pnpm payload migrate   # 'y' answers the dev-mode prompt
+  ```
+
+  Fixing the VPS is preferable long-term: install Node 20/22 with nvm and reinstall
+  native modules (`pnpm rebuild sharp`).
+- **Never leave test/helper files in `src/migrations/`**: `readMigrationFiles` imports every
+  `.ts` in that directory (non-recursive). Integration tests and shared SQL helpers now live in
+  `src/migrations/__tests__/` and `src/migrations/helpers/`; only timestamped migrations plus
+  `index.ts` may sit at the top level.
+- Several historical migrations had been edited **after** being applied on prod (e.g.
+  `20260903_fiscal_years` gained `bs_year`, and `20261201_080000_coa_templates` called a
+  non-existent `payload.createCollection`). If drift is widespread, rebuilding prod from the
+  local dump is safer than patching migration by migration:
+
+  ```bash
+  # 1. backup prod (always)
+  ssh SuperVPS 'docker exec nepse-postgres-1 pg_dump -U nepse -d syasha -Fc' > logs/backups/prod-$(date +%F).dump
+  # 2. dump local schema + data (keep migration/preference/job/session tables out of the data dump)
+  docker exec syasyah-samaj-db-1 pg_dump -U postgres -d syasyah --schema-only --no-owner --no-privileges --no-acl --schema=public > /tmp/local-schema.sql
+  docker exec syasyah-samaj-db-1 pg_dump -U postgres -d syasyah --data-only --no-owner --no-privileges --no-acl \
+    --exclude-table=payload_migrations --exclude-table=payload_preferences --exclude-table=payload_preferences_rels \
+    --exclude-table=payload_locked_documents --exclude-table=payload_locked_documents_rels \
+    --exclude-table=payload_jobs --exclude-table=payload_jobs_log --exclude-table=payload_kv \
+    --exclude-table=sessions --exclude-table=verifications > /tmp/local-data.sql
+  # 3. drop + restore schema, stamp migration rows, load data with triggers disabled
+  ssh SuperVPS "docker exec -i nepse-postgres-1 psql -U nepse -d syasha -c 'DROP SCHEMA public CASCADE;'"
+  ssh SuperVPS 'docker exec -i nepse-postgres-1 psql -U nepse -d syasha -v ON_ERROR_STOP=1 -f -' < /tmp/local-schema.sql
+  ssh SuperVPS 'docker exec -i nepse-postgres-1 psql -U nepse -d syasha -v ON_ERROR_STOP=1 -f -' < /tmp/migration-rows.sql
+  { echo 'SET session_replication_role = replica;'; cat /tmp/local-data.sql; echo 'SET session_replication_role = default;'; } \
+    | ssh SuperVPS 'docker exec -i nepse-postgres-1 psql -U nepse -d syasha -v ON_ERROR_STOP=1 -f -'
+  ssh PersonalVPS 'pm2 reload syasha-samaj --update-env'
+  ```
+
+  `DROP SCHEMA public CASCADE` is destructive: take the dump first. Because schema comes from
+  local, prod ends up byte-identical to local column-wise (verified with an
+  `information_schema.columns` diff).
+- After a mirror, prod logins are the local seed logins. `aayurtshrestha@gmail.com` keeps its
+  password (same hash in both DBs); `admin@`/`moderator@`/`member@`/`demo@` reset to
+  `Admin2026!`/`Mod2026!`/`Member2026!`/`SyashaDemo2026!`.
+- Better-auth login endpoint is `/api/auth/sign-in/email` (POST). `/api/users/login` answers 403
+  in this setup.
+
 ## Known gaps
 
-- The prod DB is older than local; 34 payroll-related tables (`payroll_runs`, `payroll_slips`, `salary_structures`, `loans`, etc.) exist locally but not on prod. A proper migration pass is needed before those features are used live.
 - Worktree git metadata written inside containers uses container-relative paths; host-side `git` may report them as prunable even though container-side git is fine.
 - The Vite dev server logs `@fontsource/inter` "outside of Vite serving allow list" warnings; pre-existing and unrelated to deploys.

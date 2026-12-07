@@ -10,7 +10,7 @@
  * already-migrated database is a no-op.
  */
 
-import { CANONICAL_STATEMENT_TEMPLATES } from '../utilities/statementSections'
+import { CANONICAL_STATEMENT_TEMPLATES } from '../../utilities/statementSections'
 
 const STATEMENT_SECTION_VALUES = [
   'current_asset',

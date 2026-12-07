@@ -3,7 +3,7 @@ import {
   PHASE531_DATA_SQL,
   PHASE531_DOWN_SQL,
   PHASE531_SCHEMA_SQL,
-} from './phase531DataMigration'
+} from './helpers/phase531DataMigration'
 
 /**
  * Phase 5.3.1 — Classification & Closing Readiness Foundation.

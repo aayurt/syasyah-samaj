@@ -15,7 +15,7 @@ beforeAll(async () => {
   try {
     process.env.DATABASE_URI = DB_URL
     const { getPayload } = await import('payload')
-    const cfgMod = await import('../payload.config')
+    const cfgMod = await import('../../payload.config')
     payload = await getPayload({ config: cfgMod.default })
     dbAvailable = !!payload?.db?.drizzle
   } catch (error) {
@@ -152,7 +152,7 @@ describe('Phase 5.3.1 PostgreSQL migration verification', () => {
   })
 
   maybe('migration SQL is idempotent when replayed', async () => {
-    const mod = await import('../migrations/phase531DataMigration')
+    const mod = await import('../helpers/phase531DataMigration')
     const { sql } = await import('@payloadcms/db-postgres')
     const statements = [
       ...mod.PHASE531_SCHEMA_SQL,
@@ -182,7 +182,7 @@ describe('Phase 5.3.1 PostgreSQL migration verification', () => {
 
   maybe('after replay every parent accounting entity has the canonical templates', async () => {
     const { sql } = await import('@payloadcms/db-postgres')
-    const mod = await import('../migrations/phase531DataMigration')
+    const mod = await import('../helpers/phase531DataMigration')
     for (const statement of [
       ...mod.PHASE531_SCHEMA_SQL,
       ...mod.PHASE531_FORK_TEMPLATES_SQL,

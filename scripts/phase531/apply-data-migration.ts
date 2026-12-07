@@ -34,7 +34,7 @@ const payload = await getPayload({ config })
 const db: any = payload.db
 
 const { PHASE531_DATA_SQL, PHASE531_SCHEMA_SQL } = await import(
-  path.join(repoRoot, 'src', 'migrations', 'phase531DataMigration.ts')
+  path.join(repoRoot, 'src', 'migrations', 'helpers', 'phase531DataMigration.ts')
 )
 
 async function main() {
