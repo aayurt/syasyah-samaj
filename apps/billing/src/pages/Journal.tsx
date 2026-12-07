@@ -327,8 +327,8 @@ export default function Journal() {
               <thead>
                 <tr className="text-left text-xs uppercase tracking-wide text-slate-500">
                   <th className="py-2 pr-2">{t('common.account', 'Account')}</th>
-                  <th className="w-28 py-2 pr-2">{t('journal.columnDebit', 'Debit')}</th>
-                  <th className="w-28 py-2 pr-2">{t('journal.columnCredit', 'Credit')}</th>
+                  <th className="w-28 py-2 pr-2 text-right">{t('journal.columnDebit', 'Debit')}</th>
+                  <th className="w-28 py-2 pr-2 text-right">{t('journal.columnCredit', 'Credit')}</th>
                   <th className="py-2 pr-2">{t('common.memo', 'Memo')}</th>
                   <th className="w-8 py-2"></th>
                 </tr>
@@ -552,8 +552,8 @@ export default function Journal() {
                   <SortableTh label={t('journal.columnNumber', 'Number')} sortKey="docNumber" sort={sort} onSort={toggleSort} />
                   <SortableTh label={t('journal.columnDate', 'Date')} sortKey="date" sort={sort} onSort={toggleSort} />
                   <SortableTh label={t('journal.columnNarration', 'Narration')} sortKey="narration" sort={sort} onSort={toggleSort} />
-                  <SortableTh label={t('journal.columnDebit', 'Debit')} sortKey="debit" sort={sort} onSort={toggleSort} />
-                  <SortableTh label={t('journal.columnCredit', 'Credit')} sortKey="credit" sort={sort} onSort={toggleSort} />
+                  <SortableTh label={t('journal.columnDebit', 'Debit')} sortKey="debit" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label={t('journal.columnCredit', 'Credit')} sortKey="credit" sort={sort} onSort={toggleSort} align="right" />
                   <SortableTh label={t('journal.columnStatus', 'Status')} sortKey="status" sort={sort} onSort={toggleSort} />
                   <th className="px-4 py-2"></th>
                 </tr>
@@ -601,10 +601,10 @@ export default function Journal() {
                       <td className="px-4 py-2 text-slate-800">
                         {e.narration || '—'}
                       </td>
-                      <td className="px-4 py-2 font-mono text-slate-700">
+                      <td className="px-4 py-2 text-right font-mono text-slate-700">
                         {fmt(debit)}
                       </td>
-                      <td className="px-4 py-2 font-mono text-slate-700">
+                      <td className="px-4 py-2 text-right font-mono text-slate-700">
                         {fmt(credit)}
                       </td>
                       <td className="px-4 py-2">

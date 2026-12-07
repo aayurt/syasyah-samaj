@@ -714,24 +714,28 @@ export default function FixedAssetsPage() {
                   sortKey="purchaseCost"
                   sort={sort}
                   onSort={toggleSort}
+                  align="right"
                 />
                 <SortableTh
                   label={t('fixedAssets.accumulated', 'Accum. Depreciation')}
                   sortKey="accumulatedDepreciation"
                   sort={sort}
                   onSort={toggleSort}
+                  align="right"
                 />
                 <SortableTh
                   label={t('fixedAssets.netBookValue', 'Net Book Value')}
                   sortKey="netBookValue"
                   sort={sort}
                   onSort={toggleSort}
+                  align="right"
                 />
                 <SortableTh
                   label={t('fixedAssets.depreciatedPct', 'Depreciated %')}
                   sortKey="depreciatedPct"
                   sort={sort}
                   onSort={toggleSort}
+                  align="right"
                 />
                 <th className="px-3 py-2 text-right">{t('common.actions', 'Actions')}</th>
               </tr>
@@ -752,14 +756,14 @@ export default function FixedAssetsPage() {
                     )}
                   </td>
                   <td className="px-3 py-2 text-slate-600">{categoryLabel(r.category)}</td>
-                  <td className="px-3 py-2 tabular-nums text-slate-700">{fmt(r.purchaseCost)}</td>
-                  <td className="px-3 py-2 tabular-nums text-amber-700">
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-700">{fmt(r.purchaseCost)}</td>
+                  <td className="px-3 py-2 text-right tabular-nums text-amber-700">
                     {fmt(r.accumulatedDepreciation)}
                   </td>
-                  <td className="px-3 py-2 font-medium tabular-nums text-slate-800">
+                  <td className="px-3 py-2 text-right font-medium tabular-nums text-slate-800">
                     {fmt(r.netBookValue)}
                   </td>
-                  <td className="px-3 py-2 tabular-nums text-slate-600">
+                  <td className="px-3 py-2 text-right tabular-nums text-slate-600">
                     {r.depreciatedPct.toFixed(1)}%
                   </td>
                   <td className="px-3 py-2">

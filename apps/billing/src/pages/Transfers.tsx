@@ -581,7 +581,7 @@ export default function Transfers() {
                 <SortableTh label={t('common.ref', 'Ref')} sortKey="ref" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('common.date', 'Date')} sortKey="date" sort={sort} onSort={toggleSort} />
                 <th className="px-4 py-3">{t('transfers.route', 'Route')}</th>
-                <SortableTh label={t('common.amount', 'Amount')} sortKey="amount" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('common.amount', 'Amount')} sortKey="amount" sort={sort} onSort={toggleSort} align="right" />
                 <th className="px-4 py-3">{t('journal.columnNarration', 'Narration')}</th>
                 <th className="px-4 py-3">{t('common.status', 'Status')}</th>
                 <th className="px-4 py-3 text-right">{t('common.actions', 'Actions')}</th>

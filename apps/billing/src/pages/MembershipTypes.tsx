@@ -290,7 +290,7 @@ export default function MembershipTypes() {
             <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
                 <SortableTh label={t('common.name', 'Name')} sortKey="name" sort={sort} onSort={toggleSort} />
-                <SortableTh label={t('membershipTypes.fee', 'Fee')} sortKey="fee" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('membershipTypes.fee', 'Fee')} sortKey="fee" sort={sort} onSort={toggleSort} align="right" />
                 <SortableTh label={t('membershipTypes.period', 'Period')} sortKey="periodMonths" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('common.description', 'Description')} sortKey="description" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('common.status', 'Status')} sortKey="active" sort={sort} onSort={toggleSort} />
@@ -301,7 +301,7 @@ export default function MembershipTypes() {
               {filtered.map((mt) => (
                 <tr key={mt.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium text-slate-800">{mt.name}</td>
-                  <td className="px-4 py-3 text-slate-600">{fmt(mt.fee)}</td>
+                  <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-600">{fmt(mt.fee)}</td>
                   <td className="px-4 py-3 text-slate-600">{t('membershipTypes.periodMonths', mt.periodMonths + ' months').replace('{n}', String(mt.periodMonths))}</td>
                   <td className="px-4 py-3 text-slate-500">{mt.description || '—'}</td>
                   <td className="px-4 py-3">
