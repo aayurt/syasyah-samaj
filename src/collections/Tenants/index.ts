@@ -1,4 +1,4 @@
-import type { CollectionConfig, Access } from 'payload'
+import type { CollectionConfig, Access, Where } from 'payload'
 
 import { sendFCMTopicNotification } from '@/utilities/sendFCMNotification'
 import { isAdmin } from '@/access/admin'
@@ -12,7 +12,9 @@ import { MODULES, ORGANISATION_TYPES, TRANSACTIONS, TRANSACTION_FIELD_NAMES } fr
  * Central users see all; other users see only their assigned tenants.
  */
 const tenantReadAccess: Access = ({ req }) => {
-  if (!req?.user) return false
+  // Anonymous readers (the public website, incl. static generation) may only
+  // see companies that explicitly opted into public reading.
+  if (!req?.user) return { allowPublicRead: { equals: true } } as Where
 
   const user = req.user
   const userRoles = user?.role ? [user.role] : []
