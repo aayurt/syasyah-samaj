@@ -1,0 +1,1244 @@
+{
+ "meta": {
+  "source": "docs/syasya-data (FY 2081/082 statements of Syasya Samaj, Yala)",
+  "fiscalYear": {
+   "bsYear": 2081,
+   "label": "2081/082",
+   "startDate": "2024-07-16",
+   "endDate": "2025-07-15"
+  },
+  "areas": [
+   "Kobahal",
+   "Mangal Bazar",
+   "Lunkhusi",
+   "Tangal, Ikhalkhu",
+   "Purnachandi",
+   "Pulchowk",
+   "Nakabahil",
+   "Ikhachhen",
+   "Ekantakuna",
+   "Kupandol"
+  ],
+  "checks": [
+   {
+    "name": "S1 fund opening",
+    "actual": 13698263,
+    "expected": 13698263,
+    "passed": true
+   },
+   {
+    "name": "S1 fund closing",
+    "actual": 14720818,
+    "expected": 14720818,
+    "passed": true
+   },
+   {
+    "name": "S1 additions",
+    "actual": 1022555,
+    "expected": 1022555,
+    "passed": true
+   },
+   {
+    "name": "S2 total (FY 2081/082)",
+    "actual": 9252471,
+    "expected": 9252471,
+    "passed": true
+   },
+   {
+    "name": "S2 total (FY 2080/081)",
+    "actual": 8353811,
+    "expected": 8353811,
+    "passed": true
+   },
+   {
+    "name": "S3 depreciation",
+    "actual": 200363,
+    "expected": 200363,
+    "passed": true
+   },
+   {
+    "name": "S3 closing balance",
+    "actual": 6081210,
+    "expected": 6081210,
+    "passed": true
+   },
+   {
+    "name": "S3 other-assets detail",
+    "actual": 136400,
+    "expected": 136400,
+    "passed": true
+   },
+   {
+    "name": "S4 program total",
+    "actual": 1042418,
+    "expected": 1042418,
+    "passed": true
+   },
+   {
+    "name": "S5 palisha total",
+    "actual": 523304,
+    "expected": 523304,
+    "passed": true
+   },
+   {
+    "name": "S6 total income",
+    "actual": 2733663,
+    "expected": 2733663,
+    "passed": true
+   },
+   {
+    "name": "S7 total expenditure",
+    "actual": 2501691,
+    "expected": 2501691,
+    "passed": true
+   },
+   {
+    "name": "S7 fixed asset purchase",
+    "actual": 30400,
+    "expected": 30400,
+    "passed": true
+   },
+   {
+    "name": "Accumulated savings closing",
+    "actual": 813597,
+    "expected": 813597,
+    "passed": true
+   },
+   {
+    "name": "Balance sheet total",
+    "actual": 15583681,
+    "expected": 15583681,
+    "passed": true
+   },
+   {
+    "name": "Balance sheet total (printed)",
+    "actual": 15583681,
+    "expected": 15583681,
+    "passed": true
+   }
+  ],
+  "discrepancies": {
+   "schedule6_total_income": 80,
+   "schedule7_printing_and_stationery": -400,
+   "schedule2_previous_year_vs_balance_sheet": 8000
+  }
+ },
+ "funds": {
+  "openingBalance": 13698263,
+  "closingBalance": 14720818,
+  "additions": {
+   "Yashaskar Member Fund": 200000,
+   "Lifetime Member Fund": 145000,
+   "Addition to Narayan Mangal Memorial Fund": 100000,
+   "Other Miscellaneous Funds": 577555
+  },
+  "central": {
+   "Kuber Lal Basanta Maya Memorial Fund": 500000,
+   "Narayan Mangal Joshi Memorial Fund": 400111,
+   "Ratna Lal Hiradevi Memorial Fund": 200000,
+   "Yashaskar Member Fund": 5500000,
+   "Lifetime Member Fund": 875000,
+   "Property Establishment Fund": 5737882,
+   "Other Miscellaneous Funds": 824662
+  },
+  "areas": {
+   "Kobahal Area Fund": 143895,
+   "Mangal Bazar Area Fund": 11000,
+   "Lunkhusi (Luhiti) Area Fund": 28110,
+   "Tangal Ikhalkhu Area Fund": 63400,
+   "Purnachandi Area Fund": 13040,
+   "Pulchowk Area Fund": 168720,
+   "Nakabahil Area Fund": 165555,
+   "Ikhachhen Area Fund": 89443
+  },
+  "centralOpening": {
+   "Kuber Lal Basanta Maya Memorial Fund": 500000,
+   "Narayan Mangal Joshi Memorial Fund": 300111,
+   "Ratna Lal Hiradevi Memorial Fund": 200000,
+   "Yashaskar Member Fund": 5300000,
+   "Lifetime Member Fund": 730000,
+   "Property Establishment Fund": 5737882,
+   "Other Miscellaneous Funds": 374662
+  },
+  "areasOpening": {
+   "Kobahal Area Fund": 71895,
+   "Mangal Bazar Area Fund": 11000,
+   "Lunkhusi (Luhiti) Area Fund": 28110,
+   "Tangal Ikhalkhu Area Fund": 63400,
+   "Purnachandi Area Fund": 13040,
+   "Pulchowk Area Fund": 168720,
+   "Nakabahil Area Fund": 155555,
+   "Ikhachhen Area Fund": 43888
+  }
+ },
+ "cashBank": {
+  "central": [
+   {
+    "account": "Nepal Bank Ltd.",
+    "cash": 0,
+    "savings": 328540,
+    "fixedDeposit": 0,
+    "total": 328540,
+    "previousYear": 387422
+   },
+   {
+    "account": "Citizens Bank Ltd.",
+    "cash": 0,
+    "savings": 150349,
+    "fixedDeposit": 1000000,
+    "total": 1150349,
+    "previousYear": 1173651
+   },
+   {
+    "account": "Guheshwori Finance",
+    "cash": 0,
+    "savings": 633346,
+    "fixedDeposit": 2500111,
+    "total": 3133457,
+    "previousYear": 2672038
+   },
+   {
+    "account": "Saubhagya Cooperative",
+    "cash": 0,
+    "savings": 354141,
+    "fixedDeposit": 2380000,
+    "total": 2734141,
+    "previousYear": 2459256
+   },
+   {
+    "account": "Saubhagya Cooperative Building",
+    "cash": 0,
+    "savings": 124368,
+    "fixedDeposit": 0,
+    "total": 124368,
+    "previousYear": 118333
+   }
+  ],
+  "areas": [
+   {
+    "account": "Kobahal",
+    "cash": 300,
+    "savings": 250553,
+    "fixedDeposit": 300000,
+    "total": 550853,
+    "previousYear": 436059,
+    "area": "Kobahal"
+   },
+   {
+    "account": "Mangal Bazar",
+    "cash": 0,
+    "savings": 30844,
+    "fixedDeposit": 0,
+    "total": 30844,
+    "previousYear": 20701,
+    "area": "Mangal Bazar"
+   },
+   {
+    "account": "Lunkhusi (Luhiti)",
+    "cash": 1107,
+    "savings": 162618,
+    "fixedDeposit": 0,
+    "total": 163725,
+    "previousYear": 86512,
+    "area": "Lunkhusi"
+   },
+   {
+    "account": "Tangal, Ikhalkhu",
+    "cash": 8000,
+    "savings": 358339,
+    "fixedDeposit": 0,
+    "total": 366339,
+    "previousYear": 355615,
+    "area": "Tangal, Ikhalkhu"
+   },
+   {
+    "account": "Purnachandi",
+    "cash": 0,
+    "savings": 47722,
+    "fixedDeposit": 0,
+    "total": 47722,
+    "previousYear": 85588,
+    "area": "Purnachandi"
+   },
+   {
+    "account": "Pulchowk",
+    "cash": 38300,
+    "savings": 163685,
+    "fixedDeposit": 0,
+    "total": 201985,
+    "previousYear": 166161,
+    "area": "Pulchowk"
+   },
+   {
+    "account": "Nakabahil",
+    "cash": 40468,
+    "savings": 55777,
+    "fixedDeposit": 215555,
+    "total": 311800,
+    "previousYear": 290302,
+    "area": "Nakabahil"
+   },
+   {
+    "account": "Ikhachhen",
+    "cash": 5000,
+    "savings": 65663,
+    "fixedDeposit": 0,
+    "total": 70663,
+    "previousYear": 66518,
+    "area": "Ikhachhen"
+   },
+   {
+    "account": "Ekantakuna",
+    "cash": 0,
+    "savings": 0,
+    "fixedDeposit": 0,
+    "total": 0,
+    "previousYear": 35655,
+    "area": "Ekantakuna"
+   },
+   {
+    "account": "Kupandol",
+    "cash": 37685,
+    "savings": 0,
+    "fixedDeposit": 0,
+    "total": 37685,
+    "previousYear": 0,
+    "area": "Kupandol"
+   }
+  ]
+ },
+ "fixedAssets": {
+  "summary": {
+   "Cost Price of Assets": {
+    "land": 2713908,
+    "building": 3639752,
+    "other": 106000,
+    "total": 6459660
+   },
+   "Last Year's Balance": {
+    "land": 2713908,
+    "building": 3457765,
+    "other": 79500,
+    "total": 6251173
+   },
+   "Additions This Year": {
+    "land": 0,
+    "building": 0,
+    "other": 30400,
+    "total": 30400
+   },
+   "Total": {
+    "land": 2713908,
+    "building": 3457765,
+    "other": 109900,
+    "total": 6281573
+   },
+   "Depreciation Rate": {
+    "building": "5%",
+    "other": "25%"
+   },
+   "Depreciation Expense": {
+    "land": 0,
+    "building": 172888,
+    "other": 27475,
+    "total": 200363
+   },
+   "Closing Balance": {
+    "land": 2713908,
+    "building": 3284877,
+    "other": 82425,
+    "total": 6081210
+   }
+  },
+  "otherAssets": [
+   {
+    "name": "Cupboard (Daraz) - 3 pcs",
+    "costPrice": 42000,
+    "valueBeforeDepreciation": 31500,
+    "depreciation": 7875,
+    "closingBalance": 23625
+   },
+   {
+    "name": "Table - 2 pcs",
+    "costPrice": 16000,
+    "valueBeforeDepreciation": 12000,
+    "depreciation": 3000,
+    "closingBalance": 9000
+   },
+   {
+    "name": "Computer Table - 2 pcs",
+    "costPrice": 12000,
+    "valueBeforeDepreciation": 9000,
+    "depreciation": 2250,
+    "closingBalance": 6750
+   },
+   {
+    "name": "Cushion Chair - 2 pcs",
+    "costPrice": 8000,
+    "valueBeforeDepreciation": 6000,
+    "depreciation": 1500,
+    "closingBalance": 4500
+   },
+   {
+    "name": "Plastic Chair - 20 pcs",
+    "costPrice": 10000,
+    "valueBeforeDepreciation": 7500,
+    "depreciation": 1875,
+    "closingBalance": 5625
+   },
+   {
+    "name": "Computer Set - 1",
+    "costPrice": 34400,
+    "valueBeforeDepreciation": 29900,
+    "depreciation": 7475,
+    "closingBalance": 22425
+   },
+   {
+    "name": "Mic, Speaker",
+    "costPrice": 14000,
+    "valueBeforeDepreciation": 14000,
+    "depreciation": 3500,
+    "closingBalance": 10500
+   }
+  ]
+ },
+ "programExpenses": [
+  {
+   "name": "Mega Health Camp Organization",
+   "area": "Center",
+   "amount": 159080
+  },
+  {
+   "name": "Seminar",
+   "area": "Center",
+   "amount": 27700
+  },
+  {
+   "name": "Futsal Expenses",
+   "area": "Kobahal",
+   "amount": 87920
+  },
+  {
+   "name": "Blood Donation & Health Camp Program",
+   "area": "Kobahal",
+   "amount": 43645
+  },
+  {
+   "name": "Public Speaking & Mass Communication Training",
+   "area": "Kobahal",
+   "amount": 138499
+  },
+  {
+   "name": "Sherbet Distribution on Buddha Jayanti",
+   "area": "Kobahal",
+   "amount": 2596
+  },
+  {
+   "name": "Futsal Player Expenses",
+   "area": "Mangal Bazar",
+   "amount": 11450
+  },
+  {
+   "name": "Dental Camp Expenses",
+   "area": "Tangal, Ikhalkhu",
+   "amount": 7610
+  },
+  {
+   "name": "Water & Sherbet Distribution at Jawalakhel Bhoto Jatra",
+   "area": "Purnachandi",
+   "amount": 34953
+  },
+  {
+   "name": "Futsal Player Expenses",
+   "area": "Purnachandi",
+   "amount": 28510
+  },
+  {
+   "name": "Art Competition",
+   "area": "Nakabahil",
+   "amount": 7695
+  },
+  {
+   "name": "Award for Top Scorers in SEE Examination",
+   "area": "Nakabahil",
+   "amount": 5000
+  },
+  {
+   "name": "IT Career Counseling for Students",
+   "area": "Ikhachhen",
+   "amount": 5275
+  },
+  {
+   "name": "Women's Cervical HPV-DNA Test",
+   "area": "Ikhachhen",
+   "amount": 174940
+  },
+  {
+   "name": "Food & Nutrition Interaction Program (Support from Prakriti Premi)",
+   "area": "Ikhachhen",
+   "amount": 18030
+  },
+  {
+   "name": "Futsal Related Expenses",
+   "area": "Ikhachhen",
+   "amount": 5000
+  },
+  {
+   "name": "Nepal Bhasa (Newari Language) Training",
+   "area": "Ekantakuna",
+   "amount": 236815
+  },
+  {
+   "name": "Song Release Program",
+   "area": "Ekantakuna",
+   "amount": 15200
+  },
+  {
+   "name": "Water Distribution Program at Mahalaxmi Sthan",
+   "area": "Ekantakuna",
+   "amount": 7425
+  },
+  {
+   "name": "Futsal Expenses",
+   "area": "Ekantakuna",
+   "amount": 25075
+  },
+  {
+   "name": "Grand Total",
+   "area": "",
+   "amount": 0
+  }
+ ],
+ "palishaDay": [
+  {
+   "name": "Press Conference Expenses",
+   "amount": 10500
+  },
+  {
+   "name": "Banner, Flex, and Welcome Gate",
+   "amount": 36040
+  },
+  {
+   "name": "ID Card, Flag, and Badge Expenses",
+   "amount": 31464
+  },
+  {
+   "name": "Damokhi (Traditional Drum) Repair and Syabaji",
+   "amount": 2100
+  },
+  {
+   "name": "Letter of Appreciation with Frame (7 pcs)",
+   "amount": 22600
+  },
+  {
+   "name": "Printing of Cards, Brochures, and National Anthem",
+   "amount": 64890
+  },
+  {
+   "name": "Sinha Mhu Jwala Nhayakan (Traditional Ritual Items)",
+   "amount": 30000
+  },
+  {
+   "name": "Scholarship",
+   "amount": 30000
+  },
+  {
+   "name": "Token of Love (Ganesh Idol)",
+   "amount": 4400
+  },
+  {
+   "name": "Sound System",
+   "amount": 15000
+  },
+  {
+   "name": "Ashok Hall Rent",
+   "amount": 40000
+  },
+  {
+   "name": "Nepal Mandal Live Broadcast",
+   "amount": 40000
+  },
+  {
+   "name": "Samay Baji Snacks",
+   "amount": 160000
+  },
+  {
+   "name": "Bouquet, Flowers, and Garlands",
+   "amount": 8350
+  },
+  {
+   "name": "Photocopy, Stationery, Cello Tape, etc.",
+   "amount": 2080
+  },
+  {
+   "name": "Red Khada, Tulle, Shawl, and Puja Materials",
+   "amount": 7865
+  },
+  {
+   "name": "Water, Tea, and Snacks",
+   "amount": 8815
+  },
+  {
+   "name": "Labor Wages and Transportation Expenses",
+   "amount": 2650
+  },
+  {
+   "name": "Tray (Kisti) Purchase",
+   "amount": 2050
+  },
+  {
+   "name": "Photography and Videography",
+   "amount": 4500
+  }
+ ],
+ "income": {
+  "Entry Fee": {
+   "center": 300,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 100,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 400,
+    "Purnachandi": 0,
+    "Pulchowk": 1000,
+    "Nakabahil": 1700,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 6700
+   },
+   "total": 10200
+  },
+  "Membership Fee": {
+   "center": 0,
+   "areas": {
+    "Kobahal": 43300,
+    "Mangal Bazar": 3800,
+    "Lunkhusi": 102400,
+    "Tangal, Ikhalkhu": 11000,
+    "Purnachandi": 12100,
+    "Pulchowk": 13300,
+    "Nakabahil": 46500,
+    "Ikhachhen": 2300,
+    "Ekantakuna": 0,
+    "Kupandol": 31900
+   },
+   "total": 266600
+  },
+  "Advertisement": {
+   "center": 128000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 128000
+  },
+  "Interest": {
+   "center": 445536,
+   "areas": {
+    "Kobahal": 10540,
+    "Mangal Bazar": 613,
+    "Lunkhusi": 4000,
+    "Tangal, Ikhalkhu": 22264,
+    "Purnachandi": 3668,
+    "Pulchowk": 9130,
+    "Nakabahil": 7564,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 503315
+  },
+  "Support from Lalitpur Metro & Ward": {
+   "center": 118263,
+   "areas": {
+    "Kobahal": 131158,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 197000,
+    "Ekantakuna": 221616,
+    "Kupandol": 0
+   },
+   "total": 668037
+  },
+  "Palisha Day (Foundation Day)": {
+   "center": 406360,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 406360
+  },
+  "Health Camp": {
+   "center": 196250,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 196250
+  },
+  "Other Support": {
+   "center": 125988,
+   "areas": {
+    "Kobahal": 185267,
+    "Mangal Bazar": 20000,
+    "Lunkhusi": 16820,
+    "Tangal, Ikhalkhu": 14235,
+    "Purnachandi": 80800,
+    "Pulchowk": 38302,
+    "Nakabahil": 14600,
+    "Ikhachhen": 0,
+    "Ekantakuna": 21409,
+    "Kupandol": 0
+   },
+   "total": 517421
+  },
+  "Election Fee": {
+   "center": 20000,
+   "areas": {
+    "Kobahal": 10600,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 6800,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 37400
+  },
+  "Total Income": {
+   "center": 1440697,
+   "areas": {
+    "Kobahal": 380865,
+    "Mangal Bazar": 24513,
+    "Lunkhusi": 123220,
+    "Tangal, Ikhalkhu": 47899,
+    "Purnachandi": 103368,
+    "Pulchowk": 61732,
+    "Nakabahil": 70364,
+    "Ikhachhen": 199300,
+    "Ekantakuna": 243025,
+    "Kupandol": 38600
+   },
+   "total": 2733663,
+   "printDelta": 80
+  },
+  "Lifetime Fund Received": {
+   "center": 25000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 5000,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 45000,
+    "Purnachandi": 10000,
+    "Pulchowk": 40000,
+    "Nakabahil": 10000,
+    "Ikhachhen": 10000,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 145000
+  },
+  "Yashaskar Fund Received": {
+   "center": 200000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 200000
+  },
+  "Received for Narayan Mangal Memorial Fund": {
+   "center": 100000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 100000
+  },
+  "Received for Other Funds": {
+   "center": 350000,
+   "areas": {
+    "Kobahal": 72000,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 10000,
+    "Ikhachhen": 45555,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 477555
+  },
+  "Received from Areas (Ilakas)": {
+   "center": 108747,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 108747
+  },
+  "Received from Center & Areas": {
+   "center": 0,
+   "areas": {
+    "Kobahal": 50250,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 50250
+  },
+  "Amount Received from Last Year": {
+   "center": 0,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 15381,
+    "Kupandol": 0
+   },
+   "total": 15381
+  },
+  "Loan Received": {
+   "center": 0,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 8204,
+    "Kupandol": 0
+   },
+   "total": 8204
+  },
+  "Grand Total": {
+   "center": 2224444,
+   "areas": {
+    "Kobahal": 503115,
+    "Mangal Bazar": 29513,
+    "Lunkhusi": 123220,
+    "Tangal, Ikhalkhu": 92899,
+    "Purnachandi": 113368,
+    "Pulchowk": 101732,
+    "Nakabahil": 90364,
+    "Ikhachhen": 254855,
+    "Ekantakuna": 266610,
+    "Kupandol": 38600
+   },
+   "total": 3838800,
+   "printDelta": 80
+  }
+ },
+ "expenditure": {
+  "Program Expenses": {
+   "center": 186780,
+   "areas": {
+    "Kobahal": 272660,
+    "Mangal Bazar": 11450,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 7610,
+    "Purnachandi": 63463,
+    "Pulchowk": 0,
+    "Nakabahil": 12695,
+    "Ikhachhen": 203245,
+    "Ekantakuna": 284515,
+    "Kupandol": 0
+   },
+   "total": 1042418
+  },
+  "AGM Expenses": {
+   "center": 283490,
+   "areas": {
+    "Kobahal": 81266,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 23319,
+    "Tangal, Ikhalkhu": 22264,
+    "Purnachandi": 56315,
+    "Pulchowk": 26600,
+    "Nakabahil": 41179,
+    "Ikhachhen": 3665,
+    "Ekantakuna": 15280,
+    "Kupandol": 0
+   },
+   "total": 553378
+  },
+  "Palisha Day Expenses": {
+   "center": 523304,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 523304
+  },
+  "Electricity Tariff": {
+   "center": 2505,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 2505
+  },
+  "Telephone Expenses": {
+   "center": 8500,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 8500
+  },
+  "Printing & Stationery": {
+   "center": 4565,
+   "areas": {
+    "Kobahal": 4710,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 1800,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 3000,
+    "Ekantakuna": 0,
+    "Kupandol": 915
+   },
+   "total": 14590,
+   "printDelta": -400
+  },
+  "Calendar Expenses": {
+   "center": 117000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 117000
+  },
+  "Yala Newa Samaj Membership": {
+   "center": 6000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 6000
+  },
+  "Relief & Support": {
+   "center": 57555,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 4000,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 61555
+  },
+  "Cleaning Expenses": {
+   "center": 24000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 24000
+  },
+  "Meeting Expenses": {
+   "center": 13285,
+   "areas": {
+    "Kobahal": 2015,
+    "Mangal Bazar": 500,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 2470,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 18270
+  },
+  "Other Expenses": {
+   "center": 30243,
+   "areas": {
+    "Kobahal": 200,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 500,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 568,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 31511
+  },
+  "Salary": {
+   "center": 70000,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 70000
+  },
+  "Tax & Renewal": {
+   "center": 2110,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 2110
+  },
+  "Photo Frame": {
+   "center": 26550,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 26550
+  },
+  "Total Expenditure": {
+   "center": 1355887,
+   "areas": {
+    "Kobahal": 360851,
+    "Mangal Bazar": 11950,
+    "Lunkhusi": 25619,
+    "Tangal, Ikhalkhu": 33874,
+    "Purnachandi": 119778,
+    "Pulchowk": 29638,
+    "Nakabahil": 53874,
+    "Ikhachhen": 209910,
+    "Ekantakuna": 299795,
+    "Kupandol": 915
+   },
+   "total": 2501691,
+   "printDelta": -400
+  },
+  "Deposited to Center": {
+   "center": 0,
+   "areas": {
+    "Kobahal": 10000,
+    "Mangal Bazar": 5000,
+    "Lunkhusi": 16990,
+    "Tangal, Ikhalkhu": 45900,
+    "Purnachandi": 12651,
+    "Pulchowk": 4000,
+    "Nakabahil": 7800,
+    "Ikhachhen": 4000,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 106341
+  },
+  "Deposited to Area": {
+   "center": 35950,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 2500,
+    "Lunkhusi": 2500,
+    "Tangal, Ikhalkhu": 2500,
+    "Purnachandi": 2500,
+    "Pulchowk": 1250,
+    "Nakabahil": 1250,
+    "Ikhachhen": 2500,
+    "Ekantakuna": 2500,
+    "Kupandol": 0
+   },
+   "total": 50250,
+   "printDelta": -3200
+  },
+  "Payment of Last Year's Dues": {
+   "center": 333152,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 16200,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 349352
+  },
+  "Fixed Asset Purchase": {
+   "center": 30400,
+   "areas": {
+    "Kobahal": 0,
+    "Mangal Bazar": 0,
+    "Lunkhusi": 0,
+    "Tangal, Ikhalkhu": 0,
+    "Purnachandi": 0,
+    "Pulchowk": 0,
+    "Nakabahil": 0,
+    "Ikhachhen": 0,
+    "Ekantakuna": 0,
+    "Kupandol": 0
+   },
+   "total": 30400
+  },
+  "Grand Total": {
+   "center": 1755389,
+   "areas": {
+    "Kobahal": 370851,
+    "Mangal Bazar": 19450,
+    "Lunkhusi": 45109,
+    "Tangal, Ikhalkhu": 82274,
+    "Purnachandi": 151129,
+    "Pulchowk": 34888,
+    "Nakabahil": 62924,
+    "Ikhachhen": 216410,
+    "Ekantakuna": 302295,
+    "Kupandol": 915
+   },
+   "total": 3040834,
+   "printDelta": -800
+  }
+ }
+}
