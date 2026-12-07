@@ -12,6 +12,12 @@
  * billing SPA and unit tests alike.
  */
 
+import {
+  defaultNavigationLayout,
+  normaliseNavigationLayout,
+  type NavigationLayout,
+} from './navigation'
+
 /* ── Organisation types ─────────────────────────────────────────── */
 
 export const ORGANISATION_TYPES = [
@@ -463,6 +469,12 @@ export interface CompanyConfiguration {
   /** Company-level permission overrides keyed by company role key. */
   rolePermissions: Record<string, string[]>
   approvalRules: ApprovalRules
+  /**
+   * Company-wide sidebar layout (section/item order, visibility, pins,
+   * density). Cosmetics only — `resolveNavigationLayout` still filters every
+   * item by entitlement, so a layout can hide a page but never reveal one.
+   */
+  navigation: NavigationLayout
 }
 
 export type ConfigurationSource = 'company' | 'legacy' | 'defaults'
@@ -524,6 +536,7 @@ export function defaultCompanyConfiguration(): CompanyConfiguration {
     transactions: defaultTransactionFlags(modules),
     rolePermissions: {},
     approvalRules: { ...DEFAULT_APPROVAL_RULES },
+    navigation: defaultNavigationLayout(),
   }
 }
 
@@ -582,6 +595,7 @@ export function applyPreset(type: OrganisationType): CompanyConfiguration {
     transactions: defaultTransactionFlags(modules),
     rolePermissions: {},
     approvalRules: { ...DEFAULT_APPROVAL_RULES },
+    navigation: defaultNavigationLayout(),
   }
 }
 
@@ -631,12 +645,28 @@ function boolOr(value: unknown, fallback: boolean): boolean {
  * Missing module flags fall back to the organisation preset; missing
  * transaction flags follow their module and their product default.
  * Core modules and core vouchers are always enabled.
+ *
+ * `navigation` is resolved by the shared navigation normaliser rather than the
+ * loops below: a configuration cached before layouts existed has no
+ * `navigation` key at all, and must still resolve to a renderable layout
+ * instead of `undefined`.
  */
 export function normaliseCompanyConfiguration(
   raw: unknown,
   fallback?: CompanyConfiguration,
 ): CompanyConfiguration {
-  const base = fallback ? { ...fallback, modules: { ...fallback.modules }, transactions: { ...fallback.transactions }, rolePermissions: { ...fallback.rolePermissions }, approvalRules: { ...fallback.approvalRules } } : defaultCompanyConfiguration()
+  const base = fallback
+    ? {
+        ...fallback,
+        modules: { ...fallback.modules },
+        transactions: { ...fallback.transactions },
+        rolePermissions: { ...fallback.rolePermissions },
+        approvalRules: { ...fallback.approvalRules },
+        // Re-normalising the fallback gives us a deep copy (sections, items,
+        // pins) that no caller can mutate behind the resolver's back.
+        navigation: normaliseNavigationLayout(fallback.navigation),
+      }
+    : defaultCompanyConfiguration()
   if (!isRecord(raw)) return base
 
   const organisationType = (ORGANISATION_TYPE_VALUES as readonly string[]).includes(String(raw.organisationType))
@@ -689,6 +719,7 @@ export function normaliseCompanyConfiguration(
     transactions,
     rolePermissions,
     approvalRules,
+    navigation: normaliseNavigationLayout(raw.navigation, base.navigation),
   }
 }
 

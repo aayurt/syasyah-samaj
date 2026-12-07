@@ -41,6 +41,9 @@ function serialiseConfiguration(config: CompanyConfiguration) {
     ),
     rolePermissions: config.rolePermissions,
     approvalRules: config.approvalRules,
+    // Feeds GET, PATCH and the audit before/after snapshot; the customizer
+    // needs the stored layout back to render the current arrangement.
+    navigation: config.navigation,
   }
 }
 

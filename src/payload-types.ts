@@ -566,6 +566,18 @@ export interface Tenant {
       expenseClaimsThreshold?: number | null;
     };
     /**
+     * Company-wide sidebar layout: section and item order, which sections are hidden, quick-access pins (max 6) and density. Every saved layout is repaired by the shared resolver in src/lib/navigation.ts — unknown or duplicated ids are dropped and missing sections are re-inserted at their default position. Leave empty for the default layout.
+     */
+    navigation?:
+      | {
+          [k: string]: unknown;
+        }
+      | unknown[]
+      | string
+      | number
+      | boolean
+      | null;
+    /**
      * Last preset applied (organisation type or custom).
      */
     configPreset?: string | null;
@@ -5583,6 +5595,7 @@ export interface TenantsSelect<T extends boolean = true> {
               expenseClaimsRequireApproval?: T;
               expenseClaimsThreshold?: T;
             };
+        navigation?: T;
         configPreset?: T;
         configVersion?: T;
         configUpdatedAt?: T;

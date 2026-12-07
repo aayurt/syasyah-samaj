@@ -22,6 +22,7 @@ import {
 } from '@shared/permissions'
 import { api } from './api'
 import { useTenant } from './tenant'
+import { defaultNavigationLayout } from '@shared/navigation'
 
 /**
  * Company configuration context (Layers 1–4 on the client).
@@ -218,6 +219,7 @@ const EMPTY_CONFIGURATION: CompanyConfiguration = {
   transactions: fallbackCapabilities.configuration.transactions,
   rolePermissions: {},
   approvalRules: { expenseClaimsRequireApproval: false, expenseClaimsThreshold: 0 },
+  navigation: defaultNavigationLayout(),
 }
 
 export function CompanyConfigurationProvider({ children }: { children: React.ReactNode }) {
@@ -310,6 +312,11 @@ export function CompanyConfigurationProvider({ children }: { children: React.Rea
               transactions: merged.transactions,
               rolePermissions: merged.rolePermissions,
               approvalRules: merged.approvalRules,
+              // The sidebar layout rides along with every save: the server
+              // normalises a payload without `navigation` back to the stored
+              // layout, so omitting it here made the customizer look like it
+              // saved while nothing changed.
+              navigation: merged.navigation,
             },
           },
         })

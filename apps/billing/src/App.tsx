@@ -1,43 +1,12 @@
 import React, { useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { AnimatedSidebar } from './components/ui/AnimatedSidebar'
+import { AnimatedSidebar, type SidebarGroup } from './components/ui/AnimatedSidebar'
+import SidebarCustomizer from './components/SidebarCustomizer'
 import { Breadcrumbs } from './components/ui/Breadcrumbs'
-import {
-  ArrowLeftRight,
-  Banknote,
-  BarChart3,
-  BookOpenText,
-  Boxes,
-  BadgeCheck,
-  Building2,
-  CalendarClock,
-  Database,
-  ClipboardList,
-  FileCheck2,
-  FileText,
-  FolderTree,
-  ChevronDown,
-  HelpCircle,
-  History,
-  Landmark,
-  LayoutDashboard,
-  ListChecks,
-  NotebookText,
-  PanelLeftClose,
-  Receipt,
-  Search,
-  PanelLeftOpen,
-  Scale,
-  Settings as SettingsIcon,
-  Sparkles,
-  Users,
-  Wallet,
-  RefreshCw,
-  Clock,
-  Heart,
-  type LucideIcon,
-} from 'lucide-react'
+import { PanelLeftClose, PanelLeftOpen, Search } from 'lucide-react'
 import { authClient, canAccessBilling, useOfflineSession } from './lib/auth'
+import { PAYROLL_NAV, resolveAccountingNav } from './lib/navigation'
+import type { NavigationLayout } from '@shared/navigation'
 import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Accounts from './pages/Accounts'
@@ -107,107 +76,17 @@ import CompanyBooks from './pages/CompanyBooks'
 import SetupWizard from './pages/SetupWizard'
 import AIPage from './pages/AI'
 
-type NavItem = { to: string; label: string; labelKey?: string; icon: LucideIcon; end?: boolean; feature?: string; disabled?: boolean; centralOnly?: boolean }
-
-const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
-  { items: [{ to: '/', label: 'Dashboard', labelKey: 'nav.dashboard', icon: LayoutDashboard, end: true }] },
-  {
-    title: 'Bookkeeping',
-    titleKey: 'nav.bookkeeping',
-    items: [
-      { to: '/vouchers', label: 'All Transactions', labelKey: 'nav.allTransactions', icon: FileText },
-      { to: '/transfers', label: 'Transfers', labelKey: 'nav.transfers', icon: ArrowLeftRight },
-      { to: '/posting', label: 'Posting', labelKey: 'nav.posting', icon: FileCheck2 },
-      { to: '/daybooks', label: 'Daybook', labelKey: 'nav.daybook', icon: NotebookText },
-    ],
-  },
-  {
-    title: 'Operations',
-    titleKey: 'nav.operations',
-    items: [
-      { to: '/parties', label: 'Parties', labelKey: 'nav.parties', icon: Users },
-      { to: '/members', label: 'Members', labelKey: 'nav.members', icon: Users, feature: 'membership' },
-      { to: '/recurring-billing', label: 'Billing', labelKey: 'nav.recurringBilling', icon: CalendarClock },
-      { to: '/expense-claims', label: 'Expenses', labelKey: 'nav.expenseClaims', icon: Receipt, feature: 'expenses' },
-      { to: '/inventory', label: 'Inventory', labelKey: 'nav.inventory', icon: Boxes, feature: 'inventory' },
-      { to: '/bank-reconciliation', label: 'Bank Management', labelKey: 'nav.bankReconciliation', icon: Landmark, feature: 'bankReconciliationEnabled' },
-      { to: '/fixed-assets', label: 'Fixed Assets', labelKey: 'nav.fixedAssets', icon: Building2, feature: 'fixedAssets' },
-    ],
-  },
-  {
-    title: 'Masters',
-    titleKey: 'nav.masters',
-    items: [
-      { to: '/accounts', label: 'Chart of Accounts', labelKey: 'nav.chartOfAccounts', icon: FolderTree, feature: 'coaUnifiedUi' },
-      { to: '/accounts', label: 'Accounts', labelKey: 'nav.accounts', icon: FolderTree, feature: 'coaLegacyUi' },
-      { to: '/account-mappings', label: 'Account Mappings', labelKey: 'nav.accountMappings', icon: FolderTree },
-      { to: '/opening-balances', label: 'Opening Balances', labelKey: 'nav.openingBalances', icon: Wallet },
-      { to: '/membership-types', label: 'Membership Types', labelKey: 'nav.membershipTypes', icon: Users, feature: 'membership' },
-    ],
-  },
-  {
-    title: 'Reports',
-    titleKey: 'nav.reports',
-    items: [
-      { to: '/trial-balance', label: 'Trial Balance', labelKey: 'nav.trialBalance', icon: ListChecks },
-      { to: '/reports/consolidated-trial-balance', label: 'Consolidated Trial Balance', labelKey: 'nav.consolidatedTrialBalance', icon: ListChecks, centralOnly: true },
-      { to: '/reports/consolidated-balance-sheet', label: 'Consolidated Balance Sheet', labelKey: 'nav.consolidatedBalanceSheet', icon: Scale, centralOnly: true },
-      { to: '/reports/consolidated-profit-loss', label: 'Consolidated Profit & Loss', labelKey: 'nav.consolidatedProfitLoss', icon: BarChart3, centralOnly: true },
-      { to: '/reports/pnl', label: 'Profit & Loss', labelKey: 'nav.profitLoss', icon: BarChart3 },
-      { to: '/reports/balance-sheet', label: 'Balance Sheet', labelKey: 'nav.balanceSheet', icon: Scale },
-      // Report shortcuts that used to sit under Operations — they are report
-      // views over posted data, not entry screens. Each stays gated on the
-      // module that produces its data.
-      { to: '/reports/fixed-asset-summary', label: 'Fixed Asset Summary', labelKey: 'nav.fixedAssetSummary', icon: Building2, feature: 'fixedAssets' },
-      { to: '/reports/depreciation-schedule', label: 'Depreciation Schedule', labelKey: 'nav.depreciationSchedule', icon: Clock, feature: 'fixedAssets' },
-      { to: '/reports/membership-fee-collection', label: 'Membership Fee Collection', labelKey: 'nav.membershipFeeCollection', icon: Users, feature: 'membership' },
-      { to: '/reports/donation-summary', label: 'Donation Summary', labelKey: 'nav.donationSummary', icon: Heart, feature: 'donations' },
-      { to: '/reports', label: 'Reports', labelKey: 'nav.reportsHub', icon: ClipboardList, end: true },
-    ],
-  },
-  {
-    title: 'Admin',
-    titleKey: 'nav.admin',
-    items: [
-      { to: '/audit', label: 'Audit Log', labelKey: 'nav.auditLog', icon: FileText },
-      { to: '/data-management', label: 'Data Management', labelKey: 'nav.dataManagement', icon: Database },
-      { to: '/data-management/company-books', label: 'Company Books', labelKey: 'nav.companyBooks', icon: BookOpenText },
-      { to: '/approvals', label: 'Approvals', labelKey: 'nav.approvals', icon: BadgeCheck, disabled: true },
-      { to: '/ai', label: 'AI Import', labelKey: 'nav.ai', icon: Sparkles },
-    ],
-  },
-  {
-    title: 'Logs',
-    titleKey: 'nav.logs',
-    items: [{ to: '/activity', label: 'Recent Activity', labelKey: 'nav.recentActivity', icon: History }],
-  },
-  { items: [{ to: '/settings', label: 'Settings', labelKey: 'nav.settings', icon: SettingsIcon }] }
-  // Payroll System removed — payroll is now a standalone module; no header or sidebar tab.
-]
-
 /**
- * Payroll system nav — rendered instead of the accounting nav on /payroll
- * routes, mirroring how frappe separates India Payroll from ERPNext: the
- * statutory workspace has its own navigation and a switch back to the
- * accounting books.
+ * The payroll workspace keeps its own nav. It is deliberately outside the
+ * company navigation layout: payroll is a separate system with a fixed set of
+ * screens, mirrored from how India Payroll ships independently of the books.
  */
-const payrollNavGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
-  { items: [{ to: '/payroll', label: 'Payroll Runs', labelKey: 'nav.payrollRuns', icon: Banknote, end: true }] },
-  {
-    title: 'Payroll',
-    titleKey: 'nav.payroll',
-    items: [
-      { to: '/payroll', label: 'Payroll Runs', labelKey: 'nav.payrollRuns', icon: Banknote, end: true },
-      { to: '/payroll/groups', label: 'Payroll Groups', labelKey: 'nav.payrollGroups', icon: RefreshCw },
-      { to: '/payroll/batch', label: 'Payroll Batch', labelKey: 'nav.payrollBatch', icon: Banknote },
-      { to: '/payroll/employees', label: 'Employees', labelKey: 'nav.employees', icon: Users },
-      { to: '/payroll/registers', label: 'Statutory Registers', labelKey: 'nav.statutoryRegisters', icon: ClipboardList },
-      { to: '/payroll/reports', label: 'Payroll Reports', labelKey: 'nav.payrollReports', icon: FileText },
-      { to: '/payroll/settings', label: 'Payroll Settings', labelKey: 'nav.payrollSettings', icon: SettingsIcon },
-    ],
-  },
-  { items: [{ to: '/', label: 'Switch to Accounting', labelKey: 'nav.switchToAccounting', icon: ArrowLeftRight, end: true }] },
-]
+const payrollNavGroups: SidebarGroup[] = PAYROLL_NAV.map((section) => ({
+  title: section.title,
+  titleKey: section.titleKey,
+  items: section.items,
+}))
+
 
 export default function App() {
   return (
@@ -361,6 +240,48 @@ function AppWithCompanySelection({ email }: { email: string }) {
   return <Shell email={email} />
 }
 
+/**
+ * Collapsed sections are a per-browser preference keyed by the stable section
+ * id from the navigation registry. The previous key stored display titles, so
+ * `loadClosedGroups` migrates once and then drops the legacy entry.
+ */
+const CLOSED_GROUPS_KEY = 'sidebar-closed-groups-v2'
+const LEGACY_CLOSED_GROUPS_KEY = 'sidebar-closed-groups'
+const LEGACY_SECTION_KEYS: Record<string, string> = {
+  Dashboard: 'overview',
+  Overview: 'overview',
+  Logs: 'overview',
+  Bookkeeping: 'bookkeeping',
+  Operations: 'operations',
+  Masters: 'masters',
+  Reports: 'reports',
+  Admin: 'administration',
+  Administration: 'administration',
+  Payroll: 'payroll',
+}
+
+function loadClosedGroups(): Record<string, boolean> {
+  try {
+    const stored = localStorage.getItem(CLOSED_GROUPS_KEY)
+    if (stored) return JSON.parse(stored) as Record<string, boolean>
+
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_CLOSED_GROUPS_KEY) || '{}') as Record<
+      string,
+      unknown
+    >
+    const migrated: Record<string, boolean> = {}
+    for (const [key, value] of Object.entries(legacy)) {
+      const sectionId = LEGACY_SECTION_KEYS[key]
+      if (sectionId && value) migrated[sectionId] = true
+    }
+    localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify(migrated))
+    localStorage.removeItem(LEGACY_CLOSED_GROUPS_KEY)
+    return migrated
+  } catch {
+    return {}
+  }
+}
+
 function Shell({ email }: { email: string }) {
   console.log('[Shell] render')
   useBackgroundSync()
@@ -373,15 +294,15 @@ function Shell({ email }: { email: string }) {
   const t = useT()
   // Setup gate — drives the full-page /setup wizard for fresh tenants.
   const setup = useSetupStatus()
-  const { tenantId } = useTenant()
+  const { tenantId, isCentral } = useTenant()
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('sidebar-collapsed') === '1',
   )
-  // Mobile sidebar is off-canvas overlay: visible by default on small screens,
-  // slides out to reveal full content. On mobile the sidebar always shows icon
-  // + text (never collapsed/icon-only) since a label-less icon sidebar is
-  // unusable on small screens.
-  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(true)
+  // Mobile sidebar is off-canvas overlay: closed by default so the first paint
+  // is the page a phone user came for, not the menu. On mobile the sidebar
+  // always shows icon + text (never collapsed/icon-only) since a label-less
+  // icon sidebar is unusable on small screens.
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false)
   const [isMobile, setIsMobile] = useState(
     typeof window !== 'undefined' && window.innerWidth < 768,
   )
@@ -390,21 +311,14 @@ function Shell({ email }: { email: string }) {
     window.addEventListener('resize', onResize)
     return () => window.removeEventListener('resize', onResize)
   }, [])
-  // Per-section accordion state for the sidebar nav (persisted). Keyed by
-  // group title; missing/unknown keys default to open.
-  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>(
-    () => {
-      try {
-        return JSON.parse(localStorage.getItem('sidebar-closed-groups') || '{}')
-      } catch {
-        return {}
-      }
-    },
-  )
-  const toggleGroup = (title: string) => {
+  // Per-section accordion state for the sidebar nav (persisted). Keyed by the
+  // stable section id from the navigation registry; missing/unknown keys
+  // default to open.
+  const [closedGroups, setClosedGroups] = useState<Record<string, boolean>>(loadClosedGroups)
+  const toggleGroup = (groupKey: string) => {
     setClosedGroups((prev) => {
-      const next = { ...prev, [title]: !prev[title] }
-      localStorage.setItem('sidebar-closed-groups', JSON.stringify(next))
+      const next = { ...prev, [groupKey]: !prev[groupKey] }
+      localStorage.setItem(CLOSED_GROUPS_KEY, JSON.stringify(next))
       return next
     })
   }
@@ -416,7 +330,6 @@ function Shell({ email }: { email: string }) {
   // /payroll routes the accounting nav is replaced by the payroll nav and
   // the header carries the system switcher.
   const inPayroll = location.pathname.startsWith('/payroll')
-  const activeNavGroups = inPayroll ? payrollNavGroups : navGroups
   // Close the mobile sidebar when navigating to a new page.
   useEffect(() => {
     setMobileSidebarOpen(false)
@@ -426,15 +339,16 @@ function Shell({ email }: { email: string }) {
       const next = { ...prev }
       let changed = false
       for (const group of activeNavGroups) {
-        if (!group.title) continue
+        const groupKey = group.id ?? group.title
+        if (!groupKey) continue
         const inside = group.items.some((i) =>
           i.end
             ? location.pathname === i.to
             : location.pathname === i.to ||
             location.pathname.startsWith(i.to + '/'),
         )
-        if (inside && next[group.title]) {
-          next[group.title] = false
+        if (inside && next[groupKey]) {
+          next[groupKey] = false
           changed = true
         }
       }
@@ -443,10 +357,13 @@ function Shell({ email }: { email: string }) {
   }, [location.pathname]) // eslint-disable-line react-hooks/exhaustive-deps
   const [tourOpen, setTourOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  // Sidebar customizer: open state plus the un-saved preview layout.
+  const [customizerOpen, setCustomizerOpen] = useState(false)
+  const [customizerDraft, setCustomizerDraft] = useState<NavigationLayout | null>(null)
 
   const coaUnifiedUi = useCoaUnifiedUi()
   const companyConfiguration = useCompanyConfiguration()
-  const { isModuleEnabled } = companyConfiguration
+  const { isModuleEnabled, canConfigure: canConfigureCompany } = companyConfiguration
   const [companyName, setCompanyName] = useState<string>('')
 
   // Navigation is derived from the resolved company capabilities, never from
@@ -470,6 +387,34 @@ function Shell({ email }: { email: string }) {
     }),
     [isModuleEnabled, coaUnifiedUi],
   )
+
+  // ── Sidebar layout ─────────────────────────────────────────────
+  // The company's saved layout (an admin-set default for everyone) resolved
+  // against this user's entitlements. `draftLayout` is the live preview while
+  // the customizer drawer is open, so reordering is visible immediately.
+  const savedLayout = companyConfiguration.configuration?.navigation ?? null
+  const navigationLayout = customizerDraft ?? savedLayout
+  const nav = React.useMemo(
+    () =>
+      resolveAccountingNav(navigationLayout, {
+        features,
+        // "All Companies" is a consolidated view, so it keeps HQ-only entries.
+        isCentral: isCentral || !tenantId,
+        can: companyConfiguration.can,
+      }),
+    [navigationLayout, features, isCentral, tenantId, companyConfiguration.can],
+  )
+
+  const activeNavGroups: SidebarGroup[] = inPayroll
+    ? payrollNavGroups
+    : nav.sections.map((section) => ({
+        id: section.id,
+        title: section.title,
+        titleKey: section.titleKey,
+        items: section.items,
+      }))
+  const pinnedItems = inPayroll ? [] : nav.pinned
+  const navDensity = inPayroll ? 'comfortable' : nav.density
 
   // Auto-start the tutorial once per browser. The flag is only written when
   // the tour is dismissed or finished, so the StrictMode remount can't race it.
@@ -549,9 +494,13 @@ function Shell({ email }: { email: string }) {
         collapsed={collapsed && !isMobile}
         onToggle={toggleSidebar}
         navGroups={activeNavGroups}
+        pinned={pinnedItems}
+        density={navDensity}
         features={features}
         closedGroups={closedGroups}
         onToggleGroup={toggleGroup}
+        onCustomize={() => setCustomizerOpen(true)}
+        canCustomize={canConfigureCompany}
         t={t}
         userEmail={email}
         isMobile={isMobile}
@@ -565,6 +514,20 @@ function Shell({ email }: { email: string }) {
         open={mobileSidebarOpen}
         onOpenChange={setMobileSidebarOpen}
       />
+      {/* Company sidebar customizer (admin-only entry in the sidebar footer) */}
+      {!inPayroll && (
+        <SidebarCustomizer
+          variant="drawer"
+          open={customizerOpen}
+          onClose={() => {
+            setCustomizerOpen(false)
+            // Dropping the draft restores the saved layout as the sidebar's
+            // source, so an abandoned edit leaves no trace.
+            setCustomizerDraft(null)
+          }}
+          onPreview={setCustomizerDraft}
+        />
+      )}
       {/* Mobile sidebar backdrop */}
       {isMobile && mobileSidebarOpen && (
         <div

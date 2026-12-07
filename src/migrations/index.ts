@@ -46,6 +46,7 @@ import * as migration_20261212_120000_company_configuration from './20261212_120
 import * as migration_20261213_120000_documents_tax_lines_tax_type from './20261213_120000_documents_tax_lines_tax_type';
 import * as migration_20261213_120500_tenants_locales_parent_index from './20261213_120500_tenants_locales_parent_index';
 import * as migration_20261214_120000_doc_sequences_series_number from './20261214_120000_doc_sequences_series_number';
+import * as migration_20261215_120000_tenant_navigation_layout from './20261215_120000_tenant_navigation_layout';
 
 export const migrations = [
   {
@@ -287,5 +288,10 @@ export const migrations = [
     up: migration_20261214_120000_doc_sequences_series_number.up,
     down: migration_20261214_120000_doc_sequences_series_number.down,
     name: '20261214_120000_doc_sequences_series_number',
+  },
+  {
+    up: migration_20261215_120000_tenant_navigation_layout.up,
+    down: migration_20261215_120000_tenant_navigation_layout.down,
+    name: '20261215_120000_tenant_navigation_layout',
   },
 ];

@@ -391,6 +391,17 @@ export const Tenants: CollectionConfig = {
           ],
         },
         {
+          name: 'navigation',
+          type: 'json',
+          admin: {
+            description:
+              'Company-wide sidebar layout: section and item order, which sections are hidden, ' +
+              'quick-access pins (max 6) and density. Every saved layout is repaired by the shared ' +
+              'resolver in src/lib/navigation.ts — unknown or duplicated ids are dropped and missing ' +
+              'sections are re-inserted at their default position. Leave empty for the default layout.',
+          },
+        },
+        {
           name: 'configPreset',
           type: 'text',
           admin: { description: 'Last preset applied (organisation type or custom).' },

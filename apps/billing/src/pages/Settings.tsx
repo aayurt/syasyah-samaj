@@ -65,6 +65,7 @@ import {
   ROLE_LABELS,
   COMPANY_ROLE_PRESETS,
 } from '@shared/permissions'
+import { isDefaultNavigationLayout, normaliseNavigationLayout } from '@shared/navigation'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import type { Account, AccountGroup, AccountType, BillingSettings, Currency, FiscalYear } from '../lib/types'
 import { useLang, useT } from '../lib/i18n'
@@ -73,6 +74,7 @@ import NepaliDateInput from '../components/NepaliDateInput'
 import AccountSelect from '../components/AccountSelect'
 import SearchSelect from '../components/SearchSelect'
 import SwitchOrganisationModal, { type OrganisationOption } from '../components/SwitchOrganisationModal'
+import SidebarCustomizer from '../components/SidebarCustomizer'
 
 /* ─── Language toggle ──────────────────────────────────────── */
 function LanguageToggle() {
@@ -1002,6 +1004,14 @@ export default function Settings() {
 
   // ── Company configuration (Layers 1–3) ──
   const companyConfiguration = useOptionalCompanyConfiguration()
+  // Sidebar layout summary for the settings card: the card is only offered to
+  // users who can actually change it for this company.
+  const sidebarLayout = normaliseNavigationLayout(companyConfiguration.configuration.navigation)
+  const sidebarHiddenSections = sidebarLayout.sections.filter((s) => s.hidden).length
+  const sidebarSummary =
+    isDefaultNavigationLayout(sidebarLayout)
+      ? t('settings.sidebarDefault', 'Default layout')
+      : `${sidebarHiddenSections} ${t('settings.sidebarHidden', 'hidden')} · ${sidebarLayout.pinned.length} ${t('sidebar.pinned', 'pinned')}`
   const [moduleDraft, setModuleDraft] = useState<Record<string, boolean>>({})
   const [moduleSaving, setModuleSaving] = useState(false)
   const [transactionDraft, setTransactionDraft] = useState<Record<string, boolean>>({})
@@ -2247,6 +2257,19 @@ export default function Settings() {
       subtitle: t('settings.featuresModulesSubtitle', 'Turn modules on or off for this company'),
       icon: SlidersHorizontal,
     },
+    // Only offered to users who may change the company-wide layout; everyone
+    // else still sees the sidebar itself, just not the controls.
+    ...(companyConfiguration.canConfigure
+      ? [
+          {
+            id: 'sidebar',
+            group: 'company' as const,
+            title: t('settings.sidebar', 'Sidebar & Navigation'),
+            subtitle: sidebarSummary,
+            icon: SlidersHorizontal,
+          },
+        ]
+      : []),
     {
       id: 'transactions',
       group: 'company' as const,
@@ -2648,6 +2671,20 @@ export default function Settings() {
               </div>
             </div>
           </div>
+        </Section>
+      )}
+
+      {/* ── Sidebar & Navigation (per company) ────────────────── */}
+      {activeSection === 'sidebar' && (
+        <Section
+          title={t('settings.sidebar', 'Sidebar & Navigation')}
+          subtitle={t(
+            'settings.sidebarSubtitle',
+            'Reorder sections and pages, hide what this company does not use',
+          )}
+          icon={SlidersHorizontal}
+        >
+          <SidebarCustomizer variant="inline" />
         </Section>
       )}
 

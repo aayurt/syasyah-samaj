@@ -147,6 +147,9 @@ describe('Settings root view', () => {
       'Company Configuration': [
         'company',
         'features',
+        // Sidebar & Navigation: shown because the fallback configuration is
+        // permissive (canConfigure true) when no provider is mounted.
+        'sidebar',
         'transactions',
         'accounting',
         'fiscal',

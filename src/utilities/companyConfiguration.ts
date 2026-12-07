@@ -348,6 +348,9 @@ export async function saveCompanyConfiguration(
   const transactionFlags = Object.fromEntries(
     TRANSACTIONS.map((t) => [TRANSACTION_FIELD_NAMES[t.key], configuration.transactions[t.key] === true]),
   )
+  // Likewise `navigation` has no schema default to fall back on: an unlisted
+  // key is dropped by Payload, so a saved sidebar order would silently revert
+  // to the default layout on the next read. Keep the whitelist explicit.
   return payload.update({
     collection: 'tenants',
     id: tenantId as any,
@@ -358,6 +361,7 @@ export async function saveCompanyConfiguration(
         transactions: transactionFlags,
         rolePermissions: configuration.rolePermissions,
         approvalRules: configuration.approvalRules,
+        navigation: configuration.navigation,
         configPreset: meta?.preset ?? configuration.organisationType,
         configVersion: Math.max(1, Number(meta?.version) || 1),
         configUpdatedAt: new Date().toISOString(),
