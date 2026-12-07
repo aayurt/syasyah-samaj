@@ -227,13 +227,13 @@ export default function Dashboard() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'F1') {
         e.preventDefault()
-        navigate('/vouchers/new/receipt')
+        navigate('/vouchers/new/receipt-voucher')
       } else if (e.key === 'F2') {
         e.preventDefault()
-        navigate('/vouchers/new/payment')
+        navigate('/vouchers/new/payment-voucher')
       } else if (e.key === 'F3') {
         e.preventDefault()
-        navigate('/vouchers/new/journal')
+        navigate('/vouchers/new/journal-voucher')
       }
     }
     window.addEventListener('keydown', handleKeyDown)
@@ -515,17 +515,17 @@ export default function Dashboard() {
       {/* ── Operator Command Ribbon ────────────────────────────────── */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-xs">
         <div className="flex flex-wrap items-center gap-2">
-          <LiquidLink to="/vouchers/new/receipt" variant="outline" size="xs" className="font-semibold shadow-xs">
+          <LiquidLink to="/vouchers/new/receipt-voucher" variant="outline" size="xs" className="font-semibold shadow-xs">
             <Receipt size={14} className="text-slate-500" />
             <span>+ {t('vouchers.receipt', 'Receipt')}</span>
             <span className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">F1</span>
           </LiquidLink>
-          <LiquidLink to="/vouchers/new/payment" variant="outline" size="xs" className="font-semibold">
+          <LiquidLink to="/vouchers/new/payment-voucher" variant="outline" size="xs" className="font-semibold">
             <FilePlus size={14} className="text-slate-500" />
             <span>+ {t('vouchers.payment', 'Payment')}</span>
             <span className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">F2</span>
           </LiquidLink>
-          <LiquidLink to="/vouchers/new/journal" variant="outline" size="xs" className="font-semibold">
+          <LiquidLink to="/vouchers/new/journal-voucher" variant="outline" size="xs" className="font-semibold">
             <FileText size={14} className="text-slate-500" />
             <span>+ {t('vouchers.journal', 'Journal')}</span>
             <span className="rounded bg-slate-100 px-1 py-0.5 font-mono text-[10px] text-slate-600">F3</span>

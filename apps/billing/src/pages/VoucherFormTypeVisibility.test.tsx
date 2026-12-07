@@ -97,4 +97,10 @@ describe('transaction type visibility follows company configuration', () => {
     await waitFor(() => screen.getByText('New transaction'))
     expect(screen.queryByLabelText(/transaction type/i)).toBeNull()
   })
+
+  it('normalizes legacy short type aliases to the canonical document type', async () => {
+    await renderForm('/vouchers/new?type=receipt')
+    const select = await screen.findByLabelText(/transaction type/i)
+    expect(select).toHaveValue('receipt-voucher')
+  })
 })

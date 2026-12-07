@@ -8,6 +8,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router-dom'
 import { renderWithProviders } from '../test/testUtils'
 import { hasTypeDependentInput } from './VoucherForm'
 
@@ -49,7 +50,15 @@ beforeEach(() => {
 
 async function renderForm(initialPath: string) {
   const { default: VoucherForm } = await import('./VoucherForm')
-  renderWithProviders(<VoucherForm mode="create" />, { initialPath })
+  // The chooser navigates to /vouchers/new/<type>; mount real routes so the
+  // form reads the type from the path instead of a ?type= hint.
+  renderWithProviders(
+    <Routes>
+      <Route path="/vouchers/new" element={<VoucherForm mode="create" />} />
+      <Route path="/vouchers/new/:docType" element={<VoucherForm mode="create" />} />
+    </Routes>,
+    { initialPath },
+  )
 }
 
 /** First description input in the item-lines table. */

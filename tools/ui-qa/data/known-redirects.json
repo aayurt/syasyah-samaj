@@ -7,6 +7,6 @@
     "/accounts/mappings": "/accounts",
     "/accounts/templates": "/accounts",
     "/bank-reconciliation": "/app",
-    "/transaction-entry": "/vouchers/new/journal-voucher"
+    "/transaction-entry": "/vouchers"
   }
 }

@@ -32,13 +32,13 @@ interface Shortcut {
 }
 
 const SHORTCUTS: Shortcut[] = [
-  { labelKey: 'palette.shortcutSalesInvoice', icon: ArrowUpRight, route: '/vouchers', shortcut: '⌥S', color: 'text-emerald-600' },
-  { labelKey: 'palette.shortcutPurchaseInvoice', icon: ShoppingCart, route: '/vouchers', shortcut: '⌥P', color: 'text-emerald-600' },
-  { labelKey: 'palette.shortcutPayment', icon: Send, route: '/vouchers', shortcut: '⌥I', color: 'text-emerald-600' },
-  { labelKey: 'palette.shortcutReceipt', icon: Receipt, route: '/vouchers', shortcut: '⌥O', color: 'text-emerald-600' },
-  { labelKey: 'palette.shortcutJournalEntry', icon: BookOpenText, route: '/vouchers', shortcut: '⌥J', color: 'text-emerald-600' },
-  { labelKey: 'palette.shortcutContraEntry', icon: RefreshCw, route: '/vouchers', shortcut: '⌥T', color: 'text-emerald-600' },
-  { labelKey: 'palette.shortcutCreditNote', icon: RotateCcw, route: '/vouchers', shortcut: '⌥C', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutSalesInvoice', icon: ArrowUpRight, route: '/vouchers/new/sales-invoice', shortcut: '⌥S', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutPurchaseInvoice', icon: ShoppingCart, route: '/vouchers/new/purchase-invoice', shortcut: '⌥P', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutPayment', icon: Send, route: '/vouchers/new/payment-voucher', shortcut: '⌥I', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutReceipt', icon: Receipt, route: '/vouchers/new/receipt-voucher', shortcut: '⌥O', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutJournalEntry', icon: BookOpenText, route: '/vouchers/new/journal-voucher', shortcut: '⌥J', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutContraEntry', icon: RefreshCw, route: '/vouchers/new/contra', shortcut: '⌥T', color: 'text-emerald-600' },
+  { labelKey: 'palette.shortcutCreditNote', icon: RotateCcw, route: '/vouchers/new/credit-note', shortcut: '⌥C', color: 'text-emerald-600' },
   { labelKey: 'palette.shortcutAddItem', icon: Boxes, route: '/inventory', shortcut: '⌥M', color: 'text-emerald-600' },
   { labelKey: 'palette.shortcutAddParty', icon: Users, route: '/parties', shortcut: '⌥N', color: 'text-emerald-600' },
   { labelKey: 'palette.shortcutDashboard', icon: LayoutDashboard, route: '/', shortcut: '⌥D', color: 'text-emerald-600' },
@@ -117,7 +117,7 @@ export default function CommandPalette({ open, onClose }: Props) {
               id: d.id,
               label: d.number || d.docType,
               sub: `${d.docType} · ${d.status || 'draft'}`,
-              route: '/vouchers',
+              route: `/vouchers?highlight=${d.id}`,
             })
           }
         }

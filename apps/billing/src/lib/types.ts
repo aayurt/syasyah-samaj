@@ -61,6 +61,25 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   'donation-receipt': 'Donation Receipt',
 }
 
+/**
+ * Short aliases used by older links and dashboard quick actions. The canonical
+ * DocType values are the `-voucher` slugs; these keep old bookmarks working.
+ */
+const DOC_TYPE_ALIASES: Record<string, DocType> = {
+  receipt: 'receipt-voucher',
+  payment: 'payment-voucher',
+  journal: 'journal-voucher',
+  'journal-entry': 'journal-voucher',
+}
+
+/** Normalize a URL/parameter value to a DocType, or null when unknown. */
+export function normalizeDocType(value: string | null | undefined): DocType | null {
+  if (!value) return null
+  const key = value.trim().toLowerCase()
+  if (key in DOC_TYPE_LABELS) return key as DocType
+  return DOC_TYPE_ALIASES[key] ?? null
+}
+
 export interface AccountGroup {
   id: number
   code?: string

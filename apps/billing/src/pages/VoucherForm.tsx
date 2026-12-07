@@ -2,6 +2,7 @@ import React from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { pushToast } from '../lib/toast'
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -68,6 +69,7 @@ import {
   type StockLevel,
   type TaxNature,
   type TaxType,
+  normalizeDocType,
 } from '../lib/types'
 
 /* ── Types ─────────────────────────────────────────────────────── */
@@ -519,11 +521,32 @@ function RequiredChecklist({ items }: { items: { label: string; filled: boolean 
 
 /* ── Component ─────────────────────────────────────────────────── */
 
+/**
+ * Keep a new voucher's default date inside the selected fiscal year.
+ *
+ * The default was plain "today", which fails on save with "Date is outside all
+ * configured fiscal years." whenever the calendar has moved past the last
+ * configured year (e.g. the 2081/82 demo books while the machine clock says
+ * 2086). Clamping the default to the FY end keeps the first save working; the
+ * user can still pick any date inside the period.
+ */
+export function clampDateToFiscalYear(
+  date: string,
+  year: { startDate?: string | null; endDate?: string | null } | null | undefined,
+): string {
+  if (!year) return date
+  const start = year.startDate ? String(year.startDate).slice(0, 10) : null
+  const end = year.endDate ? String(year.endDate).slice(0, 10) : null
+  if (start && date < start) return start
+  if (end && date > end) return end
+  return date
+}
+
 export default function VoucherForm({ mode, embedded = false, onSuccess }: Props) {
   const t = useT()
   const navigate = useNavigate()
   const { id, docType: urlDocType } = useParams()
-  const [searchParams, setSearchParams] = useSearchParams()
+  const [searchParams] = useSearchParams()
   const { tenantId, tenants } = useTenant()
   const activeTenant = tenants.find((t) => String(t.id) === String(tenantId))
   const tenantQuery = useTenantQuery()
@@ -594,8 +617,10 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     nepaliWordsOnPrint ? numberToNepaliWords(n) : amountInWords(n)
 
   // Form state
-  const urlType = searchParams.get('type') as DocType | null
-  const [docType, setDocType] = useState<DocType>(urlType || (urlDocType as DocType) || 'journal-voucher')
+  const urlType = normalizeDocType(searchParams.get('type'))
+  const [docType, setDocType] = useState<DocType>(
+    urlType || normalizeDocType(urlDocType) || 'journal-voucher',
+  )
 
   // Number series for this document type — decides whether the voucher numbers
   // itself (Auto) or asks for a typed number (Manual / disabled series).
@@ -617,13 +642,25 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     setInvoicePrefix(DOC_PREFIXES[dt] || 'INV')
     setManualNumber('')
     setNumberManual(false)
-    // Keep the choice in the URL so it survives refresh
+    // Keep the choice in the URL as the canonical typed path, preserving any
+    // params another surface passed in (party, linkedInvoice, returnTo).
     if (!id && !embedded) {
-      setSearchParams({ type: dt }, { replace: true })
+      const params = new URLSearchParams(searchParams)
+      params.delete('type')
+      const qs = params.toString()
+      navigate(`/vouchers/new/${dt}${qs ? `?${qs}` : ''}`, { replace: true })
     }
   }
 
-  const [date, setDate] = useState(todayAD())
+  const [date, setDate] = useState(() => clampDateToFiscalYear(todayAD(), selectedYear))
+  // The selected fiscal year is loaded asynchronously; if the form mounts before
+  // it resolves, pull the default date into the period once it arrives — unless
+  // the user already picked a date themselves.
+  const dateTouched = useRef(false)
+  useEffect(() => {
+    if (id || dateTouched.current) return
+    setDate((current) => clampDateToFiscalYear(current, selectedYear))
+  }, [id, selectedYear])
   const [currency, setCurrency] = useState<Currency>('NPR')
   const [exchangeRate, setExchangeRate] = useState<number | null>(null)
   const [party, setParty] = useState('')
@@ -708,13 +745,17 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
 
   // The type chooser navigates /vouchers/new → /vouchers/new/<type> without
   // remounting this component, so adopt the type from the URL when it changes.
+  // Deliberately NOT reacting to `docType`: legacy `?type=` URLs keep the param
+  // while the user switches type in the form, and re-running on every docType
+  // change would snap the select back to the URL's type.
   useEffect(() => {
     if (mode === 'edit') return
-    const next = (searchParams.get('type') as DocType | null) || (urlDocType as DocType | undefined)
+    const next = normalizeDocType(searchParams.get('type')) || normalizeDocType(urlDocType)
     if (!next || next === docType) return
     setDocType(next)
     setInvoicePrefix(DOC_PREFIXES[next] || 'INV')
-  }, [urlDocType, searchParams, mode, docType])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urlDocType, searchParams, mode])
 
   // Add party popup
   const [showPartyPopup, setShowPartyPopup] = useState(false)
@@ -1230,10 +1271,13 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           await api(`/documents/${docId}/post`, { method: 'POST' })
         }
       }
+      // The saved document is needed to open it on the list after navigation.
+      let savedId: string | number | null = null
       if (mode === 'edit' && id) {
         // Saves locally first, syncs in background.
         await api(`/documents/${id}`, { method: 'PATCH', body: buildBody(), query: tenantQuery })
         await commit(id)
+        savedId = id
       } else {
         // Saves locally first, syncs in background.
         const created = await api<Document | { doc: Document }>('/documents', {
@@ -1243,33 +1287,42 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
         })
         const docId = 'doc' in created ? (created as { doc: Document }).doc.id : (created as Document).id
         await commit(docId)
+        savedId = docId
       }
+
+      const leave = () => {
+        pushToast(
+          'success',
+          post ? t('vouchers.postedTitle', 'Transaction posted') : t('vouchers.savedTitle', 'Draft saved'),
+          t('vouchers.savedHint', 'Open it from the list any time.'),
+        )
+        if (onSuccess) onSuccess()
+        else navigate(savedId ? `/vouchers?highlight=${savedId}` : '/vouchers')
+      }
+
       if (post) {
         // Tactile confirmation: flip the button to "✓ Posted" for 1s before
         // navigating, so the success state is actually seen. Purely cosmetic —
         // the save is already committed to the local outbox.
         setPosted(true)
-        setTimeout(() => {
-          if (onSuccess) onSuccess()
-          else navigate('/vouchers')
-        }, 1000)
+        setTimeout(leave, 1000)
       } else {
-        if (onSuccess) onSuccess()
-        else navigate('/vouchers')
+        leave()
       }
     } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to save') }
     setSaving(false)
   }
 
   /* ── Render ─────────────────────────────────────────────────── */
-  // No type in the URL: ask which transaction to create before showing a form.
-  // Typed entry points (dashboard quick actions, invoice → receipt) keep their
-  // direct URL and skip this screen.
-  if (mode === 'create' && !embedded && !id && (!urlDocType && !urlType || !companyConfiguration.isTransactionEnabled(docType))) {
+  // No recognisable type in the URL: ask which transaction to create before
+  // showing a form. Typed entry points (dashboard quick actions, invoice →
+  // receipt) keep their direct URL and skip this screen.
+  const hasTypeInUrl = !!normalizeDocType(urlDocType) || !!urlType
+  if (mode === 'create' && !embedded && !id && (!hasTypeInUrl || !companyConfiguration.isTransactionEnabled(docType))) {
     return (
       <NewTransactionChooser
         types={enabledDocTypes}
-        onPick={(dt) => navigate(`/vouchers/new/${dt}?type=${dt}`, { replace: true })}
+        onPick={(dt) => navigate(`/vouchers/new/${dt}`, { replace: true })}
         onCancel={() => navigate('/vouchers')}
       />
     )
@@ -1410,7 +1463,10 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 label="Date"
                 required
                 value={date}
-                onChange={setDate}
+                onChange={(v) => {
+                  dateTouched.current = true
+                  setDate(v)
+                }}
               />
             </div>
 

@@ -42,6 +42,7 @@ import {
   type TaxLine,
   type TaxNature,
   type TaxType,
+  normalizeDocType,
 } from '../lib/types'
 import { StatusPill } from './Dashboard'
 import SearchBox from '../components/SearchBox'
@@ -56,7 +57,8 @@ import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useFiscalYear } from '../lib/fiscalYear'
 import { exportInvoicePdf, isTemporaryReceipt } from '../lib/pdf'
 import PrintVoucher from '../components/PrintVoucher'
-import VoucherForm, { DOC_TYPE_META } from './VoucherForm'
+import { DOC_TYPE_META } from './VoucherForm'
+import { MOST_USED } from '../components/NewTransactionChooser'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { downloadCsv } from '../lib/csv'
 import { parseImportFile, type ValidationError } from '../lib/importExport'
@@ -207,46 +209,66 @@ export default function Vouchers() {
   const [saving, setSaving] = useState(false)
   const [nextNumber, setNextNumber] = useState('')
   const [searchParams, setSearchParams] = useSearchParams()
-  const initialTab = (searchParams.get('tab') as 'new' | 'all') || 'new'
-  const [activeTab, setActiveTab] = useState<'new' | 'all'>(initialTab)
-  const [typeFilter, setTypeFilter] = useState(searchParams.get('type') || '')
-  const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '')
-  const [dateFrom, setDateFrom] = useState(searchParams.get('from') || '')
-  const [dateTo, setDateTo] = useState(searchParams.get('to') || '')
+  // URL is the source of truth for list filters. This keeps report/health
+  // drill-downs, refresh, and browser Back/Forward in sync with the table.
+  const typeFilter = searchParams.get('type') || ''
+  const statusFilter = searchParams.get('status') || ''
+  const dateFrom = searchParams.get('from') || ''
+  const dateTo = searchParams.get('to') || ''
+  const missingTax = searchParams.get('missingTax') === 'true'
+  const missingAccount = searchParams.get('missingAccount') === 'true'
+  const duplicates = searchParams.get('duplicates') === 'true'
+  const highlightId = searchParams.get('highlight')
+  const healthFilterActive = missingTax || missingAccount || duplicates
   const [loading, setLoading] = useState(false)
   // CSV import: parsed rows + per-row problems handed to the preview modal.
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
   const [importRowErrors, setImportRowErrors] = useState<ValidationError[]>([])
   const importInputRef = useRef<HTMLInputElement>(null)
 
-  // Automatically flip away from new transaction tab if viewing a closed fiscal year
-  useEffect(() => {
-    if (isClosedYear && activeTab === 'new') {
-      setActiveTab('all')
-    }
-  }, [isClosedYear, activeTab])
+  const updateFilter = useCallback(
+    (key: 'type' | 'status' | 'from' | 'to', value: string) => {
+      setSearchParams(
+        (prev) => {
+          const params = new URLSearchParams(prev)
+          if (value) params.set(key, value)
+          else params.delete(key)
+          return params
+        },
+        { replace: true },
+      )
+    },
+    [setSearchParams],
+  )
 
-  // Sync type/status filters to URL search params
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams)
-    if (activeTab && activeTab !== 'new') params.set('tab', activeTab); else params.delete('tab')
-    if (typeFilter) params.set('type', typeFilter); else params.delete('type')
-    if (statusFilter) params.set('status', statusFilter); else params.delete('status')
-    if (dateFrom) params.set('from', dateFrom); else params.delete('from')
-    if (dateTo) params.set('to', dateTo); else params.delete('to')
-    setSearchParams(params, { replace: true })
-  }, [activeTab, typeFilter, statusFilter, dateFrom, dateTo]) // eslint-disable-line react-hooks/exhaustive-deps
+  const clearHealthFilters = useCallback(() => {
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        params.delete('missingTax')
+        params.delete('missingAccount')
+        params.delete('duplicates')
+        return params
+      },
+      { replace: true },
+    )
+  }, [setSearchParams])
 
-  /** Open the new-transaction form pre-filled with a doc type, straight from the all-transactions page. */
+  // Legacy links used `?tab=new`; the create form now lives on its own route.
+  useEffect(() => {
+    if (searchParams.get('tab') !== 'new') return
+    const legacyType = normalizeDocType(searchParams.get('type'))
+    navigate(legacyType ? `/vouchers/new/${legacyType}` : '/vouchers/new', { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /** Open the new-transaction form for a doc type, straight from the list page. */
   const openNewType = (dt: DocType) => {
     if (isClosedYear) {
       pushToast('warning', 'Closed Fiscal Year', 'Transactions cannot be created in a closed fiscal year.')
       return
     }
-    const params = new URLSearchParams(searchParams)
-    params.set('type', dt)
-    setSearchParams(params, { replace: true })
-    setActiveTab('new')
+    navigate(`/vouchers/new/${dt}`)
   }
 
   const { formatDate, formatDateTime } = useCalendar()
@@ -863,13 +885,47 @@ export default function Vouchers() {
   /** The status a document is really in, for filtering and display. */
   const effectiveStatusOf = (d: Document): string => orderStatusOf(d) ?? d.status
 
+  // Health drill-downs mirror the checks on the Transaction Health page.
+  const duplicateKeys = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const d of docs) {
+      if (!d.number) continue
+      const key = `${d.docType}:${d.number}`
+      counts.set(key, (counts.get(key) ?? 0) + 1)
+    }
+    return new Set(Array.from(counts.entries()).filter(([, n]) => n > 1).map(([key]) => key))
+  }, [docs])
+
   const filtered = docs.filter(
     (d) =>
       (!typeFilter || d.docType === typeFilter) &&
       (!statusFilter || effectiveStatusOf(d) === statusFilter) &&
       (!fyFrom || (d.date && d.date >= fyFrom)) &&
-      (!fyTo || (d.date && d.date <= fyTo + 'T23:59:59')),
+      (!fyTo || (d.date && d.date <= fyTo + 'T23:59:59')) &&
+      (!missingAccount || (d.status === 'posted' && (d.lines?.some((l) => !l.account) ?? false))) &&
+      (!missingTax ||
+        (d.status === 'posted' &&
+          (d.docType === 'sales-invoice' || d.docType === 'purchase-invoice') &&
+          (!d.taxRate || d.taxRate === 0))) &&
+      (!duplicates || (!!d.number && duplicateKeys.has(`${d.docType}:${d.number}`))),
   )
+
+  // Open the voucher a save or search result pointed at, then drop the param so
+  // a refresh does not re-open the modal.
+  useEffect(() => {
+    if (!highlightId || docs.length === 0) return
+    const target = docs.find((d) => String(d.id) === highlightId)
+    if (!target) return
+    setViewDoc(target)
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev)
+        params.delete('highlight')
+        return params
+      },
+      { replace: true },
+    )
+  }, [highlightId, docs, setSearchParams])
 
   /** Calculate payment status for a sales/purchase invoice from loaded docs */
   const getPaymentStatus = (inv: Document): { status: 'paid' | 'partial' | 'unpaid'; paid: number; outstanding: number } => {
@@ -1036,58 +1092,42 @@ export default function Vouchers() {
 
   return (
     <div className="w-full">
-      <div>
-        <h1 className="text-lg font-semibold text-slate-900">{t('vouchers.title', 'Transactions')}</h1>
-        <div className="mt-3 flex w-fit rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Transaction Entry views">
-          <button
-            data-tour="new-voucher"
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'new'}
-            disabled={isClosedYear}
-            onClick={() => !isClosedYear && setActiveTab('new')}
-            title={
-              isClosedYear
-                ? t(
-                    'vouchers.closedYearCannotCreate',
-                    'Cannot create transactions in a closed fiscal year. Switch to an active year in the header or reopen it in Settings.',
-                  )
-                : undefined
-            }
-            className={`rounded-md px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-all ${
-              isClosedYear
-                ? 'cursor-not-allowed opacity-40 text-slate-400'
-                : activeTab === 'new'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            {t('vouchers.tabNewTransaction', 'New Transaction')}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'all'}
-            onClick={() => setActiveTab('all')}
-            className={`rounded-md px-3.5 py-1.5 text-xs sm:text-sm font-medium transition-all ${activeTab === 'all'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-              }`}
-          >
-            {t('vouchers.tabAllTransactions', 'All Transactions')}
-          </button>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-semibold text-slate-900">{t('nav.allTransactions', 'All Transactions')}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {t('vouchers.listSubtitle', 'Browse, filter, and open every voucher in this fiscal year.')}
+          </p>
         </div>
+        <button
+          data-tour="new-voucher"
+          type="button"
+          disabled={isClosedYear}
+          onClick={() => !isClosedYear && navigate('/vouchers/new')}
+          title={
+            isClosedYear
+              ? t(
+                  'vouchers.closedYearCannotCreate',
+                  'Cannot create transactions in a closed fiscal year. Switch to an active year in the header or reopen it in Settings.',
+                )
+              : undefined
+          }
+          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-crimson-600 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <Plus size={15} strokeWidth={2.5} />
+          {t('vouchers.newTransaction', 'New transaction')}
+        </button>
       </div>
 
       <div className="mt-3">
         <PageGuide
           storageKey="vouchers-page"
-          title="Transactions & Vouchers Guide"
-          description="Create and track financial vouchers including Sales Invoices, Purchase Bills, Receipts, Payments, Contra, and Journal entries. Posted vouchers immediately update the General Ledger, VAT Register, and Stock Ledgers."
+          title="All Transactions Guide"
+          description="Browse and manage every financial voucher including Sales Invoices, Purchase Bills, Receipts, Payments, Contra, and Journal entries. Posted vouchers immediately update the General Ledger, VAT Register, and Stock Ledgers."
           tips={[
-            "Click 'New Transaction' to draft and post entries (invoices, expenses, transfers).",
+            "Click 'New transaction' to pick a voucher type and record an entry.",
             "Switch the Fiscal Year in the top header to audit historical periods (closed years are read-only).",
-            "Attach bills or receipts using the camera upload in Notes & Remarks.",
+            "Use Type, Status, or Date to narrow the list — the filters are part of the URL and can be bookmarked.",
             "Use the 3-dots menu on any row to View, Print, Export PDF, or Void posted transactions."
           ]}
         />
@@ -1111,41 +1151,44 @@ export default function Vouchers() {
         </p>
       )}
 
-      {/* Single page: entry form shows below, adapts when voucher type changes */}
-      {activeTab === 'new' && (
-        <section className="mt-6">
-          <VoucherForm mode="create" embedded onSuccess={() => load()} />
-        </section>
-      )}
-
       {/* Filters & Table */}
-      {activeTab === 'all' && (
-        loading && docs.length === 0 ? (
-          <TableSkeleton rows={7} />
-        ) : (
-          <>
-            {/* Quick create — open a new transaction directly from the all-transactions page */}
-            <div className="mt-4 flex w-fit items-center gap-3">
-              <span className="text-xs uppercase tracking-wider font-semibold text-slate-400 px-3 py-2 flex items-center gap-2">
-                <Plus size={14} strokeWidth={2} />
-                Quick create
-              </span>
-              <div className="flex flex-wrap gap-2">
-                {Object.entries(DOC_TYPE_META).filter(([dt]) => isTypeEnabled(dt)).map(([dt, m]) => (
+      {loading && docs.length === 0 ? (
+        <TableSkeleton rows={7} />
+      ) : (
+        <>
+          {/* Quick create — the four most-used types; the full chooser is behind "All types" */}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-2 px-3 py-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <Plus size={14} strokeWidth={2} />
+              {t('vouchers.quickCreate', 'Quick create')}
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {MOST_USED.filter((dt) => isTypeEnabled(dt)).map((dt) => {
+                const meta = DOC_TYPE_META[dt]
+                if (!meta) return null
+                return (
                   <button
                     key={dt}
+                    type="button"
                     onClick={() => openNewType(dt as DocType)}
-                    aria-label={m.shortLabel}
-                    className={`flex flex-col items-center gap-1.5 rounded border w-28 px-3 py-2.5 text-sm transition-colors ${
-                      'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
+                    aria-label={meta.shortLabel}
+                    className="flex w-28 flex-col items-center gap-1.5 rounded border border-slate-200 px-3 py-2.5 text-sm transition-colors hover:border-slate-300 hover:bg-slate-50"
                   >
-                    {m.icon}
-                    <span className={`leading-tight text-xs font-medium ${m.textClasses}`}>{m.shortLabel}</span>
+                    {meta.icon}
+                    <span className={`text-xs font-medium leading-tight ${meta.textClasses}`}>{meta.shortLabel}</span>
                   </button>
-                ))}
-              </div>
+                )
+              })}
+              <button
+                type="button"
+                onClick={() => navigate('/vouchers/new')}
+                className="flex w-28 flex-col items-center gap-1.5 rounded border border-dashed border-slate-300 px-3 py-2.5 text-sm text-slate-500 transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-700"
+              >
+                <Plus size={16} />
+                <span className="text-xs font-medium leading-tight">{t('vouchers.allTypes', 'All types')}</span>
+              </button>
             </div>
+          </div>
 
             {/* Filter toolbar — single row: status pills · search · type/date dropdowns */}
             <div data-tour="voucher-filters" className="mt-4 flex flex-wrap items-center gap-2">
@@ -1161,7 +1204,7 @@ export default function Vouchers() {
                 ].map((s) => (
                   <button
                     key={s.v}
-                    onClick={() => setStatusFilter(s.v)}
+                    onClick={() => updateFilter('status', s.v)}
                     aria-pressed={statusFilter === s.v}
                     className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${statusFilter === s.v
                         ? 'bg-crimson-600 text-white shadow-sm'
@@ -1186,7 +1229,7 @@ export default function Vouchers() {
                 {/* Type dropdown */}
                 <select
                   value={typeFilter}
-                  onChange={(e) => setTypeFilter(e.target.value)}
+                  onChange={(e) => updateFilter('type', e.target.value)}
                   aria-label="Filter by transaction type"
                   className="h-[34px] rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-xs text-slate-700 outline-none focus:border-slate-500"
                 >
@@ -1221,17 +1264,17 @@ export default function Vouchers() {
                         <div className="mt-2 space-y-2">
                           <label className="block text-xs text-slate-600">
                             From
-                            <div className="mt-1"><NepaliDateInput compact value={dateFrom} onChange={setDateFrom} /></div>
+                            <div className="mt-1"><NepaliDateInput compact value={dateFrom} onChange={(v) => updateFilter('from', v)} /></div>
                           </label>
                           <label className="block text-xs text-slate-600">
                             To
-                            <div className="mt-1"><NepaliDateInput compact value={dateTo} onChange={setDateTo} /></div>
+                            <div className="mt-1"><NepaliDateInput compact value={dateTo} onChange={(v) => updateFilter('to', v)} /></div>
                           </label>
                         </div>
                         <div className="mt-3 flex items-center justify-between">
                           <button
                             type="button"
-                            onClick={() => { setDateFrom(''); setDateTo('') }}
+                            onClick={() => { updateFilter('from', ''); updateFilter('to', '') }}
                             className="text-xs font-medium text-crimson-600 hover:bg-crimson-50 rounded px-2 py-1"
                             disabled={!dateFrom && !dateTo}
                           >
@@ -1292,6 +1335,22 @@ export default function Vouchers() {
                 </span>
               </div>
             </div>
+
+            {healthFilterActive && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <span className="font-semibold">{t('vouchers.healthFilter', 'Health filter')}:</span>
+                {missingTax && <span>{t('vouchers.healthMissingTax', 'missing tax code')}</span>}
+                {missingAccount && <span>{t('vouchers.healthMissingAccount', 'missing GL account')}</span>}
+                {duplicates && <span>{t('vouchers.healthDuplicates', 'duplicate numbers')}</span>}
+                <button
+                  type="button"
+                  onClick={clearHealthFilters}
+                  className="ml-auto rounded px-2 py-0.5 font-medium text-amber-900 underline-offset-2 hover:underline"
+                >
+                  {t('vouchers.clearFilters', 'Clear filters')}
+                </button>
+              </div>
+            )}
 
             {/* Bulk actions bar */}
             {selected.size > 0 && (
@@ -1362,8 +1421,40 @@ export default function Vouchers() {
                 <tbody>
                   {visible.length === 0 && (
                     <tr>
-                      <td colSpan={11} className="px-4 py-6 text-center text-slate-400">
-                        {t('vouchers.noTransactions', 'No transactions yet.')}
+                      <td colSpan={11} className="px-4 py-10 text-center">
+                        {docs.length === 0 ? (
+                          <div>
+                            <p className="text-sm font-medium text-slate-600">
+                              {t('vouchers.emptyTitle', 'No transactions yet')}
+                            </p>
+                            <p className="mt-1 text-xs text-slate-400">
+                              {t('vouchers.emptyBody', 'Record your first voucher to get started.')}
+                            </p>
+                            {!isClosedYear && (
+                              <button
+                                type="button"
+                                onClick={() => navigate('/vouchers/new')}
+                                className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-crimson-700"
+                              >
+                                <Plus size={13} strokeWidth={2.5} />
+                                {t('vouchers.emptyCta', 'Record your first transaction')}
+                              </button>
+                            )}
+                          </div>
+                        ) : (
+                          <div>
+                            <p className="text-sm font-medium text-slate-600">
+                              {t('vouchers.noMatches', 'No transactions match these filters.')}
+                            </p>
+                            <button
+                              type="button"
+                              onClick={() => setSearchParams({}, { replace: true })}
+                              className="mt-2 text-xs font-medium text-crimson-600 hover:underline"
+                            >
+                              {t('vouchers.clearFilters', 'Clear filters')}
+                            </button>
+                          </div>
+                        )}
                       </td>
                     </tr>
                   )}
@@ -1562,7 +1653,7 @@ export default function Vouchers() {
             )}
 
           </>
-        ))}
+        )}
 
       {/* Print modal */}
       {printDoc && (

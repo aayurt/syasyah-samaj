@@ -56,7 +56,7 @@ const CATEGORIES: { key: ChooserType['category']; labelKey: string; label: strin
 ]
 
 /** The four types most entries start with — shown before the full catalogue. */
-const MOST_USED = ['receipt-voucher', 'payment-voucher', 'sales-invoice', 'journal-voucher']
+export const MOST_USED = ['receipt-voucher', 'payment-voucher', 'sales-invoice', 'journal-voucher']
 
 /**
  * Decision step for "New transaction": which document type is this?

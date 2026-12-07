@@ -13,6 +13,7 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { screen, fireEvent, waitFor } from '@testing-library/react'
+import { Route, Routes } from 'react-router-dom'
 import { renderWithProviders } from '../test/testUtils'
 
 const apiMock = vi.hoisted(() => vi.fn())
@@ -64,13 +65,19 @@ async function chooseType(value: string) {
   await waitFor(() => screen.getByPlaceholderText(/Search for party/i), { timeout: 5000 })
 }
 
-/** Render the entry form at a typed URL (no type = the type chooser screen). */
+/** Render the entry form at a typed URL (no type = the type chooser screen).
+ *  Mounted under real routes so the canonical `/vouchers/new/:docType` path the
+ *  type switcher navigates to resolves back into the same form. */
 function renderForm(initialType = 'journal-voucher') {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   return import('./VoucherForm').then(({ default: VoucherForm }) => {
-    renderWithProviders(<VoucherForm mode="create" />, {
-      initialPath: `/vouchers/new?type=${initialType}`,
-    })
+    renderWithProviders(
+      <Routes>
+        <Route path="/vouchers/new" element={<VoucherForm mode="create" />} />
+        <Route path="/vouchers/new/:docType" element={<VoucherForm mode="create" />} />
+      </Routes>,
+      { initialPath: `/vouchers/new/${initialType}` },
+    )
   })
 }
 

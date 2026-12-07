@@ -69,4 +69,25 @@ describe('Breadcrumbs', () => {
     expect(nav.textContent).not.toContain('nav.reportsHub')
     expect(nav.textContent?.length).toBeGreaterThan(0)
   })
+
+  it('names the voucher list All Transactions instead of the raw route', () => {
+    renderWith('/vouchers')
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(nav.textContent).toContain('All Transactions')
+    expect(nav.textContent).not.toContain('vouchers')
+  })
+
+  it('labels the document-type segment with the human document name', () => {
+    renderWith('/vouchers/new/sales-invoice')
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(nav.textContent).toContain('New transaction')
+    expect(nav.textContent).toContain('Sales Invoice')
+  })
+
+  it('normalizes legacy short document-type aliases in the crumb', () => {
+    renderWith('/vouchers/new/receipt')
+    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    expect(nav.textContent).toContain('Receipt')
+    expect(nav.textContent).not.toContain('receipt-voucher')
+  })
 })

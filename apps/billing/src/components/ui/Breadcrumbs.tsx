@@ -1,7 +1,8 @@
 import * as React from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
-import { useT } from '../../lib/i18n'
+import { docTypeLabel, useT } from '../../lib/i18n'
+import { normalizeDocType } from '../../lib/types'
 
 /**
  * Route segment → i18n key. Labels come from the `nav` namespace so the
@@ -11,8 +12,10 @@ import { useT } from '../../lib/i18n'
 const ROUTE_KEYS: Record<string, string> = {
   accounts: 'nav.accounts',
   'opening-balances': 'nav.openingBalances',
-  vouchers: 'nav.vouchers',
+  vouchers: 'nav.allTransactions',
   'transaction-entry': 'nav.allTransactions',
+  new: 'vouchers.newTransaction',
+  edit: 'common.edit',
   parties: 'nav.parties',
   journal: 'nav.journal',
   'trial-balance': 'nav.trialBalance',
@@ -67,7 +70,16 @@ export function Breadcrumbs() {
         currentPath += `/${seg}`
         const isLast = idx === segments.length - 1
         const key = ROUTE_KEYS[seg]
-        const label = key ? t(key, seg) : seg
+        // `/vouchers/new/<docType>` and `/vouchers/edit/<id>` end in a document
+        // segment; localize the doc-type label so the crumb reads "Receipt"
+        // instead of "receipt-voucher". Unknown values fall back to the slug.
+        const isDocumentSegment =
+          idx === 2 && segments[0] === 'vouchers' && (segments[1] === 'new' || segments[1] === 'edit')
+        const label = isDocumentSegment
+          ? docTypeLabel(normalizeDocType(seg) ?? seg, t, seg)
+          : key
+            ? t(key, seg)
+            : seg
 
         return (
           <React.Fragment key={currentPath}>

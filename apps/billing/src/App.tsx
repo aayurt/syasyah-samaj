@@ -115,7 +115,7 @@ const navGroups: { title?: string; titleKey?: string; items: NavItem[] }[] = [
     title: 'Bookkeeping',
     titleKey: 'nav.bookkeeping',
     items: [
-      { to: '/vouchers/new/journal-voucher', label: 'All Transactions', labelKey: 'nav.allTransactions', icon: FileText },
+      { to: '/vouchers', label: 'All Transactions', labelKey: 'nav.allTransactions', icon: FileText },
       { to: '/transfers', label: 'Transfers', labelKey: 'nav.transfers', icon: ArrowLeftRight },
       { to: '/posting', label: 'Posting', labelKey: 'nav.posting', icon: FileCheck2 },
       { to: '/daybooks', label: 'Daybook', labelKey: 'nav.daybook', icon: NotebookText },
@@ -675,7 +675,7 @@ function Shell({ email }: { email: string }) {
             />
             <Route path="/account-mappings" element={<AccountMappings />} />
             <Route path="/opening-balances" element={<ErrorBoundary><SetupOpeningBalances /></ErrorBoundary>} />
-            <Route path="/transaction-entry" element={<Navigate to="/vouchers/new/journal-voucher" replace />} />
+            <Route path="/transaction-entry" element={<Navigate to="/vouchers" replace />} />
             <Route path="/vouchers" element={<Vouchers />} />
             <Route path="/vouchers/new/:docType?" element={<VoucherForm mode="create" />} />
             <Route path="/vouchers/edit/:id" element={<ErrorBoundary><VoucherForm mode="edit" /></ErrorBoundary>} />

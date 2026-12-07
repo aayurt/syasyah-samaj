@@ -31,7 +31,11 @@ type Screen = {
 const SCREENS: Screen[] = [
   { name: 'Chart of accounts', route: '/app/accounts', api: '/api/gl-accounts?limit=1&depth=0', table: 'table' },
   { name: 'Account groups', route: '/app/account-groups', api: '/api/account-groups?limit=1&depth=0', table: 'table' },
-  { name: 'Vouchers', route: '/app/vouchers', api: '/api/journal-entries?limit=1&depth=0', table: 'table' },
+  // All Transactions renders voucher *documents* (`/api/documents`), not raw GL
+  // journal entries (those are on /app/daybook). scripts/backfill-voucher-documents.sql
+  // backfills one document per seeded journal entry, so this screen must now
+  // show rows and the API count covers them.
+  { name: 'Vouchers', route: '/app/vouchers', api: '/api/documents?limit=1&depth=0', table: 'table' },
   { name: 'Fixed assets', route: '/app/fixed-assets', api: '/api/fixed-assets?limit=1&depth=0', table: 'table' },
   { name: 'Fiscal years', route: '/app/fiscal-years', api: '/api/fiscal-years?limit=1&depth=0', table: 'table' },
   { name: 'Tax types', route: '/app/tax-types', api: '/api/tax-types?limit=1&depth=0', table: 'table' },
@@ -83,10 +87,18 @@ for (const screen of SCREENS) {
     }
 
     if (screen.table && !screen.expectEmpty) {
-      const rows = page.locator(screen.table).first().locator('tbody tr')
+      // Exclude the "no rows" placeholder: it is itself a <tr> with one
+      // colSpan cell, and counting it made this parity check pass vacuously
+      // on screens that rendered an empty state.
+      const rows = page
+        .locator(screen.table)
+        .first()
+        .locator('tbody tr:not(:has(td[colspan]))')
       await expect
         .poll(async () => rows.count(), { timeout: 30_000, message: `${screen.name}: API returned ${api.totalDocs} docs but the screen shows no rows` })
         .toBeGreaterThan(screen.minRows ?? 0)
+      expect(api.totalDocs, `${screen.name}: API says ${api.totalDocs} docs, so at least that many must be reachable`)
+        .toBeGreaterThanOrEqual(screen.minRows ?? 1)
     }
 
     // No fatal client-side errors on the module (4xx validation noise is handled separately).
