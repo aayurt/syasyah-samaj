@@ -1596,7 +1596,10 @@ export const Documents: CollectionConfig = {
               { status: 409 },
             )
           }
-          if (doc.orderStatus !== 'draft') {
+          // Orders are created with no orderStatus at all (the UI treats a
+          // missing value as draft), so only an explicit past-draft state
+          // blocks confirmation.
+          if (doc.orderStatus && doc.orderStatus !== 'draft') {
             return Response.json(
               { error: 'Only draft orders can be confirmed.' },
               { status: 409 },

@@ -521,6 +521,7 @@ const mockApi = vi.hoisted(() => vi.fn())
 
 vi.mock('./api', () => ({
   api: mockApi,
+  getEngine: () => ({ invalidate: vi.fn().mockResolvedValue(undefined) }),
 }))
 
 describe('executeImport', () => {

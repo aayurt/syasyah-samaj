@@ -128,6 +128,7 @@ const mockApi = vi.hoisted(() => vi.fn())
 
 vi.mock('../api', () => ({
   api: mockApi,
+  getEngine: () => ({ invalidate: vi.fn().mockResolvedValue(undefined) }),
 }))
 
 let db: Record<string, Record<string, unknown>[]> = {}

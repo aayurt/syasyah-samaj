@@ -14,6 +14,7 @@ const mockApi = vi.hoisted(() => vi.fn())
 
 vi.mock('./api', () => ({
   api: mockApi,
+  getEngine: () => ({ invalidate: vi.fn().mockResolvedValue(undefined) }),
 }))
 
 /** Reference data served to fetchAllDocs on GETs (no method → list read). */

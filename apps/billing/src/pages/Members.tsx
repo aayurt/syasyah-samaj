@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { CreditCard, Download, Edit3, FileText, Image, MoreVertical, Plus, Printer, Table2, Trash2, Upload } from 'lucide-react'
+import { CreditCard, Download, Edit3, FileText, Image, MoreVertical, Plus, Printer, Sparkles, Table2, Trash2, Upload } from 'lucide-react'
 import { api, useSyncState, fmt } from '../lib/api'
 import { API_BASE } from '../lib/base'
 import SearchSelect from '../components/SearchSelect'
@@ -20,6 +20,7 @@ import { DISTRICTS } from '../lib/districts'
 import MemberViewModal from '../components/MemberViewModal'
 import { parseImportFile } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
 import PageGuide from '../components/PageGuide'
 
 /* ─────────────────────────────────────────────────────────────
@@ -972,6 +973,7 @@ export default function Members() {
   const [viewMode, setViewMode] = useState<ViewMode>('table')
   const [viewingMember, setViewingMember] = useState<Member | null>(null)
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const loadMembers = useCallback(() => {
@@ -1121,6 +1123,13 @@ export default function Members() {
                 className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
               >
                 <Upload size={14} /> {t('import.button', 'Import')}
+              </button>
+              <button
+                onClick={() => setAiImportOpen(true)}
+                title={t('members.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+                className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+              >
+                <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
               </button>
               <button
                 onClick={() => downloadCsv('members.csv', ['Name', 'Email', 'Membership Type', 'Payment Status', 'Renewal Date'],
@@ -1340,6 +1349,17 @@ export default function Members() {
           member={viewingMember}
           onClose={() => setViewingMember(null)}
           onEdit={(m) => { setViewingMember(null); startEdit(m) }}
+        />
+      )}
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection="members"
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            loadMembers()
+          }}
         />
       )}
 

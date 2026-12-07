@@ -2,7 +2,7 @@
    Import / Export helpers for the Billing SPA
    ───────────────────────────────────────────────────────────── */
 
-import { api } from './api'
+import { api, getEngine } from './api'
 import { getActiveTenantId } from './tenant'
 import ExcelJS from 'exceljs'
 import {
@@ -1473,6 +1473,15 @@ export async function executeImport<T extends Record<string, unknown>>(
       result.errors.push(`${action} failed for record: ${err instanceof Error ? err.message : String(err)}`)
     }
     onProgress?.(i + 1, queue.length)
+  }
+
+  // Every write above was `immediate` and therefore bypassed the outbox, which
+  // normally keeps the cached collection lists in sync. Drop this collection's
+  // cache so the caller's refresh (e.g. the page's `load()`) hits the server
+  // instead of rendering the pre-import list.
+  if (result.created > 0 || result.updated > 0) {
+    const scope = options.tenant ?? getActiveTenantId() ?? undefined
+    await getEngine().invalidate(collection, scope).catch(() => {})
   }
 
   return result

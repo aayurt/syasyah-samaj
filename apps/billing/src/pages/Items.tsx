@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { Download, Pencil, Plus, Trash2, TriangleAlert, Upload } from 'lucide-react'
+import { Download, Pencil, Plus, Sparkles, Trash2, TriangleAlert, Upload } from 'lucide-react'
 import { api, fmt, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { parseImportFile } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
 import { pushToast } from '../lib/toast'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import ActionMenu from '../components/ActionMenu'
@@ -56,6 +57,7 @@ export default function Items() {
   const [loading, setLoading] = useState(false)
   const [stockLocked, setStockLocked] = useState(false)
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const load = async () => {
@@ -233,6 +235,14 @@ export default function Items() {
             size="sm"
           >
             <Upload size={14} /> {t('import.button', 'Import')}
+          </LiquidButton>
+          <LiquidButton
+            onClick={() => setAiImportOpen(true)}
+            variant="outline"
+            size="sm"
+            title={t('items.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+          >
+            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
           </LiquidButton>
           <LiquidButton
             onClick={() => downloadCsv('inventory.csv', [t('items.code', 'Code'), t('items.name', 'Name'), 'Unit', t('items.salePrice', 'Sale Price'), t('items.purchasePrice', 'Purchase Price'), t('items.reorderLevel', 'Reorder Level')],
@@ -681,6 +691,17 @@ export default function Items() {
           Tip: click an item to open its stock ledger. Sales invoices and
           delivery challans issue stock at weighted-average cost.
         </p>
+      )}
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection="items"
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            load()
+          }}
+        />
       )}
 
       {importData && (

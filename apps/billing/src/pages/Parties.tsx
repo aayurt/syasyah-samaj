@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { Download, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Download, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { api, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { parseImportFile } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
 import { pushToast } from '../lib/toast'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import ActionMenu from '../components/ActionMenu'
@@ -50,6 +51,7 @@ export default function Parties() {
   const [showForm, setShowForm] = useState(false)
   const [editing, setEditing] = useState<number | null>(null)
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(false)
@@ -228,6 +230,14 @@ export default function Parties() {
             size="sm"
           >
             <Upload size={14} /> {t('import.button', 'Import')}
+          </LiquidButton>
+          <LiquidButton
+            onClick={() => setAiImportOpen(true)}
+            variant="outline"
+            size="sm"
+            title={t('parties.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+          >
+            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
           </LiquidButton>
           <LiquidButton
             onClick={() => downloadCsv('parties.csv', ['Name', 'Type', 'Phone', 'Email', 'Opening Balance'],
@@ -527,6 +537,17 @@ export default function Parties() {
         </table>
       </div>
         </>
+      )}
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection="parties"
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            load()
+          }}
+        />
       )}
 
       {importData && (

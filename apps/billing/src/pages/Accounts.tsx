@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { Download, FolderTree, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Download, FolderTree, Pencil, Plus, Sparkles, Trash2, Upload } from 'lucide-react'
 import { api, getEngine, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { activityAccountIds, filterInUseAccounts, type TrialBalanceRow } from '../lib/coaInUse'
 import { parseImportFile, validateImportRows, type ValidationError } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
 import ExportModal from '../components/ExportModal'
 import AccountGroupModal from '../components/AccountGroupModal'
 import AccountFormModal from '../components/AccountFormModal'
@@ -55,6 +56,7 @@ export default function Accounts() {
   const [editing, setEditing] = useState<number | null>(null)
   const [groupToEdit, setGroupToEdit] = useState<AccountGroup | undefined>(undefined)
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[]; rowErrors: ValidationError[] } | null>(null)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
   const [showExportModal, setShowExportModal] = useState(false)
   const [showCoaSetup, setShowCoaSetup] = useState(false)
   const [seedingCoa, setSeedingCoa] = useState(false)
@@ -636,6 +638,14 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
             <Upload size={14} /> {t('import.button', 'Import')}
           </LiquidButton>
           <LiquidButton
+            onClick={() => setAiImportOpen(true)}
+            variant="outline"
+            size="sm"
+            title={t('accounts.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+          >
+            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+          </LiquidButton>
+          <LiquidButton
             onClick={() => setShowExportModal(true)}
             variant="outline"
             size="sm"
@@ -787,6 +797,17 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
         <ExportModal
           defaultCollection="gl-accounts"
           onClose={() => setShowExportModal(false)}
+        />
+      )}
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection="gl-accounts"
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            load()
+          }}
         />
       )}
 

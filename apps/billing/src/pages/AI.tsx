@@ -23,6 +23,8 @@ import { api } from '../lib/api'
 import { pushToast } from '../lib/toast'
 import { authClient, isAdminUser } from '../lib/auth'
 import { useTenant } from '../lib/tenant'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
+import { AI_ENTITY_TARGETS } from '../lib/ai/entityImport'
 
 type Step = 'prompt' | 'paste' | 'validate' | 'preview' | 'execute'
 
@@ -59,6 +61,8 @@ export default function AIPage() {
   const userRole = (session?.user as { role?: string } | undefined)?.role
   const canWrite = isAdminUser(userRole)
   const { tenantId, isIllaka, tenants } = useTenant()
+  const [aiImportTarget, setAiImportTarget] = useState(AI_ENTITY_TARGETS[0].slug)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
 
   const [model, setModel] = useState<AIModel>('gl-accounts')
   const [step, setStep] = useState<Step>('prompt')
@@ -320,8 +324,34 @@ export default function AIPage() {
             )
           })}
         </div>
-        <div className="border-t border-slate-200 p-3">
+        <div className="border-t border-slate-200 p-3 space-y-2">
           <p className="text-[11px] text-slate-500 leading-relaxed">{t('ai.sidebarHint', 'Pick a model, then chat with its prompt and paste the returned JSON.')}</p>
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 space-y-2">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              <Sparkles size={12} className="text-crimson-600" /> {t('ai.bulkImport', 'Bulk AI import')}
+            </div>
+            <select
+              aria-label={t('ai.bulkImportTarget', 'Bulk AI import target')}
+              value={aiImportTarget}
+              onChange={(e) => setAiImportTarget(e.target.value)}
+              className="w-full rounded border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-700"
+            >
+              {AI_ENTITY_TARGETS.map((target) => (
+                <option key={target.slug} value={target.slug}>{target.label}</option>
+              ))}
+            </select>
+            <button
+              onClick={() => setAiImportOpen(true)}
+              disabled={!canWrite}
+              title={!canWrite ? t('ai.needAdminMsg', 'Only admins can create or modify data.') : undefined}
+              className="flex w-full items-center justify-center gap-1.5 rounded bg-crimson-600 px-2 py-1.5 text-xs font-medium text-white hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Sparkles size={12} /> {t('common.aiImport', 'AI Import')}
+            </button>
+            <p className="text-[10px] leading-snug text-slate-500">
+              {t('ai.bulkImportHint', 'Master data only: prompt, paste, review and import. For vouchers use All Transactions → AI Import.')}
+            </p>
+          </div>
         </div>
       </aside>
 
@@ -662,6 +692,21 @@ export default function AIPage() {
           )}
         </div>
       </main>
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection={aiImportTarget}
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            pushToast(
+              'success',
+              t('ai.importDone', 'AI import finished'),
+              t('ai.importDoneHint', 'The selected rows were saved.'),
+            )
+          }}
+        />
+      )}
     </div>
   )
 }

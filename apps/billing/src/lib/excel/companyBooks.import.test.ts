@@ -15,7 +15,10 @@ import {
 } from './companyBooks.import'
 
 const mockApi = vi.hoisted(() => vi.fn())
-vi.mock('../api', () => ({ api: mockApi }))
+vi.mock('../api', () => ({
+  api: mockApi,
+  getEngine: () => ({ invalidate: vi.fn().mockResolvedValue(undefined) }),
+}))
 
 const PARENT: BooksCompany = { id: '686', code: 'SYAS', name: 'Syasyah Samaj', type: 'parent' }
 const CHILD: BooksCompany = { id: '694', code: 'SYAS-08', name: 'Illaka 8', type: 'child' }

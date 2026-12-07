@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Plus, Pencil, Trash2, Upload } from 'lucide-react'
+import { Download, Plus, Pencil, Sparkles, Trash2, Upload } from 'lucide-react'
 import { api, useSyncState, fmt } from '../lib/api'
 import { useT } from '../lib/i18n'
 import { downloadCsv } from '../lib/csv'
 import { normalizeEntityDocs, parseImportFile } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
 import { pushToast } from '../lib/toast'
 import { useSortSearch } from '../lib/useSortSearch'
 import Drawer from '../components/Drawer'
@@ -38,6 +39,7 @@ export default function MembershipTypes() {
   const [showForm, setShowForm] = useState(false)
   const [status, setStatus] = useState<StatusFilter>('all')
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const load = () => {
@@ -154,6 +156,13 @@ export default function MembershipTypes() {
             className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
           >
             <Upload size={14} /> {t('import.button', 'Import')}
+          </button>
+          <button
+            onClick={() => setAiImportOpen(true)}
+            title={t('membershipTypes.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          >
+            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
           </button>
           <button
             onClick={() => downloadCsv('membership-types.csv',
@@ -334,6 +343,17 @@ export default function MembershipTypes() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection={COLLECTION}
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            load()
+          }}
+        />
       )}
 
       {importData && (

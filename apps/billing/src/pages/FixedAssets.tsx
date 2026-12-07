@@ -7,12 +7,14 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Sparkles,
   Trash2,
   TrendingDown,
   User,
   Wallet,
 } from 'lucide-react'
 import { LiquidButton } from '../components/ui/LiquidButton'
+import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
 import { api, fmt, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { pushToast } from '../lib/toast'
@@ -163,6 +165,7 @@ export default function FixedAssetsPage() {
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
   const [depreciatingId, setDepreciatingId] = useState<number | null>(null)
+  const [aiImportOpen, setAiImportOpen] = useState(false)
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -1101,12 +1104,32 @@ export default function FixedAssetsPage() {
           <LiquidButton onClick={exportCsv} variant="outline" size="sm" disabled={visible.length === 0 && activeTab === 'register'}>
             <Download size={14} /> CSV
           </LiquidButton>
+          <LiquidButton
+            onClick={() => setAiImportOpen(true)}
+            variant="outline"
+            size="sm"
+            disabled={activeTab !== 'register'}
+            title={t('fixedAssets.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+          >
+            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+          </LiquidButton>
           <LiquidButton onClick={openNew} variant="accent" size="sm" disabled={activeTab !== 'register'}>
             <Plus size={14} />
             {t('fixedAssets.newAsset', 'New asset')}
           </LiquidButton>
         </div>
       </div>
+
+      {aiImportOpen && (
+        <AIImportEntitiesModal
+          collection="fixed-assets"
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            setAiImportOpen(false)
+            load()
+          }}
+        />
+      )}
 
       {error && (
         <p className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">

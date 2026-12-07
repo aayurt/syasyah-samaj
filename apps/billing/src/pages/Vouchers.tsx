@@ -16,6 +16,7 @@ import {
   Download,
   Printer,
   RefreshCw,
+  Sparkles,
   Upload,
   Trash2,
   ToggleLeft,
@@ -63,6 +64,8 @@ import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { downloadCsv } from '../lib/csv'
 import { parseImportFile, type ValidationError } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
+import AIImportTransactionsModal from '../components/AIImportTransactionsModal'
+import { AI_IMPORT_SUPPORTED_TYPES } from '../lib/ai/transactionsImport'
 import {
   TRANSACTION_CSV_HEADERS,
   mapTransactionRows,
@@ -225,6 +228,8 @@ export default function Vouchers() {
   const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
   const [importRowErrors, setImportRowErrors] = useState<ValidationError[]>([])
   const importInputRef = useRef<HTMLInputElement>(null)
+  // AI Import wizard (prompt → paste → review → save).
+  const [aiImportOpen, setAiImportOpen] = useState(false)
 
   const updateFilter = useCallback(
     (key: 'type' | 'status' | 'from' | 'to', value: string) => {
@@ -778,7 +783,8 @@ export default function Vouchers() {
   const toggleSelect = (id: number) => {
     setSelected((prev) => {
       const next = new Set(prev)
-      next.has(id) ? next.delete(id) : next.add(id)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
       return next
     })
   }
@@ -1316,6 +1322,17 @@ export default function Vouchers() {
                   className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
                   <Upload size={13} /> {t('vouchers.importCsv', 'Import CSV')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAiImportOpen(true)}
+                  title={t(
+                    'vouchers.aiImportHint',
+                    'Generate an AI prompt, then paste the JSON or CSV response back to import transactions',
+                  )}
+                  className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Sparkles size={13} /> {t('vouchers.aiImport', 'AI Import')}
                 </button>
                 <input
                   ref={importInputRef}
@@ -2271,6 +2288,24 @@ export default function Vouchers() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── AI import wizard (prompt → paste → review → save) ───── */}
+      {aiImportOpen && (
+        <AIImportTransactionsModal
+          docTypes={enabledDocTypes
+            .filter((dt) => AI_IMPORT_SUPPORTED_TYPES.has(dt.value))
+            .map((dt) => ({ value: dt.value, label: dt.label }))}
+          parties={parties}
+          accounts={accounts}
+          companyName={companyProfile.companyName}
+          fiscalYear={selectedYear}
+          isClosedYear={isClosedYear}
+          onClose={() => setAiImportOpen(false)}
+          onImported={() => {
+            load()
+          }}
+        />
       )}
 
       {/* ── CSV import preview (creates drafts only) ───── */}

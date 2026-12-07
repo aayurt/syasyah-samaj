@@ -1630,8 +1630,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/excel/masterWorkbook.import.test.ts": {
-    "mtime": 1793534198.2225878,
-    "ast_hash": "c744bbcead668289241471405fc38159",
+    "mtime": 1796648533.974136,
+    "ast_hash": "c8ddc09a3524a40323ee1279a2f386a2",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/excel/masterWorkbook.import.ts": {
@@ -1675,18 +1675,18 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.execute.test.ts": {
-    "mtime": 1794226007.1296616,
-    "ast_hash": "e3044ddc3ec1dc18bd6d9eb03bb844c5",
+    "mtime": 1796648142.771042,
+    "ast_hash": "6e56a4fb03d5fdbd84b9738327b82656",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.test.ts": {
-    "mtime": 1794457750.6971986,
-    "ast_hash": "203d72e499dd208cf390d0ce7ff51f2f",
+    "mtime": 1796648142.7714512,
+    "ast_hash": "55832962721e268f284dbdb10f38ab3c",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.ts": {
-    "mtime": 1796551737.0923665,
-    "ast_hash": "fd9d58f949965187752fd66c9a577f7b",
+    "mtime": 1796648142.770443,
+    "ast_hash": "812833285c61565ca283526097722ad4",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/indiaStates.ts": {
@@ -1855,8 +1855,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Accounts.tsx": {
-    "mtime": 1796541129.7270231,
-    "ast_hash": "ebea9161f969688282236ddfa1c42c7d",
+    "mtime": 1796642897.3141658,
+    "ast_hash": "ba6be2164184f19954b0043115b7ae52",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Aging.tsx": {
@@ -1895,8 +1895,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Items.tsx": {
-    "mtime": 1796586897.4035268,
-    "ast_hash": "821c9af2073056366f3d84cd5b86a7f5",
+    "mtime": 1796642897.3134842,
+    "ast_hash": "48be96e14957223ee8b8e7d3a00a3052",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Journal.tsx": {
@@ -1915,18 +1915,18 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Members.tsx": {
-    "mtime": 1796375478.3412378,
-    "ast_hash": "658017fd4b94b33e09431c73af96c271",
+    "mtime": 1796642897.312781,
+    "ast_hash": "85e48ea26accf7da3104a60447835017",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/MembershipTypes.tsx": {
-    "mtime": 1796636988.1457715,
-    "ast_hash": "fbcf10eb5366914355321517793b93eb",
+    "mtime": 1796642897.3146966,
+    "ast_hash": "de2d6952daf16951a6444715af11b4e1",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Parties.tsx": {
-    "mtime": 1796586296.2879677,
-    "ast_hash": "8da378b33ae6caf716c3d459f808b929",
+    "mtime": 1796642897.3115573,
+    "ast_hash": "cab827874abd987d352a82b5efd24076",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Payroll.test.tsx": {
@@ -2025,8 +2025,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Vouchers.tsx": {
-    "mtime": 1796628870.346719,
-    "ast_hash": "d4c9f3fe0776b362e53de43048c2fa32",
+    "mtime": 1796641470.4268196,
+    "ast_hash": "2090518d7ec9c34dd296b66a6b0234b6",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/reports/BalanceSheet.tsx": {
@@ -2965,8 +2965,8 @@
     "semantic_hash": ""
   },
   "src/collections/Documents/index.ts": {
-    "mtime": 1796547813.4655159,
-    "ast_hash": "158418617e6dd909b902d1f30445f0c6",
+    "mtime": 1796642042.424351,
+    "ast_hash": "95962b63d045c3396a1436acc5f13bb3",
     "semantic_hash": ""
   },
   "src/collections/Elders.ts": {
@@ -5125,8 +5125,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/AI.tsx": {
-    "mtime": 1794505948.0420861,
-    "ast_hash": "b98e202c2547d9b40dc18cb719a14d6e",
+    "mtime": 1796642934.6738155,
+    "ast_hash": "d1c8d912e1c1c3618982c3d59ed35aee",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/CashFlowStatement.tsx": {
@@ -5140,8 +5140,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/FixedAssets.tsx": {
-    "mtime": 1796636977.7630389,
-    "ast_hash": "27317925bd47373f9a3e568ba9c95d42",
+    "mtime": 1796642897.3152275,
+    "ast_hash": "0fa3de3aeff40b176afaabe314043cc5",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/GeneralLedger.tsx": {
@@ -8680,8 +8680,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/excel/companyBooks.import.test.ts": {
-    "mtime": 1796552381.9994953,
-    "ast_hash": "9320a8a061ea60289b598d16c79e64fd",
+    "mtime": 1796648533.9737132,
+    "ast_hash": "0093542a1de0ef445176d80b65913888",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/excel/companyBooks.import.ts": {
@@ -8730,8 +8730,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-07.md": {
-    "mtime": 1796640006.4151735,
-    "ast_hash": "c89982a74cfcb4a8833150b7fa92344f",
+    "mtime": 1796642345.8028498,
+    "ast_hash": "bff1bba2e9a747c709718b1ea29f2416",
     "semantic_hash": ""
   },
   "apps/billing/tmp-artifacts/edit-organisation-drawer.png": {
@@ -8827,6 +8827,46 @@
   "tmp/recheck-journal.png": {
     "mtime": 1796639155.6598308,
     "ast_hash": "0b5a23b19851ceb3fc122ba19fe70e40",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/AIImportTransactionsModal.tsx": {
+    "mtime": 1796641891.54763,
+    "ast_hash": "10cef777028c17046d82c45e78d26cf8",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/__tests__/AIImportTransactionsModal.test.tsx": {
+    "mtime": 1796642063.2184155,
+    "ast_hash": "eeaa54bc9f5715b25ea839dda8b597a9",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/__tests__/aiTransactionsImport.test.ts": {
+    "mtime": 1796641021.5651822,
+    "ast_hash": "9e5f98d5dc8da5f0e53d30fd4dfcb828",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/ai/transactionsImport.ts": {
+    "mtime": 1796641264.4131486,
+    "ast_hash": "d591b7389cbbdeb99b1d5dbf4923ac18",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/AIImportEntitiesModal.tsx": {
+    "mtime": 1796642770.1402044,
+    "ast_hash": "445b4e81acd450e14e5b53028c003423",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/components/__tests__/AIImportEntitiesModal.test.tsx": {
+    "mtime": 1796643065.776269,
+    "ast_hash": "1b49a704b34013292c1223a193238895",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/__tests__/aiEntityImport.test.ts": {
+    "mtime": 1796643016.9270225,
+    "ast_hash": "b67377cd4d04579f05103ef459554289",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/ai/entityImport.ts": {
+    "mtime": 1796643016.8997498,
+    "ast_hash": "f820a886a80e31e687501fe3a8aac4c4",
     "semantic_hash": ""
   }
 }
