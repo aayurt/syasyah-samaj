@@ -29,7 +29,7 @@ function flags(argv: string[]): { positional: string[]; values: Record<string, s
   const values: Record<string, string> = {}
   for (const arg of argv) {
     if (arg.startsWith('--')) {
-      const [key, value = 'true'] = arg.slice(2).split('=')
+      const [key = '', value = 'true'] = arg.slice(2).split('=')
       values[key] = value
     } else {
       positional.push(arg)
