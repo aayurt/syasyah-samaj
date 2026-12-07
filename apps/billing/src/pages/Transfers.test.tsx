@@ -265,3 +265,29 @@ describe('Transfers — ledger', () => {
     confirmSpy.mockRestore()
   })
 })
+
+describe('Transfers — import entry points', () => {
+  it('labels the date field so it is reachable by name', async () => {
+    renderPage()
+    // The compact date input used to drop its label entirely.
+    expect(await screen.findByLabelText(/^Date/)).toBeInTheDocument()
+  })
+
+  it('offers Import and AI Import next to the CSV export', async () => {
+    renderPage()
+    expect(await screen.findByRole('button', { name: 'Import' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'AI Import' })).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Import' }))
+    expect(await screen.findByRole('dialog', { name: 'Import transfers' })).toBeInTheDocument()
+  })
+
+  it('opens the AI wizard from the header', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /AI Import/ }))
+    expect(
+      await screen.findByRole('dialog', { name: 'Import transfers' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByLabelText('2. Paste the JSON reply')).toBeInTheDocument()
+  })
+})

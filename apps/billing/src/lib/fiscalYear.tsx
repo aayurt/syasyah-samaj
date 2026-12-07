@@ -223,3 +223,25 @@ export function findOverlappingFiscalYear(
     return s <= fyEnd && e >= fyStart
   })
 }
+
+/**
+ * Clamps an AD date (`YYYY-MM-DD`) into a fiscal year's [startDate, endDate].
+ *
+ * Pages that default a date to "today" break when the working fiscal year does
+ * not cover today (e.g. demo data pinned to FY 2081-82 while the clock says
+ * 2083): the server rejects the document with "Date is outside all configured
+ * fiscal years". Clamping keeps the default valid and inside the visible period.
+ * Returns the input unchanged when the year is missing or undated.
+ */
+export function clampDateToFiscalYear(
+  adDate: string,
+  year: FiscalYear | null | undefined,
+): string {
+  if (!adDate || !year?.startDate || !year?.endDate) return adDate
+  const start = String(year.startDate).slice(0, 10)
+  const end = String(year.endDate).slice(0, 10)
+  if (start > end) return adDate
+  if (adDate < start) return start
+  if (adDate > end) return end
+  return adDate
+}

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LiquidButton } from '../components/ui/LiquidButton'
-import { ArrowRight, Ban, Download } from 'lucide-react'
+import { ArrowRight, Ban, ChevronDown, ChevronRight, Download, Sparkles, Upload } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
 import { pushToast } from '../lib/toast'
@@ -9,7 +9,10 @@ import { todayAD } from '../lib/nepaliDate'
 import { useTenant } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { useCalendar } from '../lib/calendar'
+import { clampDateToFiscalYear, useFiscalYear } from '../lib/fiscalYear'
 import NepaliDateInput from '../components/NepaliDateInput'
+import TransfersImportModal from '../components/TransfersImportModal'
+import type { ExistingTransfer } from '../lib/transfersImport'
 import { useSortSearch } from '../lib/useSortSearch'
 import SortableTh from '../components/SortableTh'
 import SearchBox from '../components/SearchBox'
@@ -81,10 +84,29 @@ function cleanNarration(narration: string | null | undefined): string {
     .trim()
 }
 
+type ResolvedAccount = { id: number | string; name?: string | null; code?: string | null }
+
+/** The account a leg actually moves money through: its only non-clearing line. */
+function legAccount(leg: TransferLeg | undefined): ResolvedAccount | null {
+  for (const line of leg?.lines || []) {
+    const account = line.account
+    if (account && typeof account === 'object' && String(account.code) !== CLEARING_CODE) {
+      return account
+    }
+  }
+  return null
+}
+
+function accountLabel(account: ResolvedAccount | null): string {
+  if (!account) return '—'
+  return `${account.code ? `${account.code} · ` : ''}${account.name || ''}`.trim() || '—'
+}
+
 export default function Transfers() {
   const t = useT()
   const { formatDate } = useCalendar()
   const { tenants, isCentral } = useTenant()
+  const { selectedYear } = useFiscalYear()
 
   const tx = useCallback(
     (key: string, fallback: string, vars?: Record<string, string | number>) => {
@@ -106,6 +128,14 @@ export default function Transfers() {
   const [toAccount, setToAccount] = useState('')
   const [amount, setAmount] = useState('')
   const [date, setDate] = useState(today())
+  const dateTouched = useRef(false)
+  // The working fiscal year is the only period the server accepts, so move the
+  // default date inside it (demo data can be pinned to a past year).
+  useEffect(() => {
+    if (dateTouched.current) return
+    const clamped = clampDateToFiscalYear(today(), selectedYear)
+    setDate((prev) => (prev === clamped ? prev : clamped))
+  }, [selectedYear])
   const [narration, setNarration] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -194,6 +224,8 @@ export default function Transfers() {
   const [loading, setLoading] = useState(false)
   const [truncated, setTruncated] = useState(false)
   const [voiding, setVoiding] = useState<string | null>(null)
+  const [importSource, setImportSource] = useState<'file' | 'ai' | null>(null)
+  const [expanded, setExpanded] = useState<string | null>(null)
 
   const loadTransfers = useCallback(async () => {
     setLoading(true)
@@ -235,7 +267,15 @@ export default function Transfers() {
           amount: legs.reduce((max, l) => Math.max(max, legAmount(l)), 0),
         })
       }
-      setGroups(next.sort((a, b) => b.date.localeCompare(a.date) || b.ref.localeCompare(a.ref)))
+      setGroups(
+        next.sort(
+          (a, b) =>
+            b.date.localeCompare(a.date) ||
+            // Refs are `TXF-<base36 time>`; lexical order breaks across
+            // lengths, so tie-break on the numeric leg id (creation order).
+            (b.legs[0]?.id ?? 0) - (a.legs[0]?.id ?? 0),
+        ),
+      )
     } catch {
       /* offline — list will populate after sync */
     } finally {
@@ -256,14 +296,34 @@ export default function Transfers() {
   const routeOf = (g: TransferGroup) =>
     g.legs.map((leg) => nameOfTenant(legTenantId(leg))).join(' → ')
 
+  /** Secondary route line: the account each side actually moved through. */
+  const routeAccountsOf = (g: TransferGroup) =>
+    g.legs.map((leg) => accountLabel(legAccount(leg))).join(' → ')
+
+  /** Duplicate check list for the import wizard (reversed refs excluded). */
+  const existingTransfers = useMemo<ExistingTransfer[]>(
+    () =>
+      groups
+        .filter((g) => !g.reversed)
+        .map((g) => ({
+          date: g.date,
+          fromTenant: g.legs[0] ? legTenantId(g.legs[0]) : '',
+          toTenant: g.legs[1] ? legTenantId(g.legs[1]) : '',
+          amount: g.amount,
+          narration: cleanNarration(g.legs[0]?.narration),
+        })),
+    [groups],
+  )
+
   // ── Sort / filter for transfers table ──
   const { query, setQuery, sort, toggleSort, visible } = useSortSearch<TransferGroup>(groups, {
     searchable: (g) =>
-      `${g.ref} ${g.date} ${cleanNarration(g.legs[0]?.narration)} ${g.amount} ${routeOf(g)}`,
+      `${g.ref} ${g.date} ${formatDate(g.date)} ${cleanNarration(g.legs[0]?.narration)} ${g.amount} ${routeOf(g)} ${routeAccountsOf(g)}`,
     valueOf: (g, key) => {
       if (key === 'date') return g.date
       if (key === 'amount') return g.amount
-      return g.ref
+      // Sort by creation order (leg id) rather than the lexical TXF ref text.
+      return String(g.legs[0]?.id ?? '').padStart(12, '0')
     },
     defaultSort: { key: 'date', dir: 'desc' },
   })
@@ -339,6 +399,9 @@ export default function Transfers() {
   }
 
   const handleCsv = () => {
+    // Columns mirror the import aliases in `lib/transfersImport.ts`, so an
+    // exported file can be re-imported (dates follow the active calendar and
+    // are read back the same way).
     downloadCsv(
       'transfers.csv',
       [
@@ -346,6 +409,8 @@ export default function Transfers() {
         t('common.date', 'Date'),
         t('transfers.fromIllaka', 'From illaka'),
         t('transfers.toIllaka', 'To illaka'),
+        t('transfers.fromAccount', 'From account'),
+        t('transfers.toAccount', 'To account'),
         t('common.amount', 'Amount'),
         t('journal.columnNarration', 'Narration'),
         t('common.status', 'Status'),
@@ -355,6 +420,8 @@ export default function Transfers() {
         formatDate(g.date),
         nameOfTenant(g.legs[0] ? legTenantId(g.legs[0]) : ''),
         nameOfTenant(g.legs[1] ? legTenantId(g.legs[1]) : ''),
+        g.legs[0] ? accountLabel(legAccount(g.legs[0])) : '',
+        g.legs[1] ? accountLabel(legAccount(g.legs[1])) : '',
         g.amount.toFixed(2),
         cleanNarration(g.legs[0]?.narration),
         g.reversed ? t('transfers.reversedStatus', 'Reversed') : t('status.posted', 'Posted'),
@@ -375,16 +442,36 @@ export default function Transfers() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-slate-800">{t('transfers.title', 'Transfers')}</h1>
-        <LiquidButton
-          onClick={handleCsv}
-          disabled={groups.length === 0}
-          variant="outline"
-          size="sm"
-        >
-          <Download size={14} /> CSV
-        </LiquidButton>
+        <div className="flex flex-wrap items-center gap-2">
+          <LiquidButton
+            onClick={() => setImportSource('file')}
+            disabled={illakaOpts.length < 2}
+            variant="outline"
+            size="sm"
+            title={t('transfers.importHint', 'Upload a CSV, Excel or JSON file with date, illakas and amount columns.')}
+          >
+            <Upload size={14} /> {t('import.button', 'Import')}
+          </LiquidButton>
+          <LiquidButton
+            onClick={() => setImportSource('ai')}
+            disabled={illakaOpts.length < 2}
+            variant="outline"
+            size="sm"
+            title={t('transfers.aiImportHint', 'Copy the prompt into your assistant, then paste its JSON answer back here.')}
+          >
+            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+          </LiquidButton>
+          <LiquidButton
+            onClick={handleCsv}
+            disabled={groups.length === 0}
+            variant="outline"
+            size="sm"
+          >
+            <Download size={14} /> CSV
+          </LiquidButton>
+        </div>
       </div>
 
       {/* New transfer */}
@@ -393,8 +480,8 @@ export default function Transfers() {
         {error && (
           <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>
         )}
-        <div className="grid grid-cols-1 gap-3 lg:grid-cols-6">
-          <div className="lg:col-span-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-12">
+          <div className="lg:col-span-3">
             <label htmlFor="tf-from-tenant" className="mb-1 block text-xs font-medium text-slate-500">
               {t('transfers.fromIllaka', 'From illaka')}
             </label>
@@ -410,7 +497,7 @@ export default function Transfers() {
               ))}
             </select>
           </div>
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-3">
             <label htmlFor="tf-to-tenant" className="mb-1 block text-xs font-medium text-slate-500">
               {t('transfers.toIllaka', 'To illaka')}
             </label>
@@ -426,7 +513,7 @@ export default function Transfers() {
               ))}
             </select>
           </div>
-          <div>
+          <div className="lg:col-span-2">
             <label htmlFor="tf-amount" className="mb-1 block text-xs font-medium text-slate-500">
               {t('transfers.amount', 'Amount')} (Rs)
             </label>
@@ -441,10 +528,20 @@ export default function Transfers() {
               className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
             />
           </div>
-          <div>
-            <NepaliDateInput compact label={t('common.date', 'Date')} value={date} onChange={setDate} />
-          </div>
           <div className="lg:col-span-2">
+            <NepaliDateInput
+              compact
+              className="w-full"
+              label={t('common.date', 'Date')}
+              required
+              value={date}
+              onChange={(v) => {
+                dateTouched.current = true
+                setDate(v)
+              }}
+            />
+          </div>
+          <div className="lg:col-span-4">
             <label htmlFor="tf-from-account" className="mb-1 block text-xs font-medium text-slate-500">
               {t('transfers.fromAccount', 'From account')}
               {fromTenant ? ` (${nameOfTenant(fromTenant)})` : ''}
@@ -474,7 +571,7 @@ export default function Transfers() {
               </p>
             )}
           </div>
-          <div className="lg:col-span-2">
+          <div className="lg:col-span-4">
             <label htmlFor="tf-to-account" className="mb-1 block text-xs font-medium text-slate-500">
               {t('transfers.toAccount', 'To account')}
               {toTenant ? ` (${nameOfTenant(toTenant)})` : ''}
@@ -504,7 +601,7 @@ export default function Transfers() {
               </p>
             )}
           </div>
-          <div className="lg:col-span-1">
+          <div className="lg:col-span-2">
             <label htmlFor="tf-narration" className="mb-1 block text-xs font-medium text-slate-500">
               {t('journal.columnNarration', 'Narration')}
             </label>
@@ -517,7 +614,7 @@ export default function Transfers() {
               className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
             />
           </div>
-          <div className="flex items-end lg:col-span-1">
+          <div className="flex items-end lg:col-span-2">
             <LiquidButton
               type="submit"
               disabled={busy}
@@ -588,49 +685,116 @@ export default function Transfers() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {visible.map((g) => (
-                <tr key={g.ref} className="hover:bg-slate-50">
-                  <td className="px-4 py-3 font-mono text-xs text-slate-600">{g.ref}</td>
-                  <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatDate(g.date)}</td>
-                  <td className="px-4 py-3 text-slate-700">
-                    <span className="flex items-center gap-1 whitespace-nowrap">
-                      {g.legs.map((leg, i) => (
-                        <span key={leg.id} className="inline-flex items-center gap-1">
-                          {i > 0 && <ArrowRight size={12} className="mx-1 inline text-slate-300" />}
-                          {nameOfTenant(legTenantId(leg))}
+              {visible.map((g) => {
+                const isOpen = expanded === g.ref
+                return (
+                  <Fragment key={g.ref}>
+                    <tr className="hover:bg-slate-50">
+                      <td className="px-4 py-3 font-mono text-xs text-slate-600">
+                        <button
+                          type="button"
+                          onClick={() => setExpanded(isOpen ? null : g.ref)}
+                          aria-expanded={isOpen}
+                          title={t('transfers.showLegs', 'Show the two journal entries')}
+                          className="inline-flex items-center gap-1 rounded text-left hover:text-crimson-700"
+                        >
+                          {isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
+                          {g.ref}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-slate-600">{formatDate(g.date)}</td>
+                      <td className="px-4 py-3 text-slate-700">
+                        <span className="flex items-center gap-1 whitespace-nowrap">
+                          {g.legs.map((leg, i) => (
+                            <span key={leg.id} className="inline-flex items-center gap-1">
+                              {i > 0 && <ArrowRight size={12} className="mx-1 inline text-slate-300" />}
+                              {nameOfTenant(legTenantId(leg))}
+                            </span>
+                          ))}
                         </span>
-                      ))}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 whitespace-nowrap text-right font-mono tabular-nums text-slate-800">
-                    {fmt(g.amount)}
-                  </td>
-                  <td className="max-w-[220px] truncate px-4 py-3 text-slate-500">
-                    {cleanNarration(g.legs[0]?.narration) || '—'}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${g.reversed ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'}`}>
-                      {g.reversed
-                        ? t('transfers.reversedStatus', 'Reversed')
-                        : t('status.posted', 'Posted')}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-right">
-                    {!g.reversed && (
-                      <button
-                        onClick={() => handleVoid(g.ref)}
-                        disabled={voiding === g.ref}
-                        title={t('transfers.reverse', 'Reverse both legs')}
-                        aria-label={t('transfers.reverse', 'Reverse both legs')}
-                        className="inline-flex items-center gap-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
-                      >
-                        <Ban size={14} />
-                        {voiding === g.ref ? t('transfers.reversing', 'Reversing…') : ''}
-                      </button>
+                        <span className="mt-0.5 block whitespace-nowrap text-xs text-slate-400">
+                          {routeAccountsOf(g)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap text-right font-mono tabular-nums text-slate-800">
+                        {fmt(g.amount)}
+                      </td>
+                      <td className="max-w-[220px] truncate px-4 py-3 text-slate-500">
+                        {cleanNarration(g.legs[0]?.narration) || '—'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${g.reversed ? 'bg-slate-100 text-slate-500' : 'bg-emerald-100 text-emerald-700'}`}>
+                          {g.reversed
+                            ? t('transfers.reversedStatus', 'Reversed')
+                            : t('status.posted', 'Posted')}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        {!g.reversed && (
+                          <button
+                            onClick={() => handleVoid(g.ref)}
+                            disabled={voiding === g.ref}
+                            title={t('transfers.reverse', 'Reverse both legs')}
+                            aria-label={t('transfers.reverse', 'Reverse both legs')}
+                            className="inline-flex items-center gap-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                          >
+                            <Ban size={14} />
+                            {voiding === g.ref ? t('transfers.reversing', 'Reversing…') : ''}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr className="bg-slate-50/80">
+                        <td colSpan={7} className="px-6 py-3">
+                          <div className="grid gap-3 md:grid-cols-2">
+                            {g.legs.map((leg) => (
+                              <div key={leg.id} className="rounded border border-slate-200 bg-white p-3">
+                                <p className="mb-1 text-xs font-medium text-slate-600">
+                                  {nameOfTenant(legTenantId(leg))}
+                                  <span className="ml-2 font-mono text-[11px] text-slate-400">
+                                    {tx('transfers.legEntry', 'JE #{id}', { id: leg.id })}
+                                  </span>
+                                  <span className="ml-2 text-[11px] text-slate-400">
+                                    {formatDate(leg.date)}
+                                  </span>
+                                </p>
+                                <p className="mb-2 truncate text-[11px] text-slate-400">
+                                  {leg.narration || '—'}
+                                </p>
+                                <table className="w-full text-[11px]">
+                                  <tbody>
+                                    {(leg.lines || []).map((line, i) => {
+                                      const account = line.account && typeof line.account === 'object'
+                                        ? line.account
+                                        : null
+                                      return (
+                                        <tr key={i} className="border-t border-slate-100 first:border-0">
+                                          <td className="py-1 pr-2 text-slate-600">
+                                            {account
+                                              ? `${account.code ? `${account.code} · ` : ''}${account.name || ''}`
+                                              : '—'}
+                                          </td>
+                                          <td className="w-24 py-1 text-right font-mono tabular-nums text-slate-700">
+                                            {Number(line.debit || 0) ? fmt(Number(line.debit)) : ''}
+                                          </td>
+                                          <td className="w-24 py-1 text-right font-mono tabular-nums text-slate-700">
+                                            {Number(line.credit || 0) ? fmt(Number(line.credit)) : ''}
+                                          </td>
+                                        </tr>
+                                      )
+                                    })}
+                                  </tbody>
+                                </table>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                      </tr>
                     )}
-                  </td>
-                </tr>
-              ))}
+                  </Fragment>
+                )
+              })}
             </tbody>
           </table>
           </div>
@@ -641,6 +805,15 @@ export default function Transfers() {
           </p>
         )}
       </div>
+
+      {importSource && (
+        <TransfersImportModal
+          source={importSource}
+          existing={existingTransfers}
+          onClose={() => setImportSource(null)}
+          onImported={() => { setImportSource(null); void loadTransfers() }}
+        />
+      )}
     </div>
   )
 }

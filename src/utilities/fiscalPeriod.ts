@@ -73,6 +73,35 @@ export async function resolveFiscalYearForDate(
   }
 }
 
+/**
+ * Date to stamp on a reversal entry.
+ *
+ * Normally a reversal is posted with today's date. When the working calendar
+ * does not cover today (a back-dated fiscal year, or the year rolled over
+ * before new periods were opened) the posting hook rejects the reversal with
+ * "Date is outside all configured fiscal years" and the transfer can never be
+ * reversed. Fall back to the original entry's date, which by construction sits
+ * inside a configured year, so reversal stays possible.
+ */
+export async function resolveReversalDate(
+  payload: any,
+  tenantRef: unknown,
+  originalDate: unknown,
+): Promise<string> {
+  const today = new Date().toISOString().slice(0, 10)
+  const todayYear = await resolveFiscalYearForDate(payload, today, tenantRef)
+  if (todayYear) return today
+  if (originalDate) {
+    const original = toAccountingDateUTCISO(originalDate as any)
+    if (original) {
+      const originalYear = await resolveFiscalYearForDate(payload, original, tenantRef)
+      if (originalYear) return original
+    }
+  }
+  // No fiscal year matches either date — let the posting hook raise its error.
+  return today
+}
+
 function idOf(ref: unknown): number | string | null {
   if (ref == null || ref === '') return null
   if (typeof ref === 'object') {

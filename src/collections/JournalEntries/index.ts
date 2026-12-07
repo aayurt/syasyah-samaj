@@ -15,6 +15,7 @@ import { getBillingSettings } from '@/utilities/billingSettings'
 import { assignTenant } from '@/utilities/tenantScope'
 import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
 import {
+  resolveReversalDate,
   resolveTransactionFiscalYear,
   resolveReportPeriod,
   toAccountingDateUTCISO,
@@ -1002,7 +1003,7 @@ export const JournalEntries: CollectionConfig = {
           const txn = await req.payload.db.beginTransaction()
           const txId = txn ?? undefined
           try {
-            const voidDate = new Date().toISOString().slice(0, 10)
+            const voidDate = await resolveReversalDate(req.payload, legs[0]?.tenant, legs[0]?.date)
             const voidNarration = `VOID ${ref}`
             const reversals: any[] = []
             for (const leg of legs) {
@@ -1094,7 +1095,7 @@ export const JournalEntries: CollectionConfig = {
           const txn = await req.payload.db.beginTransaction()
           const txId = txn ?? undefined
           try {
-            const voidDate = new Date().toISOString().slice(0, 10)
+            const voidDate = await resolveReversalDate(req.payload, (entry as any).tenant, (entry as any).date)
             const reversedLines = ((entry as any).lines || []).map((l: any) => ({ account: l.account, debit: l.credit || undefined, credit: l.debit || undefined, memo: `Reversal of entry #${id}` }))
             const reversal = await req.payload.create({ collection: 'journal-entries', data: { date: voidDate, narration: `[VOID] ${(entry as any).narration || ''} — ${remark}`, status: 'posted', tenant: (entry as any).tenant, lines: reversedLines, referenceDoc: (entry as any).referenceDoc } as any, req: { transactionID: txId, overrideAccess: true } as any, overrideAccess: true })
             await req.payload.update({ collection: 'journal-entries', id, data: { status: 'void', narration: `[VOID] ${(entry as any).narration || ''}` } as any, req: { transactionID: txId, overrideAccess: true } as any, overrideAccess: true })

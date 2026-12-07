@@ -3,6 +3,8 @@ import {
   createMockFiscalYear,
   createMockDataSet,
 } from '../../test/factories'
+import { clampDateToFiscalYear } from '../fiscalYear'
+import type { FiscalYear } from '../types'
 
 describe('Fiscal Years', () => {
   describe('Fiscal Year Factory', () => {
@@ -103,6 +105,40 @@ describe('Fiscal Years', () => {
 
       expect(diffDays).toBeGreaterThan(350)
       expect(diffDays).toBeLessThan(380)
+    })
+  })
+
+  describe('clampDateToFiscalYear', () => {
+    // Demo/back-dated data can leave the working year behind "today"; the
+    // transfers form must still default to a date the server accepts.
+    const fy: FiscalYear = {
+      id: 1182,
+      label: '2081-82',
+      startDate: '2024-07-16T00:00:00.000Z',
+      endDate: '2025-07-15T00:00:00.000Z',
+    }
+
+    it('keeps a date already inside the year', () => {
+      expect(clampDateToFiscalYear('2025-01-01', fy)).toBe('2025-01-01')
+    })
+
+    it('moves a future date back to the year end', () => {
+      expect(clampDateToFiscalYear('2026-12-08', fy)).toBe('2025-07-15')
+    })
+
+    it('moves an earlier date forward to the year start', () => {
+      expect(clampDateToFiscalYear('2024-01-01', fy)).toBe('2024-07-16')
+    })
+
+    it('accepts both range boundaries', () => {
+      expect(clampDateToFiscalYear('2024-07-16', fy)).toBe('2024-07-16')
+      expect(clampDateToFiscalYear('2025-07-15', fy)).toBe('2025-07-15')
+    })
+
+    it('is a no-op without a dated year', () => {
+      expect(clampDateToFiscalYear('2026-12-08', null)).toBe('2026-12-08')
+      expect(clampDateToFiscalYear('2026-12-08', { id: 1 })).toBe('2026-12-08')
+      expect(clampDateToFiscalYear('', fy)).toBe('')
     })
   })
 
