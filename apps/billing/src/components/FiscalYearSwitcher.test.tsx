@@ -1,6 +1,6 @@
 /**
  * FiscalYearSwitcher component tests (MISSION.md M6).
- * Year select, closed/working badges, add-year navigation, cache bump.
+ * Year select, closed/working badges, view-filter-only header, cache bump.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
@@ -9,26 +9,10 @@ import { LangContext } from '../lib/i18n'
 import type { FiscalYear } from '../lib/types'
 
 const useFiscalYearMock = vi.hoisted(() => vi.fn())
-const navigateMock = vi.hoisted(() => vi.fn())
 const refreshMock = vi.hoisted(() => vi.fn())
-const isCentralMock = vi.hoisted(() => ({ value: true }))
 
 vi.mock('../lib/fiscalYear', () => ({
   useFiscalYear: useFiscalYearMock,
-}))
-
-vi.mock('../lib/tenant', () => ({
-  useTenant: () => ({ isCentral: isCentralMock.value }),
-}))
-
-vi.mock('../lib/offline', () => ({
-  useSyncState: () => ({ cacheVersion: 1 }),
-}))
-
-vi.mock('../lib/toast', () => ({ pushToast: vi.fn() }))
-
-vi.mock('react-router-dom', () => ({
-  useNavigate: () => navigateMock,
 }))
 
 function renderSwitcher() {
@@ -46,7 +30,6 @@ const years: FiscalYear[] = [
 
 beforeEach(() => {
   vi.clearAllMocks()
-  isCentralMock.value = true
   refreshMock.mockResolvedValue(undefined)
   useFiscalYearMock.mockReturnValue({
     years,
@@ -123,16 +106,11 @@ describe('FiscalYearSwitcher', () => {
     expect(refreshMock).toHaveBeenCalled()
   })
 
-  it('opens the add fiscal year modal when Add Year is clicked', () => {
-    renderSwitcher()
-    fireEvent.click(screen.getByTitle('Add new fiscal year'))
-    expect(screen.getByRole('dialog')).toBeInTheDocument()
-    expect(screen.getByText(/Add new fiscal year/i)).toBeInTheDocument()
-  })
-
-  it('hides Add Year for non-central users', () => {
-    isCentralMock.value = false
+  it('does not offer year management in the header (that lives in Settings)', () => {
     renderSwitcher()
     expect(screen.queryByTitle('Add new fiscal year')).not.toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    // The header is a view filter only: the year select stays.
+    expect(screen.getByRole('combobox')).toBeInTheDocument()
   })
 })

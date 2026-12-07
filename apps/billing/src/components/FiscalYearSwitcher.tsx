@@ -1,25 +1,21 @@
-import { CalendarClock, ChevronDown, Lock, Plus } from 'lucide-react'
+import { CalendarClock, ChevronDown, Lock } from 'lucide-react'
 import { useFiscalYear } from '../lib/fiscalYear'
-import { useTenant } from '../lib/tenant'
-import { useState, memo } from 'react'
+import { memo } from 'react'
 import { useT, useLang } from '../lib/i18n'
 import { toNepaliDigits } from '../lib/nepaliNumbers'
-import AddFiscalYearModal from './AddFiscalYearModal'
 
 /**
- * Fiscal year switcher with a floating "Add Year" modal button.
+ * Fiscal year *view* filter for the header.
+ *
+ * Switching here only changes which period the app displays (persisted per
+ * company in localStorage); it never edits fiscal-year records. Creating,
+ * editing, closing, reopening and setting the working year all live in
+ * Settings → Fiscal Settings.
  */
 function FiscalYearSwitcher() {
   const { years, selectedYear, activeYear, selectYear, refresh, loading } = useFiscalYear()
-  const { isCentral } = useTenant()
   const t = useT()
   const { lang } = useLang()
-  const [showAddYear, setShowAddYear] = useState(false)
-
-  // When "Add Year" is clicked, show modal to create fiscal year right in the header
-  const handleAddYearClick = () => {
-    setShowAddYear(true)
-  }
 
   if (loading || years.length === 0) return null
 
@@ -27,71 +23,58 @@ function FiscalYearSwitcher() {
   const isWorking = selectedYear?.id === activeYear?.id
 
   return (
-    <>
-      <div className="flex min-w-0 max-w-full items-center gap-1">
-        <div className="relative min-w-0 max-w-full">
-          <select
-            value={selectedYear?.id ?? ''}
-            onChange={(e) => {
-              selectYear(e.target.value ? Number(e.target.value) : null)
-              // Bump cache when switching years
-              void refresh()
-            }}
-            className="min-w-[5rem] max-w-full appearance-none truncate rounded border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs font-medium text-slate-700 hover:border-slate-300 focus:border-crimson-500 focus:outline-none focus:ring-1 focus:ring-crimson-500"
-            title={t('fy.switchScope', 'Switch fiscal year — filters the data shown to this period')}
-            data-testid="fiscal-year-select"
+    <div className="flex min-w-0 max-w-full items-center gap-1">
+      <div className="relative min-w-0 max-w-full">
+        <select
+          value={selectedYear?.id ?? ''}
+          onChange={(e) => {
+            selectYear(e.target.value ? Number(e.target.value) : null)
+            // Bump cache when switching years
+            void refresh()
+          }}
+          className="min-w-[5rem] max-w-full appearance-none truncate rounded border border-slate-200 bg-white py-1.5 pl-3 pr-8 text-xs font-medium text-slate-700 hover:border-slate-300 focus:border-crimson-500 focus:outline-none focus:ring-1 focus:ring-crimson-500"
+          title={t(
+            'fy.switchScope',
+            'Switch fiscal year — filters the data shown to this period. Manage years in Settings → Fiscal Settings.',
+          )}
+          data-testid="fiscal-year-select"
+        >
+          {years.map((y) => {
+            const raw = (y.label || `FY ${String(y.startDate || '').slice(0, 10)}`).replace(/^(Fiscal\s+Year|FY|आ\.व\.)\s*/i, '').trim()
+            const yearText = lang === 'ne' ? `आ.व. ${toNepaliDigits(raw)}` : `FY ${raw}`
+            return (
+              <option key={y.id} value={y.id}>
+                {yearText}
+                {y.status === 'closed' ? ` · ${t('status.closed', 'Closed')}` : ''}
+              </option>
+            )
+          })}
+        </select>
+        <ChevronDown
+          size={14}
+          className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
+        />
+        <span className="pointer-events-none absolute left-2 top-1/2 hidden -translate-y-1/2 text-slate-400">
+          <CalendarClock size={12} />
+        </span>
+        {isClosed && (
+          <span
+            className="pointer-events-none absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400 text-white"
+            title="Closed fiscal year — read-only"
           >
-            {years.map((y) => {
-              const raw = (y.label || `FY ${String(y.startDate || '').slice(0, 10)}`).replace(/^(Fiscal\s+Year|FY|आ\.व\.)\s*/i, '').trim()
-              const yearText = lang === 'ne' ? `आ.व. ${toNepaliDigits(raw)}` : `FY ${raw}`
-              return (
-                <option key={y.id} value={y.id}>
-                  {yearText}
-                  {y.status === 'closed' ? ` · ${t('status.closed', 'Closed')}` : ''}
-                </option>
-              )
-            })}
-          </select>
-          <ChevronDown
-            size={14}
-            className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"
-          />
-          <span className="pointer-events-none absolute left-2 top-1/2 hidden -translate-y-1/2 text-slate-400">
-            <CalendarClock size={12} />
+            <Lock size={8} />
           </span>
-          {isClosed && (
-            <span
-              className="pointer-events-none absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400 text-white"
-              title="Closed fiscal year — read-only"
-            >
-              <Lock size={8} />
-            </span>
-          )}
-          {isWorking && (
-            <span
-              className="pointer-events-none absolute -left-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-[8px] font-bold text-white"
-              title={t('fy.workingYear', 'Working year')}
-            >
-              ✓
-            </span>
-          )}
-        </div>
-{isCentral && (
-          <button
-            onClick={handleAddYearClick}
-            title={t('fy.addYear', 'Add new fiscal year')}
-            className="shrink-0 rounded-full bg-crimson-600 p-1 text-white hover:bg-crimson-700 focus:outline-none focus:ring-1 focus:ring-crimson-500"
+        )}
+        {isWorking && (
+          <span
+            className="pointer-events-none absolute -left-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-emerald-500 text-[8px] font-bold text-white"
+            title={t('fy.workingYear', 'Working year')}
           >
-            <Plus size={14} />
-          </button>
+            ✓
+          </span>
         )}
       </div>
-
-      <AddFiscalYearModal
-        isOpen={showAddYear}
-        onClose={() => setShowAddYear(false)}
-      />
-    </>
+    </div>
   )
 }
 

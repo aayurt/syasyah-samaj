@@ -1,10 +1,10 @@
 /** Fiscal Year E2E Tests
 
  * Verifies:
- * - Fiscal year switcher is visible and functional
+ * - Fiscal year switcher (view filter) is visible and functional
  * - Year selection works correctly
  * - Closed/working year badges display properly
- * - Add fiscal year modal opens and functions
+ * - Year management (Add Year) lives in Settings → Fiscal Settings
  * - Fiscal year selection persists across navigation
  */
 
@@ -16,7 +16,8 @@ test.describe('Fiscal Year', () => {
     await page.waitForLoadState('networkidle')
     // Page is on homepage from base fixture
     await expect(page.getByRole('combobox', { name: /fiscal year/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /add new fiscal year/i })).toBeVisible()
+    // The header is a view filter only — year management lives in Settings.
+    await expect(page.getByRole('button', { name: /add new fiscal year/i })).toHaveCount(0)
   })
 
   test('selects a fiscal year from the dropdown', async ({ page }) => {
@@ -34,17 +35,14 @@ test.describe('Fiscal Year', () => {
     }
   })
 
-  test('add fiscal year modal is accessible', async ({ page }) => {
-    // Ensure page is fully loaded
-    await page.waitForLoadState('networkidle')
-    // Page is already on homepage from base fixture
-    // Click add year button
-    await page.getByRole('button', { name: /add new fiscal year/i }).click()
-    // Wait for modal or check if it opens
-    await page.waitForTimeout(500)
-    // The add year button opens a modal - verify it's interactive
-    const modal = page.locator('text=Add new fiscal year')
-    await expect(modal).toBeVisible({ timeout: 5000 })
+  test('years are managed from Settings → Fiscal Settings', async ({ page }) => {
+    await page.goto('/settings/fiscal')
+    const addYear = page.getByRole('button', { name: /Add Year/i }).first()
+    await expect(addYear).toBeVisible({ timeout: 10_000 })
+    await addYear.click()
+    await expect(page.getByRole('heading', { name: /Add Year|Add Fiscal Year/i }).first()).toBeVisible({
+      timeout: 5000,
+    })
   })
 
   test('fiscal year badge shows working year indicator', async ({ page }) => {
