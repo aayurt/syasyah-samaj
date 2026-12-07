@@ -1281,7 +1281,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       {!embedded && (
         <div className="flex flex-wrap items-center justify-between gap-3 py-4">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate('/vouchers')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
+            <button type="button" aria-label={t('vouchers.backToVouchers', 'Back to vouchers')} onClick={() => navigate('/vouchers')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
             <h1 className="text-lg font-semibold text-slate-900">
               {mode === 'edit' ? `${t('common.edit', 'Edit')} ${meta}` : t('vouchers.newTransaction', 'New Transaction')}
             </h1>
@@ -1482,10 +1482,11 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             {/* Currency — full width below */}
             <div className="sm:col-span-4">
               <div>
-                <label className="text-sm font-medium text-slate-700">
+                <label htmlFor="voucher-currency" className="text-sm font-medium text-slate-700">
                   {t('vouchers.currencyLabel', 'Currency')}
                 </label>
                 <select
+                  id="voucher-currency"
                   value={currency}
                   onChange={(e) => { setCurrency(e.target.value as Currency); if (e.target.value === 'NPR') setExchangeRate(null) }}
                   className="w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500"
@@ -1497,10 +1498,11 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
               </div>
               {currency !== 'NPR' && (
                 <div>
-                  <label className="text-sm font-medium text-slate-700">
+                  <label htmlFor="voucher-exchange-rate" className="text-sm font-medium text-slate-700">
                     {t('vouchers.exchangeRateLabel', 'Exchange Rate')}
                   </label>
                   <input
+                    id="voucher-exchange-rate"
                     type="number"
                     step="0.0001"
                     value={exchangeRate ?? ''}
@@ -1854,6 +1856,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     <td className="px-2 py-2">
                       <select value={l.account} onChange={(e) => setJLine(l.key, { account: e.target.value })}
                         onKeyDown={(e) => handleGridKeyDown(e, { row: jIdx, col: 0, rows: journalLines.length, cols: 4, onAppendRow: appendJLine })}
+                        aria-label={`Line ${jIdx + 1} account`}
                         data-grid-cell={`${jIdx}:0`}
                         className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
                         <option value="">— select —</option>
@@ -1863,20 +1866,23 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     <td className="px-2 py-2"><input type="number" step="0.01" min="0" value={l.debit}
                       onChange={(e) => setJLine(l.key, { debit: e.target.value, credit: '' })}
                       onKeyDown={(e) => handleGridKeyDown(e, { row: jIdx, col: 1, rows: journalLines.length, cols: 4, onAppendRow: appendJLine })}
+                      aria-label={`Line ${jIdx + 1} debit`}
                       data-grid-cell={`${jIdx}:1`}
                       className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-right font-mono text-sm outline-none focus:border-slate-500" /></td>
                     <td className="px-2 py-2"><input type="number" step="0.01" min="0" value={l.credit}
                       onChange={(e) => setJLine(l.key, { credit: e.target.value, debit: '' })}
                       onKeyDown={(e) => handleGridKeyDown(e, { row: jIdx, col: 2, rows: journalLines.length, cols: 4, onAppendRow: appendJLine })}
+                      aria-label={`Line ${jIdx + 1} credit`}
                       data-grid-cell={`${jIdx}:2`}
                       className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-right font-mono text-sm outline-none focus:border-slate-500" /></td>
                     <td className="px-2 py-2"><input type="text" value={l.memo}
                       onChange={(e) => setJLine(l.key, { memo: e.target.value })}
                       onKeyDown={(e) => handleGridKeyDown(e, { row: jIdx, col: 3, rows: journalLines.length, cols: 4, onAppendRow: appendJLine })}
+                      aria-label={`Line ${jIdx + 1} memo`}
                       data-grid-cell={`${jIdx}:3`}
                       className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500" /></td>
                     <td className="px-2 py-2 text-center">
-                      <button type="button" onClick={() => removeJLine(l.key)} className="text-red-400 hover:text-red-600"><Trash2 size={14} /></button>
+                      <button type="button" aria-label={`Remove line ${jIdx + 1}`} onClick={() => removeJLine(l.key)} className="text-red-400 hover:text-red-600"><Trash2 size={14} /></button>
                     </td>
                   </tr>
                 ))}

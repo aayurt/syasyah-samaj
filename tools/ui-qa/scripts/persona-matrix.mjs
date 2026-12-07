@@ -22,10 +22,10 @@ import { ROOT } from '../lib/mcp.mjs'
 // `create_test_user` is idempotent on email but does NOT reset an existing login's password,
 // so each persona carries its own credential (a reused email with a new password gets HTTP 401
 // from better-auth, which looks exactly like a broken permission model).
-const PARENT = 686 // SYASYAJ, central
-const CHILD_A = 688 // SYAS-08, illaka
-const CHILD_B = 689 // SYAS-09, illaka
-const CHILD_C = 690 // SYAS-10 — spare illaka for the roles that only need a company to read
+const PARENT = 761 // SYASYAJ, central (Syasya Samaj docs seed)
+const CHILD_A = 769 // SYAS-08, illaka
+const CHILD_B = 770 // SYAS-09, illaka
+const CHILD_C = 771 // SYAS-10 — spare illaka for the roles that only need a company to read
 
 const PERSONAS = [
   { key: 'illaka-accountant', email: 'qa.illaka08@syasyah-qa.test', password: 'QaIllaka2026!', name: 'QA Illaka 08', role: 'illaka-accountant', tenantId: CHILD_A, tenantRoles: ['accountant'], own: CHILD_A, foreign: CHILD_B },

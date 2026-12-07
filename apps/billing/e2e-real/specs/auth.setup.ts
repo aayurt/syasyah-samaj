@@ -21,7 +21,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const ORIGIN = process.env.UI_QA_ORIGIN || 'https://sysyah.local'
 const EMAIL = process.env.UI_QA_EMAIL || 'demo@syasyahsamaj.com'
 const PASSWORD = process.env.UI_QA_PASSWORD || 'SyashaDemo2026!'
-const PARENT = new RegExp(process.env.UI_QA_PARENT || 'Syasyah Samaj', 'i')
+const PARENT = new RegExp(process.env.UI_QA_PARENT || 'Syasya Samaj', 'i')
 const STATE = process.env.UI_QA_STATE_PATH
   ?? fileURLToPath(new URL('../../../../.cache/pw-test-artifacts/state.json', import.meta.url))
 

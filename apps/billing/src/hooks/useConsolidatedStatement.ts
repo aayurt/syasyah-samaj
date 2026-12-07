@@ -8,6 +8,12 @@ export interface ConsolidatedStatementFilters {
   branch?: number | string | null
   allowMixedModel?: boolean
   tenant?: number | string | null
+  /**
+   * Skip fetching until the caller has the inputs the endpoint needs. A balance
+   * sheet without a fiscal year (or as-of date) is rejected server-side with
+   * MISSING_AS_OF_DATE, so firing on mount just produces a spurious 400.
+   */
+  enabled?: boolean
 }
 
 /**
@@ -16,7 +22,7 @@ export interface ConsolidatedStatementFilters {
  * trial balance hook so late responses can never overwrite newer filters.
  */
 export function useConsolidatedStatement<T>(endpoint: string, filters: ConsolidatedStatementFilters) {
-  const { fiscalYear, from, to, branch, allowMixedModel, tenant } = filters
+  const { fiscalYear, from, to, branch, allowMixedModel, tenant, enabled = true } = filters
   const [data, setData] = useState<T | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -33,6 +39,13 @@ export function useConsolidatedStatement<T>(endpoint: string, filters: Consolida
   ].join('|')
 
   const load = useCallback(async () => {
+    if (!enabled) {
+      // Keep the skeleton up; a later effect run (once enabled) does the fetch.
+      setData(null)
+      setLoading(true)
+      setError('')
+      return
+    }
     const id = ++requestRef.current
     if (filterKey !== lastKeyRef.current) {
       lastKeyRef.current = filterKey
@@ -59,7 +72,7 @@ export function useConsolidatedStatement<T>(endpoint: string, filters: Consolida
     } finally {
       if (id === requestRef.current) setLoading(false)
     }
-  }, [filterKey, endpoint, fiscalYear, from, to, branch, allowMixedModel, tenant])
+  }, [filterKey, endpoint, fiscalYear, from, to, branch, allowMixedModel, tenant, enabled])
 
   useEffect(() => {
     load()

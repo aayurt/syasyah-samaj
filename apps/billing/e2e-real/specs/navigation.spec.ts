@@ -71,9 +71,16 @@ for (const [index, route] of routes.entries()) {
     const expectedRedirect = KNOWN_REDIRECTS[route]
     if (expectedRedirect) {
       // Compare pathnames: the app may normalise the origin (it answers on :8443 too) and
-      // appends a trailing slash.
-      const landed = new URL(page.url()).pathname.replace(/\/+$/, '') || '/'
-      expect(landed, `${route} must redirect to ${expectedRedirect}`).toBe(expectedRedirect.replace(/\/+$/, ''))
+      // appends a trailing slash. Poll rather than read once: during boot the router mounts
+      // while the active company is still resolving, so a feature-gated route can be
+      // reachable for a few hundred ms before the configuration snapshot removes it and the
+      // wildcard redirect fires. Polling keeps the assertion about the final destination.
+      await expect
+        .poll(
+          () => new URL(page.url()).pathname.replace(/\/+$/, '') || '/',
+          { timeout: 15_000, message: `${route} must redirect to ${expectedRedirect}` },
+        )
+        .toBe(expectedRedirect.replace(/\/+$/, ''))
     }
 
     expect(failures, `server errors on ${route}`).toEqual([])

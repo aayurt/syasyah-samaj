@@ -26,6 +26,17 @@ const PASSWORD = arg('password', process.env.UI_QA_PASSWORD || 'SyashaDemo2026!'
 const ONLY = arg('only', null) ? new RegExp(arg('only', null)) : null
 const LIMIT = Number(arg('limit', '0')) || Infinity
 const SETTLE = Number(arg('settle', '2500'))
+// Single source of truth shared with build-inventory and the e2e navigation spec, so
+// all three tools agree on which redirects are correct behaviour.
+const KNOWN_REDIRECTS = (() => {
+  try {
+    const source = fs.readFileSync(path.join(ROOT, 'tools/ui-qa/data/known-redirects.json'), 'utf8')
+    return JSON.parse(source).redirects ?? {}
+  } catch {
+    return {}
+  }
+})()
+
 const OUT = path.join(ROOT, 'tools/ui-qa/data/audit-status.json')
 const SHOTS = path.join(ROOT, '.cache/pw-mcp-out/audit')
 
@@ -68,7 +79,9 @@ try {
   let i = 0
   for (const r of targets) {
     i++
-    const url = `${ORIGIN}/app${r.path === '/' ? '' : r.path}`
+    // The SPA lives under /app; loading bare `/` lets the proxy bounce to a
+    // different port, which shares no cookies/localStorage with the app origin.
+    const url = `${ORIGIN}/app${r.path === '/' ? '/' : r.path}`
     // A full page load clears the browser's console buffer, so the "new messages"
     // baseline must reset per route; carrying it over attributed earlier errors to
     // later screens.
@@ -88,13 +101,19 @@ try {
       .filter((l) => !netSeen.has(l))
     failures.forEach((l) => netSeen.add(l))
 
-    const redirected = parsed.url && new URL(parsed.url).pathname !== `/app${r.path === '/' ? '' : r.path}`
+    const redirectedTo = parsed.url ? new URL(parsed.url).pathname : null
+    const knownTo = KNOWN_REDIRECTS[r.path]
+    const expectedPath = knownTo ? (knownTo.startsWith('/app') ? knownTo : `/app${knownTo}`) : null
+    const redirected =
+      Boolean(redirectedTo) &&
+      !(expectedPath && (redirectedTo === expectedPath || redirectedTo === `${expectedPath}/`))
+      && redirectedTo !== `/app${r.path === '/' ? '/' : r.path}`
     const ok = nav.ok && !redirected && newCons.length === 0
 
     results.routes[r.path] = {
       ok,
       url: parsed.url,
-      redirectedTo: redirected ? new URL(parsed.url).pathname : null,
+      redirectedTo: redirectedTo && redirectedTo !== `/app${r.path === '/' ? '/' : r.path}` ? redirectedTo : null,
       heading: parsed.heading,
       headings: parsed.headings,
       buttons: parsed.buttons,

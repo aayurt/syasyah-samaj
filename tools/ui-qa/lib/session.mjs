@@ -114,7 +114,7 @@ export const ensureLoggedIn = ensureSession
  *   2. everyone then sees "Choose a company" (the parent's own data / branches)
  * Returns { chosen, detail } and never claims success it did not verify.
  */
-export async function chooseCompany(call, { parent = 'Syasyah Samaj', prefer = 'All Syasyah Samaj data' } = {}) {
+export async function chooseCompany(call, { parent = 'Syasya Samaj', prefer = 'All Syasya Samaj' } = {}) {
   const steps = []
 
   let snap = await call('browser_snapshot', {})

@@ -1,62 +1,66 @@
 {
-  "generatedAt": "2026-12-05T19:08:13.330Z",
+  "generatedAt": "2026-12-07T06:49:40.032Z",
   "origin": "https://sysyah.local",
   "role": "demo@syasyahsamaj.com",
   "routes": {
     "/": {
-      "ok": false,
-      "url": "https://sysyah.local:8443/app/",
-      "redirectedTo": "/app/",
-      "heading": "Choose a parent company",
+      "ok": true,
+      "url": "https://sysyah.local/app/",
+      "redirectedTo": null,
+      "heading": "Dashboard",
       "headings": [
-        "Choose a parent company"
+        "Dashboard",
+        "Cash & bank",
+        "Outstanding Dues",
+        "Revenue vs Expenses (12 months)",
+        "Recent journal entries"
       ],
       "buttons": [
-        "Sign out",
-        "MCP-TEST rbac-b run_mxanyzzr_1 MCP-TEST-A836ER Parent company",
-        "Edit",
-        "MCP-TEST rbac-a run_mxanyzzr_1 MCP-TEST-INDYJA Parent company",
-        "Edit",
-        "MCP-TEST nonprofit run_mxanyzzr_1 MCP-TEST-DDALFK Non-profit Parent company",
-        "Edit",
-        "MCP-TEST fy-transition run_mxanyzzr_1 MCP-TEST-3KAEUG Parent company",
-        "Edit",
-        "MCP-TEST iso-b run_mxanyzzr_1 MCP-TEST-G3ZR31 Parent company",
-        "Edit",
-        "MCP-TEST iso-a run_mxanyzzr_1 MCP-TEST-Y7PWEK Parent company",
-        "Edit",
-        "MCP-TEST neg-b run_mxanyzzr_1 MCP-TEST-Z4BNED Parent company",
-        "Edit",
-        "MCP-TEST neg-a run_mxanyzzr_1 MCP-TEST-C0WH18 Parent company",
-        "Edit",
-        "MCP-TEST purchase run_mxanyzzr_1 MCP-TEST-UT1GFS Parent company",
-        "Edit",
-        "MCP-TEST sales run_mxanyzzr_1 MCP-TEST-S7BX14 Parent company",
-        "Edit",
-        "MCP-TEST cycle run_mxanyzzr_1 MCP-TEST-TAYCAE Parent company",
-        "Edit",
-        "MCP-TEST org-setup run_mxanyzzr_1-basic-org-setup mcbwf MCP-TEST-HSP45Q Parent company",
-        "Edit",
-        "MCP-TEST neg-b run_mxannghy_1 MCP-TEST-9R5ML0 Parent company",
-        "Edit",
-        "MCP-TEST neg-a run_mxannghy_1 MCP-TEST-3ORWAJ Parent company",
-        "Edit",
-        "MCP-TEST rbac-b run_mxannghy_1 MCP-TEST-I7QEB2 Parent company",
-        "Edit",
-        "MCP-TEST rbac-a run_mxannghy_1 MCP-TEST-L298CR Parent company",
-        "Edit",
-        "MCP-TEST iso-b run_mxannghy_1 MCP-TEST-2FHTNB Parent company",
-        "Edit",
-        "MCP-TEST iso-a run_mxannghy_1 MCP-TEST-3JHPLZ Parent company",
-        "Edit",
-        "MCP-TEST nonprofit run_mxanksxs_1 MCP-TEST-FXPMZN Non-profit Parent company",
-        "Edit",
-        "MCP-TEST fy-transition run_mxanksxs_1 MCP-TEST-HRM30N Parent company"
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
+        "Collapse sidebar",
+        "Dashboard",
+        "Bookkeeping",
+        "All Transactions",
+        "Transfers",
+        "Posting",
+        "Daybook",
+        "Operations",
+        "Parties",
+        "Members",
+        "Billing",
+        "Expenses",
+        "Inventory",
+        "Fixed Assets",
+        "Masters",
+        "Accounts",
+        "Account Mappings",
+        "Opening Balances",
+        "Membership Types",
+        "Reports",
+        "Trial Balance",
+        "Consolidated Trial Balance",
+        "Consolidated Balance Sheet",
+        "Consolidated Profit & Loss",
+        "Profit & Loss",
+        "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
+        "Reports",
+        "Admin",
+        "Audit Log",
+        "Data Management",
+        "Company Books",
+        "AI Import",
+        "Logs",
+        "Recent Activity",
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 499
+      "ms": 252
     },
     "/account-mappings": {
       "ok": true,
@@ -67,10 +71,10 @@
         "Account Mappings",
         "Create mapping",
         "Mappings (0 rows)",
-        "Unmapped accounts (185)"
+        "Unmapped accounts (224)"
       ],
       "buttons": [
-        "स्यस्यः धुकू Parent Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -85,10 +89,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -101,20 +101,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 260
+      "ms": 279
     },
     "/accounts": {
       "ok": true,
@@ -125,7 +129,7 @@
         "Chart of Accounts"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -140,10 +144,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -156,25 +156,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
-      "networkFailures": [
-        "1269. [GET] https://sysyah.local/api/gl-accounts?limit=500&depth=0 => [FAILED] net::ERR_ABORTED"
-      ],
-      "ms": 310
+      "networkFailures": [],
+      "ms": 204
     },
     "/accounts/groups": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/accounts",
       "redirectedTo": "/app/accounts",
       "heading": "Chart of Accounts",
@@ -182,7 +184,7 @@
         "Chart of Accounts"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -197,10 +199,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -213,23 +211,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 243
+      "ms": 234
     },
     "/accounts/mappings": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/accounts",
       "redirectedTo": "/app/accounts",
       "heading": "Chart of Accounts",
@@ -237,7 +239,7 @@
         "Chart of Accounts"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -252,10 +254,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -268,23 +266,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 203
+      "ms": 197
     },
     "/accounts/templates": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/accounts",
       "redirectedTo": "/app/accounts",
       "heading": "Chart of Accounts",
@@ -292,7 +294,7 @@
         "Chart of Accounts"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -307,10 +309,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -323,20 +321,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 198
+      "ms": 309
     },
     "/activity": {
       "ok": true,
@@ -347,7 +349,7 @@
         "Recent Activity"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -362,10 +364,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -378,20 +376,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 234
+      "ms": 185
     },
     "/aging": {
       "ok": true,
@@ -402,7 +404,7 @@
         "AR Aging — Accounts Receivable"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -417,10 +419,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -433,20 +431,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 369
+      "ms": 142
     },
     "/ai": {
       "ok": true,
@@ -457,7 +459,7 @@
         "Chart of Accounts"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -472,10 +474,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -488,20 +486,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 238
+      "ms": 176
     },
     "/audit": {
       "ok": true,
@@ -512,7 +514,7 @@
         "Audit Log"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -527,10 +529,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -543,23 +541,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 199
+      "ms": 289
     },
     "/bank-reconciliation": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app",
       "redirectedTo": "/app",
       "heading": "Dashboard",
@@ -571,7 +573,7 @@
         "Recent journal entries"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -586,10 +588,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -602,32 +600,84 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 217
+      "ms": 205
     },
     "/data-management": {
       "ok": true,
       "url": "https://sysyah.local/app/data-management",
       "redirectedTo": null,
-      "heading": null,
-      "headings": [],
-      "buttons": [],
+      "heading": "Data Management",
+      "headings": [
+        "Data Management",
+        "Cleanup data",
+        "Reset Application Data",
+        "Seed demo data",
+        "Import / Export",
+        "Export Data"
+      ],
+      "buttons": [
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
+        "Collapse sidebar",
+        "Dashboard",
+        "Bookkeeping",
+        "All Transactions",
+        "Transfers",
+        "Posting",
+        "Daybook",
+        "Operations",
+        "Parties",
+        "Members",
+        "Billing",
+        "Expenses",
+        "Inventory",
+        "Fixed Assets",
+        "Masters",
+        "Accounts",
+        "Account Mappings",
+        "Opening Balances",
+        "Membership Types",
+        "Reports",
+        "Trial Balance",
+        "Consolidated Trial Balance",
+        "Consolidated Balance Sheet",
+        "Consolidated Profit & Loss",
+        "Profit & Loss",
+        "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
+        "Reports",
+        "Admin",
+        "Audit Log",
+        "Data Management",
+        "Company Books",
+        "AI Import",
+        "Logs",
+        "Recent Activity",
+        "Settings"
+      ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 210
+      "ms": 178
     },
     "/daybooks": {
       "ok": true,
@@ -638,7 +688,7 @@
         "Daybooks"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -653,10 +703,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -669,20 +715,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 295
+      "ms": 179
     },
     "/expense-claims": {
       "ok": true,
@@ -693,7 +743,7 @@
         "Expense Claims"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -708,10 +758,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -724,20 +770,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 289
+      "ms": 175
     },
     "/fixed-assets": {
       "ok": true,
@@ -748,7 +798,7 @@
         "Fixed Assets"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -763,10 +813,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -779,20 +825,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 233
+      "ms": 167
     },
     "/inventory": {
       "ok": true,
@@ -803,7 +853,7 @@
         "Inventory"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -818,10 +868,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -834,20 +880,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 202
+      "ms": 172
     },
     "/journal": {
       "ok": true,
@@ -858,7 +908,7 @@
         "Journal"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -873,10 +923,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -889,20 +935,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 186
+      "ms": 165
     },
     "/members": {
       "ok": true,
@@ -913,7 +963,7 @@
         "Members"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -928,10 +978,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -944,20 +990,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 221
+      "ms": 294
     },
     "/membership-types": {
       "ok": true,
@@ -968,7 +1018,7 @@
         "Membership Types"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -983,10 +1033,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -999,20 +1045,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 379
+      "ms": 186
     },
     "/opening-balances": {
       "ok": true,
@@ -1025,7 +1075,7 @@
         "Party reconciliation"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1040,10 +1090,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1056,20 +1102,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 205
+      "ms": 209
     },
     "/parties": {
       "ok": true,
@@ -1080,7 +1130,7 @@
         "Parties"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1095,10 +1145,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1111,20 +1157,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 215
+      "ms": 233
     },
     "/payroll": {
       "ok": true,
@@ -1135,7 +1185,7 @@
         "Payroll"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1149,7 +1199,7 @@
         "Switch to Accounting",
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1164,7 +1214,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 207
+      "ms": 310
     },
     "/payroll/batch": {
       "ok": true,
@@ -1176,7 +1226,7 @@
         "1. Period & Setup"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1191,7 +1241,7 @@
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
         "Payroll",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1204,7 +1254,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 184
+      "ms": 183
     },
     "/payroll/employees": {
       "ok": true,
@@ -1216,7 +1266,7 @@
         "Employee roster"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1231,7 +1281,7 @@
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
         "Payroll",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1246,7 +1296,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 180
+      "ms": 159
     },
     "/payroll/groups": {
       "ok": true,
@@ -1258,7 +1308,7 @@
         "New Pay Group"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1273,7 +1323,7 @@
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
         "Payroll",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1286,7 +1336,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 193
+      "ms": 162
     },
     "/payroll/registers": {
       "ok": true,
@@ -1297,7 +1347,7 @@
         "Statutory Registers"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1312,7 +1362,7 @@
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
         "Payroll",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1329,7 +1379,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 180
+      "ms": 262
     },
     "/payroll/reports": {
       "ok": true,
@@ -1342,7 +1392,7 @@
         "Statutory Registers"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1357,7 +1407,7 @@
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
         "Payroll",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1373,7 +1423,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 187
+      "ms": 305
     },
     "/payroll/settings": {
       "ok": true,
@@ -1384,7 +1434,7 @@
         "Payroll Settings"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Payroll Runs",
         "Payroll",
@@ -1399,7 +1449,7 @@
         "D demo Super-admin demo@syasyahsamaj.com",
         "Home",
         "Payroll",
-        "Syasyah Samaj",
+        "Syasya Samaj, Yala",
         "Add new fiscal year",
         "English",
         "नेपाली",
@@ -1412,7 +1462,7 @@
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 384
+      "ms": 167
     },
     "/posting": {
       "ok": true,
@@ -1423,7 +1473,7 @@
         "Posting"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1438,10 +1488,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1454,20 +1500,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 223
+      "ms": 178
     },
     "/recurring-billing": {
       "ok": true,
@@ -1478,7 +1528,7 @@
         "Recurring Billing"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1493,10 +1543,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1509,20 +1555,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 223
+      "ms": 217
     },
     "/reports": {
       "ok": true,
@@ -1538,7 +1588,7 @@
         "Business Status"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1553,10 +1603,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1569,20 +1615,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 373
+      "ms": 250
     },
     "/reports/balance-sheet": {
       "ok": true,
@@ -1594,7 +1644,7 @@
         "Balance Sheet Structure & Solvency"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1609,10 +1659,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1625,20 +1671,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 224
+      "ms": 196
     },
     "/reports/bank-statement": {
       "ok": true,
@@ -1649,7 +1699,7 @@
         "Bank Statement"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1664,10 +1714,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1680,20 +1726,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 177
+      "ms": 293
     },
     "/reports/cash-flow": {
       "ok": true,
@@ -1701,10 +1751,11 @@
       "redirectedTo": null,
       "heading": "Cash Flow Statement",
       "headings": [
-        "Cash Flow Statement"
+        "Cash Flow Statement",
+        "Reconciliation"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1719,10 +1770,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1735,20 +1782,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 197
+      "ms": 194
     },
     "/reports/cash-statement": {
       "ok": true,
@@ -1759,7 +1810,7 @@
         "Cash Statement"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1774,10 +1825,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1790,23 +1837,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 642
+      "ms": 156
     },
     "/reports/consolidated-balance-sheet": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/reports/consolidated-balance-sheet",
       "redirectedTo": null,
       "heading": "Consolidated Balance Sheet",
@@ -1814,7 +1865,7 @@
         "Consolidated Balance Sheet"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1829,10 +1880,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1845,31 +1892,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
-      "consoleErrors": [
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-balance-sheet?tenant=686&where%5Btenant%5D%5Bequals%5D=686:1",
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-balance-sheet?tenant=686&where%5Btenant%5D%5Bequals%5D=686:1",
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-balance-sheet?fiscalYear=1136&tenant=686&where%5Btenant%5D%5Bequals%5D=686:1"
-      ],
-      "networkFailures": [
-        "10306. [GET] https://sysyah.local/api/journal-entries/consolidated-balance-sheet?tenant=686&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request",
-        "10315. [GET] https://sysyah.local/api/journal-entries/consolidated-balance-sheet?tenant=686&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request",
-        "10326. [GET] https://sysyah.local/api/journal-entries/consolidated-balance-sheet?fiscalYear=1136&tenant=686&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request"
-      ],
-      "ms": 210
+      "consoleErrors": [],
+      "networkFailures": [],
+      "ms": 310
     },
     "/reports/consolidated-profit-loss": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/reports/consolidated-profit-loss",
       "redirectedTo": null,
       "heading": "Consolidated Profit & Loss",
@@ -1877,7 +1920,7 @@
         "Consolidated Profit & Loss"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1892,10 +1935,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1908,31 +1947,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
-      "consoleErrors": [
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-profit-loss?tenant=686&where%5Btenant%5D%5Bequals%5D=686:1",
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-profit-loss?tenant=686&where%5Btenant%5D%5Bequals%5D=686:1",
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-profit-loss?fiscalYear=1136&tenant=686&where%5Btenant%5D%5Bequals%5D=686:1"
-      ],
-      "networkFailures": [
-        "10558. [GET] https://sysyah.local/api/journal-entries/consolidated-profit-loss?tenant=686&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request",
-        "10567. [GET] https://sysyah.local/api/journal-entries/consolidated-profit-loss?tenant=686&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request",
-        "10578. [GET] https://sysyah.local/api/journal-entries/consolidated-profit-loss?fiscalYear=1136&tenant=686&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request"
-      ],
-      "ms": 190
+      "consoleErrors": [],
+      "networkFailures": [],
+      "ms": 310
     },
     "/reports/consolidated-trial-balance": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/reports/consolidated-trial-balance",
       "redirectedTo": null,
       "heading": "Consolidated Trial Balance",
@@ -1940,7 +1975,7 @@
         "Consolidated Trial Balance"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -1955,10 +1990,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -1971,28 +2002,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
-      "consoleErrors": [
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-trial-balance?tenant=686&includeUnmapped=true&where%5Btenant%5D%5Bequals%5D=686:1",
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-trial-balance?tenant=686&includeUnmapped=true&where%5Btenant%5D%5Bequals%5D=686:1",
-        "[ERROR] Failed to load resource: the server responded with a status of 400 (Bad Request) @ https://sysyah.local/api/journal-entries/consolidated-trial-balance?fiscalYear=1136&tenant=686&includeUnmapped=true&where%5Btenant%5D%5Bequals%5D=686:1"
-      ],
-      "networkFailures": [
-        "10810. [GET] https://sysyah.local/api/journal-entries/consolidated-trial-balance?tenant=686&includeUnmapped=true&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request",
-        "10819. [GET] https://sysyah.local/api/journal-entries/consolidated-trial-balance?tenant=686&includeUnmapped=true&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request",
-        "10830. [GET] https://sysyah.local/api/journal-entries/consolidated-trial-balance?fiscalYear=1136&tenant=686&includeUnmapped=true&where%5Btenant%5D%5Bequals%5D=686 => [400] Bad Request"
-      ],
-      "ms": 198
+      "consoleErrors": [],
+      "networkFailures": [],
+      "ms": 189
     },
     "/reports/depreciation-schedule": {
       "ok": true,
@@ -2003,7 +2030,7 @@
         "Depreciation Schedule"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2018,10 +2045,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2034,20 +2057,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 183
+      "ms": 296
     },
     "/reports/donation-summary": {
       "ok": true,
@@ -2058,7 +2085,7 @@
         "Donation Summary"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2073,10 +2100,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2089,20 +2112,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 239
+      "ms": 151
     },
     "/reports/expense-category": {
       "ok": true,
@@ -2113,7 +2140,7 @@
         "Expense Category"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2128,10 +2155,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2144,20 +2167,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 375
+      "ms": 318
     },
     "/reports/fixed-asset-summary": {
       "ok": true,
@@ -2169,7 +2196,7 @@
         "Asset Carrying Value & Amortization"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2184,10 +2211,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2200,20 +2223,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 235
+      "ms": 175
     },
     "/reports/general-ledger": {
       "ok": true,
@@ -2224,7 +2251,7 @@
         "General Ledger"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2239,10 +2266,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2255,20 +2278,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 169
+      "ms": 172
     },
     "/reports/income-category": {
       "ok": true,
@@ -2279,7 +2306,7 @@
         "Income Category"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2294,10 +2321,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2310,20 +2333,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 195
+      "ms": 168
     },
     "/reports/inventory-valuation": {
       "ok": true,
@@ -2334,7 +2361,7 @@
         "Inventory Valuation"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2349,10 +2376,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2365,20 +2388,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 195
+      "ms": 153
     },
     "/reports/low-stock": {
       "ok": true,
@@ -2389,7 +2416,7 @@
         "Low Stock Summary"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2404,10 +2431,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2420,20 +2443,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 191
+      "ms": 203
     },
     "/reports/membership-fee-collection": {
       "ok": true,
@@ -2441,11 +2468,10 @@
       "redirectedTo": null,
       "heading": "Membership Fee Collection",
       "headings": [
-        "Membership Fee Collection",
-        "Membership Dues Collection Status"
+        "Membership Fee Collection"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2460,10 +2486,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2476,20 +2498,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 188
+      "ms": 331
     },
     "/reports/party-statement": {
       "ok": true,
@@ -2500,7 +2526,7 @@
         "Party Statement"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2515,10 +2541,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2531,20 +2553,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 184
+      "ms": 195
     },
     "/reports/payables": {
       "ok": true,
@@ -2555,7 +2581,7 @@
         "Payables"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2570,10 +2596,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2586,20 +2608,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 193
+      "ms": 176
     },
     "/reports/pnl": {
       "ok": true,
@@ -2611,7 +2637,7 @@
         "Revenue & Expense Distribution"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2626,10 +2652,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2642,20 +2664,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 223
+      "ms": 144
     },
     "/reports/purchase": {
       "ok": true,
@@ -2663,11 +2689,10 @@
       "redirectedTo": null,
       "heading": "Purchase Report",
       "headings": [
-        "Purchase Report",
-        "Disbursement & Payables Status"
+        "Purchase Report"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2682,10 +2707,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2698,20 +2719,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 189
+      "ms": 171
     },
     "/reports/receivables": {
       "ok": true,
@@ -2722,7 +2747,7 @@
         "Receivables"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2737,10 +2762,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2753,20 +2774,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 197
+      "ms": 306
     },
     "/reports/sales": {
       "ok": true,
@@ -2774,11 +2799,10 @@
       "redirectedTo": null,
       "heading": "Sales Report",
       "headings": [
-        "Sales Report",
-        "Settlement & Payment Status"
+        "Sales Report"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2793,10 +2817,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2809,20 +2829,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 168
+      "ms": 176
     },
     "/reports/stock-quantity": {
       "ok": true,
@@ -2833,7 +2857,7 @@
         "Stock Quantity"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2848,10 +2872,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2864,20 +2884,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 229
+      "ms": 176
     },
     "/reports/tax-purchase": {
       "ok": true,
@@ -2888,7 +2912,7 @@
         "Tax Purchase"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2903,10 +2927,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2919,20 +2939,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 235
+      "ms": 309
     },
     "/reports/tax-reconciliation": {
       "ok": true,
@@ -2943,7 +2967,7 @@
         "Tax Reconciliation"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -2958,10 +2982,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -2974,20 +2994,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 192
+      "ms": 178
     },
     "/reports/tax-sales": {
       "ok": true,
@@ -2998,7 +3022,7 @@
         "Tax Sales"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3013,10 +3037,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3029,20 +3049,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 196
+      "ms": 179
     },
     "/reports/tax-summary": {
       "ok": true,
@@ -3053,7 +3077,7 @@
         "Tax Summary"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3068,10 +3092,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3084,20 +3104,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 213
+      "ms": 183
     },
     "/reports/taxable-purchases-supplier": {
       "ok": true,
@@ -3108,7 +3132,7 @@
         "Taxable Purchases per Supplier"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3123,10 +3147,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3139,20 +3159,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 196
+      "ms": 309
     },
     "/reports/taxable-sales-customer": {
       "ok": true,
@@ -3163,7 +3187,7 @@
         "Taxable Sales per Customer"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3178,10 +3202,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3194,20 +3214,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 184
+      "ms": 183
     },
     "/reports/transaction-health": {
       "ok": true,
@@ -3216,12 +3240,10 @@
       "heading": "Transaction Health",
       "headings": [
         "Transaction Health",
-        "Missing Tax Codes",
-        "Duplicate Transaction References",
         "Orphaned Journal Entries"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3236,10 +3258,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3252,20 +3270,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 221
+      "ms": 196
     },
     "/reports/vat-register": {
       "ok": true,
@@ -3273,11 +3295,10 @@
       "redirectedTo": null,
       "heading": "VAT Register",
       "headings": [
-        "VAT Register",
-        "Taxable Base vs Statutory VAT"
+        "VAT Register"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3292,10 +3313,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3308,20 +3325,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 421
+      "ms": 148
     },
     "/settings": {
       "ok": true,
@@ -3337,7 +3358,7 @@
         "Accounting Configuration"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3352,10 +3373,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3368,20 +3385,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 217
+      "ms": 145
     },
     "/setup": {
       "ok": true,
@@ -3397,7 +3418,7 @@
         "Children Companies"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3412,10 +3433,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3428,23 +3445,27 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 192
+      "ms": 185
     },
     "/transaction-entry": {
-      "ok": false,
+      "ok": true,
       "url": "https://sysyah.local/app/vouchers/new/journal-voucher",
       "redirectedTo": "/app/vouchers/new/journal-voucher",
       "heading": "New transaction",
@@ -3452,7 +3473,7 @@
         "New transaction"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3467,10 +3488,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3483,20 +3500,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 189
+      "ms": 304
     },
     "/transfers": {
       "ok": true,
@@ -3508,7 +3529,7 @@
         "New transfer"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3523,10 +3544,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3539,20 +3556,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 220
+      "ms": 167
     },
     "/trial-balance": {
       "ok": true,
@@ -3563,7 +3584,7 @@
         "Trial Balance"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3578,10 +3599,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3594,20 +3611,24 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 177
+      "ms": 155
     },
     "/vouchers": {
       "ok": true,
@@ -3618,7 +3639,7 @@
         "Transactions"
       ],
       "buttons": [
-        "Syasyah Samaj Parent SYASYAJ · Head office (HQ)",
+        "Syasya Samaj, Yala Parent SYASYAJ · Head office (HQ)",
         "Collapse sidebar",
         "Dashboard",
         "Bookkeeping",
@@ -3633,10 +3654,6 @@
         "Expenses",
         "Inventory",
         "Fixed Assets",
-        "Fixed Asset Summary",
-        "Depreciation Schedule",
-        "Membership Fee Collection",
-        "Donation Summary",
         "Masters",
         "Accounts",
         "Account Mappings",
@@ -3649,26 +3666,30 @@
         "Consolidated Profit & Loss",
         "Profit & Loss",
         "Balance Sheet",
+        "Fixed Asset Summary",
+        "Depreciation Schedule",
+        "Membership Fee Collection",
+        "Donation Summary",
         "Reports",
         "Admin",
         "Audit Log",
         "Data Management",
+        "Company Books",
         "AI Import",
         "Logs",
         "Recent Activity",
-        "Settings",
-        "D demo Super-admin demo@syasyahsamaj.com"
+        "Settings"
       ],
       "testids": [],
       "consoleErrors": [],
       "networkFailures": [],
-      "ms": 187
+      "ms": 219
     }
   },
-  "company": "- button \"Syasyah Samaj SYASYAJ Non-profit Parent company\" [ref=f2e84] → - button \"All Syasyah Samaj data Consolidated view across every company and bran",
+  "company": "no company chooser",
   "summary": {
     "total": 68,
-    "ok": 59,
-    "failed": 9
+    "ok": 68,
+    "failed": 0
   }
 }

@@ -17,8 +17,8 @@ const ORIGIN = process.env.UI_QA_ORIGIN || 'https://sysyah.local'
 const PERSONA = {
   email: process.env.UI_QA_PERSONA_EMAIL || 'qa.illaka08@syasyah-qa.test',
   password: process.env.UI_QA_PERSONA_PASSWORD || 'QaIllaka2026!',
-  tenantId: 688,
-  fiscalYearId: 1136,
+  tenantId: Number(process.env.UI_QA_PERSONA_TENANT || 769), // SYAS-08 after the docs reseed
+  fiscalYearId: Number(process.env.UI_QA_PERSONA_FISCAL_YEAR || 1182),
 }
 
 type Fixtures = { personaPage: Page; expected: { income: number; expense: number; net: number } }

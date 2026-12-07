@@ -29,8 +29,8 @@ import { ensureSession, chooseCompany } from '../lib/session.mjs'
 const ORIGIN = process.env.UI_QA_ORIGIN || 'https://sysyah.local'
 const EMAIL = process.env.UI_QA_EMAIL || 'demo@syasyahsamaj.com'
 const PASSWORD = process.env.UI_QA_PASSWORD || 'SyashaDemo2026!'
-const TENANT = process.env.UI_QA_TENANT || '686'
-const FISCAL_YEAR = process.env.UI_QA_FISCAL_YEAR || '1136'
+const TENANT = process.env.UI_QA_TENANT || '761'
+const FISCAL_YEAR = process.env.UI_QA_FISCAL_YEAR || '1182'
 const TOLERANCE = 0.01
 
 const outDir = path.join(ROOT, '.cache/qa-reports')

@@ -81,6 +81,9 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
     branch: branch ? Number(branch) : null,
     allowMixedModel,
     tenant: tenantId,
+    // A balance sheet needs a period; wait for the fiscal-year context instead
+    // of firing a request that the API rejects with MISSING_AS_OF_DATE.
+    enabled: !isBS || Boolean(selectedYear?.id) || Boolean(to),
   })
 
   const branches = useMemo(

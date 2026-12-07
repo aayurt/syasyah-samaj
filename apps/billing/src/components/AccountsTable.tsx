@@ -411,6 +411,8 @@ export default function AccountsTable({
                       <button
                         type="button"
                         onClick={() => toggleGroupCollapse(group.id)}
+                        aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${group.name}`}
+                        aria-expanded={!isCollapsed}
                         className="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-900"
                       >
                         {isCollapsed ? (
@@ -554,6 +556,8 @@ function renderTreeRow(
               <button
                 type="button"
                 onClick={() => toggleCollapse(account.id)}
+                aria-label={`${expanded ? 'Collapse' : 'Expand'} ${account.name}`}
+                aria-expanded={expanded}
                 className="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-900"
               >
                 {expanded ? (

@@ -31,8 +31,6 @@ type Screen = {
 const SCREENS: Screen[] = [
   { name: 'Chart of accounts', route: '/app/accounts', api: '/api/gl-accounts?limit=1&depth=0', table: 'table' },
   { name: 'Account groups', route: '/app/account-groups', api: '/api/account-groups?limit=1&depth=0', table: 'table' },
-  { name: 'Parties', route: '/app/parties', api: '/api/parties?limit=1&depth=0', table: 'table' },
-  { name: 'Members', route: '/app/members', api: '/api/members?limit=1&depth=0', table: 'table' },
   { name: 'Vouchers', route: '/app/vouchers', api: '/api/journal-entries?limit=1&depth=0', table: 'table' },
   { name: 'Fixed assets', route: '/app/fixed-assets', api: '/api/fixed-assets?limit=1&depth=0', table: 'table' },
   { name: 'Fiscal years', route: '/app/fiscal-years', api: '/api/fiscal-years?limit=1&depth=0', table: 'table' },
@@ -40,6 +38,10 @@ const SCREENS: Screen[] = [
   { name: 'Users', route: '/app/users', api: '/api/users?limit=1', table: 'table' },
 
   // Known-empty in this environment: asserted, not skipped (findings F-004 / F-009).
+  // Parties and Members are also empty after the Syasya Samaj docs reseed: the source
+  // statements carry member-fee income but no member/party registers.
+  { name: 'Parties', route: '/app/parties', api: '/api/parties?limit=1&depth=0', expectEmpty: true },
+  { name: 'Members', route: '/app/members', api: '/api/members?limit=1&depth=0', expectEmpty: true },
   { name: 'Inventory items', route: '/app/items', api: '/api/items?limit=1&depth=0', expectEmpty: true },
   { name: 'Payroll employees', route: '/app/payroll/employees', api: '/api/employees?limit=1&depth=0', expectEmpty: true },
   { name: 'Expense claims', route: '/app/expense-claims', api: '/api/expense-claims?limit=1&depth=0', expectEmpty: true },

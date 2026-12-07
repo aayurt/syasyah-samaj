@@ -58,7 +58,8 @@ export default function BalanceSheet() {
 
   const toggle = (section: string) => setExpanded((prev) => {
     const next = new Set(prev)
-    next.has(section) ? next.delete(section) : next.add(section)
+    if (next.has(section)) next.delete(section)
+    else next.add(section)
     return next
   })
 
@@ -183,7 +184,8 @@ export default function BalanceSheet() {
                   title={t('reports.capitalStructure', 'Balance Sheet Structure & Solvency')}
                   totalLabel={t('reports.totalClaims', 'Total Liabilities & Equity')}
                   segments={[
-                    { label: t('reports.assets', 'Assets'), value: data.totals.assets, color: 'bg-blue-500' },
+                    // Assets are the mirror of the claims side, so including them here would
+                    // double the total: liabilities + equity alone are the capital structure.
                     { label: t('reports.liabilities', 'Liabilities'), value: data.totals.liabilities, color: 'bg-rose-400' },
                     { label: t('reports.equity', 'Equity'), value: data.totals.equity, color: 'bg-purple-500' },
                   ]}
