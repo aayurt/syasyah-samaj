@@ -74,8 +74,9 @@ export interface DonationInKind {
   unitValuation?: number
   totalValuation?: number
   valuationMethod?: string
-  evidence?: number | { id: number } | null
+  evidence?: number | { id: number; url?: string; filename?: string } | null
   warehouse?: string
+  location?: string
   assetCategory?: string
   usefulLifeYears?: number
   residualValue?: number
@@ -101,6 +102,10 @@ export interface DocApproval {
  *  older cached rows predate the migration and must still render. */
 export interface DonationDocument extends Omit<Document, 'paymentMethod' | 'party'> {
   party?: number | { id: number; name?: string; donorCode?: string; taxId?: string } | null
+  /** BS mirror of `date` (text `YYYY-MM-DD`). */
+  dateBs?: string | null
+  voidedAt?: string | null
+  reversalOf?: number | { id: number; number?: string } | null
   paymentMethod?: DonationPaymentMethod
   settlementAccount?: number | { id: number; code?: string; name?: string } | null
   referenceNo?: string
@@ -126,6 +131,9 @@ export interface DonationRow {
   restriction: DonationRestriction
   fundId: string | null
   fundName: string
+  projectRef: string
+  programRef: string
+  purpose: string
   paymentMethod: DonationPaymentMethod | ''
   referenceNo: string
   amount: number
@@ -236,6 +244,9 @@ export function toDonationRow(raw: unknown): DonationRow {
     restriction: donationRestriction(doc),
     fundId: relId(doc.fund),
     fundName: relName(doc.fund, ''),
+    projectRef: String(doc.projectRef ?? ''),
+    programRef: String(doc.programRef ?? ''),
+    purpose: String(doc.purpose ?? ''),
     paymentMethod: inList(doc.paymentMethod ?? (doc as { donationPaymentMethod?: unknown }).donationPaymentMethod, DONATION_PAYMENT_METHODS, 'bank'),
     referenceNo: String(doc.referenceNo ?? ''),
     amount: donationAmount(doc),
@@ -616,14 +627,16 @@ export interface FundRecord {
   name: string
   code?: string
   restriction?: DonationRestriction
+  fundType?: string
+  description?: string
   purpose?: string
-  projectRef?: string
-  programRef?: string
-  donor?: number | { id: number; name?: string } | null
+  startDate?: string | null
+  endDate?: string | null
   incomeAccount?: number | { id: number; code?: string; name?: string } | null
   liabilityAccount?: number | { id: number; code?: string; name?: string } | null
   utilizationAccount?: number | { id: number; code?: string; name?: string } | null
   releaseAccount?: number | { id: number; code?: string; name?: string } | null
+  bankAccount?: number | { id: number; code?: string; name?: string } | null
   status?: 'active' | 'closed'
   notes?: string
   tenant?: number | null
@@ -634,6 +647,8 @@ export interface FundBalance {
   contributed: number
   utilised: number
   released: number
+  adjustmentsIn?: number
+  adjustmentsOut?: number
   balance: number
   asOf?: string
 }
@@ -650,6 +665,8 @@ export function normaliseFundBalance(raw: unknown): FundBalance {
     contributed,
     utilised,
     released,
+    adjustmentsIn: round2(toNumber(r.adjustmentsIn)),
+    adjustmentsOut: round2(toNumber(r.adjustmentsOut)),
     balance,
     asOf: r.asOf ? String(r.asOf) : undefined,
   }
@@ -713,4 +730,52 @@ export function normaliseFundLedger(raw: unknown): { rows: FundLedgerRow[]; tota
   })
   const totals = (r.totals ?? {}) as Record<string, number>
   return { rows: withRunningBalance(rows), totals }
+}
+
+/* ── Donor master (parties filtered `donor = true`) ─────────────── */
+
+export const DONOR_TYPES = ['individual', 'corporate', 'community', 'government', 'other'] as const
+export type DonorType = (typeof DONOR_TYPES)[number]
+
+export const DONOR_STATUSES = ['active', 'inactive', 'blocked'] as const
+export type DonorStatus = (typeof DONOR_STATUSES)[number]
+
+export interface Donor {
+  id: number | string
+  name: string
+  donorCode?: string
+  donorType?: DonorType
+  contactPerson?: string
+  country?: string
+  pan?: string
+  registrationNo?: string
+  email?: string
+  phone?: string
+  address?: string
+  donorSince?: string
+  donorStatus?: DonorStatus
+  notes?: string
+  tenant?: number | null
+}
+
+/** Normalise a `parties` row (donor flag on) into the donor master shape. */
+export function toDonor(raw: unknown): Donor {
+  const p = (raw ?? {}) as Record<string, unknown>
+  return {
+    id: (p.id as number | string) ?? '',
+    name: String(p.name ?? ''),
+    donorCode: p.donorCode ? String(p.donorCode) : undefined,
+    donorType: inList(p.donorType, DONOR_TYPES, 'individual'),
+    contactPerson: p.contactPerson ? String(p.contactPerson) : undefined,
+    country: p.country ? String(p.country) : undefined,
+    pan: p.pan ? String(p.pan) : p.registrationNo ? String(p.registrationNo) : p.taxId ? String(p.taxId) : undefined,
+    registrationNo: p.registrationNo ? String(p.registrationNo) : undefined,
+    donorSince: p.donorSince ? String(p.donorSince) : undefined,
+    email: p.email ? String(p.email) : undefined,
+    phone: p.phone ? String(p.phone) : undefined,
+    address: p.address ? String(p.address) : undefined,
+    donorStatus: inList(p.donorStatus, DONOR_STATUSES, 'active'),
+    notes: p.notes ? String(p.notes) : p.donorNotes ? String(p.donorNotes) : undefined,
+    tenant: (p.tenant as number | null) ?? null,
+  }
 }
