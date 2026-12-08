@@ -88,29 +88,46 @@ export interface MembershipTransaction {
   member: number | { id: number; fullName?: string; memberCode?: string; memberId?: string } | string
   category?: number | MembershipCategory | string | null
   feeSchedule?: number | MembershipFeeSchedule | null
-  type: MembershipTxnType
+  /** Server field (`membership-transactions.feeType`); `type` is the legacy alias. */
+  feeType?: MembershipTxnType
+  type?: MembershipTxnType
   status: MembershipTxnStatus
+  memberCode?: string
   validFrom?: string
   validTo?: string | null
+  isLifetime?: boolean
+  paymentDate?: string
+  paymentDateBs?: string
   transactionDate?: string
+  /** Server fields (`grossFee`/`discount`); the `*Amount` names are the legacy aliases. */
+  grossFee?: number
+  discount?: number
   grossAmount?: number
   discountAmount?: number
   netAmount?: number
-  paymentMethod?: 'cash' | 'bank' | 'cheque' | 'online' | 'other'
+  paymentMethod?: 'cash' | 'bank' | 'cheque' | 'mobile-wallet' | 'online' | 'other'
+  /** Server field `cashOrBank`; `settlementAccount` is the legacy alias. */
+  cashOrBank?: number | { id: number } | null
   settlementAccount?: number | { id: number } | null
   referenceNo?: string
+  receiptNumber?: string
+  document?: number | { id: number; number?: string } | null
   narration?: string
   discountReason?: string
   overrideReason?: string
-  receipt?: number | { id: number; number?: string } | null
-  reversedBy?: number | { id: number } | null
+  submittedBy?: string
+  submittedAt?: string
+  approvedBy?: string
+  approvedAt?: string
+  rejectedBy?: string
+  rejectedAt?: string
+  rejectionReason?: string
+  reversedBy?: string | number | { id: number } | null
+  reversedAt?: string
+  reversalReason?: string
+  createdAt?: string
   /** Approval metadata when membership approval is enabled. */
   approvalStatus?: 'draft' | 'submitted' | 'approved' | 'rejected'
-  submittedAt?: string
-  approvedAt?: string
-  approvedBy?: string
-  rejectionReason?: string
-  createdAt?: string
 }
 
 /** Member document as extended by the membership module. */
@@ -526,15 +543,15 @@ export function membershipKpis(
   }
 
   const txnDate = (t: MembershipTransaction) =>
-    dateOnly(t.transactionDate) || dateOnly(t.createdAt) || dateOnly(t.validFrom)
+    dateOnly(t.paymentDate) || dateOnly(t.transactionDate) || dateOnly(t.createdAt) || dateOnly(t.validFrom)
   const newThisPeriod = effective.filter(
-    (t) => t.type === 'new-registration' && inRange(txnDate(t)),
+    (t) => (t.feeType ?? t.type) === 'new-registration' && inRange(txnDate(t)),
   ).length
-  const renewals = effective.filter((t) => t.type === 'renewal' && inRange(txnDate(t))).length
+  const renewals = effective.filter((t) => (t.feeType ?? t.type) === 'renewal' && inRange(txnDate(t))).length
   const feeCollected = round2(
     effective
       .filter((t) => inRange(txnDate(t)))
-      .reduce((s, t) => s + round2(toNumber(t.netAmount ?? t.grossAmount)), 0),
+      .reduce((s, t) => s + round2(toNumber(t.netAmount ?? t.grossFee ?? t.grossAmount)), 0),
   )
 
   const memberById = new Map(members.map((m) => [String(m.id), m]))
