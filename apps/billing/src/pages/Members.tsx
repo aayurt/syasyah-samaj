@@ -17,6 +17,12 @@ import { usePagination } from '../lib/usePagination'
 import SearchBox from '../components/SearchBox'
 import { Pagination } from '../components/ui/Pagination'
 import { DISTRICTS } from '../lib/districts'
+import {
+  normalizeEmail,
+  validateMemberApplication,
+  type MemberApplicationErrors,
+  type MemberApplicationField,
+} from '../lib/memberValidation'
 import MemberViewModal from '../components/MemberViewModal'
 import { parseImportFile } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
@@ -140,64 +146,96 @@ function FieldLabel({ label, sublabel }: { label: string; sublabel?: string }) {
   )
 }
 
+function FieldError({ message }: { message?: string | null }) {
+  if (!message) return null
+  return <p className="mt-1 text-xs text-red-600">{message}</p>
+}
+
 function TextInput({
-  value, onChange, placeholder, disabled, className = '',
+  value, onChange, onBlur, placeholder, disabled, error, className = '',
 }: {
   value: string
   onChange: (v: string) => void
+  onBlur?: () => void
   placeholder?: string
   disabled?: boolean
+  /** Validation message; when set the field renders red and rejects focus styles. */
+  error?: string | null
   className?: string
 }) {
   return (
-    <input
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={`h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500 disabled:bg-slate-50 ${className}`}
-    />
+    <>
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        placeholder={placeholder}
+        disabled={disabled}
+        data-invalid={error ? 'true' : undefined}
+        aria-invalid={error ? true : undefined}
+        className={`h-[38px] w-full rounded border px-3 text-sm outline-none focus:border-crimson-500 disabled:bg-slate-50 ${
+          error ? 'border-red-400 bg-red-50 focus:border-red-500' : 'border-slate-300'
+        } ${className}`}
+      />
+      <FieldError message={error} />
+    </>
   )
 }
 
 function TextArea({
-  value, onChange, placeholder, rows = 2,
+  value, onChange, placeholder, rows = 2, error,
 }: {
   value: string
   onChange: (v: string) => void
   placeholder?: string
   rows?: number
+  error?: string | null
 }) {
   return (
-    <textarea
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      placeholder={placeholder}
-      rows={rows}
-      className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 resize-y"
-    />
+    <>
+      <textarea
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        rows={rows}
+        data-invalid={error ? 'true' : undefined}
+        aria-invalid={error ? true : undefined}
+        className={`w-full rounded border px-3 py-2 text-sm outline-none focus:border-crimson-500 resize-y ${
+          error ? 'border-red-400 bg-red-50 focus:border-red-500' : 'border-slate-300'
+        }`}
+      />
+      <FieldError message={error} />
+    </>
   )
 }
 
 function Select({
-  value, onChange, options, placeholder,
+  value, onChange, options, placeholder, error,
 }: {
   value: string
   onChange: (v: string) => void
   options: { value: string; label: string }[]
   placeholder?: string
+  error?: string | null
 }) {
   return (
-    <select
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-[38px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500 bg-white"
-    >
-      {placeholder && <option value="">{placeholder}</option>}
-      {options.map((o) => (
-        <option key={o.value} value={o.value}>{o.label}</option>
-      ))}
-    </select>
+    <>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        data-invalid={error ? 'true' : undefined}
+        aria-invalid={error ? true : undefined}
+        className={`h-[38px] w-full rounded border px-3 text-sm outline-none focus:border-crimson-500 bg-white ${
+          error ? 'border-red-400 bg-red-50' : 'border-slate-300'
+        }`}
+      >
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>{o.label}</option>
+        ))}
+      </select>
+      <FieldError message={error} />
+    </>
   )
 }
 
@@ -562,12 +600,35 @@ function ApplicationForm({
   const [editingMemberId, setEditingMemberId] = useState<number | null>(null)
   const [form, setForm] = useState<FormState>({ ...blankForm })
   const [error, setError] = useState('')
+  const [errors, setErrors] = useState<MemberApplicationErrors>({})
   const [saving, setSaving] = useState(false)
   const [searchMember, setSearchMember] = useState('')
   const [printPreview, setPrintPreview] = useState<'data' | 'blank' | null>(null)
 
-  const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
+  // Editing a field clears its stale message immediately, so the red border
+  // does not linger until the next submit.
+  const set = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }))
+    setError('')
+    setErrors((prev) => {
+      const field = key as MemberApplicationField
+      if (!(field in prev)) return prev
+      const next = { ...prev }
+      delete next[field]
+      return next
+    })
+  }
+
+  // Validate one field when it loses focus (only that field's message shows).
+  const checkField = (field: MemberApplicationField) => {
+    const message = validateMemberApplication(form)[field]
+    setErrors((prev) => {
+      const next = { ...prev }
+      if (message) next[field] = message
+      else delete next[field]
+      return next
+    })
+  }
 
   // Filter members for the edit-picker (name, email, member ID or contact)
   const filteredMembers = searchMember.trim()
@@ -589,12 +650,16 @@ function ApplicationForm({
   const loadMember = (m: Member) => {
     setEditingMemberId(m.id)
     setForm(toFormState(m))
+    setErrors({})
+    setError('')
     setSearchMember('')
   }
 
   const startNew = () => {
     setEditingMemberId(null)
     setForm({ ...blankForm })
+    setErrors({})
+    setError('')
   }
 
   // Opened from the table's "Edit" action: pre-load that member once the list
@@ -609,39 +674,57 @@ function ApplicationForm({
     onInitialMemberApplied?.()
   }, [initialMemberId, members, onInitialMemberApplied])
 
+  const focusFirstInvalid = () => {
+    requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLElement>('[data-invalid="true"]')
+      first?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      first?.focus?.()
+    })
+  }
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
     setError('')
-    if (!form.fullName.trim()) { setError('Full name is required.'); return }
-    if (!form.email.trim()) { setError('Email is required.'); return }
+    // Validate before queueing: the outbox resolves instantly (a success toast
+    // fires before the server sees the row), so a malformed email would only
+    // surface later as a sync conflict. Block it here instead.
+    const validationErrors = validateMemberApplication(form)
+    if (Object.keys(validationErrors).length > 0) {
+      setErrors(validationErrors)
+      setError('Please fix the highlighted fields.')
+      focusFirstInvalid()
+      return
+    }
+    setErrors({})
     setSaving(true)
     try {
+      const trimmed = (value: string) => value.trim() || undefined
       const body: Record<string, unknown> = {
         fullName: form.fullName.trim(),
-        email: form.email.trim(),
-        phoneNumber: form.phoneNumber || undefined,
+        email: normalizeEmail(form.email),
+        phoneNumber: trimmed(form.phoneNumber),
         membershipType: form.membershipTypeId ? Number(form.membershipTypeId) : null,
         profileImage: form.profileImageId || null,
         idCardDetails: {
           bloodGroup: form.bloodGroup || undefined,
         },
         application: {
-          citizenshipNo: form.citizenshipNo || undefined,
-          citizenshipIssuedDateBs: form.citizenshipIssuedDateBs || undefined,
-          citizenshipDistrict: form.citizenshipDistrict || undefined,
-          addressPermanent: form.addressPermanent || undefined,
-          addressTemporary: form.addressTemporary || undefined,
-          mobile: form.mobile || undefined,
-          specialQualification: form.specialQualification || undefined,
-          occupation: form.occupation || undefined,
-          officeName: form.officeName || undefined,
-          grandfatherName: form.grandfatherName || undefined,
-          fatherName: form.fatherName || undefined,
-          fatherInLawName: form.fatherInLawName || undefined,
-          spouseName: form.spouseName || undefined,
-          sonName: form.sonName || undefined,
-          daughterName: form.daughterName || undefined,
-          appliedDateBs: form.appliedDateBs || undefined,
+          citizenshipNo: trimmed(form.citizenshipNo),
+          citizenshipIssuedDateBs: trimmed(form.citizenshipIssuedDateBs),
+          citizenshipDistrict: trimmed(form.citizenshipDistrict),
+          addressPermanent: trimmed(form.addressPermanent),
+          addressTemporary: trimmed(form.addressTemporary),
+          mobile: trimmed(form.mobile),
+          specialQualification: trimmed(form.specialQualification),
+          occupation: trimmed(form.occupation),
+          officeName: trimmed(form.officeName),
+          grandfatherName: trimmed(form.grandfatherName),
+          fatherName: trimmed(form.fatherName),
+          fatherInLawName: trimmed(form.fatherInLawName),
+          spouseName: trimmed(form.spouseName),
+          sonName: trimmed(form.sonName),
+          daughterName: trimmed(form.daughterName),
+          appliedDateBs: trimmed(form.appliedDateBs),
         },
       }
       if (editingMemberId) {
@@ -786,18 +869,36 @@ function ApplicationForm({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <FieldLabel label="नाम" />
-                <TextInput value={form.fullName} onChange={(v) => set('fullName', v)} placeholder={t('members.placeholderFullName', 'e.g. Ram Bahadur Shrestha')} />
+                <TextInput
+                  value={form.fullName}
+                  onChange={(v) => set('fullName', v)}
+                  onBlur={() => checkField('fullName')}
+                  error={errors.fullName}
+                  placeholder={t('members.placeholderFullName', 'e.g. Ram Bahadur Shrestha')}
+                />
               </div>
               <div>
                 <FieldLabel label="नागरिकता ल्या:" />
-                <TextInput value={form.citizenshipNo} onChange={(v) => set('citizenshipNo', v)} placeholder="e.g. 12-34-56-78901" />
+                <TextInput
+                  value={form.citizenshipNo}
+                  onChange={(v) => set('citizenshipNo', v)}
+                  onBlur={() => checkField('citizenshipNo')}
+                  error={errors.citizenshipNo}
+                  placeholder="e.g. 12-34-56-78901"
+                />
               </div>
               <div>
                 <FieldLabel
                   label={t('members.citizenshipIssuedDate', 'Citizenship Issued Date (BS)')}
                   sublabel={t('members.dateFormatHint', 'YYYY-MM-DD')}
                 />
-                <TextInput value={form.citizenshipIssuedDateBs} onChange={(v) => set('citizenshipIssuedDateBs', v)} placeholder="2080-01-15" />
+                <TextInput
+                  value={form.citizenshipIssuedDateBs}
+                  onChange={(v) => set('citizenshipIssuedDateBs', v)}
+                  onBlur={() => checkField('citizenshipIssuedDateBs')}
+                  error={errors.citizenshipIssuedDateBs}
+                  placeholder="2080-01-15"
+                />
               </div>
               <div>
                 <FieldLabel label="जिल्ला" />
@@ -824,15 +925,33 @@ function ApplicationForm({
               </div>
               <div>
                 <FieldLabel label="इमेल" />
-                <TextInput value={form.email} onChange={(v) => set('email', v)} placeholder="e.g. ram@example.com" />
+                <TextInput
+                  value={form.email}
+                  onChange={(v) => set('email', v)}
+                  onBlur={() => checkField('email')}
+                  error={errors.email}
+                  placeholder="e.g. ram@example.com"
+                />
               </div>
               <div>
                 <FieldLabel label="फोन" />
-                <TextInput value={form.phoneNumber} onChange={(v) => set('phoneNumber', v)} placeholder="e.g. 01-XXXXXXX" />
+                <TextInput
+                  value={form.phoneNumber}
+                  onChange={(v) => set('phoneNumber', v)}
+                  onBlur={() => checkField('phoneNumber')}
+                  error={errors.phoneNumber}
+                  placeholder="e.g. 01-XXXXXXX"
+                />
               </div>
               <div>
                 <FieldLabel label="मोबाइल" />
-                <TextInput value={form.mobile} onChange={(v) => set('mobile', v)} placeholder="e.g. 98XXXXXXXX" />
+                <TextInput
+                  value={form.mobile}
+                  onChange={(v) => set('mobile', v)}
+                  onBlur={() => checkField('mobile')}
+                  error={errors.mobile}
+                  placeholder="e.g. 98XXXXXXXX"
+                />
               </div>
             </div>
           </Section>
@@ -915,7 +1034,13 @@ function ApplicationForm({
                   label={t('members.applicationDate', 'Application Date (BS)')}
                   sublabel={t('members.dateFormatHint', 'YYYY-MM-DD')}
                 />
-                <TextInput value={form.appliedDateBs} onChange={(v) => set('appliedDateBs', v)} placeholder="2082-05-15" />
+                <TextInput
+                  value={form.appliedDateBs}
+                  onChange={(v) => set('appliedDateBs', v)}
+                  onBlur={() => checkField('appliedDateBs')}
+                  error={errors.appliedDateBs}
+                  placeholder="2082-05-15"
+                />
               </div>
             </div>
           </Section>
