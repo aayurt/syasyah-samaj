@@ -328,11 +328,14 @@ export const Funds: CollectionConfig = {
             )
           }
           const settlementAccount =
-            extractID(body.settlementAccount) || extractID(fund.bankAccount)
+            extractID(body.settlementAccount) ||
+            extractID(body.cashOrBank) ||
+            extractID(body.bankAccount) ||
+            extractID(fund.bankAccount)
           if (!settlementAccount) {
             if (transactionID) await req.payload.db.rollbackTransaction(transactionID)
             return jsonError(
-              'A cash/bank account is required — map a default on the fund or pass settlementAccount.',
+              'A cash/bank account is required — map a default on the fund or pass settlementAccount (or cashOrBank).',
             )
           }
 

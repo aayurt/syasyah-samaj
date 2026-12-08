@@ -338,14 +338,18 @@ export class AppClient {
       }
     }
     // Several app create endpoints wrap the created document as { doc }.
-    // Unwrap it once here so every tool sees the document itself.
+    // Unwrap it once here so every tool sees the document itself — but only
+    // when the wrapper carries nothing else. Endpoints such as
+    // `/documents/:id/void` return `{ doc, reversal, reversedLines }`; that
+    // payload must stay intact so callers can assert on the reversal.
     if (
       method === 'POST' &&
       data !== null &&
       typeof data === 'object' &&
       !Array.isArray(data) &&
       typeof (data as { doc?: unknown }).doc === 'object' &&
-      (data as { doc?: unknown }).doc !== null
+      (data as { doc?: unknown }).doc !== null &&
+      Object.keys(data as Record<string, unknown>).every((key) => key === 'doc' || key === 'message')
     ) {
       data = (data as { doc: unknown }).doc
     }

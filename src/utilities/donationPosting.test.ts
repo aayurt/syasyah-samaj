@@ -1,4 +1,5 @@
 import {
+  normaliseAssetCategory,
   planDonationPosting,
   planMembershipPosting,
   settlementAccountFor,
@@ -86,7 +87,7 @@ describe('planDonationPosting — monetary', () => {
 
   it('tags a restricted donation to its fund and uses the restricted income account', () => {
     const plan = planDonationPosting(donation({ restriction: 'restricted' }), settings())
-    expect(plan.lines[1].account).toBe(102)
+    expect(plan.lines[1]!.account).toBe(102)
     expect(plan.effects.fundMovement).toBeNull() // no fund selected yet
     const withFund = planDonationPosting(
       donation({ restriction: 'restricted', fund: 5 }),
@@ -105,7 +106,7 @@ describe('planDonationPosting — monetary', () => {
     const s = settings()
     s.donationPolicy.restrictedHandling = 'deferred-liability'
     const plan = planDonationPosting(donation({ restriction: 'restricted', fund: 5 }), s)
-    expect(plan.lines[1].account).toBe(103)
+    expect(plan.lines[1]!.account).toBe(103)
     expect(plan.policyNotes.join(' ')).toMatch(/deferred liability/)
   })
 
@@ -119,14 +120,14 @@ describe('planDonationPosting — monetary', () => {
       }),
       s,
     )
-    expect(plan.lines[1].account).toBe(555)
+    expect(plan.lines[1]!.account).toBe(555)
   })
 
   it('supports the refundable-advance treatment', () => {
     const s = settings()
     s.donationPolicy.restrictedHandling = 'refundable-advance'
     const plan = planDonationPosting(donation({ restriction: 'restricted' }), s)
-    expect(plan.lines[1].account).toBe(104)
+    expect(plan.lines[1]!.account).toBe(104)
   })
 
   it('rejects non-positive amounts', () => {
@@ -145,7 +146,7 @@ describe('planDonationPosting — monetary', () => {
     const s = settings() as any
     delete s.donationPolicy.unrestrictedIncomeAccount
     const plan = planDonationPosting(donation(), s)
-    expect(plan.lines[1].account).toBe(90)
+    expect(plan.lines[1]!.account).toBe(90)
   })
 })
 
@@ -170,8 +171,8 @@ describe('planDonationPosting — in-kind', () => {
 
   it('capitalises a donated fixed asset, creates the register effect and balances', () => {
     const plan = planDonationPosting(inKind(), settings())
-    expect(plan.lines[0]).toEqual(expect.objectContaining({ account: 105, debit: 250000 }))
-    expect(plan.lines[1].account).toBe(101)
+    expect(plan.lines[0]!).toEqual(expect.objectContaining({ account: 105, debit: 250000 }))
+    expect(plan.lines[1]!.account).toBe(101)
     expect(plan.effects.fixedAsset).toMatchObject({
       name: 'Ultrasound machine',
       purchaseCost: 250000,
@@ -180,11 +181,24 @@ describe('planDonationPosting — in-kind', () => {
     expect(debit(plan.lines)).toBe(credit(plan.lines))
   })
 
+  it('normalises a free-text asset category into the fixed-asset register enum', () => {
+    const plan = planDonationPosting(
+      inKind({ assetCategory: 'medical-equipment' }),
+      settings(),
+    )
+    expect(plan.effects.fixedAsset).toMatchObject({ category: 'equipment' })
+    expect(normaliseAssetCategory('Motor Vehicle')).toBe('vehicle')
+    expect(normaliseAssetCategory('laptop')).toBe('computer')
+    expect(normaliseAssetCategory('实验室设备')).toBe('other')
+    expect(normaliseAssetCategory(undefined)).toBe('other')
+    expect(normaliseAssetCategory('other')).toBe('other')
+  })
+
   it('expenses the asset instead when the policy forbids capitalisation', () => {
     const s = settings()
     s.donationPolicy.inKindAssetPolicy = 'expense'
     const plan = planDonationPosting(inKind(), s)
-    expect(plan.lines[0].account).toBe(106)
+    expect(plan.lines[0]!.account).toBe(106)
     expect(plan.effects.fixedAsset).toBeNull()
   })
 
@@ -193,20 +207,20 @@ describe('planDonationPosting — in-kind', () => {
       inKind({ category: 'inventory', item: 12, qty: 40, unitValuation: 250 }),
       settings(),
     )
-    expect(plan.lines[0]).toEqual(expect.objectContaining({ account: 30, debit: 10000 }))
+    expect(plan.lines[0]!).toEqual(expect.objectContaining({ account: 30, debit: 10000 }))
     expect(plan.effects.stockIn).toEqual({ itemId: 12, qty: 40, unitCost: 250 })
   })
 
   it('holds consumables as inventory only when configured, otherwise expenses them', () => {
     const consumed = planDonationPosting(inKind({ category: 'consumable' }), settings())
-    expect(consumed.lines[0].account).toBe(106)
+    expect(consumed.lines[0]!.account).toBe(106)
     const s = settings()
     s.donationPolicy.inKindConsumablePolicy = 'inventory'
     const stocked = planDonationPosting(
       inKind({ category: 'consumable', item: 13, qty: 10, unitValuation: 50 }),
       s,
     )
-    expect(stocked.lines[0].account).toBe(30)
+    expect(stocked.lines[0]!.account).toBe(30)
   })
 
   it('never recognises a donated service as income under the default memo-only policy', () => {
@@ -232,8 +246,8 @@ describe('planDonationPosting — in-kind', () => {
       }),
       s,
     )
-    expect(plan.lines[0]).toEqual(expect.objectContaining({ account: 106, debit: 12000 }))
-    expect(plan.lines[1]).toEqual(expect.objectContaining({ account: 101, credit: 12000 }))
+    expect(plan.lines[0]!).toEqual(expect.objectContaining({ account: 106, debit: 12000 }))
+    expect(plan.lines[1]!).toEqual(expect.objectContaining({ account: 101, credit: 12000 }))
   })
 
   it('rejects in-kind goods without a valuation or valuation method', () => {
@@ -292,7 +306,7 @@ describe('planMembershipPosting', () => {
     s.membershipPolicy.deferralPolicy = 'defer'
     const plan = planMembershipPosting(receipt(), s)
     expect(plan.deferred).toBe(true)
-    expect(plan.lines[1].account).toBe(201)
+    expect(plan.lines[1]!.account).toBe(201)
   })
 
   it('never defers a lifetime fee even under the defer policy', () => {
@@ -300,7 +314,7 @@ describe('planMembershipPosting', () => {
     s.membershipPolicy.deferralPolicy = 'defer'
     const byFeeType = planMembershipPosting(receipt(), s, { feeType: 'lifetime' })
     expect(byFeeType.deferred).toBe(false)
-    expect(byFeeType.lines[1].account).toBe(202)
+    expect(byFeeType.lines[1]!.account).toBe(202)
 
     const byFlag = planMembershipPosting(
       receipt({ membershipTransaction: { feeType: 'lifetime', isLifetime: false } }),
@@ -323,7 +337,7 @@ describe('planMembershipPosting', () => {
     const s = settings() as any
     delete s.membershipPolicy.membershipFeeIncomeAccount
     const plan = planMembershipPosting(receipt(), s)
-    expect(plan.lines[1].account).toBe(91)
+    expect(plan.lines[1]!.account).toBe(91)
   })
 
   it('rejects non-positive amounts and missing deferral accounts', () => {

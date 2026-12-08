@@ -28,12 +28,18 @@ export function labelFromBsYear(bsYear: number): BsYearLabel | '' {
  * inferred from the label text.
  */
 export function bsYearFromAdStart(adStart: string | Date): number {
-  const d = typeof adStart === 'string' ? new Date(adStart + 'T00:00:00') : adStart
+  // Accept a date-only string, a full ISO timestamp, or a Date. Appending the
+  // time suffix unconditionally used to turn full ISO inputs into Invalid Date
+  // (and therefore into bs_year 0).
+  const d =
+    typeof adStart === 'string'
+      ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(adStart) ? `${adStart}T00:00:00` : adStart)
+      : adStart
   if (isNaN(d.getTime())) return 0
   const yr = d.getFullYear()
-  // The app's BS-label convention uses the start-date BS year; keep that
-  // mapping here so backfill is deterministic and reversible.
-  return yr - 56
+  // Nepali fiscal years start in Shrawan: AD start year Y is BS year Y + 57
+  // (e.g. 2024-07 → 2081 BS, 2026-07 → 2083 BS).
+  return yr + 57
 }
 
 // Legacy fallback used only when no bs_year is stored and no usable AD start date.

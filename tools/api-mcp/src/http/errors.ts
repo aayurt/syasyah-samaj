@@ -36,6 +36,15 @@ export class ApiError extends Error {
       const record = body as Record<string, unknown>
       if (Array.isArray(record.errors) && record.errors.length > 0) {
         const first = record.errors[0] as Record<string, unknown>
+        // Payload nests field-level validation errors inside
+        // `errors[0].data.errors[].message` and only exposes a generic
+        // "The following field is invalid" summary at the top level. Surface
+        // the inner messages so callers/reports see the actionable reason.
+        const nested = ApiError.nestedValidationMessages(first)
+        if (nested.length > 0) {
+          const summary = String(first?.message ?? '').trim()
+          return [summary, ...nested].filter(Boolean).join(' — ').slice(0, 500)
+        }
         return String(first?.message ?? JSON.stringify(record.errors).slice(0, 500))
       }
       for (const key of ['message', 'error', 'detail']) {
@@ -47,6 +56,22 @@ export class ApiError extends Error {
     } catch {
       return String(body).slice(0, 500)
     }
+  }
+
+  /** Pull `data.errors[].message` strings out of a Payload ValidationError. */
+  private static nestedValidationMessages(error: unknown): string[] {
+    if (!error || typeof error !== 'object') return []
+    const data = (error as Record<string, unknown>).data
+    if (!data || typeof data !== 'object') return []
+    const errors = (data as Record<string, unknown>).errors
+    if (!Array.isArray(errors)) return []
+    return errors
+      .map((entry) =>
+        entry && typeof entry === 'object'
+          ? String((entry as Record<string, unknown>).message ?? '').trim()
+          : '',
+      )
+      .filter((message) => message.length > 0)
   }
 
   /** Stable code used by MCP tool responses. */

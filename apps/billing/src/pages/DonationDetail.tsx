@@ -93,9 +93,7 @@ export default function DonationDetail() {
   }, [load])
 
   const row = useMemo(() => (doc ? toDonationRow(doc) : null), [doc])
-  const approvalEnabled = Boolean(
-    (settings as unknown as { donationApprovalEnabled?: boolean } | undefined)?.donationApprovalEnabled,
-  )
+  const approvalEnabled = Boolean(settings?.donationPolicy?.donationApprovalEnabled)
   const actions = useMemo(
     () => (row ? availableDonationActions(row, { approvalEnabled }) : []),
     [row, approvalEnabled],

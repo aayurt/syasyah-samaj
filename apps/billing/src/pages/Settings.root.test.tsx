@@ -1,7 +1,7 @@
 /**
  * Settings root landing view tests.
  *
- * The root grid groups the nine configuration cards into Organisation,
+ * The root grid groups the configuration cards into Organisation,
  * Accounting Setup and Preferences. Each card must keep its existing
  * `/settings/:section` deep link so setup flows and bookmarks still work.
  */
@@ -152,6 +152,7 @@ describe('Settings root view', () => {
         'sidebar',
         'transactions',
         'accounting',
+        'donation-membership',
         'fiscal',
         'calendar',
         'tax',

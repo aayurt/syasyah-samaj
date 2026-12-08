@@ -612,7 +612,14 @@ export function registerTransactionTools(server: ToolRegister): void {
         { reason: requireString(args.reason, 'reason') },
         { tenantId, sessionLabel: sessionLabelOf(args) },
       )
-      return ok('void_document', { documentId, result: data })
+      const document = (data.doc as Record<string, unknown> | undefined) ?? data
+      return ok('void_document', {
+        documentId,
+        document,
+        reversal: data.reversal ?? null,
+        reversedLines: data.reversedLines ?? null,
+        fundEventsReversed: data.fundEventsReversed ?? null,
+      })
     },
   )
 
@@ -978,13 +985,17 @@ export function registerTransactionTools(server: ToolRegister): void {
       const { data } = await api.post<Record<string, unknown>>(
         '/members',
         {
-          tenant: tenantId,
+          tenant: asNumericId(tenantId),
           fullName: requireString(args.fullName, 'fullName'),
           email: requireString(args.email, 'email'),
           ...(args.phoneNumber ? { phoneNumber: args.phoneNumber } : {}),
           ...(args.status ? { status: args.status } : {}),
           ...(args.membershipTypeId !== undefined
-            ? { membershipType: requireId(args.membershipTypeId, 'membershipTypeId') }
+            ? {
+                // Payload relationship ids must be numeric on write; the
+                // sync hook mirrors membershipType into membershipCategory.
+                membershipType: asNumericId(requireId(args.membershipTypeId, 'membershipTypeId')),
+              }
             : {}),
           ...(args.joinedDate ? { joinedDate: args.joinedDate } : {}),
         },

@@ -565,7 +565,7 @@ export function groupDonationTotals(
 /* ── Approval lifecycle ────────────────────────────────────────── */
 
 export interface ApprovalActionContext {
-  /** BillingSettings.donationApprovalEnabled — when off, drafts post directly. */
+  /** BillingSettings.donationPolicy.donationApprovalEnabled — when off, drafts post directly. */
   approvalEnabled?: boolean
   canSubmit?: boolean
   canApprove?: boolean

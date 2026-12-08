@@ -194,9 +194,7 @@ export default function MembershipForm({ mode }: MembershipFormProps) {
     })
   }, [txnsState.docs, validity, lifetime])
 
-  const needsApproval = Boolean(
-    (settings as unknown as { membershipApprovalEnabled?: boolean } | undefined)?.membershipApprovalEnabled,
-  )
+  const needsApproval = Boolean(settings?.membershipPolicy?.membershipApprovalEnabled)
 
   const categoryOptions = categoriesState.docs
     .filter((c) => c.active !== false)

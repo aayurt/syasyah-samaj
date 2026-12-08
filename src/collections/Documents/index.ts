@@ -3103,9 +3103,15 @@ export const Documents: CollectionConfig = {
         if (!d.date) return data
         const fy = await findFiscalYearForDate(req.payload, d.date, d.tenant)
         if (fy && fy.status === 'closed') {
-          throw new Error(
-            `The fiscal year ${fy.label || ''} is closed — entries in this period are read-only. Reopen it in Settings → Fiscal Years to edit.`,
-          )
+          throw new ValidationError({
+            collection: 'documents',
+            errors: [
+              {
+                message: `The fiscal year ${fy.label || ''} is closed — entries in this period are read-only. Reopen it in Settings → Fiscal Years to edit.`,
+                path: 'date',
+              },
+            ],
+          })
         }
         return data
       },
@@ -3120,6 +3126,18 @@ export const Documents: CollectionConfig = {
         if (!['donation-receipt', 'membership-receipt'].includes(docType)) return data
         const errors: string[] = []
         const isDonation = docType === 'donation-receipt'
+
+        // Derive the header totals from the lines BEFORE validating the amount:
+        // on create, `grossTotal`/`netTotal` are only computed by the later
+        // totals hook, so a UI/REST receipt that sends lines only would
+        // otherwise be rejected here with "needs a positive amount".
+        if (Array.isArray(d.lines) && d.lines.length > 0) {
+          const vatEnabled = await resolveVatEnabled(
+            req.payload,
+            d.tenant ?? (originalDoc as any)?.tenant,
+          )
+          recomputeTotals(d, vatEnabled)
+        }
 
         if (isDonation) {
           const donationType = String(d.donation?.type || 'monetary')

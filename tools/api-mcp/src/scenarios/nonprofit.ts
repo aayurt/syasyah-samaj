@@ -54,43 +54,80 @@ const nonProfitOrganisation: ScenarioDefinition = {
     })
 
     return withBillingSettings(ctx, tenantId, async () => {
+      // Membership receipts are produced by the membership transaction
+      // workflow, so a type + fee schedule + member registration are needed.
+      const annual = await ctx.data<{ id: string }>('create_membership_type', {
+        name: `MCP-TEST annual ${ctx.runId.slice(-6).toUpperCase()}`,
+        fee: 1500,
+        category: 'annual',
+        durationMonths: 12,
+        validityRule: 'fixed-months',
+      })
+      await ctx.data('create_membership_fee_schedule', {
+        tenantId,
+        categoryId: annual.id,
+        effectiveFrom: tenant.fiscalYear.startDate,
+        fee: 1500,
+        durationMonths: 12,
+        status: 'active',
+      })
       const member = await ctx.data<{ id: string }>('create_member', {
         tenantId,
         fullName: `MCP-TEST member ${ctx.runId}`,
         email: `mcp-member-${ctx.runId}@example.test`.toLowerCase(),
         joinedDate: date,
+        membershipTypeId: annual.id,
       })
       ctx.record({ kind: 'member', id: member.id, label: 'member' })
-      // Documents link to the parties collection (not members); create the
-      // payer party that the member receipt will reference.
-      const payer = await ctx.data<{ id: string }>('create_party', {
+
+      const donor = await ctx.data<{ id: string }>('create_party', {
         tenantId,
         type: 'customer',
-        name: `MCP-TEST member payer ${ctx.runId}`,
-        receivableAccountCode: ACC.receivable,
+        name: `MCP-TEST donor ${ctx.runId}`,
+        donor: true,
       })
-      ctx.record({ kind: 'party', id: payer.id, label: 'member payer' })
-
       const donation = await ctx.data<{ id: string }>('create_document', {
         tenantId,
         docType: 'donation-receipt',
         date,
+        partyId: donor.id,
         narration: 'General donation received',
         lines: [{ description: 'Donation', accountCode: ACC.cash, amount: 25000 }],
       })
       await ctx.data('post_document', { tenantId, documentId: donation.id })
       ctx.record({ kind: 'document', id: donation.id, label: 'donation receipt 25000' })
 
-      const membership = await ctx.data<{ id: string }>('create_document', {
+      const membershipTx = await ctx.data<{ transactionId: string }>(
+        'create_membership_transaction',
+        {
+          tenantId,
+          memberId: member.id,
+          categoryId: annual.id,
+          feeType: 'new-registration',
+          paymentDate: date,
+          paymentMethod: 'bank',
+          grossFee: 1500,
+        },
+      )
+      await ctx.data('membership_transaction_action', {
+        transactionId: membershipTx.transactionId,
+        action: 'submit',
         tenantId,
-        docType: 'membership-receipt',
-        date,
-        partyId: payer.id,
-        narration: 'Annual membership fee',
-        lines: [{ description: 'Membership fee', accountCode: ACC.cash, amount: 1500 }],
       })
-      await ctx.data('post_document', { tenantId, documentId: membership.id })
-      ctx.record({ kind: 'document', id: membership.id, label: 'membership receipt 1500' })
+      await ctx.data('membership_transaction_action', {
+        transactionId: membershipTx.transactionId,
+        action: 'approve',
+        tenantId,
+      })
+      const membership = await ctx.data<{ id?: string; documentId?: string }>(
+        'membership_transaction_action',
+        { transactionId: membershipTx.transactionId, action: 'post', tenantId },
+      )
+      ctx.record({
+        kind: 'document',
+        id: String(membership.documentId ?? ''),
+        label: 'membership receipt 1500',
+      })
 
       const donationIncome = await accountTotals(ctx, tenantId, tenant.fiscalYearId, ACC.donationIncome)
       ctx.check({
@@ -190,7 +227,7 @@ const nonProfitOrganisation: ScenarioDefinition = {
           inputs: { donation: 25000, membershipFee: 1500, vatEnabled: false },
           records: [
             { kind: 'document', id: donation.id, label: 'donation' },
-            { kind: 'document', id: membership.id, label: 'membership' },
+            { kind: 'document', id: membership.documentId ?? membership.id ?? '', label: 'membership' },
           ],
         },
         summary: 'Non-profit receipts classify correctly into donation and membership income, with no VAT and a balanced balance sheet.',

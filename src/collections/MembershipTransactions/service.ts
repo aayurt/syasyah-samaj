@@ -212,7 +212,7 @@ export async function loadMembershipCategory(payload: Any, id: number | string):
 }
 
 /** Category relationship on a member (new field first, legacy fallback). */
-export function memberCategoryId(member: Any): string | null {
+export function memberCategoryId(member: Any): string | number | null {
   return relationIdOf(member?.membershipCategory ?? member?.membershipType)
 }
 
@@ -249,7 +249,7 @@ export function memberIsCurrent(member: Any, asOfDate?: string): boolean {
  * by email/name inside the same company so repeated fees reuse one ledger
  * identity instead of inventing a new party per receipt.
  */
-export async function ensureMemberParty(payload: Any, member: Any): Promise<string | null> {
+export async function ensureMemberParty(payload: Any, member: Any): Promise<string | number | null> {
   const email = String(member?.email ?? '').trim()
   const name = String(member?.fullName ?? '').trim()
   const tenantId = relationIdOf(member?.tenant)

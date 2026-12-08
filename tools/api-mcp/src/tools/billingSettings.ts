@@ -88,6 +88,17 @@ function settingsIdOf(value: unknown): string | null {
   return asId(value)
 }
 
+/**
+ * Relationship writes need numeric ids — Payload rejects stringified ids with
+ * "This field has an invalid selection". Snapshots store ids as strings for
+ * readability; convert back when composing an update body.
+ */
+function relationshipIdOf(value: unknown): string | number | null {
+  const id = settingsIdOf(value)
+  if (id == null) return null
+  return /^\d+$/.test(id) ? Number(id) : id
+}
+
 async function readSettings() {
   await ensureSystemSession()
   const { data } = await api.get<Record<string, unknown>>(SETTINGS_PATH, {
@@ -274,7 +285,7 @@ export function registerBillingSettingsTools(server: ToolRegister): void {
             } else if (code === null) {
               merged[field] = null
             } else {
-              merged[field] = settingsIdOf(existing[field])
+              merged[field] = relationshipIdOf(existing[field])
             }
           }
           for (const field of spec.scalars) {

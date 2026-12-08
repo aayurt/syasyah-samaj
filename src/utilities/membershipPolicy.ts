@@ -37,14 +37,21 @@ const DAYS_PER_MONTH = 30.4375
 
 /* ────────────────────────── relation helpers ────────────────────────── */
 
-/** Id of a relationship value (raw id, populated doc, or null). */
-export function relationIdOf(value: unknown): string | null {
-  if (value === null || value === undefined || value === '') return null
-  if (typeof value === 'object') {
-    const id = (value as { id?: unknown }).id
-    return id === null || id === undefined ? null : String(id)
-  }
-  return String(value)
+/**
+ * Id of a relationship value (raw id, populated doc, or null).
+ *
+ * Postgres uses numeric primary keys, so numeric-looking ids are returned as
+ * numbers: Payload's relationship validation rejects the string form of a
+ * numeric id (`isValidID('23', 'number') === false`). Non-numeric ids (uuid /
+ * text id configurations) stay strings.
+ */
+export function relationIdOf(value: unknown): string | number | null {
+  let raw: unknown = value
+  if (typeof raw === 'object' && raw !== null) raw = (raw as { id?: unknown }).id
+  if (raw === null || raw === undefined || raw === '') return null
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null
+  const asString = String(raw)
+  return /^\d+$/.test(asString) ? Number(asString) : asString
 }
 
 /** Tenant considered "org-wide" when the relationship is empty. */

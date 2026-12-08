@@ -63,6 +63,39 @@ export interface MembershipPlan {
 
 const DONATION_TYPES = new Set(['donation-receipt', 'membership-receipt'])
 
+// The receipt form records the asset category as free text while the
+// fixed-asset register constrains it to this list. Normalise instead of
+// letting the Postgres enum reject the whole posting opaquely; an unknown
+// label falls back to 'other' so the asset is still capitalised.
+const FIXED_ASSET_CATEGORIES = new Set([
+  'vehicle',
+  'equipment',
+  'furniture',
+  'computer',
+  'building',
+  'land',
+  'other',
+])
+
+const ASSET_CATEGORY_SYNONYMS: Array<[RegExp, string]> = [
+  [/vehicle|car|van|truck|bus|motor|bike|scooter/i, 'vehicle'],
+  [/equipment|machine|device|apparatus|medical|instrument|kit/i, 'equipment'],
+  [/furniture|desk|chair|table|cupboard|cabinet|shelf/i, 'furniture'],
+  [/computer|laptop|desktop|server|printer|scanner|network|electronic/i, 'computer'],
+  [/building|house|office|structure|construction|halla|shed/i, 'building'],
+  [/land|plot|field|property/i, 'land'],
+]
+
+export function normaliseAssetCategory(raw: unknown): string {
+  const value = String(raw ?? '').trim().toLowerCase()
+  if (!value) return 'other'
+  if (FIXED_ASSET_CATEGORIES.has(value)) return value
+  for (const [pattern, category] of ASSET_CATEGORY_SYNONYMS) {
+    if (pattern.test(value)) return category
+  }
+  return 'other'
+}
+
 function acc(value: unknown): number {
   if (value && typeof value === 'object') return Number((value as any).id)
   return Number(value)
@@ -332,7 +365,7 @@ export function planDonationPosting(doc: any, settings: any): DonationPlan {
         name:
           String(ik.description || doc?.narration || '').trim() ||
           `Donated asset ${doc?.number || doc?.id || ''}`.trim(),
-        category: String(ik.assetCategory || 'other'),
+        category: normaliseAssetCategory(ik.assetCategory),
         purchaseDate: new Date(doc?.date || Date.now()).toISOString().slice(0, 10),
         purchaseCost: valuation,
         salvageValue: round2(toNum(ik.residualValue)),

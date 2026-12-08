@@ -90,9 +90,7 @@ export default function MemberProfile() {
     void load()
   }, [load])
 
-  const approvalEnabled = Boolean(
-    (settings as unknown as { membershipApprovalEnabled?: boolean } | undefined)?.membershipApprovalEnabled,
-  )
+  const approvalEnabled = Boolean(settings?.membershipPolicy?.membershipApprovalEnabled)
 
   const info = member ? memberStatusInfo(member) : null
   const transactions = txnsState.docs

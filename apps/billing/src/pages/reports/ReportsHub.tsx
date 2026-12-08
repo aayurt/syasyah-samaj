@@ -28,6 +28,7 @@ import {
 import SearchBox from '../../components/SearchBox'
 import DataStatus from '../../components/DataStatus'
 import { useT } from '../../lib/i18n'
+import { useCompanyConfiguration } from '../../lib/companyConfiguration'
 
 interface ReportCard {
   title: string
@@ -36,6 +37,8 @@ interface ReportCard {
   descKey: string
   icon: typeof BarChart3
   to: string
+  /** Capability module that must be enabled for the card (and its route) to exist. */
+  module?: 'donations' | 'membership'
 }
 
 const CATEGORIES = [
@@ -71,6 +74,8 @@ const REPORTS: Record<Category, ReportCard[]> = {
     { title: 'Transaction Health', titleKey: 'reports.transactionHealth', desc: 'Diagnostic audit of transaction integrity', descKey: 'reports.transactionHealthDesc', icon: AlertTriangle, to: '/reports/transaction-health' },
     { title: 'Membership Fee Collection', titleKey: 'reports.membershipFeeCollection', desc: 'Member fee payment status and renewal dates', descKey: 'reports.membershipFeeCollectionDesc', icon: Users, to: '/reports/membership-fee-collection' },
     { title: 'Donation Summary', titleKey: 'reports.donationSummary', desc: 'Donation receipts with party, amount, and status', descKey: 'reports.donationSummaryDesc', icon: Heart, to: '/reports/donation-summary' },
+    { title: 'Donation Reports', titleKey: 'reports.donationReports', desc: 'Register, donor and restricted-fund breakdown with export', descKey: 'reports.donationReportsDesc', icon: Heart, to: '/reports/donations', module: 'donations' },
+    { title: 'Membership Reports', titleKey: 'reports.membershipReports', desc: 'Collections, renewals, expiries and category mix', descKey: 'reports.membershipReportsDesc', icon: Users, to: '/reports/membership', module: 'membership' },
   ],
   Inventory: [
     { title: 'Low Stock Summary', titleKey: 'reports.lowStockSummary', desc: 'View all items which are getting low on quantity', descKey: 'reports.lowStockSummaryDesc', icon: TrendingDown, to: '/reports/low-stock' },
@@ -117,13 +122,16 @@ export default function ReportsHub() {
   const [cat, setCat] = useState<Category>('All Reports')
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
+  const { isModuleEnabled } = useCompanyConfiguration()
 
-  const cards = REPORTS[cat].filter(
-    (c) =>
-      !query ||
-      c.title.toLowerCase().includes(query.toLowerCase()) ||
-      c.desc.toLowerCase().includes(query.toLowerCase()),
-  )
+  const cards = REPORTS[cat]
+    .filter((c) => !c.module || isModuleEnabled(c.module))
+    .filter(
+      (c) =>
+        !query ||
+        c.title.toLowerCase().includes(query.toLowerCase()) ||
+        c.desc.toLowerCase().includes(query.toLowerCase()),
+    )
 
   return (
     <div className="w-full">

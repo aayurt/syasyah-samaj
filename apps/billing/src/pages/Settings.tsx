@@ -11,6 +11,7 @@ import {
   FolderTree,
   GripVertical,
   Hash,
+  Heart,
   HelpCircle,
   Lock,
   LogOut,
@@ -478,6 +479,91 @@ function AddUserButton({
       </button>
       <AddUserDialog open={open} tenantId={tenantId} t={t} onClose={() => setOpen(false)} />
     </>
+  )
+}
+
+/* ─── Donation & membership accounting policy ────────────────
+   Mirrors the server BillingSettings.donationPolicy / membershipPolicy
+   groups. The wording of every select option matches the server enum so a
+   saved value is always one the posting engine understands. */
+type DonationPolicyForm = {
+  restrictedHandling: 'income' | 'deferred-liability' | 'refundable-advance'
+  donatedServicesPolicy: 'memo-only' | 'income-and-expense'
+  inKindAssetPolicy: 'capitalise' | 'expense'
+  inKindConsumablePolicy: 'inventory' | 'expense'
+  donationApprovalEnabled: boolean
+  unrestrictedIncomeAccount: string
+  restrictedIncomeAccount: string
+  deferredLiabilityAccount: string
+  refundableAdvanceAccount: string
+  inKindAssetCostAccount: string
+  inKindExpenseAccount: string
+}
+
+type MembershipPolicyForm = {
+  deferralPolicy: 'recognise-immediately' | 'defer'
+  membershipApprovalEnabled: boolean
+  prorateRefunds: boolean
+  membershipFeeIncomeAccount: string
+  membershipDiscountAccount: string
+  deferredMembershipIncomeAccount: string
+}
+
+const EMPTY_DONATION_POLICY: DonationPolicyForm = {
+  restrictedHandling: 'income',
+  donatedServicesPolicy: 'memo-only',
+  inKindAssetPolicy: 'capitalise',
+  inKindConsumablePolicy: 'expense',
+  donationApprovalEnabled: false,
+  unrestrictedIncomeAccount: '',
+  restrictedIncomeAccount: '',
+  deferredLiabilityAccount: '',
+  refundableAdvanceAccount: '',
+  inKindAssetCostAccount: '',
+  inKindExpenseAccount: '',
+}
+
+const EMPTY_MEMBERSHIP_POLICY: MembershipPolicyForm = {
+  deferralPolicy: 'recognise-immediately',
+  membershipApprovalEnabled: false,
+  prorateRefunds: false,
+  membershipFeeIncomeAccount: '',
+  membershipDiscountAccount: '',
+  deferredMembershipIncomeAccount: '',
+}
+
+/** A relationship field arrives as an id, an {id} object (depth >= 1) or null. */
+function relationId(value: unknown): string {
+  if (value === null || value === undefined || value === '') return ''
+  if (typeof value === 'object') {
+    const id = (value as { id?: number | string }).id
+    return id === undefined || id === null ? '' : String(id)
+  }
+  return String(value)
+}
+
+/** Labelled AccountSelect row used by the accounting-policy card. */
+function PolicyAccountRow({
+  label,
+  hint,
+  value,
+  onChange,
+  accounts,
+}: {
+  label: string
+  hint?: string
+  value: string
+  onChange: (v: string) => void
+  accounts: Account[]
+}) {
+  return (
+    <div>
+      <span className="block text-sm font-medium text-slate-600">{label}</span>
+      <div className="mt-1">
+        <AccountSelect accounts={accounts} value={value} onChange={onChange} postingOnly />
+      </div>
+      {hint && <p className="mt-1 text-[11px] text-slate-400">{hint}</p>}
+    </div>
   )
 }
 
@@ -1202,6 +1288,16 @@ export default function Settings() {
   const defAccountsDirty = JSON.stringify(defAccounts) !== JSON.stringify(savedDefAccounts.current) || JSON.stringify(defAccountOrder) !== JSON.stringify(savedDefAccountOrder.current)
   const [defAccountsSaved, setDefAccountsSaved] = useState(false)
 
+  // ── Donation & membership accounting policy ──
+  const [donationPolicyForm, setDonationPolicyForm] = useState<DonationPolicyForm>({ ...EMPTY_DONATION_POLICY })
+  const savedDonationPolicy = useRef<DonationPolicyForm>({ ...EMPTY_DONATION_POLICY })
+  const [membershipPolicyForm, setMembershipPolicyForm] = useState<MembershipPolicyForm>({ ...EMPTY_MEMBERSHIP_POLICY })
+  const savedMembershipPolicy = useRef<MembershipPolicyForm>({ ...EMPTY_MEMBERSHIP_POLICY })
+  const [policySaved, setPolicySaved] = useState(false)
+  const policyDirty =
+    JSON.stringify(donationPolicyForm) !== JSON.stringify(savedDonationPolicy.current) ||
+    JSON.stringify(membershipPolicyForm) !== JSON.stringify(savedMembershipPolicy.current)
+
   // ── Doc sequences ──
   // Full series records (docType, prefix, fiscalYearId, name, key, lastNumber, id).
   // Used by the Number Series card for add/edit/delete.
@@ -1418,6 +1514,36 @@ export default function Settings() {
         setDefAccountOrder(savedOrder)
         savedDefAccountOrder.current = [...savedOrder]
       }
+
+      // Donation & membership accounting policy
+      const dp = res.donationPolicy
+      const donationForm: DonationPolicyForm = {
+        restrictedHandling: dp?.restrictedHandling ?? EMPTY_DONATION_POLICY.restrictedHandling,
+        donatedServicesPolicy: dp?.donatedServicesPolicy ?? EMPTY_DONATION_POLICY.donatedServicesPolicy,
+        inKindAssetPolicy: dp?.inKindAssetPolicy ?? EMPTY_DONATION_POLICY.inKindAssetPolicy,
+        inKindConsumablePolicy: dp?.inKindConsumablePolicy ?? EMPTY_DONATION_POLICY.inKindConsumablePolicy,
+        donationApprovalEnabled: !!dp?.donationApprovalEnabled,
+        unrestrictedIncomeAccount: relationId(dp?.unrestrictedIncomeAccount),
+        restrictedIncomeAccount: relationId(dp?.restrictedIncomeAccount),
+        deferredLiabilityAccount: relationId(dp?.deferredLiabilityAccount),
+        refundableAdvanceAccount: relationId(dp?.refundableAdvanceAccount),
+        inKindAssetCostAccount: relationId(dp?.inKindAssetCostAccount),
+        inKindExpenseAccount: relationId(dp?.inKindExpenseAccount),
+      }
+      setDonationPolicyForm(donationForm)
+      savedDonationPolicy.current = { ...donationForm }
+
+      const mp = res.membershipPolicy
+      const membershipForm: MembershipPolicyForm = {
+        deferralPolicy: mp?.deferralPolicy ?? EMPTY_MEMBERSHIP_POLICY.deferralPolicy,
+        membershipApprovalEnabled: !!mp?.membershipApprovalEnabled,
+        prorateRefunds: !!mp?.prorateRefunds,
+        membershipFeeIncomeAccount: relationId(mp?.membershipFeeIncomeAccount),
+        membershipDiscountAccount: relationId(mp?.membershipDiscountAccount),
+        deferredMembershipIncomeAccount: relationId(mp?.deferredMembershipIncomeAccount),
+      }
+      setMembershipPolicyForm(membershipForm)
+      savedMembershipPolicy.current = { ...membershipForm }
 
       loaded.current = true
     } catch (err: unknown) {
@@ -2109,6 +2235,82 @@ export default function Settings() {
     setDefAccountOrder([...savedDefAccountOrder.current])
   }
 
+  // ── Donation & membership accounting policy ──
+  // Posts only the two policy groups, and carries the sibling fields this card
+  // does not edit so a partial save cannot clear the accountant's other choices.
+  const persistPolicy = () => {
+    const rel = (v: string) => (v ? Number(v) : null)
+    const donationBody = {
+      restrictedHandling: donationPolicyForm.restrictedHandling,
+      donatedServicesPolicy: donationPolicyForm.donatedServicesPolicy,
+      inKindAssetPolicy: donationPolicyForm.inKindAssetPolicy,
+      inKindConsumablePolicy: donationPolicyForm.inKindConsumablePolicy,
+      donationApprovalEnabled: donationPolicyForm.donationApprovalEnabled,
+      unrestrictedIncomeAccount: rel(donationPolicyForm.unrestrictedIncomeAccount),
+      restrictedIncomeAccount: rel(donationPolicyForm.restrictedIncomeAccount),
+      deferredLiabilityAccount: rel(donationPolicyForm.deferredLiabilityAccount),
+      refundableAdvanceAccount: rel(donationPolicyForm.refundableAdvanceAccount),
+      inKindAssetCostAccount: rel(donationPolicyForm.inKindAssetCostAccount),
+      inKindExpenseAccount: rel(donationPolicyForm.inKindExpenseAccount),
+      ...(settings?.donationPolicy?.allowFundOverdraw !== undefined
+        ? { allowFundOverdraw: settings.donationPolicy.allowFundOverdraw }
+        : {}),
+    }
+    const membershipBody = {
+      deferralPolicy: membershipPolicyForm.deferralPolicy,
+      membershipApprovalEnabled: membershipPolicyForm.membershipApprovalEnabled,
+      prorateRefunds: membershipPolicyForm.prorateRefunds,
+      membershipFeeIncomeAccount: rel(membershipPolicyForm.membershipFeeIncomeAccount),
+      membershipDiscountAccount: rel(membershipPolicyForm.membershipDiscountAccount),
+      deferredMembershipIncomeAccount: rel(membershipPolicyForm.deferredMembershipIncomeAccount),
+    }
+    const body: Record<string, unknown> = {
+      donationPolicy: donationBody,
+      membershipPolicy: membershipBody,
+    }
+    try {
+      const cached = JSON.parse(localStorage.getItem('billing.settingsCache') || '{}')
+      const cachedData = (cached.data || {}) as Record<string, unknown>
+      localStorage.setItem(
+        'billing.settingsCache',
+        JSON.stringify({
+          data: {
+            ...cachedData,
+            donationPolicy: { ...((cachedData.donationPolicy as Record<string, unknown>) || {}), ...donationBody },
+            membershipPolicy: { ...((cachedData.membershipPolicy as Record<string, unknown>) || {}), ...membershipBody },
+          },
+          ts: Date.now(),
+        }),
+      )
+      window.dispatchEvent(new Event('billing-settings-changed'))
+      protectGlobalsFields(['donationPolicy', 'membershipPolicy'])
+    } catch { /* ignore */ }
+    savedDonationPolicy.current = { ...donationPolicyForm }
+    savedMembershipPolicy.current = { ...membershipPolicyForm }
+    setPolicySaved(true)
+    setTimeout(() => setPolicySaved(false), 2000)
+    api('/globals/billing-settings', { method: 'POST', body }).catch(() => { })
+  }
+
+  const cancelPolicy = () => {
+    setDonationPolicyForm({ ...savedDonationPolicy.current })
+    setMembershipPolicyForm({ ...savedMembershipPolicy.current })
+  }
+
+  // Accounts the accountant still has to map. Posting engines refuse deferred /
+  // restricted / in-kind cases until these are set, so surface the gap here.
+  const policyMappingGaps = [
+    donationPolicyForm.unrestrictedIncomeAccount,
+    donationPolicyForm.restrictedIncomeAccount,
+    donationPolicyForm.deferredLiabilityAccount,
+    donationPolicyForm.refundableAdvanceAccount,
+    donationPolicyForm.inKindAssetCostAccount,
+    donationPolicyForm.inKindExpenseAccount,
+    membershipPolicyForm.membershipFeeIncomeAccount,
+    membershipPolicyForm.membershipDiscountAccount,
+    membershipPolicyForm.deferredMembershipIncomeAccount,
+  ].filter((v) => !v).length
+
   const [dragIdx, setDragIdx] = useState<number | null>(null)
   const [overIdx, setOverIdx] = useState<number | null>(null)
 
@@ -2273,6 +2475,13 @@ export default function Settings() {
       title: t('settings.accountingConfiguration', 'Accounting Configuration'),
       subtitle: t('settings.accountingConfigurationSubtitle', 'Chart of accounts, posting defaults and numbering'),
       icon: FolderTree,
+    },
+    {
+      id: 'donation-membership',
+      group: 'company' as const,
+      title: t('settings.donationMembershipPolicy', 'Donation & Membership Accounting Policy'),
+      subtitle: t('settings.donationMembershipPolicySubtitle', 'Recognition policy and GL mappings for donations, funds and fees'),
+      icon: Heart,
     },
     {
       id: 'fiscal',
@@ -2782,6 +2991,11 @@ export default function Settings() {
                 to: '/settings/calendar',
                 title: t('settings.calendar', 'Calendar'),
                 subtitle: calSummary,
+              },
+              {
+                to: '/settings/donation-membership',
+                title: t('settings.donationMembershipPolicy', 'Donation & Membership Accounting Policy'),
+                subtitle: t('settings.donationMembershipPolicySubtitle', 'Recognition policy and GL mappings for donations, funds and fees'),
               },
             ].map((item) => (
               <button
@@ -4247,6 +4461,286 @@ export default function Settings() {
             These defaults are used when posting transactions. Missing accounts block posting until configured.
             Drag rows to reorder posting roles.
           </p>
+        </Section>
+      )}
+
+      {/* ── 5a. Donation & membership accounting policy ─────────── */}
+      {activeSection === 'donation-membership' && (
+        <Section
+          title={t('settings.donationMembershipPolicy', 'Donation & Membership Accounting Policy')}
+          subtitle={t('settings.donationMembershipPolicySubtitle', 'Recognition policy and GL mappings for donations, funds and fees')}
+          icon={Heart}
+          hasChanges={policyDirty}
+          saved={policySaved}
+          onSave={persistPolicy}
+          onCancel={cancelPolicy}
+        >
+          <p className="mb-5 rounded border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            {t('settings.policyRequiredHint', 'These mappings are required before posting deferred / restricted / in-kind cases; they are set by the accountant.')}
+          </p>
+
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {/* Donation policy */}
+            <div>
+              <h3 className="text-sm font-semibold text-slate-700">
+                {t('settings.donationPolicyHeading', 'Donation policy')}
+              </h3>
+              <div className="mt-3 space-y-3">
+                <label className="block">
+                  <span className="block text-sm font-medium text-slate-600">
+                    {t('settings.restrictedHandling', 'Restricted donations')}
+                  </span>
+                  <select
+                    value={donationPolicyForm.restrictedHandling}
+                    onChange={(e) =>
+                      setDonationPolicyForm((prev) => ({
+                        ...prev,
+                        restrictedHandling: e.target.value as DonationPolicyForm['restrictedHandling'],
+                      }))
+                    }
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-crimson-400 focus:outline-none"
+                  >
+                    <option value="income">{t('settings.restrictedHandlingIncome', 'Income (tagged to the fund)')}</option>
+                    <option value="deferred-liability">{t('settings.restrictedHandlingDeferred', 'Deferred liability (recognise later)')}</option>
+                    <option value="refundable-advance">{t('settings.restrictedHandlingRefundable', 'Refundable advance')}</option>
+                  </select>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {t('settings.restrictedHandlingHint', 'How a restricted donation is credited — restricted does not automatically mean liability.')}
+                  </span>
+                </label>
+
+                <label className="block">
+                  <span className="block text-sm font-medium text-slate-600">
+                    {t('settings.donatedServicesPolicy', 'Donated services')}
+                  </span>
+                  <select
+                    value={donationPolicyForm.donatedServicesPolicy}
+                    onChange={(e) =>
+                      setDonationPolicyForm((prev) => ({
+                        ...prev,
+                        donatedServicesPolicy: e.target.value as DonationPolicyForm['donatedServicesPolicy'],
+                      }))
+                    }
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-crimson-400 focus:outline-none"
+                  >
+                    <option value="memo-only">{t('settings.donatedServicesMemoOnly', 'Register only — no GL effect')}</option>
+                    <option value="income-and-expense">{t('settings.donatedServicesIncomeExpense', 'Recognise as income and expense')}</option>
+                  </select>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {t('settings.donatedServicesPolicyHint', 'Donated services are not automatically recognised as GL income.')}
+                  </span>
+                </label>
+
+                <label className="block">
+                  <span className="block text-sm font-medium text-slate-600">
+                    {t('settings.inKindAssetPolicy', 'Donated assets')}
+                  </span>
+                  <select
+                    value={donationPolicyForm.inKindAssetPolicy}
+                    onChange={(e) =>
+                      setDonationPolicyForm((prev) => ({
+                        ...prev,
+                        inKindAssetPolicy: e.target.value as DonationPolicyForm['inKindAssetPolicy'],
+                      }))
+                    }
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-crimson-400 focus:outline-none"
+                  >
+                    <option value="capitalise">{t('settings.inKindCapitalise', 'Capitalise to the fixed-asset register')}</option>
+                    <option value="expense">{t('settings.inKindExpense', 'Expense immediately')}</option>
+                  </select>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {t('settings.inKindAssetPolicyHint', 'Treatment for donated assets such as equipment, vehicles and property.')}
+                  </span>
+                </label>
+
+                <label className="block">
+                  <span className="block text-sm font-medium text-slate-600">
+                    {t('settings.inKindConsumablePolicy', 'Donated consumables')}
+                  </span>
+                  <select
+                    value={donationPolicyForm.inKindConsumablePolicy}
+                    onChange={(e) =>
+                      setDonationPolicyForm((prev) => ({
+                        ...prev,
+                        inKindConsumablePolicy: e.target.value as DonationPolicyForm['inKindConsumablePolicy'],
+                      }))
+                    }
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-crimson-400 focus:outline-none"
+                  >
+                    <option value="inventory">{t('settings.inKindConsumableInventory', 'Hold as inventory')}</option>
+                    <option value="expense">{t('settings.inKindConsumableExpense', 'Expense on receipt')}</option>
+                  </select>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {t('settings.inKindConsumablePolicyHint', 'Treatment for donated consumables.')}
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={donationPolicyForm.donationApprovalEnabled}
+                    onChange={(e) =>
+                      setDonationPolicyForm((prev) => ({ ...prev, donationApprovalEnabled: e.target.checked }))
+                    }
+                    className="mt-0.5 h-4 w-4 accent-crimson-600"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-800">
+                      {t('settings.donationApprovalEnabled', 'Require approval before posting donations')}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      {t('settings.donationApprovalHint', 'When on, a donation receipt must be submitted and approved before it can be posted.')}
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            {/* Membership policy */}
+            <div>
+              <h3 className="text-sm font-semibold text-slate-700">
+                {t('settings.membershipPolicyHeading', 'Membership policy')}
+              </h3>
+              <div className="mt-3 space-y-3">
+                <label className="block">
+                  <span className="block text-sm font-medium text-slate-600">
+                    {t('settings.deferralPolicy', 'Membership fee recognition')}
+                  </span>
+                  <select
+                    value={membershipPolicyForm.deferralPolicy}
+                    onChange={(e) =>
+                      setMembershipPolicyForm((prev) => ({
+                        ...prev,
+                        deferralPolicy: e.target.value as MembershipPolicyForm['deferralPolicy'],
+                      }))
+                    }
+                    className="mt-1 w-full rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-crimson-400 focus:outline-none"
+                  >
+                    <option value="recognise-immediately">{t('settings.deferralImmediate', 'Recognise fee income on receipt')}</option>
+                    <option value="defer">{t('settings.deferralDefer', 'Defer — recognise over the membership period')}</option>
+                  </select>
+                  <span className="mt-1 block text-[11px] text-slate-400">
+                    {t('settings.deferralPolicyHint', 'Lifetime fees are always recognised on receipt.')}
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={membershipPolicyForm.membershipApprovalEnabled}
+                    onChange={(e) =>
+                      setMembershipPolicyForm((prev) => ({ ...prev, membershipApprovalEnabled: e.target.checked }))
+                    }
+                    className="mt-0.5 h-4 w-4 accent-crimson-600"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-800">
+                      {t('settings.membershipApprovalEnabled', 'Require approval before posting membership fees')}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      {t('settings.membershipApprovalHint', 'When on, a membership receipt must be submitted and approved before it can be posted.')}
+                    </span>
+                  </span>
+                </label>
+
+                <label className="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
+                  <input
+                    type="checkbox"
+                    checked={membershipPolicyForm.prorateRefunds}
+                    onChange={(e) =>
+                      setMembershipPolicyForm((prev) => ({ ...prev, prorateRefunds: e.target.checked }))
+                    }
+                    className="mt-0.5 h-4 w-4 accent-crimson-600"
+                  />
+                  <span>
+                    <span className="block text-sm font-medium text-slate-800">
+                      {t('settings.prorateRefunds', 'Suggest a pro-rated refund on cancellation')}
+                    </span>
+                    <span className="mt-0.5 block text-xs text-slate-500">
+                      {t('settings.prorateRefundsHint', 'Advisory only — the refund voucher is still entered manually.')}
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <h3 className="mt-6 text-sm font-semibold text-slate-700">
+            {t('settings.accountsMappingHeading', 'Account mappings')}
+          </h3>
+          {policyMappingGaps > 0 && (
+            <p className="mt-2 rounded border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {t(
+                'settings.policyUnmappedHint',
+                '{n} account mappings are still unset — the accountant must map them before deferred, restricted or in-kind cases can be posted.',
+              ).replace('{n}', String(policyMappingGaps))}
+            </p>
+          )}
+          <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.unrestrictedIncomeAccount', 'Unrestricted donation income')}
+              hint={t('settings.unrestrictedIncomeAccountHint', 'Falls back to the Donation account.')}
+              value={donationPolicyForm.unrestrictedIncomeAccount}
+              onChange={(v) => setDonationPolicyForm((prev) => ({ ...prev, unrestrictedIncomeAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.restrictedIncomeAccount', 'Restricted donation income')}
+              hint={t('settings.restrictedIncomeAccountHint', 'Used when restricted donations are recognised as income.')}
+              value={donationPolicyForm.restrictedIncomeAccount}
+              onChange={(v) => setDonationPolicyForm((prev) => ({ ...prev, restrictedIncomeAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.deferredLiabilityAccount', 'Deferred donation liability')}
+              hint={t('settings.deferredLiabilityAccountHint', 'Used when restricted donations are deferred.')}
+              value={donationPolicyForm.deferredLiabilityAccount}
+              onChange={(v) => setDonationPolicyForm((prev) => ({ ...prev, deferredLiabilityAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.refundableAdvanceAccount', 'Refundable donation advance')}
+              hint={t('settings.refundableAdvanceAccountHint', 'Liability for donations that may be refunded.')}
+              value={donationPolicyForm.refundableAdvanceAccount}
+              onChange={(v) => setDonationPolicyForm((prev) => ({ ...prev, refundableAdvanceAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.inKindAssetCostAccount', 'In-kind asset at cost')}
+              hint={t('settings.inKindAssetCostAccountHint', 'Falls back to Fixed Asset at Cost.')}
+              value={donationPolicyForm.inKindAssetCostAccount}
+              onChange={(v) => setDonationPolicyForm((prev) => ({ ...prev, inKindAssetCostAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.inKindExpenseAccount', 'In-kind expense')}
+              hint={t('settings.inKindExpenseAccountHint', 'Donated consumables and donated services.')}
+              value={donationPolicyForm.inKindExpenseAccount}
+              onChange={(v) => setDonationPolicyForm((prev) => ({ ...prev, inKindExpenseAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.membershipFeeIncomeAccount', 'Membership fee income')}
+              hint={t('settings.membershipFeeIncomeAccountHint', 'Falls back to the global Membership Fees account.')}
+              value={membershipPolicyForm.membershipFeeIncomeAccount}
+              onChange={(v) => setMembershipPolicyForm((prev) => ({ ...prev, membershipFeeIncomeAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.membershipDiscountAccount', 'Membership discount / concession')}
+              hint={t('settings.membershipDiscountAccountHint', 'Optional. Receives the discount portion of a fee receipt.')}
+              value={membershipPolicyForm.membershipDiscountAccount}
+              onChange={(v) => setMembershipPolicyForm((prev) => ({ ...prev, membershipDiscountAccount: v }))}
+            />
+            <PolicyAccountRow
+              accounts={coaAccounts}
+              label={t('settings.deferredMembershipIncomeAccount', 'Deferred membership income')}
+              hint={t('settings.deferredMembershipIncomeAccountHint', 'Used when membership income is deferred.')}
+              value={membershipPolicyForm.deferredMembershipIncomeAccount}
+              onChange={(v) => setMembershipPolicyForm((prev) => ({ ...prev, deferredMembershipIncomeAccount: v }))}
+            />
+          </div>
         </Section>
       )}
 

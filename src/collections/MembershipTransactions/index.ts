@@ -305,6 +305,20 @@ async function prepareMembershipTransaction({ data, req, operation, originalDoc 
   const originalStatus = original?.status as MembershipTransactionStatus | undefined
   const actor = actorOf(req)
 
+  // Payload merges the stored document into `data` before update hooks run, so
+  // "key present" is not the same as "caller changed it". Immutability and
+  // recompute detection must compare values against the original row.
+  const normaliseValue = (v: unknown): unknown => {
+    if (v === null || v === undefined || v === '') return null
+    if (typeof v === 'object') return (v as { id?: unknown }).id ?? null
+    return v
+  }
+  const changedKeys = new Set(
+    Object.keys(d).filter(
+      (k) => operation === 'create' || JSON.stringify(normaliseValue(d[k])) !== JSON.stringify(normaliseValue(original?.[k])),
+    ),
+  )
+
   // ── Tenant: always required; illaka users are pinned to their company ──
   if (isIllakaUser(user)) {
     const t = relationIdOf(userTenantId(user))
@@ -335,7 +349,7 @@ async function prepareMembershipTransaction({ data, req, operation, originalDoc 
         )
       }
       const allowed = new Set(['status', 'reversedBy', 'reversedAt', 'reversalReason'])
-      const illegal = Object.keys(d).filter((k) => !allowed.has(k) && k !== 'updatedAt')
+      const illegal = [...changedKeys].filter((k) => !allowed.has(k) && k !== 'updatedAt')
       if (illegal.length > 0) {
         throw txValidationError(
           `Reversal may only change the status and reversal audit fields (attempted: ${illegal.join(', ')}).`,
@@ -397,7 +411,7 @@ async function prepareMembershipTransaction({ data, req, operation, originalDoc 
     operation === 'create' ||
     (operation === 'update' &&
       originalStatus === 'draft' &&
-      FINANCIAL_KEYS.some((k) => Object.prototype.hasOwnProperty.call(d, k)))
+      FINANCIAL_KEYS.some((k) => changedKeys.has(k)))
 
   if (shouldCompute) {
     await computeTransactionFields(payload, req, d, original)

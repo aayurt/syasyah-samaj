@@ -50,9 +50,7 @@ export default function MembershipTransactions() {
   const [to, setTo] = useState('')
   const [busy, setBusy] = useState('')
 
-  const approvalEnabled = Boolean(
-    (settings as unknown as { membershipApprovalEnabled?: boolean } | undefined)?.membershipApprovalEnabled,
-  )
+  const approvalEnabled = Boolean(settings?.membershipPolicy?.membershipApprovalEnabled)
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase()

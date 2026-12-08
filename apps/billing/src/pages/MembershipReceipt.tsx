@@ -84,10 +84,10 @@ export default function MembershipReceipt() {
 
   const company = useMemo(
     () => ({
-      name: (settings as unknown as { companyName?: string })?.companyName || 'Syasya Samaj',
-      address: (settings as unknown as { companyAddress?: string })?.companyAddress || '',
-      pan: (settings as unknown as { companyPan?: string })?.companyPan || '',
-      phone: (settings as unknown as { companyPhone?: string })?.companyPhone || '',
+      name: settings?.companyName || 'Syasya Samaj',
+      address: settings?.companyAddress || '',
+      pan: settings?.companyPan || '',
+      phone: settings?.companyContact || '',
     }),
     [settings],
   )

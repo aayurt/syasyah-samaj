@@ -474,6 +474,37 @@ export interface BillingSettings {
   isProfitMaking?: boolean
   defAccountOrder?: string[]
   defaultCurrency?: Currency
+  /**
+   * Donation recognition policy — mirrors the server's BillingSettings group.
+   * Restricted donations are income by default; deferral/refundable treatment
+   * and the in-kind rules are deliberate accountant choices, never hard-coded.
+   */
+  donationPolicy?: {
+    restrictedHandling?: 'income' | 'deferred-liability' | 'refundable-advance' | null
+    donatedServicesPolicy?: 'memo-only' | 'income-and-expense' | null
+    inKindAssetPolicy?: 'capitalise' | 'expense' | null
+    inKindConsumablePolicy?: 'inventory' | 'expense' | null
+    donationApprovalEnabled?: boolean | null
+    unrestrictedIncomeAccount?: number | Account | null
+    restrictedIncomeAccount?: number | Account | null
+    deferredLiabilityAccount?: number | Account | null
+    refundableAdvanceAccount?: number | Account | null
+    inKindAssetCostAccount?: number | Account | null
+    inKindExpenseAccount?: number | Account | null
+    allowFundOverdraw?: boolean | null
+  }
+  /**
+   * Membership fee recognition policy — mirrors the server's BillingSettings
+   * group. Lifetime fees are always recognised on receipt.
+   */
+  membershipPolicy?: {
+    deferralPolicy?: 'recognise-immediately' | 'defer' | null
+    membershipApprovalEnabled?: boolean | null
+    prorateRefunds?: boolean | null
+    deferredMembershipIncomeAccount?: number | Account | null
+    membershipFeeIncomeAccount?: number | Account | null
+    membershipDiscountAccount?: number | Account | null
+  }
 }
 
 /** Number series for document numbering. Backed by the doc-sequences collection. */

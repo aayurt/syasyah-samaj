@@ -40,6 +40,24 @@ const suiteList: SuiteDefinition[] = [
     scenarios: pick(['multi-company-isolation', 'rbac-permission-matrix', 'negative-testing']),
   },
   {
+    id: 'donation-membership',
+    title: 'Donation and membership suite',
+    description:
+      'Phase-5 validation: monetary/in-kind donations, restricted-fund policies, fund utilisation, approval and closed-period gates, membership lifecycle, deferral, discounts and RBAC controls.',
+    scenarios: pick([
+      'donation-monetary-fund-tagging',
+      'donation-inkind-assets-inventory',
+      'donation-restricted-service-policies',
+      'fund-utilisation-controls',
+      'donation-lifecycle-and-idempotency',
+      'membership-registration-renewal-lifetime',
+      'membership-discount-override-deferral',
+      'membership-controls-negative',
+      'donation-approval-and-closed-period',
+      'donation-missing-account-mappings',
+    ]),
+  },
+  {
     id: 'full',
     title: 'Full backend regression suite',
     description: 'All eight documented backend validation scenarios plus the RBAC matrix.',
