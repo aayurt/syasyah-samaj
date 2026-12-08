@@ -107,9 +107,23 @@ case "${DATABASE_URI:-}" in
     ;;
 esac
 
+LOCAL_APP_CONTAINER="${SYASYA_LOCAL_APP_CONTAINER:-syasyah-samaj-app-1}"
+LOCAL_APP_STOPPED=0
+
 if [ "$SKIP_BUILD" -eq 1 ]; then
   warn "Skipping local build (--skip-build)."
 else
+  # The local docker stack runs `next dev` against this same checkout and
+  # rewrites .next continuously - it deletes the production build's BUILD_ID
+  # mid-flight, and the build then dies with "Cannot find module './403.js'"
+  # (or the artifact check fails after a build that looked fine). Stop the
+  # container for the build + artifact rsync and bring it back afterwards.
+  if command -v docker >/dev/null 2>&1 && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "$LOCAL_APP_CONTAINER"; then
+    info "Stopping local dev container $LOCAL_APP_CONTAINER (it rewrites .next)..."
+    docker stop "$LOCAL_APP_CONTAINER" >/dev/null || warn "could not stop $LOCAL_APP_CONTAINER"
+    LOCAL_APP_STOPPED=1
+  fi
+
   # Clean stale Next.js build output
   info "Cleaning stale .next build output..."
   rm -rf "$LOCAL_PATH/.next"
@@ -176,6 +190,12 @@ run_local rsync -az --delete \
 run_local rsync -az "$LOCAL_PATH"/public/robots.txt "$SERVER:$REMOTE_PATH/public/" || warn "no robots.txt to ship"
 run_local rsync -az "$LOCAL_PATH"/public/sitemap*.xml "$SERVER:$REMOTE_PATH/public/" || warn "no sitemap to ship"
 ok "Build output shipped."
+
+# Build + ship done; the local dev server can own .next again.
+if [ "$LOCAL_APP_STOPPED" -eq 1 ]; then
+  info "Restarting local dev container $LOCAL_APP_CONTAINER..."
+  docker start "$LOCAL_APP_CONTAINER" >/dev/null || warn "could not restart $LOCAL_APP_CONTAINER"
+fi
 
 # -- 4. Server-side: pull, install (refresh natives), reload -------------
 read -r -d '' REMOTE_SCRIPT <<'EOF' || true

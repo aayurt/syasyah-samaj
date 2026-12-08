@@ -382,8 +382,9 @@ export function registerBillingSettingsTools(server: ToolRegister): void {
           const text = value == null ? null : String(value)
           body[field] = text !== null && /^\d+$/.test(text) ? Number(text) : text
         }
-        for (const [groupName, groupValue] of Object.entries(args.snapshot.policies ?? {})) {
-          if (!(groupName in POLICY_GROUPS) || groupValue == null) continue
+        for (const [groupName, rawGroupValue] of Object.entries(args.snapshot.policies ?? {})) {
+          if (!(groupName in POLICY_GROUPS) || rawGroupValue == null) continue
+          const groupValue = rawGroupValue as Record<string, unknown>
           const spec = POLICY_GROUPS[groupName as PolicyGroupName]
           const restored: Record<string, unknown> = {}
           for (const field of spec.accounts) {

@@ -174,7 +174,7 @@ export function registerDonationMembershipTools(server: ToolRegister): void {
         { tenantId, sessionLabel: args.sessionLabel ?? 'system' },
       )
       const id = asId(data.id) ?? ''
-      registerCreated({ kind: 'fund', id, label: String(args.name), tenantId })
+      registerCreated({ kind: 'fixture', id, label: `fund:${args.name}`, tenantId })
       return ok('create_fund', { fund: summarizeFund(data), id })
     },
   )
@@ -788,6 +788,83 @@ export function registerDonationMembershipTools(server: ToolRegister): void {
         query: { tenant: tenantId, days: args.days ?? 30 },
       })
       return ok('list_expiring_members', { result: data })
+    },
+  )
+
+  /* ── list_fixed_assets ───────────────────────────────────────────── */
+  server(
+    {
+      name: 'list_fixed_assets',
+      title: 'List fixed assets',
+      description:
+        'List fixed-asset register rows for an organization (posting side effect of capitalised in-kind donations and asset purchases).',
+      inputSchema: {
+        tenantId: z.union([z.string(), z.number()]),
+        limit: z.number().int().min(1).max(500).optional(),
+      },
+      readOnly: true,
+    },
+    async (args): Promise<ToolResponse<Record<string, unknown>>> => {
+      await ensureSystemSession()
+      const tenantId = requireId(args.tenantId, 'tenantId')
+      const docs = await api.find<Record<string, unknown>>(
+        'fixed-assets',
+        { tenant: { equals: tenantId } },
+        { tenantId, limit: args.limit ?? 200 },
+      )
+      return ok('list_fixed_assets', {
+        assets: docs.map((doc) => ({
+          id: asId(doc.id),
+          code: doc.code ?? null,
+          name: doc.name ?? null,
+          category: doc.category ?? null,
+          purchaseDate: doc.purchaseDate ?? null,
+          purchaseCost: doc.purchaseCost ?? null,
+          salvageValue: doc.salvageValue ?? null,
+          usefulLifeYears: doc.usefulLifeYears ?? null,
+          status: doc.status ?? null,
+          tenantId: asId(asRecord(doc.tenant).id ?? doc.tenant),
+        })),
+        count: docs.length,
+      })
+    },
+  )
+
+  /* ── list_stock_movements ────────────────────────────────────────── */
+  server(
+    {
+      name: 'list_stock_movements',
+      title: 'List stock movements',
+      description:
+        'List stock-movement (inventory ledger) rows for an organization, including donated inventory received.',
+      inputSchema: {
+        tenantId: z.union([z.string(), z.number()]),
+        limit: z.number().int().min(1).max(500).optional(),
+      },
+      readOnly: true,
+    },
+    async (args): Promise<ToolResponse<Record<string, unknown>>> => {
+      await ensureSystemSession()
+      const tenantId = requireId(args.tenantId, 'tenantId')
+      const docs = await api.find<Record<string, unknown>>(
+        'stock-movements',
+        { tenant: { equals: tenantId } },
+        { tenantId, limit: args.limit ?? 200 },
+      )
+      return ok('list_stock_movements', {
+        movements: docs.map((doc) => ({
+          id: asId(doc.id),
+          itemId: asId(asRecord(doc.item).id ?? doc.item),
+          docId: asId(asRecord(doc.doc).id ?? doc.doc),
+          date: doc.date ?? null,
+          qtyIn: doc.qtyIn ?? null,
+          qtyOut: doc.qtyOut ?? null,
+          unitCost: doc.unitCost ?? null,
+          location: doc.location ?? null,
+          tenantId: asId(asRecord(doc.tenant).id ?? doc.tenant),
+        })),
+        count: docs.length,
+      })
     },
   )
 
