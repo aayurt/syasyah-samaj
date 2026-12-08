@@ -1,0 +1,299 @@
+[34m>>[0m Cleaning stale .next build output...
+[34m>>[0m Building Next.js app locally...
+[34m>>[0m local: env DATABASE_URI=postgresql://nepse:nepse_dev@82.165.181.153:5432/syasha NODE_OPTIONS=--max_old_space_size=3072 pnpm run build
+
+> syasyah-samaj@1.0.0 build /Users/aayurtshrestha/Projects/supreme/syasyah-samaj
+> cross-env NODE_OPTIONS=--no-deprecation next build
+
+   ▲ Next.js 15.5.12
+   - Environments: .env.local, .env
+
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully in 33.2s
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+2026-12-08T05:08:54.648Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:08:54.648Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:08:54.649Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:08:54.682Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:08:54.682Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:08:54.682Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:08:54.684Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:08:54.684Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:08:54.685Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:08:55.355Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:08:55.355Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:08:55.356Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:08:55.355Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:08:55.356Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:08:55.356Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+   Generating static pages (0/51) ...
+(node:30689) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+   Generating static pages (12/51) 
+2026-12-08T05:09:01.941Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:09:01.941Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:09:01.941Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:09:01.950Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:09:01.950Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:09:01.951Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async n (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:2:8506) {
+  description: "Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async n (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:2:8506) {
+  description: "Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async n (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:2:8506) {
+  description: "Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+2026-12-08T05:09:02.170Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:09:02.170Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:09:02.170Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+   Generating static pages (25/51) 
+   Generating static pages (38/51) 
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async o (.next/server/app/[locale]/(frontend)/portal/page.js:1:9473) {
+  description: "Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async o (.next/server/app/[locale]/(frontend)/portal/page.js:1:9473) {
+  description: "Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async o (.next/server/app/[locale]/(frontend)/portal/page.js:1:9473) {
+  description: "Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+ ✓ Generating static pages (51/51)
+   Finalizing page optimization ...
+   Collecting build traces ...
+
+Route (app)                                 Size  First Load JS  Revalidate  Expire
+┌ ○ /_not-found                             1 kB         105 kB
+├ ● /[locale]                              155 B         254 kB
+├   ├ /en
+├   ├ /ne
+├   └ /new
+├ ● /[locale]/[slug]                       155 B         254 kB
+├ ● /[locale]/app                        1.02 kB         109 kB
+├   ├ /en/app
+├   ├ /ne/app
+├   └ /new/app
+├ ● /[locale]/archives                   3.16 kB         119 kB
+├   ├ /en/archives
+├   ├ /ne/archives
+├   └ /new/archives
+├ ƒ /[locale]/chat/[id]                  3.49 kB         143 kB
+├ ● /[locale]/events                     2.88 kB         122 kB
+├   ├ /en/events
+├   ├ /ne/events
+├   └ /new/events
+├ ● /[locale]/events/[slug]                371 B         188 kB
+├ ƒ /[locale]/ilaka/[slug]               3.16 kB         119 kB
+├ ● /[locale]/ilakas                     2.87 kB         122 kB
+├   ├ /en/ilakas
+├   ├ /ne/ilakas
+├   └ /new/ilakas
+├ ● /[locale]/ilakas/[slug]              3.36 kB         123 kB
+├ ● /[locale]/login                      6.52 kB         128 kB
+├   ├ /en/login
+├   ├ /ne/login
+├   └ /new/login
+├ ● /[locale]/map                        1.36 kB         105 kB
+├   ├ /en/map
+├   ├ /ne/map
+├   └ /new/map
+├ ● /[locale]/members                      173 B         108 kB
+├   ├ /en/members
+├   ├ /ne/members
+├   └ /new/members
+├ ƒ /[locale]/members/[id]               2.49 kB         142 kB
+├ ● /[locale]/portal                     2.51 kB         145 kB
+├   ├ /en/portal
+├   ├ /ne/portal
+├   └ /new/portal
+├ ● /[locale]/portal/coordinator           173 B         108 kB
+├   ├ /en/portal/coordinator
+├   ├ /ne/portal/coordinator
+├   └ /new/portal/coordinator
+├ ● /[locale]/posts                        329 B         127 kB         10m      1y
+├   ├ /en/posts                                                         10m      1y
+├   ├ /ne/posts                                                         10m      1y
+├   └ /new/posts                                                        10m      1y
+├ ● /[locale]/posts/[slug]                 367 B         188 kB
+├ ● /[locale]/posts/page/[pageNumber]      328 B         127 kB
+├ ● /[locale]/search                     6.21 kB         126 kB
+├   ├ /en/search
+├   ├ /ne/search
+├   └ /new/search
+├ ● /[locale]/select-company             2.59 kB         123 kB
+├   ├ /en/select-company
+├   ├ /ne/select-company
+├   └ /new/select-company
+├ ● /[locale]/setup                      3.87 kB         124 kB
+├   ├ /en/setup
+├   ├ /ne/setup
+├   └ /new/setup
+├ ƒ /admin/[[...segments]]                 166 B         802 kB
+├ ƒ /admin/forgot                        3.12 kB         173 kB
+├ ƒ /admin/reset-password                3.94 kB         132 kB
+├ ƒ /admin/signup                        2.97 kB         172 kB
+├ ƒ /api/[...slug]                         176 B         104 kB
+├ ƒ /api/auth/[...all]                     149 B         104 kB
+├ ƒ /api/graphql                           149 B         104 kB
+├ ƒ /api/graphql-playground                176 B         104 kB
+├ ƒ /api/sync                              149 B         104 kB
+├ ƒ /api/tenants/by-slug/[slug]            149 B         104 kB
+├ ƒ /app                                   149 B         104 kB
+└ ƒ /app/[...path]                         149 B         104 kB
++ First Load JS shared by all             104 kB
+  ├ chunks/40b28aa9-cd8706d97cef6970.js  54.2 kB
+  ├ chunks/6481-dfea9fbcc84383a7.js      46.3 kB
+  └ other shared chunks (total)          3.47 kB
+
+
+ƒ Middleware                               47 kB
+
+○  (Static)   prerendered as static content
+●  (SSG)      prerendered as static HTML (uses generateStaticParams)
+ƒ  (Dynamic)  server-rendered on demand
+
+
+> syasyah-samaj@1.0.0 postbuild /Users/aayurtshrestha/Projects/supreme/syasyah-samaj
+> next-sitemap --config next-sitemap.config.cjs
+
+✨ [next-sitemap] Loading next-sitemap config: file:///Users/aayurtshrestha/Projects/supreme/syasyah-samaj/next-sitemap.config.cjs
+✅ [next-sitemap] Generation completed
+┌───────────────┬────────┐
+│ (index)       │ Values │
+├───────────────┼────────┤
+│ indexSitemaps │ 1      │
+│ sitemaps      │ 0      │
+└───────────────┴────────┘
+-----------------------------------------------------
+ SITEMAP INDICES 
+-----------------------------------------------------
+
+   ○ https://sysyah.local/sitemap.xml
+
+
+[34m>>[0m Building billing SPA locally... (base /app/ for the hosted deploy)
+[34m>>[0m local: env PATH=/Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/node_modules/.bin:/Users/aayurtshrestha/.bun/bin:/Users/aayurtshrestha/.antigravity-ide/antigravity-ide/bin:/Users/aayurtshrestha/.local/bin:/Users/aayurtshrestha/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/Users/aayurtshrestha/Library/Python/3.9/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:/Users/aayurtshrestha/.opencode/bin:/Users/aayurtshrestha/.openagents/nodejs/bin:/Users/aayurtshrestha/.openagents/nodejs/bin:/Users/aayurtshrestha/.openagents/nodejs/node_modules/.bin:/Users/aayurtshrestha/.antigravity/antigravity/bin:/Users/aayurtshrestha/Library/pnpm:/Users/aayurtshrestha/.opencode/bin:/Users/aayurtshrestha/.local/bin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/pkg/env/global/bin:/opt/homebrew/bin:/Users/aayurtshrestha/.cargo/bin:/Users/aayurtshrestha/.lmstudio/bin pnpm --dir apps/billing build
+
+> @afno/billing@0.1.0 build /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing
+> tsc --noEmit && vite build
+
+vite v6.4.5 building for production...
+transforming...
+✓ 2620 modules transformed.
+rendering chunks...
+[plugin vite:reporter] 
+(!) /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/api.ts is dynamically imported by /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/tenant.tsx but also statically imported by /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/App.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/AIImportTransactionsModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/AIWorkspaceModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/AccountFormModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/AccountGroupModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/CoaSetupModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/CommandPalette.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ConflictDrawer.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ConflictResolutionModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ConsolidatedBranchComparison.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ConsolidatedSourceAccounts.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ConsolidatedStatementReport.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ConsolidatedTrialBalanceTable.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/DataStatus.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/LedgerModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/OutstandingInvoices.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/PrintVoucher.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ReportCharts.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/ReportLayout.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/SyncStatus.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/TransactionLine.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/TransfersImportModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/VoucherViewModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/features/accounting/coa/components/AccountDetailsDrawer.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/features/accounting/coa/lib/useAccountDirectory.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/features/accounting/coa/lib/useAccountTaxonomy.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/features/company/components/CreateCompanyModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/features/company/hooks/useCompanyContext.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/features/company/services/companyService.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/hooks/useConsolidatedStatement.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/hooks/useConsolidatedTrialBalance.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/ai/entityImport.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/calendar.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/companyConfiguration.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/dataOps.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/excel/companyBooks.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/fiscalYear.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/importExport.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/pdf.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/prewarm.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/setup.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/tenant.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/transfersImport.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/useCachedGlobals.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/useCachedList.ts, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/AI.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/AccountMappings.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Accounts.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Aging.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/AuditLog.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/BankReconciliation.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/CashFlowStatement.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/ChartOfAccounts/tabs/AccountsTab.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Dashboard.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/DataManagement.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Daybooks.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/ExpenseClaims.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/FixedAssets.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/GeneralLedger.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Items.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Journal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Members.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/MembershipTypes.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Parties.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Payables.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Payroll.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/PayrollBatch.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/PayrollGroups.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/PayrollRegisters.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/PayrollReports.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/PayrollSettings.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/PayrollSettingsPage.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Posting.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Receivables.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/RecentActivity.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/RecurringBilling.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Settings.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupOpeningBalances.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupWizard.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupWizard/components/SeedTableStep.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/TaxReconciliation.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/TaxSummary.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/TaxablePurchasesPerSupplier.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/TaxableSalesPerCustomer.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/TransactionHealth.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Transfers.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/TrialBalance.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/VoucherForm.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Vouchers.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/BalanceSheet.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/BankStatement.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/CashStatement.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/ConsolidatedTrialBalance.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/DepreciationSchedule.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/DonationSummary.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/ExpenseCategory.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/FixedAssetSummary.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/IncomeCategory.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/InventoryValuation.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/LowStockSummary.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/MembershipFeeCollection.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/PartyStatement.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/ProfitLoss.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/PurchaseReport.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/SalesReport.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/StockQuantity.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/TaxPurchase.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/TaxSales.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/reports/VatRegister.tsx, dynamic import will not move module into another chunk.
+
+[plugin vite:reporter] 
+(!) /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/lib/dataOps.ts is dynamically imported by /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupWizard/components/SetupBoard.tsx but also statically imported by /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/App.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/components/CoaSetupModal.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/Accounts.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/DataManagement.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupWizard.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupWizard/components/SeedTableStep.tsx, /Users/aayurtshrestha/Projects/supreme/syasyah-samaj/apps/billing/src/pages/SetupWizard/components/SetupBoard.tsx, dynamic import will not move module into another chunk.
+
+computing gzip size...
+dist/index.html                                               0.66 kB │ gzip:   0.33 kB
+dist/assets/inter-vietnamese-400-normal-DMkecbls.woff2        4.97 kB
+dist/assets/inter-vietnamese-600-normal-Cc8MFFhd.woff2        5.10 kB
+dist/assets/inter-vietnamese-700-normal-DlLaEgI2.woff2        5.10 kB
+dist/assets/inter-vietnamese-500-normal-DOriooB6.woff2        5.11 kB
+dist/assets/inter-greek-ext-400-normal-DGGRlc-M.woff2         5.26 kB
+dist/assets/inter-greek-ext-500-normal-C4iEst2y.woff2         5.43 kB
+dist/assets/inter-greek-ext-600-normal-DRtmH8MT.woff2         5.43 kB
+dist/assets/inter-greek-ext-700-normal-qfdV9bQt.woff2         5.44 kB
+dist/assets/inter-vietnamese-400-normal-Bbgyi5SW.woff         6.50 kB
+dist/assets/inter-vietnamese-500-normal-mJboJaSs.woff         6.60 kB
+dist/assets/inter-vietnamese-700-normal-BZaoP0fm.woff         6.63 kB
+dist/assets/inter-vietnamese-600-normal-BuLX-rYi.woff         6.64 kB
+dist/assets/inter-greek-ext-400-normal-KugGGMne.woff          7.06 kB
+dist/assets/inter-greek-ext-500-normal-2j5mBUwD.woff          7.19 kB
+dist/assets/inter-greek-ext-600-normal-B8X0CLgF.woff          7.21 kB
+dist/assets/inter-greek-ext-700-normal-BoQ6DsYi.woff          7.22 kB
+dist/assets/inter-cyrillic-400-normal-obahsSVq.woff2          7.71 kB
+dist/assets/inter-greek-400-normal-B4URO6DV.woff2             7.78 kB
+dist/assets/inter-cyrillic-500-normal-BasfLYem.woff2          7.90 kB
+dist/assets/inter-cyrillic-700-normal-CjBOestx.woff2          7.90 kB
+dist/assets/inter-greek-500-normal-BIZE56-Y.woff2             7.92 kB
+dist/assets/inter-greek-700-normal-C3JjAnD8.woff2             7.92 kB
+dist/assets/inter-greek-600-normal-plRanbMR.woff2             7.94 kB
+dist/assets/inter-cyrillic-600-normal-CWCymEST.woff2          7.97 kB
+dist/assets/inter-cyrillic-400-normal-HOLc17fK.woff           9.78 kB
+dist/assets/inter-cyrillic-700-normal-DrXBdSj3.woff           9.91 kB
+dist/assets/inter-greek-400-normal-q2sYcFCs.woff              9.92 kB
+dist/assets/inter-cyrillic-600-normal-4D_pXhcN.woff           9.94 kB
+dist/assets/inter-cyrillic-500-normal-CxZf_p3X.woff           9.94 kB
+dist/assets/inter-greek-500-normal-Xzm54t5V.woff              9.98 kB
+dist/assets/inter-greek-700-normal-BUv2fZ6O.woff              9.98 kB
+dist/assets/inter-greek-600-normal-BZpKdvQh.woff             10.03 kB
+dist/assets/inter-cyrillic-ext-400-normal-BQZuk6qB.woff2     10.23 kB
+dist/assets/inter-cyrillic-ext-500-normal-B0yAr1jD.woff2     10.43 kB
+dist/assets/inter-cyrillic-ext-600-normal-Dfes3d0z.woff2     10.48 kB
+dist/assets/inter-cyrillic-ext-700-normal-BjwYoWNd.woff2     10.50 kB
+dist/assets/inter-cyrillic-ext-400-normal-DQukG94-.woff      13.34 kB
+dist/assets/inter-cyrillic-ext-700-normal-LO58E6JB.woff      13.41 kB
+dist/assets/inter-cyrillic-ext-500-normal-BmqWE9Dz.woff      13.45 kB
+dist/assets/inter-cyrillic-ext-600-normal-Bcila6Z-.woff      13.46 kB
+dist/assets/inter-latin-400-normal-C38fXH4l.woff2            23.66 kB
+dist/assets/inter-latin-500-normal-Cerq10X2.woff2            24.27 kB
+dist/assets/inter-latin-700-normal-Yt3aPRUw.woff2            24.36 kB
+dist/assets/inter-latin-600-normal-LgqL8muc.woff2            24.45 kB
+dist/assets/inter-latin-400-normal-CyCys3Eg.woff             30.70 kB
+dist/assets/inter-latin-600-normal-CiBQ2DWP.woff             31.26 kB
+dist/assets/inter-latin-500-normal-BL9OpVg8.woff             31.28 kB
+dist/assets/inter-latin-700-normal-BLAVimhd.woff             31.32 kB
+dist/assets/inter-latin-ext-400-normal-C1nco2VV.woff2        35.00 kB
+dist/assets/inter-latin-ext-500-normal-CV4jyFjo.woff2        36.02 kB
+dist/assets/inter-latin-ext-700-normal-Ca8adRJv.woff2        36.24 kB
+dist/assets/inter-latin-ext-600-normal-D2bJ5OIk.woff2        36.26 kB
+dist/assets/inter-latin-ext-400-normal-77YHD8bZ.woff         47.56 kB
+dist/assets/inter-latin-ext-500-normal-BxGbmqWO.woff         48.49 kB
+dist/assets/inter-latin-ext-700-normal-TidjK2hL.woff         48.63 kB
+dist/assets/inter-latin-ext-600-normal-CIVaiw4L.woff         48.67 kB
+dist/assets/vendor-B6Tg1UWr.css                               9.55 kB │ gzip:   1.25 kB
+dist/assets/index-DBGvZAyt.css                               99.32 kB │ gzip:  16.31 kB
+dist/assets/browserSqlite-XDA_1XHN.js                         1.26 kB │ gzip:   0.70 kB │ map:     5.95 kB
+dist/assets/CoaModulePage-CptrapAo.js                        45.33 kB │ gzip:  12.32 kB │ map:   139.99 kB
+dist/assets/vendor-company-Dx_4jD5i.js                      305.28 kB │ gzip:  80.05 kB │ map:   649.59 kB
+dist/assets/index-3hb3cDOh.js                             1,553.71 kB │ gzip: 340.70 kB │ map: 4,306.99 kB
+dist/assets/vendor-DFlTSdAX.js                            2,204.53 kB │ gzip: 655.37 kB │ map: 7,337.74 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 5.54s
+[32mOK[0m Local build passed.
+[34m>>[0m Git mode: committing + pushing branch 'main'...
+[34m>>[0m local: git -C /Users/aayurtshrestha/Projects/supreme/syasyah-samaj add -A

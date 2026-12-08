@@ -1,0 +1,137 @@
+[34m>>[0m Cleaning stale .next build output...
+[34m>>[0m Building Next.js app locally...
+[34m>>[0m local: env NODE_OPTIONS=--max_old_space_size=3072 pnpm run build
+
+> syasyah-samaj@1.0.0 build /Users/aayurtshrestha/Projects/supreme/syasyah-samaj
+> cross-env NODE_OPTIONS=--no-deprecation next build
+
+   ▲ Next.js 15.5.12
+   - Environments: .env.local, .env
+
+   Creating an optimized production build ...
+Browserslist: browsers data (caniuse-lite) is 11 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+ ✓ Compiled successfully in 34.0s
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+2026-12-08T05:07:27.069Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:27.070Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:27.070Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:07:27.072Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:27.072Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:27.072Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:07:27.072Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:27.073Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:27.073Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:07:27.095Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:27.095Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:27.095Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+2026-12-08T05:07:27.117Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:27.117Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:27.118Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+   Generating static pages (0/51) ...
+(node:30058) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+2026-12-08T05:07:31.517Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:31.517Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:31.517Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async n (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:2:8506) {
+  description: "Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async n (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:2:8506) {
+  description: "Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async n (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:2:8506) {
+  description: "Route /[locale]/portal/coordinator couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+   Generating static pages (12/51) 
+2026-12-08T05:07:31.582Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:31.582Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:31.583Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+   Generating static pages (25/51) 
+2026-12-08T05:07:31.635Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET should be at least 32 characters long for adequate security. Generate one with `npx @better-auth/cli secret` or `openssl rand -base64 32`.
+2026-12-08T05:07:31.635Z WARN [Better Auth]: [better-auth] Warning: your BETTER_AUTH_SECRET appears low-entropy. Use a randomly generated secret for production.
+2026-12-08T05:07:31.636Z WARN [Better Auth]: Social provider apple is missing clientId or clientSecret
+Error occurred prerendering page "/en/map". Read more: https://nextjs.org/docs/messages/prerender-error
+Error: Failed query: select "tenants"."id", "tenants"."code", "tenants"."pan", "tenants"."parent_id", "tenants"."type", "tenants"."active", "tenants"."allow_sub_companies", "tenants"."is_non_profit", "tenants"."vat_enabled", "tenants"."configuration_organisation_type", "tenants"."configuration_modules_sales", "tenants"."configuration_modules_purchases", "tenants"."configuration_modules_inventory", "tenants"."configuration_modules_fixed_assets", "tenants"."configuration_modules_expenses", "tenants"."configuration_modules_bank_reconciliation", "tenants"."configuration_modules_payroll", "tenants"."configuration_modules_membership", "tenants"."configuration_modules_donations", "tenants"."configuration_modules_grants", "tenants"."configuration_modules_project_accounting", "tenants"."configuration_modules_cost_centres", "tenants"."configuration_modules_departments", "tenants"."configuration_transactions_sales_quote", "tenants"."configuration_transactions_sales_order", "tenants"."configuration_transactions_sales_invoice", "tenants"."configuration_transactions_credit_note", "tenants"."configuration_transactions_purchase_order", "tenants"."configuration_transactions_purchase_invoice", "tenants"."configuration_transactions_debit_note", "tenants"."configuration_transactions_receipt_voucher", "tenants"."configuration_transactions_payment_voucher", "tenants"."configuration_transactions_journal_voucher", "tenants"."configuration_transactions_contra", "tenants"."configuration_transactions_petty_cash_voucher", "tenants"."configuration_transactions_grn", "tenants"."configuration_transactions_delivery_challan", "tenants"."configuration_transactions_membership_receipt", "tenants"."configuration_transactions_donation_receipt", "tenants"."configuration_transactions_contra_voucher", "tenants"."configuration_role_permissions", "tenants"."configuration_approval_rules_expense_claims_require_approval", "tenants"."configuration_approval_rules_expense_claims_threshold", "tenants"."configuration_navigation", "tenants"."configuration_config_preset", "tenants"."configuration_config_version", "tenants"."configuration_config_updated_at", "tenants"."configuration_config_updated_by", "tenants"."cover_image_id", "tenants"."enabled", "tenants"."contact_info_phone", "tenants"."contact_info_email", "tenants"."domain", "tenants"."slug", "tenants"."allow_public_read", "tenants"."account_groups_configured", "tenants"."chart_of_accounts_configured", "tenants"."fiscal_year_configured", "tenants"."location_address", "tenants"."location_map_url", "tenants"."location_latitude", "tenants"."location_longitude", "tenants"."updated_at", "tenants"."created_at", "tenants_gallery"."data" as "gallery", "tenants__locales"."data" as "_locales" from "tenants" "tenants" left join lateral (select coalesce(json_agg(json_build_array("tenants_gallery"."_order", "tenants_gallery"."id", "tenants_gallery"."image_id") order by "tenants_gallery"."_order" asc), '[]'::json) as "data" from (select * from "tenants_gallery" "tenants_gallery" where "tenants_gallery"."_parent_id" = "tenants"."id" order by "tenants_gallery"."_order" asc) "tenants_gallery") "tenants_gallery" on true left join lateral (select coalesce(json_agg(json_build_array("tenants__locales"."name", "tenants__locales"."description", "tenants__locales"."_locale")), '[]'::json) as "data" from "tenants_locales" "tenants__locales" where "tenants__locales"."_parent_id" = "tenants"."id") "tenants__locales" on true order by "tenants"."created_at" desc limit $1
+params: 100
+    at iV.queryWithCache (.next/server/chunks/3754.js:868:20009)
+    at async (.next/server/chunks/3754.js:868:23097)
+    at async dZ (.next/server/chunks/3754.js:836:1334)
+    at async x (.next/server/chunks/3754.js:560:25620)
+    at async j (.next/server/app/[locale]/(frontend)/map/page.js:1:1421) {
+  query: `select "tenants"."id", "tenants"."code", "tenants"."pan", "tenants"."parent_id", "tenants"."type", "tenants"."active", "tenants"."allow_sub_companies", "tenants"."is_non_profit", "tenants"."vat_enabled", "tenants"."configuration_organisation_type", "tenants"."configuration_modules_sales", "tenants"."configuration_modules_purchases", "tenants"."configuration_modules_inventory", "tenants"."configuration_modules_fixed_assets", "tenants"."configuration_modules_expenses", "tenants"."configuration_modules_bank_reconciliation", "tenants"."configuration_modules_payroll", "tenants"."configuration_modules_membership", "tenants"."configuration_modules_donations", "tenants"."configuration_modules_grants", "tenants"."configuration_modules_project_accounting", "tenants"."configuration_modules_cost_centres", "tenants"."configuration_modules_departments", "tenants"."configuration_transactions_sales_quote", "tenants"."configuration_transactions_sales_order", "tenants"."configuration_transactions_sales_invoice", "tenants"."configuration_transactions_credit_note", "tenants"."configuration_transactions_purchase_order", "tenants"."configuration_transactions_purchase_invoice", "tenants"."configuration_transactions_debit_note", "tenants"."configuration_transactions_receipt_voucher", "tenants"."configuration_transactions_payment_voucher", "tenants"."configuration_transactions_journal_voucher", "tenants"."configuration_transactions_contra", "tenants"."configuration_transactions_petty_cash_voucher", "tenants"."configuration_transactions_grn", "tenants"."configuration_transactions_delivery_challan", "tenants"."configuration_transactions_membership_receipt", "tenants"."configuration_transactions_donation_receipt", "tenants"."configuration_transactions_contra_voucher", "tenants"."configuration_role_permissions", "tenants"."configuration_approval_rules_expense_claims_require_approval", "tenants"."configuration_approval_rules_expense_claims_threshold", "tenants"."configuration_navigation", "tenants"."configuration_config_preset", "tenants"."configuration_config_version", "tenants"."configuration_config_updated_at", "tenants"."configuration_config_updated_by", "tenants"."cover_image_id", "tenants"."enabled", "tenants"."contact_info_phone", "tenants"."contact_info_email", "tenants"."domain", "tenants"."slug", "tenants"."allow_public_read", "tenants"."account_groups_configured", "tenants"."chart_of_accounts_configured", "tenants"."fiscal_year_configured", "tenants"."location_address", "tenants"."location_map_url", "tenants"."location_latitude", "tenants"."location_longitude", "tenants"."updated_at", "tenants"."created_at", "tenants_gallery"."data" as "gallery", "tenants__locales"."data" as "_locales" from "tenants" "tenants" left join lateral (select coalesce(json_agg(json_build_array("tenants_gallery"."_order", "tenants_gallery"."id", "tenants_gallery"."image_id") order by "tenants_gallery"."_order" asc), '[]'::json) as "data" from (select * from "tenants_gallery" "tenants_gallery" where "tenants_gallery"."_parent_id" = "tenants"."id" order by "tenants_gallery"."_order" asc) "tenants_gallery") "tenants_gallery" on true left join lateral (select coalesce(json_agg(json_build_array("tenants__locales"."name", "tenants__locales"."description", "tenants__locales"."_locale")), '[]'::json) as "data" from "tenants_locales" "tenants__locales" where "tenants__locales"."_parent_id" = "tenants"."id") "tenants__locales" on true order by "tenants"."created_at" desc limit $1`,
+  params: [Array],
+  digest: '322579205',
+  [cause]: error: column tenants.configuration_organisation_type does not exist
+      at <unknown> (.next/server/chunks/3754.js:792:82280)
+      at async (.next/server/chunks/3754.js:868:23306)
+      at async iV.queryWithCache (.next/server/chunks/3754.js:868:19984)
+      at async (.next/server/chunks/3754.js:868:23097)
+      at async dZ (.next/server/chunks/3754.js:836:1334)
+      at async x (.next/server/chunks/3754.js:560:25620)
+      at async j (.next/server/app/[locale]/(frontend)/map/page.js:1:1421) {
+    length: 138,
+    severity: 'ERROR',
+    code: '42703',
+    detail: undefined,
+    hint: undefined,
+    position: '205',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'parse_relation.c',
+    line: '3859',
+    routine: 'errorMissingColumn'
+  }
+}
+Export encountered an error on /[locale]/(frontend)/map/page: /en/map, exiting the build.
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async o (.next/server/app/[locale]/(frontend)/portal/page.js:1:9473) {
+  description: "Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async o (.next/server/app/[locale]/(frontend)/portal/page.js:1:9473) {
+  description: "Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+[auth] Failed to read session: Error: Dynamic server usage: Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error
+    at s (.next/server/chunks/5401.js:19:37857)
+    at m (.next/server/chunks/2948.js:1:13314)
+    at i (.next/server/app/[locale]/(frontend)/portal/coordinator/page.js:1:2669)
+    at async o (.next/server/app/[locale]/(frontend)/portal/page.js:1:9473) {
+  description: "Route /[locale]/portal couldn't be rendered statically because it used `headers`. See more info here: https://nextjs.org/docs/messages/dynamic-server-error",
+  digest: 'DYNAMIC_SERVER_USAGE'
+}
+ ⨯ Next.js build worker exited with code: 1 and signal: null
+ ELIFECYCLE  Command failed with exit code 1.
+[31mERROR[0m local command failed: env NODE_OPTIONS=--max_old_space_size=3072 pnpm run build
