@@ -245,7 +245,7 @@ describe('SidebarCustomizer', () => {
     await waitFor(() => {
       const reports = lastPreview(onPreview).sections.find((section) => section.id === 'reports')
       expect(reports?.hidden).toBe(true)
-      expect(reports?.items.length).toBe(8)
+      expect(reports?.items.length).toBe(10)
     })
   })
 

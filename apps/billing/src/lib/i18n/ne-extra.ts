@@ -21,6 +21,7 @@ import { nePartPayroll } from './ne-parts/payroll'
 import { nePartCoa } from './ne-parts/coa'
 import { nePartOps } from './ne-parts/ops'
 import { nePartMisc2 } from './ne-parts/misc2'
+import { nePartDonationMembership } from './ne-parts/donationMembership'
 
 export const neExtra: Record<string, string> = {
   ...nePartReports,
@@ -28,6 +29,7 @@ export const neExtra: Record<string, string> = {
   ...nePartCoa,
   ...nePartOps,
   ...nePartMisc2,
+  ...nePartDonationMembership,
   // ── settings (Settings page cards, org profile, permissions) ──
   'settings.switchOrganisation': 'संस्था परिवर्तन',
   'settings.switchOrganisationHint': 'अभिभावक कम्पनी वा त्यसको उप-कम्पनी छान्नुहोस्।',

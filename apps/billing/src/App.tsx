@@ -35,6 +35,24 @@ import AuditLog from './pages/AuditLog'
 import Transfers from './pages/Transfers'
 import Members from './pages/Members'
 import MembershipTypes from './pages/MembershipTypes'
+import Donations from './pages/Donations'
+import DonorManagement from './pages/DonorManagement'
+import DonationForm from './pages/DonationForm'
+import DonationDetail from './pages/DonationDetail'
+import DonationReceipt from './pages/DonationReceipt'
+import DonationReports from './pages/reports/DonationReports'
+import Funds from './pages/Funds'
+import FundLedger from './pages/FundLedger'
+import FundUtilization from './pages/FundUtilization'
+import MembershipDashboard from './pages/MembershipDashboard'
+import MemberRegister from './pages/MemberRegister'
+import MemberProfile from './pages/MemberProfile'
+import MembershipCategories from './pages/MembershipCategories'
+import FeeConfiguration from './pages/FeeConfiguration'
+import MembershipForm from './pages/MembershipForm'
+import MembershipTransactions from './pages/MembershipTransactions'
+import MembershipReceipt from './pages/MembershipReceipt'
+import MembershipReports from './pages/reports/MembershipReports'
 const CompanySelectionPage = React.lazy(() => import('./features/company/pages/CompanySelectionPage').then(m => ({ default: m.CompanySelectionPage })))
 const CompanyProvider = React.lazy(() => import('./features/company/context/CompanyProvider').then(m => ({ default: m.CompanyProvider })))
 import RecurringBilling from './pages/RecurringBilling'
@@ -707,6 +725,26 @@ function Shell({ email }: { email: string }) {
             <Route path="/fixed-assets" element={<FixedAssets />} />
             <Route path="/members" element={<Members />} />
             <Route path="/membership-types" element={<MembershipTypes />} />
+            {features.donations && <Route path="/donations" element={<ErrorBoundary><Donations /></ErrorBoundary>} />}
+            {features.donations && <Route path="/donations/new" element={<ErrorBoundary><DonationForm /></ErrorBoundary>} />}
+            {features.donations && <Route path="/donations/:id" element={<ErrorBoundary><DonationDetail /></ErrorBoundary>} />}
+            {features.donations && <Route path="/donations/:id/receipt" element={<ErrorBoundary><DonationReceipt /></ErrorBoundary>} />}
+            {features.donations && <Route path="/donors" element={<ErrorBoundary><DonorManagement /></ErrorBoundary>} />}
+            {features.donations && <Route path="/funds" element={<ErrorBoundary><Funds /></ErrorBoundary>} />}
+            {features.donations && <Route path="/funds/:id/ledger" element={<ErrorBoundary><FundLedger /></ErrorBoundary>} />}
+            {features.donations && <Route path="/funds/:id/utilize" element={<ErrorBoundary><FundUtilization /></ErrorBoundary>} />}
+            {features.donations && <Route path="/reports/donations" element={<ErrorBoundary><DonationReports /></ErrorBoundary>} />}
+            {features.membership && <Route path="/membership" element={<ErrorBoundary><MembershipDashboard /></ErrorBoundary>} />}
+            {features.membership && <Route path="/members/register" element={<ErrorBoundary><MemberRegister /></ErrorBoundary>} />}
+            {features.membership && <Route path="/members/:id" element={<ErrorBoundary><MemberProfile /></ErrorBoundary>} />}
+            {features.membership && <Route path="/members/:id/renew" element={<ErrorBoundary><MembershipForm mode="renewal" /></ErrorBoundary>} />}
+            {features.membership && <Route path="/members/:id/lifetime" element={<ErrorBoundary><MembershipForm mode="lifetime" /></ErrorBoundary>} />}
+            {features.membership && <Route path="/membership/new" element={<ErrorBoundary><MembershipForm mode="new" /></ErrorBoundary>} />}
+            {features.membership && <Route path="/membership/categories" element={<ErrorBoundary><MembershipCategories /></ErrorBoundary>} />}
+            {features.membership && <Route path="/membership/fee-schedules" element={<ErrorBoundary><FeeConfiguration /></ErrorBoundary>} />}
+            {features.membership && <Route path="/membership/transactions" element={<ErrorBoundary><MembershipTransactions /></ErrorBoundary>} />}
+            {features.membership && <Route path="/membership/receipts/:id" element={<ErrorBoundary><MembershipReceipt /></ErrorBoundary>} />}
+            {features.membership && <Route path="/reports/membership" element={<ErrorBoundary><MembershipReports /></ErrorBoundary>} />}
             <Route path="/recurring-billing" element={<RecurringBilling />} />
             <Route path="/expense-claims" element={<ExpenseClaims />} />
             <Route path="/payroll" element={<Payroll />} />
