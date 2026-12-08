@@ -1,16 +1,138 @@
 import { isAdmin } from '@/access/admin'
 import type { CollectionConfig } from 'payload'
+import { ValidationError } from 'payload'
 import { assertCompanyAccess } from '@/utilities/companyConfiguration'
 import { syncMembersFromGoogleSheet } from '@/utilities/syncSheets'
 import {
+  isIllakaUser,
   scopedCreate,
   scopedDelete,
   scopedRead,
   scopedUpdate,
+  userTenantId,
 } from '@/access/tenantScoped'
 import { assignTenant } from '@/utilities/tenantScope'
-import { postDocument } from '@/collections/Documents'
+import {
+  deriveMembershipStatus,
+  parseAdDateString,
+  toAdDateString,
+  validateBsDateString,
+} from '@/utilities/membershipPolicy'
+import {
+  buildMembershipHistory,
+  createMembershipTransaction,
+  findActiveFeeSchedule,
+  loadMembershipCategory,
+  loadMembershipSettings,
+  memberCategoryId,
+  nextRenewalStart,
+  submitMembershipTransaction,
+  approveMembershipTransaction,
+  postMembershipTransaction,
+  type CreateMembershipTransactionInput,
+} from '@/collections/MembershipTransactions/service'
 import { DISTRICTS } from '@/lib/districts'
+
+function todayAd(): string {
+  return toAdDateString(parseAdDateString(new Date().toISOString())!)
+}
+
+async function readBody(req: any): Promise<any> {
+  try {
+    return (await req.json?.()) ?? {}
+  } catch {
+    return {}
+  }
+}
+
+function apiError(message: string, status = 400): Response {
+  return Response.json({ error: message }, { status })
+}
+
+/** Enforce that an illaka user only touches members inside their company. */
+async function assertMemberAccess(payload: any, req: any, member: any): Promise<void> {
+  await assertCompanyAccess(payload, req, {
+    module: 'membership',
+    resource: 'members',
+    action: 'view',
+  })
+  if (isIllakaUser(req.user)) {
+    const own = String(userTenantId(req.user) ?? '')
+    const memberTenant = member?.tenant && typeof member.tenant === 'object' ? member.tenant.id : member?.tenant
+    if (own && String(memberTenant ?? '') !== own) {
+      const err: any = new Error('This member belongs to another company.')
+      err.statusCode = 403
+      throw err
+    }
+  }
+}
+
+/**
+ * Create → submit → approve → post, returning as far as the caller's
+ * permissions and the company approval policy allow.
+ */
+async function chargeMembershipFee(
+  payload: any,
+  req: any,
+  input: CreateMembershipTransactionInput,
+): Promise<{
+  transaction: any
+  document?: any
+  receiptNumber?: string
+  journalEntry?: any
+  pending?: 'submit' | 'approval'
+  duplicate?: boolean
+}> {
+  const created = await createMembershipTransaction(payload, req, input)
+  let tx = created.transaction
+
+  if (tx.status === 'posted') {
+    return {
+      transaction: tx,
+      document: tx.document,
+      receiptNumber: tx.receiptNumber,
+      duplicate: created.duplicate,
+    }
+  }
+  if (tx.status === 'reversed' || tx.status === 'rejected' || tx.status === 'cancelled') {
+    throw new Error(`This membership transaction was already ${tx.status}; create a new one instead.`)
+  }
+
+  if (tx.status === 'draft') {
+    try {
+      tx = await submitMembershipTransaction(payload, req, tx.id)
+    } catch (err: any) {
+      if (Number(err?.statusCode) === 403) return { transaction: tx, pending: 'submit' }
+      throw err
+    }
+  }
+
+  const settings = await loadMembershipSettings(payload)
+  if (settings.membershipApprovalEnabled && tx.status === 'submitted') {
+    try {
+      tx = await approveMembershipTransaction(payload, req, tx.id)
+    } catch (err: any) {
+      if (Number(err?.statusCode) === 403) return { transaction: tx, pending: 'approval' }
+      throw err
+    }
+  }
+
+  // When the policy disables approval an admin may post a submitted transaction
+  // directly; the collection hook allows that transition in /post.
+  const result = await postMembershipTransaction(payload, req, tx.id)
+  return {
+    transaction: result.transaction,
+    document: result.document,
+    receiptNumber: result.receiptNumber,
+    journalEntry: result.journalEntry,
+    duplicate: created.duplicate,
+  }
+}
+
+function txErrorMessage(err: any): string {
+  const ve = err?.data as { errors?: { message?: string }[] } | undefined
+  return ve?.errors?.[0]?.message || err?.message || 'Membership action failed'
+}
 
 export const Members: CollectionConfig = {
   slug: 'members',
@@ -23,6 +145,54 @@ export const Members: CollectionConfig = {
   hooks: {
     beforeValidate: [
       assignTenant,
+      // Normalise the membership master fields: keep the legacy
+      // `membershipType` and the new `membershipCategory` in sync, generate a
+      // stable member code for new members, validate the BS mirror, and derive
+      // the status from the validity window when the caller supplies one.
+      async ({ data, req, operation }) => {
+        if (!data) return data
+        const d = data as Record<string, any>
+        if (d.membershipCategory != null && d.membershipType == null) {
+          d.membershipType = d.membershipCategory
+        }
+        if (d.membershipType != null && d.membershipCategory == null) {
+          d.membershipCategory = d.membershipType
+        }
+        if (d.joinDateBs != null && d.joinDateBs !== '') {
+          try {
+            d.joinDateBs = validateBsDateString(d.joinDateBs, 'join date (BS)')
+          } catch (err) {
+            throw new ValidationError({
+              collection: 'members',
+              errors: [{ message: (err as Error).message, path: 'joinDateBs' }],
+            })
+          }
+        }
+        if (operation === 'create' && !String(d.memberCode ?? '').trim()) {
+          try {
+            const res = (await req.payload.find({
+              collection: 'members',
+              sort: '-id',
+              limit: 1,
+              depth: 0,
+              pagination: false,
+              overrideAccess: true,
+            })) as any
+            const next = Number(res?.docs?.[0]?.id ?? 0) + 1
+            d.memberCode = `MEM-${String(next).padStart(5, '0')}`
+          } catch {
+            /* memberCode stays empty; membership posting will demand one */
+          }
+        }
+        if (d.validFrom && d.validTo && d.membershipStatus !== 'suspended') {
+          d.membershipStatus = deriveMembershipStatus({
+            validFrom: d.validFrom,
+            validTo: d.validTo,
+            currentStatus: d.membershipStatus,
+          })
+        }
+        return data
+      },
       async ({ req, operation }) => {
         await assertCompanyAccess(req.payload, req, {
           module: 'membership',
@@ -44,7 +214,7 @@ export const Members: CollectionConfig = {
   admin: {
     useAsTitle: 'fullName',
     group: 'User Management',
-    defaultColumns: ['fullName', 'email', 'role', 'status', 'user'],
+    defaultColumns: ['fullName', 'memberCode', 'email', 'membershipStatus', 'renewalDate'],
     components: {
       beforeListTable: ['@/components/admin/SyncSheets/index#SyncSheets'],
     },
@@ -71,7 +241,13 @@ export const Members: CollectionConfig = {
         }
       },
     },
-    // P2: pay membership fee → creates membership-receipt + auto-posts
+    /**
+     * Backwards-compatible "pay fee" endpoint.
+     *
+     * Replaces the old raw-SQL receipt insert with the proper transaction
+     * pipeline (create → approve → post). The response shape is unchanged so
+     * the existing billing UI keeps working.
+     */
     {
       path: '/:id/pay-fee',
       method: 'post',
@@ -80,117 +256,280 @@ export const Members: CollectionConfig = {
           return Response.json({ error: 'Unauthorized' }, { status: 401 })
         }
         const id = req.routeParams?.id as string
-        if (!id) {
-          return Response.json({ error: 'Missing member id' }, { status: 400 })
-        }
+        if (!id) return apiError('Missing member id', 400)
+        const body = await readBody(req)
         try {
           const member = (await req.payload.findByID({
             collection: 'members',
             id,
             depth: 0,
+            overrideAccess: true,
           })) as any
-          if (!member) {
-            return Response.json({ error: 'Member not found' }, { status: 404 })
-          }
-          const typeId = member.membershipType as number | null | undefined
-          if (!typeId) {
-            return Response.json(
-              { error: 'Member has no membership type assigned.' },
-              { status: 400 },
-            )
-          }
-          const mtype = (await req.payload.findByID({
-            collection: 'membership-types',
-            id: String(typeId),
-            depth: 0,
-          })) as any
-          if (!mtype) {
-            return Response.json(
-              { error: 'Membership type not found.' },
-              { status: 404 },
-            )
-          }
-          // Use the member's illaka (or C00 if unassigned)
-          const tenant = member.tenant as number | null
-          if (!tenant) {
-            return Response.json(
-              { error: 'Member has no illaka assigned.' },
-              { status: 400 },
-            )
-          }
-          // Get settings for cash/bank account mapping
-          const settings = (await req.payload.findGlobal({
-            slug: 'billing-settings',
-          })) as any
-          // Compute totals
-          const fee = Number(mtype.fee) || 0
-          const now = new Date()
-          const dateStr = now.toISOString().slice(0, 10)
-          const narration = `${mtype.name} membership fee — ${member.fullName}`
+          if (!member) return apiError('Member not found', 404)
+          await assertMemberAccess(req.payload, req, member)
 
-          // Create the membership-receipt document directly via the DB
-          // pool to bypass Payload 3.x local API's inability to flatten
-          // array field data before validation hooks run. The REST API
-          // works but internal payload.create() deadlocks; raw SQL is
-          // the reliable path. Then call postDocument() for the journal
-          // entry + voucher number (which uses payload.findByID and
-          // works fine for reading).
-          const pool = (req.payload.db as any).pool
-          const docInsert = await pool.query(
-            `INSERT INTO documents
-               (doc_type, date, narration, status, tax_rate, net_total,
-                tax_total, gross_total, tenant_id, created_at, updated_at)
-             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), now())
-             RETURNING id`,
-            ['membership-receipt', dateStr, narration, 'draft', 0, fee, 0, fee, tenant],
-          )
-          const docId: number = docInsert.rows[0].id
+          const categoryId = memberCategoryId(member)
+          if (!categoryId) return apiError('Member has no membership type assigned.', 400)
+          const category = await loadMembershipCategory(req.payload as any, categoryId)
+          const tenantId = member.tenant && typeof member.tenant === 'object' ? member.tenant.id : member.tenant
+          if (!tenantId) return apiError('Member has no illaka assigned.', 400)
 
-          // Insert the line item into the Payload array table
-          await pool.query(
-            `INSERT INTO documents_lines
-               (_order, _parent_id, id, description, qty, rate, amount)
-             VALUES (0, $1, $2, $3, $4, $5, $6)`,
-            [
-              docId,
-              `line-${docId}-0`,
-              `${mtype.name} membership fee`,
-              1,
-              fee,
-              fee,
-            ],
-          )
+          const today = todayAd()
+          const feeType =
+            member.lastReceipt || member.validTo || member.renewalDate ? 'renewal' : 'new-registration'
+          const validFrom = nextRenewalStart(member, today)
 
-          // Auto-post the receipt: builds the journal entry (Cash/Bank ←
-          // Membership Fees), assigns the voucher number, and marks the
-          // document posted. Reuses the billing posting engine.
-          const posted = await postDocument(req.payload, docId, {
-            request: req,
+          // Legacy data predates fee schedules: fall back to the category's
+          // configured fee with an explicit, attributed override rather than
+          // failing the payment outright.
+          const schedule = await findActiveFeeSchedule(req.payload as any, {
+            categoryId,
+            tenantId,
+            date: today,
           })
-          // Calculate renewal date from periodMonths
-          const period = mtype.periodMonths || 12
-          const renewal = new Date(now)
-          renewal.setMonth(renewal.getMonth() + period)
-          // Update the member
-          await req.payload.update({
+          const legacyFee = Number((category as any)?.fee) || 0
+          const input: CreateMembershipTransactionInput = {
+            member: id,
+            category: categoryId,
+            feeType,
+            paymentDate: today,
+            validFrom,
+            paymentMethod: String(body?.paymentMethod ?? 'bank'),
+            cashOrBank: body?.cashOrBank ?? null,
+            referenceNo: body?.referenceNo ?? null,
+            narration: `${(category as any)?.name ?? 'Membership'} membership fee — ${member.fullName}`,
+            idempotencyKey: body?.idempotencyKey ?? `member-${id}-${feeType}-${today}`,
+            tenant: tenantId,
+          }
+          if (!schedule && legacyFee > 0) {
+            input.grossFee = legacyFee
+            input.grossFeeOverride = true
+            input.grossFeeOverrideReason =
+              'Legacy membership-type fee (no active fee schedule configured for this period).'
+            input.grossFeeOverrideAuthorisedBy = String(req.user.email ?? '') || 'system'
+          }
+
+          const result = await chargeMembershipFee(req.payload as any, req, input)
+
+          const fresh = (await req.payload.findByID({
             collection: 'members',
             id,
-            data: {
-              paymentStatus: 'paid',
-              lastReceipt: docId,
-              renewalDate: renewal.toISOString().slice(0, 10),
-            },
-          })
+            depth: 0,
+            overrideAccess: true,
+          })) as any
+          const renewalDate = result.transaction?.validTo ?? fresh?.renewalDate ?? null
+          if (result.pending) {
+            return Response.json(
+              {
+                message:
+                  result.pending === 'approval'
+                    ? 'Membership fee recorded and submitted — awaiting approval before the receipt is issued.'
+                    : 'Membership fee recorded — awaiting submission permissions.',
+                transactionId: result.transaction?.id ?? null,
+                status: result.transaction?.status ?? null,
+                receiptId: null,
+                journalEntry: null,
+                receiptNumber: null,
+                amount: result.transaction?.netAmount ?? 0,
+                renewalDate,
+              },
+              { status: 202 },
+            )
+          }
+
           return Response.json({
             message: 'Fee paid successfully',
-            receiptId: docId,
-            journalEntry: posted.journalEntry,
-            receiptNumber: posted.number,
-            amount: mtype.fee,
-            renewalDate: renewal.toISOString().slice(0, 10),
+            transactionId: result.transaction?.id ?? null,
+            receiptId: result.document?.id ?? result.transaction?.document ?? null,
+            journalEntry: result.journalEntry ?? null,
+            receiptNumber: result.receiptNumber ?? result.transaction?.receiptNumber ?? null,
+            amount: result.transaction?.netAmount ?? 0,
+            renewalDate,
           })
         } catch (error: any) {
-          return Response.json({ error: error.message }, { status: 500 })
+          const status =
+            Number(error?.statusCode) || (error instanceof ValidationError ? 400 : 500)
+          return Response.json({ error: txErrorMessage(error) }, { status })
+        }
+      },
+    },
+    /**
+     * Renew a membership: creates a renewal transaction starting the day after
+     * the current expiry and runs it through the approved posting pipeline.
+     * Never writes a receipt directly.
+     */
+    {
+      path: '/:id/renew',
+      method: 'post',
+      handler: async (req) => {
+        if (!req.user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        const id = req.routeParams?.id as string
+        if (!id) return apiError('Missing member id', 400)
+        const body = await readBody(req)
+        try {
+          const member = (await req.payload.findByID({
+            collection: 'members',
+            id,
+            depth: 0,
+            overrideAccess: true,
+          })) as any
+          if (!member) return apiError('Member not found', 404)
+          await assertMemberAccess(req.payload, req, member)
+
+          const categoryId = memberCategoryId(member) ?? body?.category ?? null
+          if (!categoryId) return apiError('Member has no membership type assigned.', 400)
+          const category = await loadMembershipCategory(req.payload as any, categoryId)
+          const tenantId = member.tenant && typeof member.tenant === 'object' ? member.tenant.id : member.tenant
+          if (!tenantId) return apiError('Member has no illaka assigned.', 400)
+
+          const today = todayAd()
+          const input: CreateMembershipTransactionInput = {
+            member: id,
+            category: categoryId,
+            feeType: 'renewal',
+            paymentDate: String(body?.paymentDate ?? today).slice(0, 10),
+            paymentDateBs: body?.paymentDateBs ?? null,
+            validFrom: body?.validFrom ?? nextRenewalStart(member, today),
+            paymentMethod: String(body?.paymentMethod ?? 'bank'),
+            cashOrBank: body?.cashOrBank ?? null,
+            referenceNo: body?.referenceNo ?? null,
+            discount: Number(body?.discount ?? 0) || 0,
+            discountReason: body?.discountReason ?? null,
+            overrideApplied: Boolean(body?.overrideApplied),
+            narration:
+              body?.narration ??
+              `${(category as any)?.name ?? 'Membership'} renewal — ${member.fullName}`,
+            idempotencyKey: body?.idempotencyKey ?? `member-${id}-renewal-${today}`,
+            tenant: tenantId,
+          }
+
+          const result = await chargeMembershipFee(req.payload as any, req, input)
+          return Response.json(
+            {
+              message: result.pending
+                ? 'Renewal recorded and submitted for approval.'
+                : 'Membership renewed successfully',
+              transaction: result.transaction,
+              receiptId: result.document?.id ?? result.transaction?.document ?? null,
+              receiptNumber: result.receiptNumber ?? result.transaction?.receiptNumber ?? null,
+              journalEntry: result.journalEntry ?? null,
+              renewalDate: result.transaction?.validTo ?? null,
+              pending: result.pending ?? null,
+            },
+            { status: result.pending ? 202 : 200 },
+          )
+        } catch (error: any) {
+          const status =
+            Number(error?.statusCode) || (error instanceof ValidationError ? 400 : 500)
+          return Response.json({ error: txErrorMessage(error) }, { status })
+        }
+      },
+    },
+    /**
+     * GET /api/members/:id/membership-history
+     * Transactions, receipts, current validity window and outstanding dues.
+     */
+    {
+      path: '/:id/membership-history',
+      method: 'get',
+      handler: async (req) => {
+        if (!req.user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        const id = req.routeParams?.id as string
+        if (!id) return apiError('Missing member id', 400)
+        try {
+          const member = (await req.payload.findByID({
+            collection: 'members',
+            id,
+            depth: 0,
+            overrideAccess: true,
+          })) as any
+          if (!member) return apiError('Member not found', 404)
+          await assertMemberAccess(req.payload, req, member)
+          const history = await buildMembershipHistory(req.payload as any, member)
+          return Response.json(history)
+        } catch (error: any) {
+          const status =
+            Number(error?.statusCode) || (error instanceof ValidationError ? 400 : 500)
+          return Response.json({ error: txErrorMessage(error) }, { status })
+        }
+      },
+    },
+    /**
+     * GET /api/members/expiring?days=N
+     * Members whose current membership expires within N days (default 30).
+     */
+    {
+      path: '/expiring',
+      method: 'get',
+      handler: async (req) => {
+        if (!req.user) return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        try {
+          await assertCompanyAccess(req.payload as any, req, {
+            module: 'membership',
+            resource: 'members',
+            action: 'view',
+          })
+          const url = new URL(req.url ?? 'http://localhost')
+          const requested = Number(url.searchParams.get('days') ?? 30)
+          const days = Math.min(365, Math.max(1, Number.isFinite(requested) ? Math.trunc(requested) : 30))
+          const today = todayAd()
+          const startOfToday = `${today}T00:00:00.000Z`
+          const cutoffDate = new Date(parseAdDateString(today)!.getTime() + days * 86_400_000)
+          const cutoff = `${toAdDateString(cutoffDate)}T23:59:59.999Z`
+
+          const conditions: any[] = [
+            { validTo: { greater_than_equal: startOfToday } },
+            { validTo: { less_than_equal: cutoff } },
+            { membershipStatus: { not_equals: 'lifetime' } },
+          ]
+          if (isIllakaUser(req.user)) {
+            const own = userTenantId(req.user)
+            if (!own) return Response.json({ days, count: 0, members: [] })
+            conditions.push({ tenant: { equals: own } })
+          } else {
+            const tenantParam = url.searchParams.get('tenant')
+            if (tenantParam) conditions.push({ tenant: { equals: tenantParam } })
+          }
+
+          const res = (await req.payload.find({
+            collection: 'members',
+            where: { and: conditions },
+            sort: 'validTo',
+            limit: 500,
+            depth: 0,
+            pagination: false,
+            overrideAccess: false,
+            user: req.user,
+          })) as any
+
+          const members = (res?.docs ?? []).map((m: any) => {
+            const validTo = m.validTo ?? m.renewalDate ?? null
+            const validToDate = parseAdDateString(validTo)
+            const daysRemaining = validToDate
+              ? Math.ceil((validToDate.getTime() - parseAdDateString(today)!.getTime()) / 86_400_000)
+              : null
+            return {
+              id: m.id,
+              fullName: m.fullName,
+              memberCode: m.memberCode ?? null,
+              email: m.email ?? null,
+              phoneNumber: m.phoneNumber ?? null,
+              membershipCategory: m.membershipCategory ?? m.membershipType ?? null,
+              membershipStatus: m.membershipStatus ?? null,
+              paymentStatus: m.paymentStatus ?? null,
+              validTo,
+              renewalDate: m.renewalDate ?? validTo,
+              daysRemaining,
+              tenant:
+                m.tenant && typeof m.tenant === 'object' ? m.tenant.id : m.tenant ?? null,
+            }
+          })
+
+          return Response.json({ days, count: members.length, members })
+        } catch (error: any) {
+          const status =
+            Number(error?.statusCode) || (error instanceof ValidationError ? 400 : 500)
+          return Response.json({ error: txErrorMessage(error) }, { status })
         }
       },
     },
@@ -308,7 +647,16 @@ export const Members: CollectionConfig = {
         },
       ],
     },
-    // P2 membership fields
+    // ── P2/P3 membership fields ─────────────────────────────────────────
+    {
+      name: 'memberCode',
+      type: 'text',
+      index: true,
+      admin: {
+        description: 'Membership number printed on receipts (auto-generated for new members).',
+        position: 'sidebar',
+      },
+    },
     {
       name: 'membershipType',
       type: 'relationship',
@@ -317,6 +665,62 @@ export const Members: CollectionConfig = {
         description: 'Membership category (Basic, Standard, Premium, etc.)',
         position: 'sidebar',
       },
+    },
+    {
+      name: 'membershipCategory',
+      type: 'relationship',
+      relationTo: 'membership-types',
+      admin: {
+        description: 'Membership category used for fee schedules and validity (synced with Membership Type).',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'membershipStatus',
+      type: 'select',
+      defaultValue: 'inactive',
+      options: [
+        { label: 'Active', value: 'active' },
+        { label: 'Expired', value: 'expired' },
+        { label: 'Suspended', value: 'suspended' },
+        { label: 'Inactive', value: 'inactive' },
+        { label: 'Lifetime', value: 'lifetime' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'validFrom',
+      type: 'date',
+      admin: {
+        description: 'First day of the current paid membership period (inclusive).',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'validTo',
+      type: 'date',
+      admin: {
+        description: 'Last day of the current paid membership period (inclusive). Empty = lifetime.',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'joinDateBs',
+      type: 'text',
+      admin: {
+        description: 'Join date in Bikram Sambat (YYYY-MM-DD mirror).',
+        position: 'sidebar',
+      },
+    },
+    {
+      name: 'address',
+      type: 'textarea',
+      admin: { description: 'Current residential address.' },
+    },
+    {
+      name: 'country',
+      type: 'text',
+      defaultValue: 'Nepal',
     },
     {
       name: 'renewalDate',

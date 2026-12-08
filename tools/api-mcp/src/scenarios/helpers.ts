@@ -142,12 +142,24 @@ export async function withBillingSettings<T>(
     accumulatedDepreciationAccount: ACC.accumulatedDepreciation,
     fixedAssetCostAccount: ACC.fixedAsset,
   },
+  policies?: {
+    donationPolicy?: Record<string, string | number | boolean | null>
+    membershipPolicy?: Record<string, string | number | boolean | null>
+  },
 ): Promise<T> {
-  const current = await ctx.data<{ snapshot: { capturedAt: string; accounts: Record<string, string | null> } }>(
-    'get_billing_settings',
-  )
+  const current = await ctx.data<{
+    snapshot: {
+      capturedAt: string
+      accounts: Record<string, string | null>
+      policies?: Record<string, Record<string, unknown> | null>
+    }
+  }>('get_billing_settings')
   const snapshot = current.snapshot
-  await ctx.data('configure_billing_settings', { tenantId, accounts })
+  await ctx.data('configure_billing_settings', {
+    tenantId,
+    accounts,
+    ...(policies ? { ...policies } : {}),
+  })
   try {
     return await fn()
   } finally {

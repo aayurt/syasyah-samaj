@@ -54,6 +54,7 @@
     "node_modules",
     "apps",
     "scripts",
-    "tools"
+    "tools",
+    "src/payload-generated-schema.ts"
   ]
 }

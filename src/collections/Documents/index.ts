@@ -12,11 +12,28 @@ import { round2, toNum, validateJournalLines } from '@/utilities/journalValidati
 import { getBillingSettingsToggles, getFilteredDocTypeOptions } from '@/utilities/filterTransactionTypes'
 import { getPayload } from 'payload'
 import { decideDocumentNumber, type SeriesConfig } from './numberSeries'
+import {
+  formatDocumentNumber,
+  resolveDocumentPrefix,
+} from './formatDocumentNumber'
+import { prefixFor, transactionEntry } from '@/lib/transactionCatalog'
 import { currentAvco } from '@/utilities/stockValuation'
 import { assignTenant } from '@/utilities/tenantScope'
 import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
 import { resolveTransactionFiscalYear, resolveReportPeriod } from '@/utilities/fiscalPeriod'
 import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
+import { assertCompanyAccess } from '@/utilities/companyConfiguration'
+import {
+  planDonationPosting,
+  planMembershipPosting,
+  settlementAccountFor,
+  type DonationEffects,
+  type PostingLine as PolicyPostingLine,
+} from '@/utilities/donationPosting'
+import {
+  appendFundLedgerEvent,
+  appendFundLedgerReversal,
+} from '@/utilities/fundLedger'
 import { paginate, parsePagination } from '@/utilities/pagination'
 import {
   assertPermission,
@@ -44,25 +61,9 @@ const DOC_TYPES = [
   { label: 'Donation Receipt', value: 'donation-receipt' },
 ]
 
-const DOC_PREFIXES: Record<string, string> = {
-  'sales-quote': 'SQ',
-  'sales-order': 'SO',
-  'sales-invoice': 'SI',
-  'purchase-order': 'PO',
-  'purchase-invoice': 'PI',
-  'payment-voucher': 'PV',
-  'receipt-voucher': 'RV',
-  'credit-note': 'CN',
-  'debit-note': 'DN',
-  'petty-cash-voucher': 'PC',
-  grn: 'GRN',
-  'delivery-challan': 'DC',
-  'journal-voucher': 'JV',
-  contra: 'CT',
-  'membership-receipt': 'MR',
-  'donation-receipt': 'DON',
-}
-
+// Prefixes come from the canonical catalog (@/lib/transactionCatalog) so the
+// server, Settings → Number series and the SPA cannot drift apart again. A
+// prefix set on a number series still wins at composition time.
 const ITEM_LINE_TYPES = DOC_TYPES.map((t) => t.value).filter(
   (v) => v !== 'journal-voucher',
 )
@@ -450,6 +451,11 @@ function accId(v: unknown): number {
 }
 
 function pickCashOrBank(doc: any, settings: any, docType: string): number {
+  // Explicit per-document settlement account wins (donation/membership module).
+  if (doc.settlementAccount) {
+    const id = accId(doc.settlementAccount)
+    if (id) return id
+  }
   if (doc.paymentMethod === 'cash') {
     return resolveAccount(settings, 'cashAccount', docType, 'Cash')
   }
@@ -835,28 +841,20 @@ async function buildPostingLines(
         })
       }
       break
-    case 'membership-receipt':
-      // Cash / Bank ← Membership Fees (income)
-      lines.push({
-        account: pickCashOrBank(doc, settings, type),
-        debit: gross,
-      })
-      lines.push({
-        account: resolveAccount(settings, 'membershipFeeAccount', type, 'Membership Fees'),
-        credit: gross,
-      })
+    case 'membership-receipt': {
+      // Cash / Bank ← Membership fees, honouring the deferral policy from
+      // Billing Settings → Membership policy.
+      const plan = planMembershipPosting(doc, settings)
+      lines.push(...(plan.lines as PostingLine[]))
       break
-    case 'donation-receipt':
-      // Cash / Bank ← Donation Income
-      lines.push({
-        account: pickCashOrBank(doc, settings, type),
-        debit: gross,
-      })
-      lines.push({
-        account: resolveAccount(settings, 'donationAccount', type, 'Donations'),
-        credit: gross,
-      })
+    }
+    case 'donation-receipt': {
+      // Cash / Bank (or asset/inventory/expense) ← donation income, deferred
+      // liability or refundable advance, per the configured donation policy.
+      const plan = planDonationPosting(doc, settings)
+      lines.push(...(plan.lines as PostingLine[]))
       break
+    }
     case 'credit-note':
       // Reduces the amount owed. Direction depends on original doc type:
       //   Sales-side: Dr. Sales Returns, Cr. AR, and returned goods restock
@@ -1078,7 +1076,7 @@ async function loadSeriesConfig(
     // inside each prefer the row for this fiscal year over the FY-less one —
     // the same precedence the voucher form uses (pickGoverningSeries).
     const { rows } = await pool.query(
-      `SELECT status, incremental, start_number
+      `SELECT status, incremental, start_number, prefix, format
          FROM doc_sequences
         WHERE doc_type = $1
           AND (tenant_id IS NOT DISTINCT FROM $2 OR tenant_id IS NULL)
@@ -1093,6 +1091,11 @@ async function loadSeriesConfig(
       status: row.status === 'disabled' ? 'disabled' : 'enabled',
       incremental: row.incremental !== false,
       startNumber: Math.max(1, Number(row.start_number ?? 1)),
+      // Settings → Number series owns the prefix and template; both are
+      // optional and fall back to the canonical transaction code / default
+      // format when blank.
+      prefix: row.prefix ?? null,
+      format: row.format ?? null,
     }
   } catch {
     // A missing column (un-migrated DB) must not break posting.
@@ -1130,7 +1133,9 @@ async function nextNumber(
   const fyDbId =
     fyInfo?.id != null && !Number.isNaN(Number(fyInfo.id)) ? Number(fyInfo.id) : null
   const fyAdYear = fiscalYearOf(dateValue, fyInfo?.startDate)
-  const prefix = DOC_PREFIXES[docType] || 'DOC'
+  // `<PREFIX>-<BS_FISCAL_YEAR>-<SERIAL>`: the series' own prefix wins, then the
+  // canonical transaction code; the template is the series' (or the default).
+  const prefix = resolveDocumentPrefix(seriesConfig?.prefix, docType)
   const label = cleanFyLabel(fyInfo?.label) || String(fyAdYear)
   const seqName = DOC_TYPES.find((o) => o.value === docType)?.label || docType
   const startNumber = Math.max(1, seriesConfig?.startNumber ?? 1)
@@ -1171,7 +1176,12 @@ async function nextNumber(
     )
   }
   const seq = Number(result.rows[0]?.last_number ?? 0)
-  return `${prefix}-${label}-${String(seq).padStart(4, '0')}`
+  return formatDocumentNumber({
+    prefix,
+    fyLabel: label,
+    number: seq,
+    format: seriesConfig?.format,
+  })
 }
 
 function isBillingReq(req: PayloadRequest): boolean {
@@ -1193,6 +1203,8 @@ export async function createPostingArtifacts(
   entry: any
   lines: PostingLine[]
   stockPlan: StockPlan
+  policyNotes: string[]
+  memorandum: boolean
 }> {
   const settings = await getSettings(payload)
   // Inventory side-effects (movements + COGS) are computed up front so
@@ -1217,11 +1229,70 @@ export async function createPostingArtifacts(
     })
     for (const t of taxRes.docs as any[]) taxById.set(Number(t.id), t)
   }
-  const lines = await buildPostingLines(payload, doc, settings, stockPlan, taxById)
+  const transactionID = opts?.transactionID
+
+  // Donations and membership receipts follow the configurable accounting policy
+  // (income vs deferred, capitalise vs expense, memo-only services) instead of a
+  // fixed rule. Every other document type keeps the classic posting rules.
+  let lines: PostingLine[]
+  let donationEffects: DonationEffects | null = null
+  let policyNotes: string[] = []
+  let memorandum = false
+  if (doc.docType === 'donation-receipt') {
+    const plan = planDonationPosting(doc, settings)
+    lines = plan.lines as PostingLine[]
+    donationEffects = plan.effects
+    policyNotes = plan.policyNotes
+    memorandum = plan.effects.memorandum
+  } else if (doc.docType === 'membership-receipt') {
+    // The linked membership transaction is loaded at depth 0, so fetch it to
+    // learn whether this is a lifetime fee (lifetime fees are never deferred).
+    let feeType: string | undefined
+    let isLifetime: boolean | undefined
+    const txId = doc.membershipTransaction ? accId(doc.membershipTransaction) : null
+    if (txId) {
+      try {
+        const tx = (await payload.findByID({
+          collection: 'membership-transactions',
+          id: txId,
+          depth: 0,
+          overrideAccess: true,
+          req: transactionID ? { transactionID } : {},
+        })) as any
+        feeType = tx?.feeType ? String(tx.feeType) : undefined
+        isLifetime = Boolean(tx?.isLifetime)
+      } catch {
+        // Missing link is caught by the posting policy itself.
+      }
+    }
+    const plan = planMembershipPosting(doc, settings, { feeType, isLifetime })
+    lines = plan.lines as PostingLine[]
+    policyNotes = plan.policyNotes
+  } else {
+    lines = await buildPostingLines(payload, doc, settings, stockPlan, taxById)
+  }
+
   const narration =
     doc.narration ||
     (DOC_TYPES.find((t) => t.value === doc.docType)?.label || doc.docType)
-  const transactionID = opts?.transactionID
+
+  // A memorandum-only document (e.g. a donated service under the default
+  // "memo-only" policy) is recorded in the register but deliberately does NOT
+  // touch the general ledger.
+  if (lines.length === 0) {
+    if (!memorandum) {
+      throw new Error('Posting produced no journal lines — check the document amounts and policy settings.')
+    }
+    return { entry: null, lines, stockPlan, policyNotes, memorandum: true }
+  }
+
+  const totalDebit = round2(lines.reduce((s, l) => s + toNum(l.debit), 0))
+  const totalCredit = round2(lines.reduce((s, l) => s + toNum(l.credit), 0))
+  if (Math.abs(totalDebit - totalCredit) > 0.005) {
+    throw new Error(
+      `Posting lines are not balanced (debit ${totalDebit} vs credit ${totalCredit}). Check the amounts.`,
+    )
+  }
 
   const entry = await payload.create({
     collection: 'journal-entries',
@@ -1259,29 +1330,103 @@ export async function createPostingArtifacts(
       req: transactionID ? { transactionID } : {},
     })
   }
-  return { entry, lines, stockPlan }
+
+  // ── Donation side effects, atomic with the journal entry ──────────
+  // A capitalised in-kind donation lands in the fixed-asset register, stocked
+  // goods produce a stock movement, and any fund-linked donation appends an
+  // immutable fund-ledger contribution. All of it shares the posting
+  // transaction so a failure cannot leave a half-recorded donation.
+  if (donationEffects) {
+    if (donationEffects.fixedAsset) {
+      const fa = donationEffects.fixedAsset
+      await payload.create({
+        collection: 'fixed-assets',
+        data: {
+          code: `FA-DON-${doc.number || doc.id}`,
+          name: fa.name,
+          category: fa.category,
+          purchaseDate: fa.purchaseDate,
+          purchaseCost: fa.purchaseCost,
+          salvageValue: fa.salvageValue,
+          usefulLifeYears: fa.usefulLifeYears,
+          location: fa.location,
+          status: 'active',
+          tenant: doc.tenant,
+        } as any,
+        req: { transactionID } as any,
+        overrideAccess: true,
+      })
+    }
+    if (donationEffects.stockIn) {
+      const si = donationEffects.stockIn
+      await payload.create({
+        collection: 'stock-movements',
+        data: {
+          item: si.itemId,
+          doc: doc.id,
+          date: doc.date,
+          qtyIn: si.qty,
+          unitCost: si.unitCost,
+          tenant: doc.tenant,
+        } as any,
+        req: { transactionID } as any,
+        overrideAccess: true,
+      })
+    }
+    if (donationEffects.fundMovement) {
+      await appendFundLedgerEvent(
+        payload,
+        {
+          fund: donationEffects.fundMovement.fundId,
+          tenant: doc.tenant,
+          date: doc.date,
+          dateBs: doc.dateBs || null,
+          fiscalYear: doc.fiscalYear || null,
+          document: doc.id,
+          journalEntry: entry?.id ?? null,
+          type: donationEffects.fundMovement.type,
+          direction: donationEffects.fundMovement.direction,
+          amount: donationEffects.fundMovement.amount,
+          narration: donationEffects.fundMovement.narration,
+          source: 'donation',
+          postedBy: (doc as any).createdByUser || null,
+        },
+        { transactionID },
+      )
+    }
+  }
+
+  return { entry, lines, stockPlan, policyNotes, memorandum }
 }
 
 export async function postDocument(
   payload: PayloadRequest['payload'],
   docId: number | string,
-  opts?: { request?: PayloadRequest },
+  opts?: {
+    request?: PayloadRequest
+    /** Join an existing transaction instead of opening/committing a new one. */
+    transactionID?: number | string
+    /** Skip the company module/permission gate (server-to-server calls only). */
+    skipPermission?: boolean
+  },
 ): Promise<{
   doc: any
-  journalEntry: number | string
+  journalEntry: number | string | null
   number: string
   stockMovements: number
 }> {
+  const ownsTransaction = !opts?.transactionID
   const transactionID =
-    (await payload.db.beginTransaction()) ?? undefined
+    opts?.transactionID ?? ((await payload.db.beginTransaction()) ?? undefined)
   try {
     const doc = (await payload.findByID({
       collection: 'documents',
       id: docId,
       depth: 0,
+      req: transactionID ? { transactionID } : {},
     })) as any
     if (!doc) throw new Error('Document not found.')
-    if (opts?.request?.user && process.env.SEED_LOCAL !== 'true') {
+    if (opts?.request?.user && process.env.SEED_LOCAL !== 'true' && !opts?.skipPermission) {
       const tenantId = requestTenantId(opts.request, doc.tenant)
       await assertTransactionEnabled(payload, tenantId, String(doc.docType))
       await assertPermission(payload, opts.request.user, tenantId, String(doc.docType), 'post')
@@ -1289,12 +1434,29 @@ export async function postDocument(
     if (doc.status !== 'draft') {
       throw new Error('Only draft documents can be posted.')
     }
+    // Approval gate — only enforced when the company has switched the policy on,
+    // so existing installations keep posting exactly as before.
+    const approvalStatus = doc.approval?.approvalStatus || 'draft'
+    if (['donation-receipt', 'membership-receipt'].includes(String(doc.docType))) {
+      const settings = await getSettings(payload)
+      const policy = settings?.donationPolicy || {}
+      const membershipPolicy = settings?.membershipPolicy || {}
+      const approvalRequired =
+        doc.docType === 'donation-receipt'
+          ? Boolean(policy.donationApprovalEnabled)
+          : Boolean(membershipPolicy.membershipApprovalEnabled)
+      if (approvalRequired && approvalStatus !== 'approved') {
+        throw new Error(
+          `This ${doc.docType === 'donation-receipt' ? 'donation' : 'membership receipt'} must be approved before it can be posted (approval status: ${approvalStatus}).`,
+        )
+      }
+    }
     if (isOrderType(doc.docType)) {
       throw new Error(
         'Orders are status-only documents (confirmed, not posted). Confirm the order to lock it, then raise the challan/invoice against it.',
       )
     }
-    const { entry, stockPlan } = await createPostingArtifacts(
+    const { entry, stockPlan, memorandum } = await createPostingArtifacts(
       payload,
       doc,
       { transactionID },
@@ -1361,28 +1523,199 @@ export async function postDocument(
       data: {
         status: 'posted',
         number,
-        journalEntry: entry.id,
+        journalEntry: entry?.id ?? null,
         narration,
-      },
+        memorandum: memorandum || Boolean(doc.memorandum),
+        ...(doc.approval
+          ? {
+              approval: {
+                ...doc.approval,
+                approvalStatus:
+                  doc.approval.approvalStatus === 'approved' ? 'approved' : doc.approval.approvalStatus,
+              },
+            }
+          : {}),
+      } as any,
       req: {
         transactionID,
         context: { docStatusTransition: 'posted' },
       },
     })
 
-    if (transactionID) {
+    if (transactionID && ownsTransaction) {
       await payload.db.commitTransaction(transactionID)
     }
 
     return {
       doc: updated,
-      journalEntry: entry.id,
+      journalEntry: entry?.id ?? null,
       number,
       stockMovements: stockPlan.movements.length,
     }
   } catch (err) {
     try {
-      if (transactionID) {
+      if (transactionID && ownsTransaction) {
+        await payload.db.rollbackTransaction(transactionID)
+      }
+    } catch {
+      // transaction already ended
+    }
+    throw err
+  }
+}
+
+/**
+ * Void a posted document: writes the line-for-line reversal entry, reverses any
+ * fund-ledger movements it produced, and marks the document void — all inside
+ * one transaction. Shared by the `/void` endpoint and by module endpoints
+ * (e.g. membership transaction reversal) so there is exactly one reversal path.
+ *
+ * Memorandum documents (recorded without a GL entry) are voided directly.
+ */
+export async function voidPostedDocument(
+  payload: PayloadRequest['payload'],
+  docId: number | string,
+  opts?: {
+    reason?: string
+    request?: PayloadRequest
+    transactionID?: number | string
+    skipPermission?: boolean
+  },
+): Promise<{
+  doc: any
+  reversal: { id: number | string; amount: number } | null
+  reversedLines: number
+  fundEventsReversed: number
+}> {
+  const ownsTransaction = !opts?.transactionID
+  const transactionID = opts?.transactionID ?? ((await payload.db.beginTransaction()) ?? undefined)
+  const reason = opts?.reason || 'Full void'
+  try {
+    const doc = (await payload.findByID({
+      collection: 'documents',
+      id: docId,
+      depth: 0,
+      overrideAccess: true,
+      req: transactionID ? { transactionID } : {},
+    })) as any
+    if (!doc) {
+      const err: any = new Error('Document not found')
+      err.statusCode = 404
+      throw err
+    }
+    if (opts?.request?.user && process.env.SEED_LOCAL !== 'true' && !opts?.skipPermission) {
+      const tenantId = requestTenantId(opts.request, doc.tenant)
+      await assertPermission(payload, opts.request.user, tenantId, String(doc.docType), 'reverse')
+    }
+    if (doc.status !== 'posted') {
+      const err: any = new Error('Only posted documents can be voided.')
+      err.statusCode = 409
+      throw err
+    }
+    const fy = await findFiscalYearForDate(payload, doc.date, doc.tenant)
+    if (fy && fy.status === 'closed') {
+      const err: any = new Error(
+        `The fiscal year ${fy.label || ''} is closed — transactions in this period cannot be voided. Reopen it in Settings → Fiscal Years first.`,
+      )
+      err.statusCode = 400
+      throw err
+    }
+
+    let reversal: any = null
+    let reversalLines: any[] = []
+    if (doc.journalEntry == null) {
+      if (!doc.memorandum) {
+        const err: any = new Error('Document has no journal entry — cannot void.')
+        err.statusCode = 409
+        throw err
+      }
+      // Memorandum document: nothing in the ledger to reverse.
+    } else {
+      const entry = (await payload.findByID({
+        collection: 'journal-entries',
+        id: doc.journalEntry,
+        depth: 0,
+        overrideAccess: true,
+      })) as any
+      if (!entry) {
+        const err: any = new Error('Document has no journal entry — cannot void.')
+        err.statusCode = 409
+        throw err
+      }
+      reversalLines = (entry.lines || []).map((l: any) => ({
+        account: l.account,
+        debit: toNum(l.credit) || undefined,
+        credit: toNum(l.debit) || undefined,
+        memo: l.memo || `Reversal of ${doc.number || doc.id}`,
+      }))
+      reversal = await payload.create({
+        collection: 'journal-entries',
+        data: {
+          date: new Date().toISOString().slice(0, 10),
+          narration: `Void reversal of ${doc.number || doc.id} — ${reason}`,
+          status: 'posted',
+          tenant: doc.tenant,
+          lines: reversalLines,
+        } as any,
+        req: { transactionID } as any,
+        overrideAccess: true,
+      })
+    }
+
+    // Reverse fund movements produced by this document (donations, utilisation).
+    let fundEventsReversed = 0
+    const fundEvents = (await payload.find({
+      collection: 'fund-ledger-entries',
+      where: { document: { equals: doc.id } },
+      limit: 200,
+      depth: 0,
+      overrideAccess: true,
+    })) as any
+    for (const event of fundEvents.docs || []) {
+      if (event.type === 'reversal') continue
+      await appendFundLedgerReversal(payload, event.id, {
+        transactionID,
+        narration: `Reversal of ${event.type} on void of ${doc.number || doc.id} — ${reason}`,
+      })
+      fundEventsReversed += 1
+    }
+
+    const voidedItems = (doc.lines || []).map((l: any, idx: number) => ({
+      itemIndex: idx,
+      quantity: toNum(l.qty) || 1,
+      reason,
+      reversalEntryId: reversal ? String(reversal.id) : undefined,
+      voidedAt: new Date().toISOString(),
+      voidedBy: (opts?.request?.user as any)?.email || 'system',
+    }))
+
+    const updated = await payload.update({
+      collection: 'documents',
+      id: doc.id,
+      data: {
+        status: 'void',
+        voidedItems,
+        voidedAmount: toNum(doc.grossTotal) || 0,
+      },
+      req: {
+        transactionID,
+        context: { docStatusTransition: 'void' },
+      },
+    })
+
+    if (transactionID && ownsTransaction) {
+      await payload.db.commitTransaction(transactionID)
+    }
+
+    return {
+      doc: updated,
+      reversal: reversal ? { id: reversal.id, amount: toNum(doc.grossTotal) || 0 } : null,
+      reversedLines: reversalLines.length,
+      fundEventsReversed,
+    }
+  } catch (err) {
+    try {
+      if (transactionID && ownsTransaction) {
         await payload.db.rollbackTransaction(transactionID)
       }
     } catch {
@@ -1436,6 +1769,197 @@ export const Documents: CollectionConfig = {
             ve?.errors?.[0]?.message || raw?.message || 'Posting failed'
           const status =
             raw?.message?.includes('not found') ? 404 : 400
+          return Response.json({ error: message }, { status })
+        }
+      },
+    },
+    {
+      // Submit a donation / membership document for approval. Approval is
+      // policy-gated: posting only requires it when the company enables
+      // donationApprovalEnabled / membershipApprovalEnabled.
+      path: '/:id/submit',
+      method: 'post',
+      handler: async (req) => {
+        if (!isBillingReq(req)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const id = req.routeParams?.id as string
+        if (!id) return Response.json({ error: 'Missing document id' }, { status: 400 })
+        try {
+          const doc = (await req.payload.findByID({
+            collection: 'documents',
+            id,
+            depth: 0,
+          })) as any
+          if (!doc) return Response.json({ error: 'Document not found' }, { status: 404 })
+          if (!['donation-receipt', 'membership-receipt'].includes(String(doc.docType))) {
+            return Response.json(
+              { error: 'Only donation and membership receipts use the approval workflow.' },
+              { status: 400 },
+            )
+          }
+          if (doc.status !== 'draft') {
+            return Response.json({ error: 'Only draft documents can be submitted.' }, { status: 409 })
+          }
+          const current = doc.approval?.approvalStatus || 'draft'
+          if (current === 'submitted') {
+            return Response.json({ error: 'This document is already submitted for approval.' }, { status: 409 })
+          }
+          if (current === 'approved') {
+            return Response.json({ error: 'This document is already approved.' }, { status: 409 })
+          }
+          await assertCompanyAccess(req.payload, req, {
+            module: doc.docType === 'donation-receipt' ? 'donations' : 'membership',
+            resource: doc.docType,
+            action: 'submit',
+          })
+          const updated = await req.payload.update({
+            collection: 'documents',
+            id,
+            data: {
+              approval: {
+                ...(doc.approval || {}),
+                approvalStatus: 'submitted',
+                submittedBy: (req.user as any)?.email || 'system',
+                submittedAt: new Date().toISOString(),
+                rejectionReason: null,
+              },
+            } as any,
+          })
+          return Response.json({ doc: updated, message: 'Submitted for approval' })
+        } catch (err) {
+          const raw = err instanceof Error ? err : null
+          const ve = (raw as any)?.data as { errors?: { message?: string }[] } | undefined
+          const message = ve?.errors?.[0]?.message || raw?.message || 'Submit failed'
+          const status = Number((raw as any)?.status) || Number((raw as any)?.statusCode) || 400
+          return Response.json({ error: message }, { status })
+        }
+      },
+    },
+    {
+      // Approve a submitted donation / membership document.
+      path: '/:id/approve',
+      method: 'post',
+      handler: async (req) => {
+        if (!isBillingReq(req)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const id = req.routeParams?.id as string
+        if (!id) return Response.json({ error: 'Missing document id' }, { status: 400 })
+        try {
+          const doc = (await req.payload.findByID({
+            collection: 'documents',
+            id,
+            depth: 0,
+          })) as any
+          if (!doc) return Response.json({ error: 'Document not found' }, { status: 404 })
+          if (!['donation-receipt', 'membership-receipt'].includes(String(doc.docType))) {
+            return Response.json(
+              { error: 'Only donation and membership receipts use the approval workflow.' },
+              { status: 400 },
+            )
+          }
+          if (doc.status !== 'draft') {
+            return Response.json({ error: 'Only draft documents can be approved.' }, { status: 409 })
+          }
+          const current = doc.approval?.approvalStatus || 'draft'
+          if (current === 'approved') {
+            return Response.json({ error: 'This document is already approved.' }, { status: 409 })
+          }
+          if (current !== 'submitted') {
+            return Response.json(
+              { error: 'Submit this document for approval before approving it.' },
+              { status: 409 },
+            )
+          }
+          await assertCompanyAccess(req.payload, req, {
+            module: doc.docType === 'donation-receipt' ? 'donations' : 'membership',
+            resource: doc.docType,
+            action: 'approve',
+          })
+          const updated = await req.payload.update({
+            collection: 'documents',
+            id,
+            data: {
+              approval: {
+                ...(doc.approval || {}),
+                approvalStatus: 'approved',
+                approvedBy: (req.user as any)?.email || 'system',
+                approvedAt: new Date().toISOString(),
+                rejectionReason: null,
+              },
+            } as any,
+          })
+          return Response.json({ doc: updated, message: 'Approved' })
+        } catch (err) {
+          const raw = err instanceof Error ? err : null
+          const ve = (raw as any)?.data as { errors?: { message?: string }[] } | undefined
+          const message = ve?.errors?.[0]?.message || raw?.message || 'Approval failed'
+          const status = Number((raw as any)?.status) || Number((raw as any)?.statusCode) || 400
+          return Response.json({ error: message }, { status })
+        }
+      },
+    },
+    {
+      // Reject a submitted donation / membership document (reason required).
+      path: '/:id/reject',
+      method: 'post',
+      handler: async (req) => {
+        if (!isBillingReq(req)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        const id = req.routeParams?.id as string
+        if (!id) return Response.json({ error: 'Missing document id' }, { status: 400 })
+        let reason = ''
+        try {
+          const body = await (req as any).json?.()
+          if (body?.reason) reason = String(body.reason).trim()
+        } catch {
+          // no body
+        }
+        if (!reason) {
+          return Response.json({ error: 'A rejection reason is required.' }, { status: 400 })
+        }
+        try {
+          const doc = (await req.payload.findByID({
+            collection: 'documents',
+            id,
+            depth: 0,
+          })) as any
+          if (!doc) return Response.json({ error: 'Document not found' }, { status: 404 })
+          if (!['donation-receipt', 'membership-receipt'].includes(String(doc.docType))) {
+            return Response.json(
+              { error: 'Only donation and membership receipts use the approval workflow.' },
+              { status: 400 },
+            )
+          }
+          if (doc.status !== 'draft') {
+            return Response.json({ error: 'Only draft documents can be rejected.' }, { status: 409 })
+          }
+          await assertCompanyAccess(req.payload, req, {
+            module: doc.docType === 'donation-receipt' ? 'donations' : 'membership',
+            resource: doc.docType,
+            action: 'reject',
+          })
+          const updated = await req.payload.update({
+            collection: 'documents',
+            id,
+            data: {
+              approval: {
+                ...(doc.approval || {}),
+                approvalStatus: 'rejected',
+                rejectionReason: reason,
+                approvedBy: (req.user as any)?.email || 'system',
+                approvedAt: new Date().toISOString(),
+              },
+            } as any,
+          })
+          return Response.json({ doc: updated, message: 'Rejected' })
+        } catch (err) {
+          const raw = err instanceof Error ? err : null
+          const ve = (raw as any)?.data as { errors?: { message?: string }[] } | undefined
+          const message = ve?.errors?.[0]?.message || raw?.message || 'Rejection failed'
+          const status = Number((raw as any)?.status) || Number((raw as any)?.statusCode) || 400
           return Response.json({ error: message }, { status })
         }
       },
@@ -1542,7 +2066,7 @@ export const Documents: CollectionConfig = {
                   action: 'create',
                   entityType: 'documents',
                   entityId: String(docId),
-                  entityLabel: `Invoice from ${DOC_PREFIXES['sales-quote']}-${id}`,
+                  entityLabel: `Invoice from ${prefixFor('sales-quote')}-${id}`,
                   tenant: typeof quote.tenant === 'object' ? quote.tenant?.id : quote.tenant,
                   userName: (req.user as any)?.email || 'system',
                   userRole: (req.user as any)?.role || '',
@@ -1854,128 +2378,26 @@ export const Documents: CollectionConfig = {
         } catch {
           // No body or invalid JSON — use default reason
         }
-        const transactionID =
-          (await req.payload.db.beginTransaction()) ?? undefined
         try {
-          const doc = (await req.payload.findByID({
-            collection: 'documents',
-            id,
-            depth: 0,
-            overrideAccess: true,
-          })) as any
-          if (!doc) {
-            return Response.json({ error: 'Document not found' }, { status: 404 })
-          }
-          if (doc.status !== 'posted') {
-            return Response.json(
-              { error: 'Only posted documents can be voided.' },
-              { status: 409 },
-            )
-          }
-          const fy = await findFiscalYearForDate(req.payload, doc.date, doc.tenant)
-          if (fy && fy.status === 'closed') {
-            return Response.json(
-              {
-                error: `The fiscal year ${fy.label || ''} is closed — transactions in this period cannot be voided. Reopen it in Settings → Fiscal Years first.`,
-              },
-              { status: 400 },
-            )
-          }
-          // A posted document should always carry its journal entry, but guard
-          // the relationship before findByID: passing a null id throws a raw
-          // "Not Found" instead of the actionable 409 below.
-          if (doc.journalEntry == null) {
-            return Response.json(
-              { error: 'Document has no journal entry — cannot void.' },
-              { status: 409 },
-            )
-          }
-          const entry = (await req.payload.findByID({
-            collection: 'journal-entries',
-            id: doc.journalEntry,
-            depth: 0,
-            overrideAccess: true,
-          })) as any
-          if (!entry) {
-            return Response.json(
-              { error: 'Document has no journal entry — cannot void.' },
-              { status: 409 },
-            )
-          }
-
-          // Reverse the original entry line-for-line: swap debit/credit on
-          // every leg. Nets to zero against the original entry for any doc
-          // type (invoice, payment, receipt, journal, contra, GRN), so no
-          // wrong accounts are posted regardless of document type.
-          const reversalLines = (entry.lines || []).map((l: any) => ({
-            account: l.account,
-            debit: toNum(l.credit) || undefined,
-            credit: toNum(l.debit) || undefined,
-            memo: l.memo || `Reversal of ${doc.number || doc.id}`,
-          }))
-
-          const reversal = await req.payload.create({
-            collection: 'journal-entries',
-            data: {
-              date: new Date().toISOString().slice(0, 10),
-              narration: `Void reversal of ${doc.number || doc.id} — ${reason}`,
-              status: 'posted',
-              tenant: doc.tenant,
-              lines: reversalLines,
-            } as any,
-            req: { transactionID },
-            overrideAccess: true,
+          const result = await voidPostedDocument(req.payload, id, {
+            reason,
+            request: req,
           })
-
-          // Build voidedItems referencing the reversal entry (audit trail).
-          const voidedItems = (doc.lines || []).map((l: any, idx: number) => ({
-            itemIndex: idx,
-            quantity: toNum(l.qty) || 1,
-            reason: reason,
-            reversalEntryId: String(reversal.id),
-            voidedAt: new Date().toISOString(),
-            voidedBy: req.user?.email || 'system',
-          }))
-
-          const updated = await req.payload.update({
-            collection: 'documents',
-            id: doc.id,
-            data: {
-              status: 'void',
-              voidedItems,
-              voidedAmount: toNum(doc.grossTotal) || 0,
-            },
-            req: {
-              transactionID,
-              context: { docStatusTransition: 'void' },
-            },
-          })
-
-          if (transactionID) {
-            await req.payload.db.commitTransaction(transactionID)
-          }
-
           return Response.json({
-            doc: updated,
-            reversal: { id: reversal.id, amount: toNum(doc.grossTotal) || 0 },
-            reversedLines: reversalLines.length,
+            doc: result.doc,
+            reversal: result.reversal,
+            reversedLines: result.reversedLines,
+            fundEventsReversed: result.fundEventsReversed,
           })
         } catch (err) {
-          try {
-            if (transactionID) {
-              await req.payload.db.rollbackTransaction(transactionID)
-            }
-          } catch {
-            // transaction already ended
-          }
           const raw = err instanceof Error ? err : null
           const ve = (raw as any)?.data as
             | { errors?: { message?: string }[] }
             | undefined
           console.error('[VOID-ERROR]', err)
-          const message =
-            ve?.errors?.[0]?.message || raw?.message || 'Voiding failed'
-          return Response.json({ error: message }, { status: 400 })
+          const message = ve?.errors?.[0]?.message || raw?.message || 'Voiding failed'
+          const status = Number((raw as any)?.statusCode) || 400
+          return Response.json({ error: message }, { status })
         }
       },
     },
@@ -2514,7 +2936,7 @@ export const Documents: CollectionConfig = {
         }
         const { searchParams } = new URL(req.url || '/')
         const type = searchParams.get('type') || ''
-        if (!DOC_PREFIXES[type]) {
+        if (!transactionEntry(type)) {
           return Response.json(
             { error: 'Unknown document type. Pass ?type=…' },
             { status: 400 },
@@ -2534,7 +2956,10 @@ export const Documents: CollectionConfig = {
           tenantRef,
         )
         const fyAdYear = fiscalYearOf(date, fiscalYear?.startDate)
-        const prefix = DOC_PREFIXES[type]
+        // Preview with the same series rules and template that posting uses, so
+        // the number shown on the voucher is the one the server would issue.
+        const series = await loadSeriesConfig(req.payload, type, fiscalYear, tenantRef)
+        const prefix = resolveDocumentPrefix(series?.prefix, type)
         const label = cleanFyLabel(fiscalYear?.label) || String(fyAdYear)
         const key =
           fiscalYear?.id != null
@@ -2552,9 +2977,17 @@ export const Documents: CollectionConfig = {
              0) + 1 AS next_number`,
           [key, legacyKey],
         )
-        const next = Number(result.rows[0]?.next_number || 0)
+        const next = Math.max(
+          Number(result.rows[0]?.next_number || 0),
+          series?.startNumber ?? 1,
+        )
         return Response.json({
-          number: `${prefix}-${label}-${String(next).padStart(4, '0')}`,
+          number: formatDocumentNumber({
+            prefix,
+            fyLabel: label,
+            number: next,
+            format: series?.format,
+          }),
         })
       },
     },
@@ -2673,6 +3106,101 @@ export const Documents: CollectionConfig = {
           throw new Error(
             `The fiscal year ${fy.label || ''} is closed — entries in this period are read-only. Reopen it in Settings → Fiscal Years to edit.`,
           )
+        }
+        return data
+      },
+      // Donation / membership receipt validation + idempotency. These rules
+      // run before any posting so a malformed receipt can never reach the
+      // ledger, and a retried submission is rejected instead of double-posted.
+      async ({ data, operation, originalDoc, req }) => {
+        if (operation !== 'create' && operation !== 'update') return data
+        const d = data as any
+        if (!d) return data
+        const docType = String(d.docType ?? (originalDoc as any)?.docType ?? '')
+        if (!['donation-receipt', 'membership-receipt'].includes(docType)) return data
+        const errors: string[] = []
+        const isDonation = docType === 'donation-receipt'
+
+        if (isDonation) {
+          const donationType = String(d.donation?.type || 'monetary')
+          if (donationType !== 'in-kind') {
+            const amount = round2(toNum(d.grossTotal ?? d.netTotal))
+            if (!(amount > 0)) errors.push('A monetary donation needs a positive amount.')
+            if (!d.party) errors.push('A donor (party) is required for a donation receipt.')
+          } else {
+            const ik = d.donation?.inKind || {}
+            const category = String(ik.category || 'other')
+            const qty = toNum(ik.qty)
+            const unit = toNum(ik.unitValuation)
+            const stated = toNum(ik.totalValuation)
+            const valuation = stated > 0 ? stated : round2(qty * unit)
+            if (category !== 'service' && !(valuation > 0)) {
+              errors.push(
+                'An in-kind donation needs a positive valuation (total valuation or quantity × unit valuation).',
+              )
+            }
+            if (category !== 'service' && !ik.valuationMethod) {
+              errors.push('An in-kind donation must record how it was valued (valuation method).')
+            }
+            const holdsInventory =
+              category === 'inventory' || category === 'consumable' || category === 'medical-supplies'
+            if (holdsInventory && category === 'inventory' && !ik.item) {
+              errors.push('In-kind goods held as inventory must reference an inventory item.')
+            }
+            if (category === 'inventory' && !(qty > 0)) {
+              errors.push('In-kind inventory donations need a positive quantity.')
+            }
+          }
+          const method = String(d.paymentMethod || '')
+          if (['bank', 'cheque', 'mobile-wallet'].includes(method) && !d.settlementAccount) {
+            const settings = await getSettings(req.payload)
+            if (!settings?.bankAccount) {
+              errors.push(
+                'A bank / cheque donation needs a settlement (bank) account — set it on the receipt or in Billing Settings → Default accounts.',
+              )
+            }
+          }
+        } else {
+          const amount = round2(toNum(d.grossTotal ?? d.netTotal))
+          if (!(amount > 0)) errors.push('A membership receipt needs a positive amount.')
+          if (!d.membershipTransaction) {
+            errors.push('A membership receipt must reference its membership transaction.')
+          }
+          if (!d.party) errors.push('A member (party) is required for a membership receipt.')
+        }
+
+        const key = String(d.idempotencyKey || '').trim()
+        if (key) {
+          const tenantId = d.tenant ?? (originalDoc as any)?.tenant
+          const where: any = {
+            and: [
+              { idempotencyKey: { equals: key } },
+              ...(tenantId ? [{ tenant: { equals: tenantId } }] : []),
+              ...(operation === 'update' && (originalDoc as any)?.id
+                ? [{ id: { not_equals: (originalDoc as any).id } }]
+                : []),
+            ],
+          }
+          const existing = (await req.payload.find({
+            collection: 'documents',
+            where,
+            limit: 1,
+            depth: 0,
+            pagination: false,
+            overrideAccess: true,
+          })) as any
+          if (existing.docs?.length) {
+            errors.push(
+              'This submission was already recorded (idempotency key already used). Open the existing document instead of creating a duplicate.',
+            )
+          }
+        }
+
+        if (errors.length) {
+          throw new ValidationError({
+            collection: 'documents',
+            errors: errors.map((message) => ({ message, path: 'id' })),
+          })
         }
         return data
       },
@@ -2996,6 +3524,286 @@ export const Documents: CollectionConfig = {
       admin: {
         position: 'sidebar',
         readOnly: true,
+      },
+    },
+    // ── Donation / membership module wiring ────────────────────────────
+    // Doc-level settlement fields: the posting engine routes donations and
+    // membership receipts through an explicit cash/bank account when given,
+    // then falls back to the configured defaults + payment method.
+    {
+      name: 'paymentMethod',
+      type: 'select',
+      options: [
+        { label: 'Cash', value: 'cash' },
+        { label: 'Bank', value: 'bank' },
+        { label: 'Cheque', value: 'cheque' },
+        { label: 'Mobile wallet', value: 'mobile-wallet' },
+        { label: 'Other', value: 'other' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'How the money was received (donations and membership receipts).',
+        condition: (data: any) =>
+          ['donation-receipt', 'membership-receipt'].includes(data?.docType),
+      },
+    },
+    {
+      name: 'settlementAccount',
+      type: 'relationship',
+      relationTo: 'gl-accounts',
+      admin: {
+        position: 'sidebar',
+        description:
+          'Cash/bank account that received the money. Falls back to Settings → Default accounts.',
+        condition: (data: any) =>
+          ['donation-receipt', 'membership-receipt'].includes(data?.docType),
+      },
+    },
+    {
+      name: 'referenceNo',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        description: 'Cheque number / transaction reference supplied by the payer.',
+        condition: (data: any) =>
+          ['donation-receipt', 'membership-receipt'].includes(data?.docType),
+      },
+    },
+    {
+      name: 'fund',
+      type: 'relationship',
+      relationTo: 'funds',
+      admin: {
+        position: 'sidebar',
+        description: 'Restricted/unrestricted fund this receipt belongs to.',
+        condition: (data: any) => data?.docType === 'donation-receipt',
+      },
+    },
+    {
+      name: 'restriction',
+      type: 'select',
+      options: [
+        { label: 'Unrestricted', value: 'unrestricted' },
+        { label: 'Restricted', value: 'restricted' },
+        { label: 'Project', value: 'project' },
+        { label: 'Program', value: 'program' },
+        { label: 'Purpose', value: 'purpose' },
+        { label: 'Endowment', value: 'endowment' },
+      ],
+      admin: {
+        position: 'sidebar',
+        condition: (data: any) => data?.docType === 'donation-receipt',
+      },
+    },
+    {
+      name: 'projectRef',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        description: 'Optional project identifier for project-wise donation reporting.',
+        condition: (data: any) => data?.docType === 'donation-receipt',
+      },
+    },
+    {
+      name: 'programRef',
+      type: 'text',
+      admin: {
+        position: 'sidebar',
+        description: 'Optional program identifier for program-wise reporting.',
+        condition: (data: any) => data?.docType === 'donation-receipt',
+      },
+    },
+    {
+      name: 'purpose',
+      type: 'textarea',
+      admin: {
+        condition: (data: any) => data?.docType === 'donation-receipt',
+      },
+    },
+    {
+      name: 'donation',
+      type: 'group',
+      admin: {
+        condition: (data: any) => data?.docType === 'donation-receipt',
+      },
+      fields: [
+        {
+          name: 'type',
+          type: 'select',
+          defaultValue: 'monetary',
+          options: [
+            { label: 'Monetary', value: 'monetary' },
+            { label: 'In-kind', value: 'in-kind' },
+          ],
+        },
+        {
+          name: 'category',
+          type: 'select',
+          options: [
+            { label: 'Individual', value: 'individual' },
+            { label: 'Corporate', value: 'corporate' },
+            { label: 'Community', value: 'community' },
+            { label: 'Government', value: 'government' },
+            { label: 'Other', value: 'other' },
+          ],
+        },
+        {
+          name: 'inKind',
+          type: 'group',
+          admin: {
+            condition: (data: any) => data?.donation?.type === 'in-kind',
+          },
+          fields: [
+            {
+              name: 'category',
+              type: 'select',
+              options: [
+                { label: 'Fixed asset', value: 'fixed-asset' },
+                { label: 'Inventory', value: 'inventory' },
+                { label: 'Consumable', value: 'consumable' },
+                { label: 'Service (donated)', value: 'service' },
+                { label: 'Other', value: 'other' },
+              ],
+            },
+            { name: 'item', type: 'relationship', relationTo: 'items' },
+            { name: 'description', type: 'text' },
+            { name: 'qty', type: 'number' },
+            { name: 'unit', type: 'text' },
+            { name: 'unitValuation', type: 'number' },
+            { name: 'totalValuation', type: 'number' },
+            {
+              name: 'valuationMethod',
+              type: 'select',
+              options: [
+                { label: 'Market value', value: 'market' },
+                { label: 'Invoice value', value: 'invoice' },
+                { label: 'Donor declared', value: 'declared' },
+                { label: 'Independent valuation', value: 'independent' },
+                { label: 'Not applicable (service)', value: 'na' },
+              ],
+            },
+            { name: 'evidence', type: 'relationship', relationTo: 'media' },
+            { name: 'warehouse', type: 'text' },
+            { name: 'assetCategory', type: 'text' },
+            { name: 'usefulLifeYears', type: 'number' },
+            { name: 'residualValue', type: 'number' },
+            { name: 'location', type: 'text' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'membershipTransaction',
+      type: 'relationship',
+      relationTo: 'membership-transactions',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        condition: (data: any) => data?.docType === 'membership-receipt',
+      },
+    },
+    // Approval lifecycle — separate from `status` so the existing
+    // draft → posted → void pipeline (and every posting hook) is untouched.
+    // Enforcement is policy-gated: see BillingSettings.donationApprovalEnabled
+    // / membershipApprovalEnabled.
+    {
+      name: 'approval',
+      type: 'group',
+      admin: {
+        condition: (data: any) =>
+          ['donation-receipt', 'membership-receipt'].includes(data?.docType),
+      },
+      fields: [
+        {
+          name: 'approvalStatus',
+          type: 'select',
+          defaultValue: 'draft',
+          options: [
+            { label: 'Draft', value: 'draft' },
+            { label: 'Submitted', value: 'submitted' },
+            { label: 'Approved', value: 'approved' },
+            { label: 'Rejected', value: 'rejected' },
+          ],
+        },
+        { name: 'submittedBy', type: 'text' },
+        { name: 'submittedAt', type: 'date' },
+        { name: 'approvedBy', type: 'text' },
+        { name: 'approvedAt', type: 'date' },
+        { name: 'rejectionReason', type: 'textarea' },
+      ],
+    },
+    {
+      name: 'idempotencyKey',
+      type: 'text',
+      index: true,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Client-supplied key that prevents duplicate donations/receipts.',
+      },
+    },
+    {
+      name: 'reversalOf',
+      type: 'relationship',
+      relationTo: 'documents',
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Set on a document created to reverse another one.',
+      },
+    },
+    {
+      name: 'memorandum',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description:
+          'Recorded for the register without a general-ledger entry (e.g. a donated service under the memo-only policy).',
+      },
+    },
+    {
+      name: 'bankAccount',
+      type: 'relationship',
+      relationTo: 'gl-accounts',
+      admin: {
+        position: 'sidebar',
+        description: 'Optional cash/bank account override for vouchers that move money.',
+      },
+    },
+    // Free-form balanced entry — used by the journal voucher and by the fund
+    // utilisation endpoint (expense/asset debit against the cash/bank credit).
+    {
+      name: 'journalLines',
+      type: 'array',
+      admin: {
+        condition: (data: any) => data?.docType === 'journal-voucher',
+      },
+      fields: [
+        { name: 'account', type: 'relationship', relationTo: 'gl-accounts', required: true },
+        { name: 'debit', type: 'number' },
+        { name: 'credit', type: 'number' },
+        { name: 'memo', type: 'text' },
+      ],
+    },
+    // Contra voucher legs (cash ↔ bank transfers).
+    {
+      name: 'fromAccount',
+      type: 'relationship',
+      relationTo: 'gl-accounts',
+      admin: {
+        position: 'sidebar',
+        condition: (data: any) => data?.docType === 'contra',
+      },
+    },
+    {
+      name: 'toAccount',
+      type: 'relationship',
+      relationTo: 'gl-accounts',
+      admin: {
+        position: 'sidebar',
+        condition: (data: any) => data?.docType === 'contra',
       },
     },
     {

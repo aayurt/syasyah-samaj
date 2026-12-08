@@ -3,7 +3,7 @@ import { CalendarClock, Pause, Play, Plus, Trash2, Zap } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { useCalendar } from '../lib/calendar'
 import { todayAD } from '../lib/nepaliDate'
-import { useTenantQuery } from '../lib/tenant'
+import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import type { RecurringSchedule, RecurringFrequency, RecurringStatus, DocType, Party } from '../lib/types'
@@ -49,6 +49,7 @@ type LineDraft = { description: string; qty: string; rate: string; item?: string
 
 export default function RecurringBilling() {
   const tenantQuery = useTenantQuery()
+  const { tenantId } = useTenant()
   const t = useT()
   const { formatDate } = useCalendar()
 
@@ -115,6 +116,10 @@ export default function RecurringBilling() {
     setSubmitting(true)
     try {
       const body = {
+        // The schedule must belong to the company that owns it: the run
+        // endpoint resolves its fiscal year and stamps every generated
+        // document with this tenant, so a null tenant breaks generation.
+        tenant: tenantId ?? undefined,
         name: name.trim(),
         docType,
         frequency,

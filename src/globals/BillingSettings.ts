@@ -473,6 +473,181 @@ export const BillingSettings: GlobalConfig = {
       ],
     },
     {
+      type: 'collapsible',
+      label: 'Donation policy',
+      admin: {
+        description:
+          'How donations are recognised. These choices drive the posting engine — nothing is hard-coded in code.',
+      },
+      fields: [
+        {
+          name: 'donationPolicy',
+          type: 'group',
+          label: false,
+          fields: [
+            {
+              name: 'restrictedHandling',
+              type: 'select',
+              defaultValue: 'income',
+              options: [
+                { label: 'Income (tagged to the fund)', value: 'income' },
+                { label: 'Deferred liability (recognise later)', value: 'deferred-liability' },
+                { label: 'Refundable advance', value: 'refundable-advance' },
+              ],
+              admin: {
+                description:
+                  'How a restricted donation is credited. Restricted does NOT automatically mean liability — choose deliberately.',
+              },
+            },
+            {
+              name: 'donatedServicesPolicy',
+              type: 'select',
+              defaultValue: 'memo-only',
+              options: [
+                { label: 'Register only — no GL effect', value: 'memo-only' },
+                { label: 'Recognise as income and expense', value: 'income-and-expense' },
+              ],
+              admin: {
+                description:
+                  'Donated services are NOT automatically recognised as GL income. Memo-only records them in the donation register.',
+              },
+            },
+            {
+              name: 'inKindAssetPolicy',
+              type: 'select',
+              defaultValue: 'capitalise',
+              options: [
+                { label: 'Capitalise to the fixed-asset register', value: 'capitalise' },
+                { label: 'Expense immediately', value: 'expense' },
+              ],
+              admin: { description: 'Treatment for donated assets (equipment, vehicles, property).' },
+            },
+            {
+              name: 'inKindConsumablePolicy',
+              type: 'select',
+              defaultValue: 'expense',
+              options: [
+                { label: 'Hold as inventory', value: 'inventory' },
+                { label: 'Expense on receipt', value: 'expense' },
+              ],
+              admin: { description: 'Treatment for donated consumables.' },
+            },
+            {
+              name: 'donationApprovalEnabled',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'Require submit → approve before a donation receipt can be posted. Off by default so existing workflows are unchanged.',
+              },
+            },
+            {
+              name: 'unrestrictedIncomeAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Donation income account for unrestricted donations (falls back to the Donation account).' },
+            },
+            {
+              name: 'restrictedIncomeAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Income account for restricted donations recognised as income.' },
+            },
+            {
+              name: 'deferredLiabilityAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Deferred donation liability (used when restricted donations are deferred).' },
+            },
+            {
+              name: 'refundableAdvanceAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Refundable donation advance account.' },
+            },
+            {
+              name: 'inKindAssetCostAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Asset-at-cost account for capitalised in-kind donations (falls back to Fixed Asset at Cost).' },
+            },
+            {
+              name: 'inKindExpenseAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Expense account for donated consumables and donated services.' },
+            },
+            {
+              name: 'allowFundOverdraw',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'Allow fund utilisation beyond the derived fund balance. Leave off unless the treasurer has formally approved it.',
+              },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
+      label: 'Membership policy',
+      admin: { description: 'Fee recognition and membership validity rules.' },
+      fields: [
+        {
+          name: 'membershipPolicy',
+          type: 'group',
+          label: false,
+          fields: [
+            {
+              name: 'deferralPolicy',
+              type: 'select',
+              defaultValue: 'recognise-immediately',
+              options: [
+                { label: 'Recognise fee income on receipt', value: 'recognise-immediately' },
+                { label: 'Defer — recognise over the membership period', value: 'defer' },
+              ],
+              admin: { description: 'Lifetime fees are always recognised on receipt.' },
+            },
+            {
+              name: 'membershipApprovalEnabled',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: {
+                description:
+                  'Require submit → approve before a membership receipt can be posted. Off by default.',
+              },
+            },
+            {
+              name: 'prorateRefunds',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { description: 'Suggest a pro-rated refund on cancellation (advisory only).' },
+            },
+            {
+              name: 'deferredMembershipIncomeAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Deferred membership income liability (used when deferral is on).' },
+            },
+            {
+              name: 'membershipFeeIncomeAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Membership fee income (falls back to the global Membership Fees account).' },
+            },
+            {
+              name: 'membershipDiscountAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Membership discount / concession account (optional).' },
+            },
+          ],
+        },
+      ],
+    },
+    {
       name: 'defAccountOrder',
       type: 'json',
       admin: {

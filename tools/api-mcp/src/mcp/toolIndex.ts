@@ -19,6 +19,7 @@ import { registerValidationTools } from '../tools/validation.js'
 import { registerDatabaseTools } from '../tools/database.js'
 import { registerCleanupTools } from '../tools/cleanup.js'
 import { registerTestingTools } from '../tools/testing.js'
+import { registerDonationMembershipTools } from '../tools/donationsMembership.js'
 
 interface IndexedTool {
   definition: ToolDefinition
@@ -74,6 +75,7 @@ export function buildToolIndex(): Map<string, IndexedTool> {
     collect(registerDatabaseTools)
     collect(registerCleanupTools)
     collect(registerTestingTools)
+    collect(registerDonationMembershipTools)
     built = true
   }
   return registry

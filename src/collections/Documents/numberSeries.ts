@@ -16,6 +16,13 @@ export type SeriesConfig = {
   status: 'enabled' | 'disabled'
   incremental: boolean
   startNumber: number
+  /**
+   * Prefix configured in Settings → Number series (`SI`, `SI-`, …). When blank
+   * the canonical transaction code from `@/lib/transactionCatalog` is used.
+   */
+  prefix?: string | null
+  /** Number template (`{prefix}-{year}-{number}`); blank means the default. */
+  format?: string | null
 }
 
 /** How the document number is decided when a document is posted. */

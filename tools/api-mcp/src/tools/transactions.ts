@@ -263,6 +263,41 @@ export function registerTransactionTools(server: ToolRegister): void {
           .optional()
           .describe('Multi-tax breakdown (VAT/GST/TDS) applied to the net total'),
         narration: z.string().optional(),
+        dateBs: z.string().optional(),
+        /* ── donation / membership fields (new posting paths) ── */
+        fundId: z.union([z.string(), z.number()]).optional(),
+        restriction: z
+          .enum(['unrestricted', 'restricted', 'project', 'program', 'purpose', 'endowment'])
+          .optional(),
+        purpose: z.string().optional(),
+        projectRef: z.string().optional(),
+        programRef: z.string().optional(),
+        paymentMethod: z.enum(['cash', 'bank', 'cheque', 'mobile-wallet', 'other']).optional(),
+        settlementAccountCode: z.string().optional().describe('Explicit settlement (cash/bank) account code'),
+        referenceNo: z.string().optional(),
+        idempotencyKey: z.string().optional(),
+        membershipTransactionId: z.union([z.string(), z.number()]).optional(),
+        donationType: z.enum(['monetary', 'in-kind']).optional(),
+        donationCategory: z.enum(['individual', 'corporate', 'community', 'government', 'other']).optional(),
+        inKind: z
+          .object({
+            category: z.enum(['fixed-asset', 'inventory', 'consumable', 'service', 'other']).optional(),
+            itemId: z.union([z.string(), z.number()]).optional(),
+            description: z.string().optional(),
+            qty: z.number().optional(),
+            unit: z.string().optional(),
+            unitValuation: z.number().optional(),
+            totalValuation: z.number().optional(),
+            valuationMethod: z.enum(['market', 'invoice', 'declared', 'independent', 'na']).optional(),
+            warehouse: z.string().optional(),
+            assetCategory: z.string().optional(),
+            usefulLifeYears: z.number().optional(),
+            residualValue: z.number().optional(),
+            location: z.string().optional(),
+          })
+          .optional()
+          .describe('In-kind donation valuation/details (required for in-kind donations)'),
+        approvalStatus: z.enum(['draft', 'submitted', 'approved', 'rejected']).optional(),
         referenceToId: z.union([z.string(), z.number()]).optional(),
         referenceToDocType: z.enum(DOC_TYPES).optional(),
         autoPost: z.boolean().optional(),
@@ -335,12 +370,26 @@ export function registerTransactionTools(server: ToolRegister): void {
       })
       void itemByCode
 
+      const settlementAccount = await (async () => {
+        if (!args.settlementAccountCode) return undefined
+        const match = accounts.find(
+          (account) => String(account.code ?? '').toUpperCase() === args.settlementAccountCode.toUpperCase(),
+        )
+        if (!match) throw new Error(`Unknown settlement account code: ${args.settlementAccountCode}`)
+        return asNumericId(asId(match.id) ?? '')
+      })()
+      const inKindItem = (() => {
+        if (args.inKind?.itemId === undefined) return undefined
+        return asNumericId(requireId(args.inKind.itemId, 'inKind.itemId'))
+      })()
+
       const { data } = await api.post<Record<string, unknown>>(
         '/documents',
         {
           tenant: asNumericId(tenantId),
           docType: args.docType,
           date: requireString(args.date, 'date'),
+          ...(args.dateBs ? { dateBs: args.dateBs } : {}),
           lines,
           ...(args.partyId !== undefined ? { party: asNumericId(requireId(args.partyId, 'partyId')) } : {}),
           ...(args.narration ? { narration: args.narration } : {}),
@@ -360,6 +409,56 @@ export function registerTransactionTools(server: ToolRegister): void {
             : {}),
           ...(args.referenceToId !== undefined ? { referenceTo: asNumericId(requireId(args.referenceToId, 'referenceToId')) } : {}),
           ...(args.referenceToDocType ? { referenceToDocType: args.referenceToDocType } : {}),
+          ...(args.fundId !== undefined ? { fund: asNumericId(requireId(args.fundId, 'fundId')) } : {}),
+          ...(args.restriction ? { restriction: args.restriction } : {}),
+          ...(args.purpose ? { purpose: args.purpose } : {}),
+          ...(args.projectRef ? { projectRef: args.projectRef } : {}),
+          ...(args.programRef ? { programRef: args.programRef } : {}),
+          ...(args.paymentMethod ? { paymentMethod: args.paymentMethod } : {}),
+          ...(settlementAccount ? { settlementAccount } : {}),
+          ...(args.referenceNo ? { referenceNo: args.referenceNo } : {}),
+          ...(args.idempotencyKey ? { idempotencyKey: args.idempotencyKey } : {}),
+          ...(args.membershipTransactionId !== undefined
+            ? { membershipTransaction: asNumericId(requireId(args.membershipTransactionId, 'membershipTransactionId')) }
+            : {}),
+          ...(args.approvalStatus ? { approval: { approvalStatus: args.approvalStatus } } : {}),
+          ...(args.donationType || args.donationCategory || args.inKind
+            ? {
+                donation: {
+                  ...(args.donationType ? { type: args.donationType } : {}),
+                  ...(args.donationCategory ? { category: args.donationCategory } : {}),
+                  ...(args.inKind
+                    ? {
+                        inKind: {
+                          ...(args.inKind.category ? { category: args.inKind.category } : {}),
+                          ...(inKindItem !== undefined ? { item: inKindItem } : {}),
+                          ...(args.inKind.description ? { description: args.inKind.description } : {}),
+                          ...(args.inKind.qty !== undefined ? { qty: args.inKind.qty } : {}),
+                          ...(args.inKind.unit ? { unit: args.inKind.unit } : {}),
+                          ...(args.inKind.unitValuation !== undefined
+                            ? { unitValuation: args.inKind.unitValuation }
+                            : {}),
+                          ...(args.inKind.totalValuation !== undefined
+                            ? { totalValuation: args.inKind.totalValuation }
+                            : {}),
+                          ...(args.inKind.valuationMethod
+                            ? { valuationMethod: args.inKind.valuationMethod }
+                            : {}),
+                          ...(args.inKind.warehouse ? { warehouse: args.inKind.warehouse } : {}),
+                          ...(args.inKind.assetCategory ? { assetCategory: args.inKind.assetCategory } : {}),
+                          ...(args.inKind.usefulLifeYears !== undefined
+                            ? { usefulLifeYears: args.inKind.usefulLifeYears }
+                            : {}),
+                          ...(args.inKind.residualValue !== undefined
+                            ? { residualValue: args.inKind.residualValue }
+                            : {}),
+                          ...(args.inKind.location ? { location: args.inKind.location } : {}),
+                        },
+                      }
+                    : {}),
+                },
+              }
+            : {}),
         },
         { tenantId, sessionLabel },
       )

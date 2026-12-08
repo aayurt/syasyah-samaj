@@ -57,6 +57,10 @@ import { Items } from './collections/Items'
 import { StockMovements } from './collections/StockMovements'
 import { TaxTypes } from './collections/TaxTypes'
 import { MembershipTypes } from './collections/MembershipTypes'
+import { MembershipFeeSchedules } from './collections/MembershipFeeSchedules'
+import { MembershipTransactions } from './collections/MembershipTransactions'
+import { Funds } from './collections/Funds'
+import { FundLedgerEntries } from './collections/FundLedgerEntries'
 import { BankStatements } from './collections/BankStatements'
 import { FixedAssets } from './collections/FixedAssets'
 import { AuditLogs } from './collections/AuditLogs'
@@ -186,6 +190,10 @@ export default buildConfig({
     ChatRooms,
     Elders,
     MembershipTypes,
+    MembershipFeeSchedules,
+    MembershipTransactions,
+    Funds,
+    FundLedgerEntries,
     BankStatements,
     FixedAssets,
     AuditLogs,

@@ -98,6 +98,55 @@ export const Parties: CollectionConfig = {
         position: 'sidebar',
       },
     },
+    {
+      type: 'collapsible',
+      label: 'Donor details',
+      admin: {
+        condition: (data: any) => data?.donor === true,
+        description: 'Master data used by the donation module (receipts, thank-you letters, reports).',
+      },
+      fields: [
+        {
+          name: 'donorCode',
+          type: 'text',
+          index: true,
+          admin: {
+            readOnly: true,
+            description: 'Auto-generated donor number (DON-0001) — assigned on first save.',
+          },
+        },
+        {
+          name: 'donorType',
+          type: 'select',
+          defaultValue: 'individual',
+          options: [
+            { label: 'Individual', value: 'individual' },
+            { label: 'Corporate', value: 'corporate' },
+            { label: 'Trust', value: 'trust' },
+            { label: 'Foundation', value: 'foundation' },
+            { label: 'Government / INGO', value: 'government' },
+            { label: 'Anonymous', value: 'anonymous' },
+            { label: 'Other', value: 'other' },
+          ],
+        },
+        { name: 'contactPerson', type: 'text', admin: { description: 'Primary contact at the donor organisation.' } },
+        { name: 'registrationNo', type: 'text', admin: { description: 'PAN / VAT / registration number of the donor.' } },
+        { name: 'country', type: 'text', defaultValue: 'Nepal' },
+        { name: 'donorSince', type: 'date', admin: { description: 'Date of first donation (optional).' } },
+        {
+          name: 'donorStatus',
+          type: 'select',
+          defaultValue: 'active',
+          options: [
+            { label: 'Active', value: 'active' },
+            { label: 'Inactive', value: 'inactive' },
+            { label: 'Blocked', value: 'blocked' },
+          ],
+          admin: { position: 'sidebar' },
+        },
+        { name: 'donorNotes', type: 'textarea', admin: { description: 'Recognition preferences, communication notes, restrictions requested by the donor.' } },
+      ],
+    },
     // Illaka scoping — required; auto-assigned from the user's illaka (or C00).
     {
       name: 'tenant',
@@ -120,6 +169,31 @@ export const Parties: CollectionConfig = {
         const d = data as Record<string, unknown>
         const type = d.type as string | undefined
         const opening = Number(d.openingBalance || 0)
+
+        // Donor master: assign the next per-company donor number on first save.
+        if (d.donor === true && !d.donorCode && req?.payload) {
+          try {
+            const tenantId = d.tenant as any
+            const where: any = { donorCode: { exists: true } }
+            if (tenantId) where.tenant = { equals: tenantId }
+            const existing = await req.payload.find({
+              collection: 'parties',
+              where,
+              limit: 1,
+              depth: 0,
+              sort: '-donorCode',
+              req,
+              overrideAccess: true,
+            })
+            const last = String((existing.docs[0] as any)?.donorCode || '')
+            const match = last.match(/(\d+)$/)
+            const next = (match ? Number(match[1]) : 0) + 1
+            d.donorCode = `DON-${String(next).padStart(4, '0')}`
+          } catch {
+            // A missing code is not fatal — the donor can still be saved; the
+            // uniqueness index guards against duplicates.
+          }
+        }
         let receivable = d.receivableAccount
         let payable = d.payableAccount
 

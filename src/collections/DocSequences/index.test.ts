@@ -21,6 +21,7 @@
  * Pure config, no database required.
  */
 import { DOC_TYPE_OPTIONS, DocSequences } from '@/collections/DocSequences'
+import { SERIES_DOC_TYPE_OPTIONS } from '@/lib/transactionCatalog'
 
 /** Document types the Documents collection supports. */
 const DOCUMENT_TYPES = [
@@ -93,12 +94,50 @@ describe('doc_sequences doc_type enum', () => {
     }
   })
 
-  it('wires DOC_TYPE_OPTIONS into the docType field of the collection', () => {
+  it('wires the full catalog into the docType field of the collection', () => {
     const docTypeField = DocSequences.fields.find(
       (f) => (f as { name?: string }).name === 'docType',
     ) as { options?: unknown }
     expect(docTypeField).toBeDefined()
-    expect(docTypeField.options).toBe(DOC_TYPE_OPTIONS)
+    // The series enum is the canonical catalog, which is a superset of the
+    // document types: the transactions registered ahead of their posting flow
+    // can own a series too.
+    expect(docTypeField.options).toBe(SERIES_DOC_TYPE_OPTIONS)
+  })
+})
+
+describe('series catalog coverage', () => {
+  const seriesValues = SERIES_DOC_TYPE_OPTIONS.map((o) => o.value)
+
+  it('offers every implemented document type', () => {
+    const missing = DOC_TYPE_OPTIONS.map((o) => o.value).filter(
+      (v) => !seriesValues.includes(v),
+    )
+    expect(missing).toEqual([])
+  })
+
+  it('registers the transactions that were missing from the series list', () => {
+    for (const value of [
+      'purchase-return',
+      'sales-return',
+      'expense-voucher',
+      'bank-payment',
+      'bank-receipt',
+      'bank-transfer',
+      'opening-balance',
+      'fixed-asset-acquisition',
+      'asset-disposal',
+      'depreciation-journal',
+      'stock-adjustment',
+      'stock-transfer',
+      'stock-issue',
+    ]) {
+      expect(seriesValues).toContain(value)
+    }
+  })
+
+  it('has no duplicate series values', () => {
+    expect(new Set(seriesValues).size).toBe(seriesValues.length)
   })
 })
 

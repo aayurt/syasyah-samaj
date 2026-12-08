@@ -1,4 +1,5 @@
 import { API_BASE } from './base'
+import { getCompanyContextHeaders } from './companyHeaders'
 import { getEngine, useSyncState } from './offline'
 import {
   isNetworkError,
@@ -326,8 +327,17 @@ export async function api<T = unknown>(
 
   const isGlobals = method === 'GET' && path === '/globals/billing-settings'
 
-  // Extract tenant for scope-partitioned cache keys.
-  const tenant = options.query?.tenant ? String(options.query.tenant) : undefined
+  // Extract tenant for scope-partitioned cache keys. Reads carry it as an
+  // explicit `tenant` query param; writes carry no query, so fall back to the
+  // active company — otherwise a queued create is cached only under the plain
+  // collection key and every tenant-scoped list (which reads `${tenant}:slug`)
+  // never sees the new row until a full server pull.
+  const tenant =
+    options.query?.tenant
+      ? String(options.query.tenant)
+      : method !== 'GET'
+        ? getCompanyContextHeaders()['x-active-company-id']
+        : undefined
 
   // Cache-first for globals — calendar settings must be instant on page load.
   if (isGlobals) {

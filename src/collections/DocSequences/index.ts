@@ -10,6 +10,7 @@ import {
   userTenantId,
 } from '@/access/tenantScoped'
 import type { CollectionConfig, Access, PayloadRequest } from 'payload'
+import { SERIES_DOC_TYPE_OPTIONS } from '@/lib/transactionCatalog'
 
 /**
  * Document number sequences for voucher numbering.
@@ -158,7 +159,11 @@ export const DocSequences: CollectionConfig = {
       name: 'docType',
       type: 'select',
       required: true,
-      options: DOC_TYPE_OPTIONS,
+      // Every transaction in the canonical catalog, including the types that
+      // are registered for numbering ahead of their posting flow. This is what
+      // extends `enum_doc_sequences_doc_type`; the Documents collection keeps
+      // its own (implemented-only) option list.
+      options: SERIES_DOC_TYPE_OPTIONS,
       admin: {
         description: 'The document type this sequence applies to.',
       },
@@ -174,9 +179,10 @@ export const DocSequences: CollectionConfig = {
     {
       name: 'format',
       type: 'text',
-      defaultValue: '{prefix}{year}-{number}',
+      defaultValue: '{prefix}-{year}-{number}',
       admin: {
-        description: 'Number format template. Variables: {prefix}, {year}, {number}. Example: {prefix}{year}-{number}',
+        description:
+          'Number format template. Variables: {prefix}, {year} (BS fiscal year), {number} (serial). Default: {prefix}-{year}-{number}, e.g. SI-2082-83-0001.',
       },
     },
     {

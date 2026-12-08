@@ -94,6 +94,10 @@ export interface Config {
     'chat-rooms': ChatRoom;
     elders: Elder;
     'membership-types': MembershipType;
+    'membership-fee-schedules': MembershipFeeSchedule;
+    'membership-transactions': MembershipTransaction;
+    funds: Fund;
+    'fund-ledger-entries': FundLedgerEntry;
     'bank-statements': BankStatement;
     'fixed-assets': FixedAsset;
     'audit-logs': AuditLog;
@@ -167,6 +171,10 @@ export interface Config {
     'chat-rooms': ChatRoomsSelect<false> | ChatRoomsSelect<true>;
     elders: EldersSelect<false> | EldersSelect<true>;
     'membership-types': MembershipTypesSelect<false> | MembershipTypesSelect<true>;
+    'membership-fee-schedules': MembershipFeeSchedulesSelect<false> | MembershipFeeSchedulesSelect<true>;
+    'membership-transactions': MembershipTransactionsSelect<false> | MembershipTransactionsSelect<true>;
+    funds: FundsSelect<false> | FundsSelect<true>;
+    'fund-ledger-entries': FundLedgerEntriesSelect<false> | FundLedgerEntriesSelect<true>;
     'bank-statements': BankStatementsSelect<false> | BankStatementsSelect<true>;
     'fixed-assets': FixedAssetsSelect<false> | FixedAssetsSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
@@ -1727,6 +1735,88 @@ export interface Document {
       }[]
     | null;
   grossTotal?: number | null;
+  /**
+   * How the money was received (donations and membership receipts).
+   */
+  paymentMethod?: ('cash' | 'bank' | 'cheque' | 'mobile-wallet' | 'other') | null;
+  /**
+   * Cash/bank account that received the money. Falls back to Settings → Default accounts.
+   */
+  settlementAccount?: (number | null) | GlAccount;
+  /**
+   * Cheque number / transaction reference supplied by the payer.
+   */
+  referenceNo?: string | null;
+  /**
+   * Restricted/unrestricted fund this receipt belongs to.
+   */
+  fund?: (number | null) | Fund;
+  restriction?: ('unrestricted' | 'restricted' | 'project' | 'program' | 'purpose' | 'endowment') | null;
+  /**
+   * Optional project identifier for project-wise donation reporting.
+   */
+  projectRef?: string | null;
+  /**
+   * Optional program identifier for program-wise reporting.
+   */
+  programRef?: string | null;
+  purpose?: string | null;
+  donation?: {
+    type?: ('monetary' | 'in-kind') | null;
+    category?: ('individual' | 'corporate' | 'community' | 'government' | 'other') | null;
+    inKind?: {
+      category?: ('fixed-asset' | 'inventory' | 'consumable' | 'service' | 'other') | null;
+      item?: (number | null) | Item;
+      description?: string | null;
+      qty?: number | null;
+      unit?: string | null;
+      unitValuation?: number | null;
+      totalValuation?: number | null;
+      valuationMethod?: ('market' | 'invoice' | 'declared' | 'independent' | 'na') | null;
+      evidence?: (number | null) | Media;
+      warehouse?: string | null;
+      assetCategory?: string | null;
+      usefulLifeYears?: number | null;
+      residualValue?: number | null;
+      location?: string | null;
+    };
+  };
+  membershipTransaction?: (number | null) | MembershipTransaction;
+  approval?: {
+    approvalStatus?: ('draft' | 'submitted' | 'approved' | 'rejected') | null;
+    submittedBy?: string | null;
+    submittedAt?: string | null;
+    approvedBy?: string | null;
+    approvedAt?: string | null;
+    rejectionReason?: string | null;
+  };
+  /**
+   * Client-supplied key that prevents duplicate donations/receipts.
+   */
+  idempotencyKey?: string | null;
+  /**
+   * Set on a document created to reverse another one.
+   */
+  reversalOf?: (number | null) | Document;
+  /**
+   * Recorded for the register without a general-ledger entry (e.g. a donated service under the memo-only policy).
+   */
+  memorandum?: boolean | null;
+  /**
+   * Optional cash/bank account override for vouchers that move money.
+   */
+  bankAccount?: (number | null) | GlAccount;
+  journalLines?:
+    | {
+        account: number | GlAccount;
+        debit?: number | null;
+        credit?: number | null;
+        memo?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  fromAccount?: (number | null) | GlAccount;
+  toAccount?: (number | null) | GlAccount;
   lines?:
     | {
         description?: string | null;
@@ -1781,6 +1871,63 @@ export interface TaxType {
   purchaseAccount?: (number | null) | GlAccount;
   active?: boolean | null;
   tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Designated funds that donations are tagged to. Balances are derived from the fund ledger — no manual balance entry.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "funds".
+ */
+export interface Fund {
+  id: number;
+  /**
+   * Short unique code, e.g. BLDG-01. Generated from the name when blank.
+   */
+  code: string;
+  name: string;
+  tenant: number | Tenant;
+  /**
+   * Restricted funds must be spent only on their stated purpose; unrestricted funds may be used for general operations.
+   */
+  restriction: 'unrestricted' | 'restricted' | 'endowment' | 'project' | 'program' | 'purpose';
+  fundType?: ('general' | 'restricted' | 'endowment' | 'project' | 'emergency' | 'building' | 'other') | null;
+  description?: string | null;
+  /**
+   * The donor-imposed purpose / restriction wording.
+   */
+  purpose?: string | null;
+  /**
+   * Fund opens (optional).
+   */
+  startDate?: string | null;
+  /**
+   * Fund closes (optional).
+   */
+  endDate?: string | null;
+  /**
+   * Income account this fund’s contributions are credited to (overrides the global donation income account).
+   */
+  incomeAccount?: (number | null) | GlAccount;
+  /**
+   * Deferred / refundable liability used when the fund receives restricted contributions.
+   */
+  liabilityAccount?: (number | null) | GlAccount;
+  /**
+   * Default expense account for utilisation from this fund.
+   */
+  utilizationAccount?: (number | null) | GlAccount;
+  /**
+   * Account used when restricted funds are released to income.
+   */
+  releaseAccount?: (number | null) | GlAccount;
+  /**
+   * Default cash/bank account utilisation is paid from.
+   */
+  bankAccount?: (number | null) | GlAccount;
+  status?: ('active' | 'closed') | null;
+  notes?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1849,247 +1996,85 @@ export interface Item {
   createdAt: string;
 }
 /**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "parties".
- */
-export interface Party {
-  id: number;
-  type: 'customer' | 'vendor' | 'both';
-  name: string;
-  email?: string | null;
-  phone?: string | null;
-  /**
-   * Tax registration / PAN number.
-   */
-  taxId?: string | null;
-  address?: string | null;
-  /**
-   * Outstanding balance at the start of the books (positive = they owe you).
-   */
-  openingBalance?: number | null;
-  /**
-   * Optional AR control account for this party (overrides the global default).
-   */
-  receivableAccount?: (number | null) | GlAccount;
-  /**
-   * Optional AP control account for this party (overrides the global default).
-   */
-  payableAccount?: (number | null) | GlAccount;
-  /**
-   * Mark as a donor to surface this party in donation reports.
-   */
-  donor?: boolean | null;
-  tenant: number | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Auditable, idempotent, resumable year-end closing batches across all branches of a parent accounting entity.
+ * Membership fees. Posting creates a membership receipt through the posting engine; posted rows are immutable and reversed, never edited.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "closing-batches".
+ * via the `definition` "membership-transactions".
  */
-export interface ClosingBatch {
+export interface MembershipTransaction {
   id: number;
-  parent: number | Tenant;
-  sourceFiscalYear: number | FiscalYear;
-  successorFiscalYear: number | FiscalYear;
-  status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'reversed';
-  initiatedBy?: (number | null) | User;
-  startedAt?: string | null;
-  completedAt?: string | null;
+  member: number | Member;
+  /**
+   * Snapshot of the member code at the time of the transaction.
+   */
+  memberCode?: string | null;
+  category: number | MembershipType;
+  feeType: 'new-registration' | 'renewal' | 'lifetime' | 'other';
+  paymentDate: string;
+  /**
+   * Payment date in Bikram Sambat (YYYY-MM-DD mirror).
+   */
+  paymentDateBs?: string | null;
+  fiscalYear?: (number | null) | FiscalYear;
+  /**
+   * First day the membership is valid (inclusive).
+   */
+  validFrom: string;
+  /**
+   * Last day the membership is valid (inclusive). Empty = lifetime (never expires).
+   */
+  validTo?: string | null;
+  isLifetime?: boolean | null;
+  grossFee: number;
+  discount?: number | null;
+  discountReason?: string | null;
+  /**
+   * A discount above the fee-schedule limit was authorised.
+   */
+  overrideApplied?: boolean | null;
+  /**
+   * Actor (email) who authorised the discount override.
+   */
+  overrideAuthorisedBy?: string | null;
+  /**
+   * The gross fee differs from the active fee schedule (authorised override).
+   */
+  grossFeeOverride?: boolean | null;
+  grossFeeOverrideReason?: string | null;
+  grossFeeOverrideAuthorisedBy?: string | null;
+  /**
+   * Gross fee less discount — the amount receipted.
+   */
+  netAmount: number;
+  paymentMethod: 'cash' | 'bank' | 'cheque' | 'mobile-wallet' | 'other';
+  /**
+   * Cash/bank account credited with the fee.
+   */
+  cashOrBank?: (number | null) | GlAccount;
+  /**
+   * Cheque number / transaction reference supplied by the payer.
+   */
+  referenceNo?: string | null;
+  receiptNumber?: string | null;
+  document?: (number | null) | Document;
+  status: 'draft' | 'submitted' | 'approved' | 'posted' | 'rejected' | 'reversed' | 'cancelled';
+  submittedBy?: string | null;
+  submittedAt?: string | null;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  rejectedBy?: string | null;
+  rejectedAt?: string | null;
+  rejectionReason?: string | null;
+  postedAt?: string | null;
+  reversedBy?: string | null;
   reversedAt?: string | null;
-  reversedBy?: (number | null) | User;
-  /**
-   * Stable snapshot of branch IDs captured at initiation.
-   */
-  expectedBranches?:
-    | {
-        id?: number | null;
-      }[]
-    | null;
-  branchResults?:
-    | {
-        branch?: number | null;
-        branchName?: string | null;
-        status?: string | null;
-        error?: string | null;
-        closingJournalEntry?: number | null;
-        carriedAccounts?: number | null;
-        generatedOpeningBalances?:
-          | {
-              id?: number | null;
-            }[]
-          | null;
-        recognizedOpeningBalances?:
-          | {
-              id?: number | null;
-            }[]
-          | null;
-        independentSuccessorOBsPreserved?: boolean | null;
-        id?: string | null;
-      }[]
-    | null;
-  generatedJournalEntries?:
-    | {
-        id?: number | null;
-      }[]
-    | null;
-  generatedOpeningBalances?:
-    | {
-        id?: number | null;
-      }[]
-    | null;
-  reversalReferences?:
-    | {
-        kind?: string | null;
-        originalId?: number | null;
-        reversalId?: number | null;
-        mirrorId?: number | null;
-        id?: number | null;
-      }[]
-    | null;
-  errors?:
-    | {
-        message?: string | null;
-        id?: string | null;
-      }[]
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Number series for documents. Assign a prefix and format per document type.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "doc-sequences".
- */
-export interface DocSequence {
-  id: number;
-  /**
-   * Display name for this series (auto-generated from type + prefix if empty).
-   */
-  name: string;
-  /**
-   * The document type this sequence applies to.
-   */
-  docType:
-    | 'sales-quote'
-    | 'sales-order'
-    | 'sales-invoice'
-    | 'purchase-order'
-    | 'purchase-invoice'
-    | 'receipt-voucher'
-    | 'payment-voucher'
-    | 'journal-voucher'
-    | 'contra'
-    | 'contra-voucher'
-    | 'credit-note'
-    | 'debit-note'
-    | 'petty-cash-voucher'
-    | 'grn'
-    | 'delivery-challan'
-    | 'membership-receipt'
-    | 'donation-receipt';
-  /**
-   * Prefix for document numbers, e.g. "SI-" for Sales Invoice, "PV-" for Payment Voucher.
-   */
-  prefix?: string | null;
-  /**
-   * Number format template. Variables: {prefix}, {year}, {number}. Example: {prefix}{year}-{number}
-   */
-  format?: string | null;
-  /**
-   * Series number — the first number this series may issue. Numbering never drops below it, and raising it above the last used number moves the series forward (e.g. continuing a physical book at 501).
-   */
-  startNumber?: number | null;
-  /**
-   * Incremental: assign the next number automatically. Turn off for a manual series, where the user types each document number on the voucher.
-   */
-  incremental?: boolean | null;
-  /**
-   * A disabled series stops issuing automatic numbers. Enter the number manually (Auto off on the voucher) if you still need to post against a retired series.
-   */
-  status?: ('enabled' | 'disabled') | null;
-  /**
-   * If set, this sequence resets each fiscal year. Leave empty for a global counter.
-   */
-  fiscalYear?: (number | null) | FiscalYear;
-  /**
-   * Branch (illaka) that owns this sequence. Sequences are isolated per branch.
-   */
-  tenant?: (number | null) | Tenant;
-  /**
-   * Internal key (auto-generated: docType:fiscalYear).
-   */
-  key: string;
-  /**
-   * Last used number. Cannot delete this series if > 0 (posted entries exist).
-   */
-  lastNumber: number;
-  /**
-   * Preview of the next document number (read-only, computed).
-   */
-  nextPreview?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "stock-movements".
- */
-export interface StockMovement {
-  id: number;
-  item: number | Item;
-  /**
-   * The voucher that caused this movement.
-   */
-  doc?: (number | null) | Document;
-  date: string;
-  /**
-   * Quantity received into stock.
-   */
-  qtyIn?: number | null;
-  /**
-   * Quantity issued out of stock.
-   */
-  qtyOut?: number | null;
-  /**
-   * Unit cost at the time of the movement (AVCO).
-   */
-  unitCost?: number | null;
-  location?: string | null;
-  fiscalYear?: (number | null) | FiscalYear;
+  reversalReason?: string | null;
   tenant: number | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "notifications".
- */
-export interface Notification {
-  id: number;
-  user: number | User;
-  title: string;
-  message: string;
-  type?: ('info' | 'event' | 'reminder' | 'system') | null;
-  read?: boolean | null;
+  narration?: string | null;
   /**
-   * Optional link to redirect the user (e.g. /events/123)
+   * Client-supplied key that prevents duplicate submissions. Unique per company (enforced by a partial unique index).
    */
-  link?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "favorites".
- */
-export interface Favorite {
-  id: number;
-  user: number | User;
-  event: number | Event;
+  idempotencyKey?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2130,9 +2115,35 @@ export interface Member {
     emergencyContact?: string | null;
   };
   /**
+   * Membership number printed on receipts (auto-generated for new members).
+   */
+  memberCode?: string | null;
+  /**
    * Membership category (Basic, Standard, Premium, etc.)
    */
   membershipType?: (number | null) | MembershipType;
+  /**
+   * Membership category used for fee schedules and validity (synced with Membership Type).
+   */
+  membershipCategory?: (number | null) | MembershipType;
+  membershipStatus?: ('active' | 'expired' | 'suspended' | 'inactive' | 'lifetime') | null;
+  /**
+   * First day of the current paid membership period (inclusive).
+   */
+  validFrom?: string | null;
+  /**
+   * Last day of the current paid membership period (inclusive). Empty = lifetime.
+   */
+  validTo?: string | null;
+  /**
+   * Join date in Bikram Sambat (YYYY-MM-DD mirror).
+   */
+  joinDateBs?: string | null;
+  /**
+   * Current residential address.
+   */
+  address?: string | null;
+  country?: string | null;
   /**
    * When the current membership period expires
    */
@@ -2302,15 +2313,320 @@ export interface MembershipType {
   id: number;
   name: string;
   /**
-   * Annual fee in NPR
+   * Short code used on receipts and reports (e.g. GEN, LIFE, INST). Defaults to a slug of the name.
+   */
+  code?: string | null;
+  /**
+   * Category group used by reports and fee schedules.
+   */
+  category?: ('general' | 'annual' | 'institutional' | 'patron' | 'honorary' | 'lifetime' | 'student' | 'other') | null;
+  /**
+   * Default fee in NPR (used when no fee schedule is configured).
    */
   fee: number;
   /**
    * Membership period in months (default 12 = annual)
    */
   periodMonths?: number | null;
+  /**
+   * Membership duration in months. Mirrors periodMonths; used by fee schedules.
+   */
+  durationMonths?: number | null;
+  /**
+   * Lifetime memberships never expire (validTo is empty).
+   */
+  isLifetime?: boolean | null;
+  /**
+   * Definition is maintained centrally and shared by all illakas.
+   */
+  orgWide?: boolean | null;
+  /**
+   * fixed-months = durationMonths from the start date; calendar-year = through 31 December; lifetime = never expires.
+   */
+  validityRule?: ('fixed-months' | 'calendar-year' | 'lifetime') | null;
   description?: string | null;
   active?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "parties".
+ */
+export interface Party {
+  id: number;
+  type: 'customer' | 'vendor' | 'both';
+  name: string;
+  email?: string | null;
+  phone?: string | null;
+  /**
+   * Tax registration / PAN number.
+   */
+  taxId?: string | null;
+  address?: string | null;
+  /**
+   * Outstanding balance at the start of the books (positive = they owe you).
+   */
+  openingBalance?: number | null;
+  /**
+   * Optional AR control account for this party (overrides the global default).
+   */
+  receivableAccount?: (number | null) | GlAccount;
+  /**
+   * Optional AP control account for this party (overrides the global default).
+   */
+  payableAccount?: (number | null) | GlAccount;
+  /**
+   * Mark as a donor to surface this party in donation reports.
+   */
+  donor?: boolean | null;
+  /**
+   * Auto-generated donor number (DON-0001) — assigned on first save.
+   */
+  donorCode?: string | null;
+  donorType?: ('individual' | 'corporate' | 'trust' | 'foundation' | 'government' | 'anonymous' | 'other') | null;
+  /**
+   * Primary contact at the donor organisation.
+   */
+  contactPerson?: string | null;
+  /**
+   * PAN / VAT / registration number of the donor.
+   */
+  registrationNo?: string | null;
+  country?: string | null;
+  /**
+   * Date of first donation (optional).
+   */
+  donorSince?: string | null;
+  donorStatus?: ('active' | 'inactive' | 'blocked') | null;
+  /**
+   * Recognition preferences, communication notes, restrictions requested by the donor.
+   */
+  donorNotes?: string | null;
+  tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Auditable, idempotent, resumable year-end closing batches across all branches of a parent accounting entity.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "closing-batches".
+ */
+export interface ClosingBatch {
+  id: number;
+  parent: number | Tenant;
+  sourceFiscalYear: number | FiscalYear;
+  successorFiscalYear: number | FiscalYear;
+  status: 'pending' | 'in_progress' | 'completed' | 'failed' | 'reversed';
+  initiatedBy?: (number | null) | User;
+  startedAt?: string | null;
+  completedAt?: string | null;
+  reversedAt?: string | null;
+  reversedBy?: (number | null) | User;
+  /**
+   * Stable snapshot of branch IDs captured at initiation.
+   */
+  expectedBranches?:
+    | {
+        id?: number | null;
+      }[]
+    | null;
+  branchResults?:
+    | {
+        branch?: number | null;
+        branchName?: string | null;
+        status?: string | null;
+        error?: string | null;
+        closingJournalEntry?: number | null;
+        carriedAccounts?: number | null;
+        generatedOpeningBalances?:
+          | {
+              id?: number | null;
+            }[]
+          | null;
+        recognizedOpeningBalances?:
+          | {
+              id?: number | null;
+            }[]
+          | null;
+        independentSuccessorOBsPreserved?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  generatedJournalEntries?:
+    | {
+        id?: number | null;
+      }[]
+    | null;
+  generatedOpeningBalances?:
+    | {
+        id?: number | null;
+      }[]
+    | null;
+  reversalReferences?:
+    | {
+        kind?: string | null;
+        originalId?: number | null;
+        reversalId?: number | null;
+        mirrorId?: number | null;
+        id?: number | null;
+      }[]
+    | null;
+  errors?:
+    | {
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Number series for documents. Assign a prefix and format per document type.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "doc-sequences".
+ */
+export interface DocSequence {
+  id: number;
+  /**
+   * Display name for this series (auto-generated from type + prefix if empty).
+   */
+  name: string;
+  /**
+   * The document type this sequence applies to.
+   */
+  docType:
+    | 'journal-voucher'
+    | 'payment-voucher'
+    | 'receipt-voucher'
+    | 'contra'
+    | 'purchase-invoice'
+    | 'sales-invoice'
+    | 'debit-note'
+    | 'credit-note'
+    | 'petty-cash-voucher'
+    | 'grn'
+    | 'sales-quote'
+    | 'sales-order'
+    | 'purchase-order'
+    | 'delivery-challan'
+    | 'membership-receipt'
+    | 'donation-receipt'
+    | 'purchase-return'
+    | 'sales-return'
+    | 'expense-voucher'
+    | 'bank-payment'
+    | 'bank-receipt'
+    | 'bank-transfer'
+    | 'opening-balance'
+    | 'fixed-asset-acquisition'
+    | 'asset-disposal'
+    | 'depreciation-journal'
+    | 'stock-adjustment'
+    | 'stock-transfer'
+    | 'stock-issue'
+    | 'contra-voucher';
+  /**
+   * Prefix for document numbers, e.g. "SI-" for Sales Invoice, "PV-" for Payment Voucher.
+   */
+  prefix?: string | null;
+  /**
+   * Number format template. Variables: {prefix}, {year} (BS fiscal year), {number} (serial). Default: {prefix}-{year}-{number}, e.g. SI-2082-83-0001.
+   */
+  format?: string | null;
+  /**
+   * Series number — the first number this series may issue. Numbering never drops below it, and raising it above the last used number moves the series forward (e.g. continuing a physical book at 501).
+   */
+  startNumber?: number | null;
+  /**
+   * Incremental: assign the next number automatically. Turn off for a manual series, where the user types each document number on the voucher.
+   */
+  incremental?: boolean | null;
+  /**
+   * A disabled series stops issuing automatic numbers. Enter the number manually (Auto off on the voucher) if you still need to post against a retired series.
+   */
+  status?: ('enabled' | 'disabled') | null;
+  /**
+   * If set, this sequence resets each fiscal year. Leave empty for a global counter.
+   */
+  fiscalYear?: (number | null) | FiscalYear;
+  /**
+   * Branch (illaka) that owns this sequence. Sequences are isolated per branch.
+   */
+  tenant?: (number | null) | Tenant;
+  /**
+   * Internal key (auto-generated: docType:fiscalYear).
+   */
+  key: string;
+  /**
+   * Last used number. Cannot delete this series if > 0 (posted entries exist).
+   */
+  lastNumber: number;
+  /**
+   * Preview of the next document number (read-only, computed).
+   */
+  nextPreview?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "stock-movements".
+ */
+export interface StockMovement {
+  id: number;
+  item: number | Item;
+  /**
+   * The voucher that caused this movement.
+   */
+  doc?: (number | null) | Document;
+  date: string;
+  /**
+   * Quantity received into stock.
+   */
+  qtyIn?: number | null;
+  /**
+   * Quantity issued out of stock.
+   */
+  qtyOut?: number | null;
+  /**
+   * Unit cost at the time of the movement (AVCO).
+   */
+  unitCost?: number | null;
+  location?: string | null;
+  fiscalYear?: (number | null) | FiscalYear;
+  tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notifications".
+ */
+export interface Notification {
+  id: number;
+  user: number | User;
+  title: string;
+  message: string;
+  type?: ('info' | 'event' | 'reminder' | 'system') | null;
+  read?: boolean | null;
+  /**
+   * Optional link to redirect the user (e.g. /events/123)
+   */
+  link?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "favorites".
+ */
+export interface Favorite {
+  id: number;
+  user: number | User;
+  event: number | Event;
   updatedAt: string;
   createdAt: string;
 }
@@ -2391,6 +2707,91 @@ export interface Elder {
   photo?: (number | null) | Media;
   isLiving?: boolean | null;
   order?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Effective-dated membership fees. Tenant-specific rows override the org-wide default for their effective window.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-fee-schedules".
+ */
+export interface MembershipFeeSchedule {
+  id: number;
+  category: number | MembershipType;
+  /**
+   * First day this fee applies (inclusive).
+   */
+  effectiveFrom: string;
+  /**
+   * Last day this fee applies (inclusive). Leave empty for open-ended.
+   */
+  effectiveTo?: string | null;
+  /**
+   * Membership fee in NPR.
+   */
+  fee: number;
+  currency?: string | null;
+  /**
+   * Months of validity granted by paying this fee.
+   */
+  durationMonths?: number | null;
+  allowDiscount?: boolean | null;
+  /**
+   * Maximum discount as a percentage of the fee (0-100).
+   */
+  maxDiscountPct?: number | null;
+  /**
+   * Allow an authorised role to override the fee or discount limit.
+   */
+  allowOverride?: boolean | null;
+  /**
+   * Roles allowed to authorise a fee/discount override.
+   */
+  overrideRequiresRole?:
+    | ('super-admin' | 'admin' | 'central-exec' | 'central-treasurer' | 'illaka-chair' | 'illaka-treasurer')[]
+    | null;
+  /**
+   * Amount above which approval is required (0 = settings default).
+   */
+  approvalThreshold?: number | null;
+  status: 'active' | 'superseded';
+  /**
+   * Leave empty for the org-wide default. Central users only.
+   */
+  tenant?: (number | null) | Tenant;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Append-only fund movements. Balances are derived from these rows; corrections are new adjustment/reversal entries.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fund-ledger-entries".
+ */
+export interface FundLedgerEntry {
+  id: number;
+  fund: number | Fund;
+  tenant: number | Tenant;
+  date: string;
+  /**
+   * Bikram Sambat mirror (YYYY-MM-DD).
+   */
+  dateBs?: string | null;
+  fiscalYear?: (number | null) | FiscalYear;
+  document?: (number | null) | Document;
+  journalEntry?: (number | null) | JournalEntry;
+  membershipTransaction?: (number | null) | MembershipTransaction;
+  type: 'contribution' | 'utilisation' | 'release' | 'adjustment' | 'reversal';
+  direction: 'in' | 'out';
+  /**
+   * Always positive — the direction carries the sign.
+   */
+  amount: number;
+  narration?: string | null;
+  source?: ('donation' | 'membership' | 'manual' | 'release') | null;
+  postedBy?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -4745,6 +5146,22 @@ export interface PayloadLockedDocument {
         value: number | MembershipType;
       } | null)
     | ({
+        relationTo: 'membership-fee-schedules';
+        value: number | MembershipFeeSchedule;
+      } | null)
+    | ({
+        relationTo: 'membership-transactions';
+        value: number | MembershipTransaction;
+      } | null)
+    | ({
+        relationTo: 'funds';
+        value: number | Fund;
+      } | null)
+    | ({
+        relationTo: 'fund-ledger-entries';
+        value: number | FundLedgerEntry;
+      } | null)
+    | ({
         relationTo: 'bank-statements';
         value: number | BankStatement;
       } | null)
@@ -5388,6 +5805,14 @@ export interface PartiesSelect<T extends boolean = true> {
   receivableAccount?: T;
   payableAccount?: T;
   donor?: T;
+  donorCode?: T;
+  donorType?: T;
+  contactPerson?: T;
+  registrationNo?: T;
+  country?: T;
+  donorSince?: T;
+  donorStatus?: T;
+  donorNotes?: T;
   tenant?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -5435,6 +5860,64 @@ export interface DocumentsSelect<T extends boolean = true> {
         id?: T;
       };
   grossTotal?: T;
+  paymentMethod?: T;
+  settlementAccount?: T;
+  referenceNo?: T;
+  fund?: T;
+  restriction?: T;
+  projectRef?: T;
+  programRef?: T;
+  purpose?: T;
+  donation?:
+    | T
+    | {
+        type?: T;
+        category?: T;
+        inKind?:
+          | T
+          | {
+              category?: T;
+              item?: T;
+              description?: T;
+              qty?: T;
+              unit?: T;
+              unitValuation?: T;
+              totalValuation?: T;
+              valuationMethod?: T;
+              evidence?: T;
+              warehouse?: T;
+              assetCategory?: T;
+              usefulLifeYears?: T;
+              residualValue?: T;
+              location?: T;
+            };
+      };
+  membershipTransaction?: T;
+  approval?:
+    | T
+    | {
+        approvalStatus?: T;
+        submittedBy?: T;
+        submittedAt?: T;
+        approvedBy?: T;
+        approvedAt?: T;
+        rejectionReason?: T;
+      };
+  idempotencyKey?: T;
+  reversalOf?: T;
+  memorandum?: T;
+  bankAccount?: T;
+  journalLines?:
+    | T
+    | {
+        account?: T;
+        debit?: T;
+        credit?: T;
+        memo?: T;
+        id?: T;
+      };
+  fromAccount?: T;
+  toAccount?: T;
   lines?:
     | T
     | {
@@ -5687,7 +6170,15 @@ export interface MembersSelect<T extends boolean = true> {
         bloodGroup?: T;
         emergencyContact?: T;
       };
+  memberCode?: T;
   membershipType?: T;
+  membershipCategory?: T;
+  membershipStatus?: T;
+  validFrom?: T;
+  validTo?: T;
+  joinDateBs?: T;
+  address?: T;
+  country?: T;
   renewalDate?: T;
   lastReceipt?: T;
   paymentStatus?: T;
@@ -5779,10 +6270,131 @@ export interface EldersSelect<T extends boolean = true> {
  */
 export interface MembershipTypesSelect<T extends boolean = true> {
   name?: T;
+  code?: T;
+  category?: T;
   fee?: T;
   periodMonths?: T;
+  durationMonths?: T;
+  isLifetime?: T;
+  orgWide?: T;
+  validityRule?: T;
   description?: T;
   active?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-fee-schedules_select".
+ */
+export interface MembershipFeeSchedulesSelect<T extends boolean = true> {
+  category?: T;
+  effectiveFrom?: T;
+  effectiveTo?: T;
+  fee?: T;
+  currency?: T;
+  durationMonths?: T;
+  allowDiscount?: T;
+  maxDiscountPct?: T;
+  allowOverride?: T;
+  overrideRequiresRole?: T;
+  approvalThreshold?: T;
+  status?: T;
+  tenant?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "membership-transactions_select".
+ */
+export interface MembershipTransactionsSelect<T extends boolean = true> {
+  member?: T;
+  memberCode?: T;
+  category?: T;
+  feeType?: T;
+  paymentDate?: T;
+  paymentDateBs?: T;
+  fiscalYear?: T;
+  validFrom?: T;
+  validTo?: T;
+  isLifetime?: T;
+  grossFee?: T;
+  discount?: T;
+  discountReason?: T;
+  overrideApplied?: T;
+  overrideAuthorisedBy?: T;
+  grossFeeOverride?: T;
+  grossFeeOverrideReason?: T;
+  grossFeeOverrideAuthorisedBy?: T;
+  netAmount?: T;
+  paymentMethod?: T;
+  cashOrBank?: T;
+  referenceNo?: T;
+  receiptNumber?: T;
+  document?: T;
+  status?: T;
+  submittedBy?: T;
+  submittedAt?: T;
+  approvedBy?: T;
+  approvedAt?: T;
+  rejectedBy?: T;
+  rejectedAt?: T;
+  rejectionReason?: T;
+  postedAt?: T;
+  reversedBy?: T;
+  reversedAt?: T;
+  reversalReason?: T;
+  tenant?: T;
+  narration?: T;
+  idempotencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "funds_select".
+ */
+export interface FundsSelect<T extends boolean = true> {
+  code?: T;
+  name?: T;
+  tenant?: T;
+  restriction?: T;
+  fundType?: T;
+  description?: T;
+  purpose?: T;
+  startDate?: T;
+  endDate?: T;
+  incomeAccount?: T;
+  liabilityAccount?: T;
+  utilizationAccount?: T;
+  releaseAccount?: T;
+  bankAccount?: T;
+  status?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "fund-ledger-entries_select".
+ */
+export interface FundLedgerEntriesSelect<T extends boolean = true> {
+  fund?: T;
+  tenant?: T;
+  date?: T;
+  dateBs?: T;
+  fiscalYear?: T;
+  document?: T;
+  journalEntry?: T;
+  membershipTransaction?: T;
+  type?: T;
+  direction?: T;
+  amount?: T;
+  narration?: T;
+  source?: T;
+  postedBy?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -7414,6 +8026,82 @@ export interface BillingSetting {
    * Gain/Loss on Disposal account (balancing figure on disposal).
    */
   disposalGainLossAccount?: (number | null) | GlAccount;
+  donationPolicy?: {
+    /**
+     * How a restricted donation is credited. Restricted does NOT automatically mean liability — choose deliberately.
+     */
+    restrictedHandling?: ('income' | 'deferred-liability' | 'refundable-advance') | null;
+    /**
+     * Donated services are NOT automatically recognised as GL income. Memo-only records them in the donation register.
+     */
+    donatedServicesPolicy?: ('memo-only' | 'income-and-expense') | null;
+    /**
+     * Treatment for donated assets (equipment, vehicles, property).
+     */
+    inKindAssetPolicy?: ('capitalise' | 'expense') | null;
+    /**
+     * Treatment for donated consumables.
+     */
+    inKindConsumablePolicy?: ('inventory' | 'expense') | null;
+    /**
+     * Require submit → approve before a donation receipt can be posted. Off by default so existing workflows are unchanged.
+     */
+    donationApprovalEnabled?: boolean | null;
+    /**
+     * Donation income account for unrestricted donations (falls back to the Donation account).
+     */
+    unrestrictedIncomeAccount?: (number | null) | GlAccount;
+    /**
+     * Income account for restricted donations recognised as income.
+     */
+    restrictedIncomeAccount?: (number | null) | GlAccount;
+    /**
+     * Deferred donation liability (used when restricted donations are deferred).
+     */
+    deferredLiabilityAccount?: (number | null) | GlAccount;
+    /**
+     * Refundable donation advance account.
+     */
+    refundableAdvanceAccount?: (number | null) | GlAccount;
+    /**
+     * Asset-at-cost account for capitalised in-kind donations (falls back to Fixed Asset at Cost).
+     */
+    inKindAssetCostAccount?: (number | null) | GlAccount;
+    /**
+     * Expense account for donated consumables and donated services.
+     */
+    inKindExpenseAccount?: (number | null) | GlAccount;
+    /**
+     * Allow fund utilisation beyond the derived fund balance. Leave off unless the treasurer has formally approved it.
+     */
+    allowFundOverdraw?: boolean | null;
+  };
+  membershipPolicy?: {
+    /**
+     * Lifetime fees are always recognised on receipt.
+     */
+    deferralPolicy?: ('recognise-immediately' | 'defer') | null;
+    /**
+     * Require submit → approve before a membership receipt can be posted. Off by default.
+     */
+    membershipApprovalEnabled?: boolean | null;
+    /**
+     * Suggest a pro-rated refund on cancellation (advisory only).
+     */
+    prorateRefunds?: boolean | null;
+    /**
+     * Deferred membership income liability (used when deferral is on).
+     */
+    deferredMembershipIncomeAccount?: (number | null) | GlAccount;
+    /**
+     * Membership fee income (falls back to the global Membership Fees account).
+     */
+    membershipFeeIncomeAccount?: (number | null) | GlAccount;
+    /**
+     * Membership discount / concession account (optional).
+     */
+    membershipDiscountAccount?: (number | null) | GlAccount;
+  };
   /**
    * User-defined order of default account posting roles in the Settings UI.
    */
@@ -7697,6 +8385,32 @@ export interface BillingSettingsSelect<T extends boolean = true> {
   accumulatedDepreciationAccount?: T;
   fixedAssetCostAccount?: T;
   disposalGainLossAccount?: T;
+  donationPolicy?:
+    | T
+    | {
+        restrictedHandling?: T;
+        donatedServicesPolicy?: T;
+        inKindAssetPolicy?: T;
+        inKindConsumablePolicy?: T;
+        donationApprovalEnabled?: T;
+        unrestrictedIncomeAccount?: T;
+        restrictedIncomeAccount?: T;
+        deferredLiabilityAccount?: T;
+        refundableAdvanceAccount?: T;
+        inKindAssetCostAccount?: T;
+        inKindExpenseAccount?: T;
+        allowFundOverdraw?: T;
+      };
+  membershipPolicy?:
+    | T
+    | {
+        deferralPolicy?: T;
+        membershipApprovalEnabled?: T;
+        prorateRefunds?: T;
+        deferredMembershipIncomeAccount?: T;
+        membershipFeeIncomeAccount?: T;
+        membershipDiscountAccount?: T;
+      };
   defAccountOrder?: T;
   dataEpoch?: T;
   updatedAt?: T;

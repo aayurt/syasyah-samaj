@@ -44,7 +44,7 @@ import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useBalanceSnap } from '../components/BalanceBar'
 import { api, fmt, useSyncState } from '../lib/api'
 import { useT } from '../lib/i18n'
-import { pickGoverningSeries, seriesNeedsManualNumber } from '../lib/numberSeries'
+import { pickGoverningSeries, nextSeriesNumber, seriesNeedsManualNumber } from '../lib/numberSeries'
 import { useCachedList } from '../lib/useCachedList'
 import { useCalendar } from '../lib/calendar'
 import { calcEval } from '../lib/calcEval'
@@ -55,6 +55,7 @@ import { useFiscalYear } from '../lib/fiscalYear'
 import { todayAD, getDateLocale } from '../lib/nepaliDate'
 import { useSetupStatus } from '../lib/setup'
 import { numberToNepaliWords } from '../lib/nepaliNumbers'
+import { isImplementedType, prefixFor } from '@shared/transactionCatalog'
 import {
   DOC_TYPE_LABELS,
   type Account,
@@ -409,6 +410,49 @@ export function hasTypeDependentInput(
   )
 }
 
+/**
+ * Normalize a fiscal-year label the way the server's `nextNumber()` does, so
+ * the preview reads exactly like the posted document number.
+ */
+function cleanFyLabel(label?: string | null): string {
+  if (!label) return ''
+  return label
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 24)
+}
+
+/**
+ * The number the Auto field will show: `<prefix>-<fiscal year>-<serial>`, e.g.
+ * `SI-2081-82-0001`. Prefixes come from the canonical transaction catalog
+ * (`@shared/transactionCatalog`), the serial from the governing number series
+ * (one past the last issued number, never below its series number).
+ *
+ * Display only — in Auto mode the server assigns the number on post; the form
+ * never submits this preview.
+ */
+export function formatVoucherNumberPreview(
+  docType: string,
+  series: Pick<DocSequence, 'startNumber' | 'lastNumber'> | null | undefined,
+  fyLabel?: string | null,
+): string {
+  const prefix = prefixFor(docType)
+  // Mirrors the server: fall back to the AD year when the fiscal year has no
+  // label (only while fiscal years are still loading).
+  const label = cleanFyLabel(fyLabel) || String(new Date().getFullYear())
+  const serial = String(nextSeriesNumber(series)).padStart(4, '0')
+  return `${prefix}-${label}-${serial}`
+}
+
+/**
+ * True when a type may be offered in the voucher type switcher: it has a
+ * posting flow (planned types are registered for numbering only, never as
+ * selectable vouchers) and the company enabled it.
+ */
+export function isSelectableVoucherType(dt: string, enabled: (dt: string) => boolean): boolean {
+  return isImplementedType(dt) && enabled(dt)
+}
+
 /** Grouped type select used in the header (and as a compact row in embedded
  *  mode). Replaces the 14-tile grid that used to sit above the form fields. */
 function DocTypeSwitcher({
@@ -440,10 +484,11 @@ function DocTypeSwitcher({
         className="max-w-[220px] rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-sm font-medium text-slate-800 outline-none focus:border-slate-500"
       >
         {CATEGORY_ORDER.map((cat) => {
-          // Hide transaction types disabled for this company (Settings → Transactions).
+          // Hide transaction types disabled for this company (Settings →
+          // Transactions) and planned types that have no posting flow yet.
           // The current type stays visible so existing documents remain editable.
           const options = Object.entries(DOC_TYPE_META).filter(
-            ([dt, m]) => m.category === cat.key && (dt === docType || enabled(dt)),
+            ([dt, m]) => m.category === cat.key && (dt === docType || isSelectableVoucherType(dt, enabled)),
           )
           if (options.length === 0) return null
           return (
@@ -661,7 +706,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const seriesNeedsManual = seriesNeedsManualNumber(governingSeries)
   const updateDocType = (dt: DocType) => {
     setDocType(dt)
-    setInvoicePrefix(DOC_PREFIXES[dt] || 'INV')
+    setInvoicePrefix(prefixFor(dt))
     setManualNumber('')
     setNumberManual(false)
     // Keep the choice in the URL as the canonical typed path, preserving any
@@ -742,20 +787,18 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   const [globalDiscountValue, setGlobalDiscountValue] = useState('')
   const [discountSectionOpen, setDiscountSectionOpen] = useState(false)
 
-  // Invoice number
-  const DOC_PREFIXES: Record<string, string> = {
-    'sales-invoice': 'SI', 'purchase-invoice': 'PI', 'payment-voucher': 'PV',
-    'receipt-voucher': 'RV', 'credit-note': 'CN', 'debit-note': 'DN',
-    'petty-cash-voucher': 'PC', grn: 'GRN', 'delivery-challan': 'DC',
-    'journal-voucher': 'JV', contra: 'CT',
-    // Orders get their number on confirmation (server-side), matching the
-    // server's DOC_PREFIX map: SO for sales orders, PO for purchase orders.
-    'sales-order': 'SO', 'purchase-order': 'PO',
-  }
-  const [invoicePrefix, setInvoicePrefix] = useState(() => DOC_PREFIXES['sales-invoice'] || 'INV')
+  // Invoice number. Default prefixes come from the canonical transaction
+  // catalog (`prefixFor` in @shared/transactionCatalog) — the same table the
+  // server's `nextNumber()` falls back to.
+  const [invoicePrefix, setInvoicePrefix] = useState(() => prefixFor(docType))
   const [numberManual, setNumberManual] = useState(false)
   const [manualNumber, setManualNumber] = useState('')
-  const [nextNumberPreview, setNextNumberPreview] = useState('')
+  // Auto-mode number the server would assign next, e.g. `SI-2081-82-0007`.
+  // Display only: the server assigns the real number when the voucher posts.
+  const nextNumberPreview = useMemo(
+    () => formatVoucherNumberPreview(docType, governingSeries, selectedYear?.label),
+    [docType, governingSeries, selectedYear],
+  )
 
   // A manual or disabled series cannot auto-number, so start these vouchers in
   // Manual mode: the number field is typeable and the posting endpoint receives
@@ -775,7 +818,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     const next = normalizeDocType(searchParams.get('type')) || normalizeDocType(urlDocType)
     if (!next || next === docType) return
     setDocType(next)
-    setInvoicePrefix(DOC_PREFIXES[next] || 'INV')
+    setInvoicePrefix(prefixFor(next))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlDocType, searchParams, mode])
 
@@ -833,7 +876,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       ; (async () => {
         try {
           const d = await api<Document>(`/documents/${id}`, { query: { depth: 1, ...tenantQuery } })
-          setDocType(d.docType); setInvoicePrefix(DOC_PREFIXES[d.docType] || 'INV')
+          setDocType(d.docType); setInvoicePrefix(prefixFor(d.docType))
           setDate(d.date?.slice(0, 10) || todayAD())
           setNarration(d.narration || '')
           if (d.attachment) {
@@ -1121,7 +1164,9 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
 
   /* ── Submit ─────────────────────────────────────────────────── */
   const buildBody = () => {
-    const finalNumber = numberManual ? manualNumber : nextNumberPreview
+    // Auto numbering is assigned by the server from the governing series (the
+    // preview above is display-only); manual mode submits the typed number.
+    const finalNumber = numberManual ? manualNumber : ''
     const partyId = safeRelId(party)
     const tenantRelId = safeRelId(tenantId)
     const base: Record<string, unknown> = {
@@ -1455,7 +1500,15 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                   type="text"
                   value={invoicePrefix}
                   onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase())}
-                  className="w-20 rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-center font-mono text-sm font-semibold uppercase outline-none focus:border-slate-500"
+                  // Auto numbering is assigned by the server from the series
+                  // prefix, so the prefix is fixed; Manual mode lets the user
+                  // type the whole reference themselves.
+                  readOnly={!numberManual}
+                  aria-readonly={!numberManual}
+                  className={`w-20 rounded border px-3 min-h-[40px] py-2.5 text-center font-mono text-sm font-semibold uppercase outline-none ${numberManual
+                    ? 'border-slate-300 focus:border-slate-500'
+                    : 'cursor-default border-slate-200 bg-slate-50 text-slate-500'
+                    }`}
                   maxLength={8}
                   placeholder={t('vouchers.prefixLabel', 'Prefix')}
                 />

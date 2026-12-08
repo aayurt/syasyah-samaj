@@ -66,6 +66,7 @@ import {
   COMPANY_ROLE_PRESETS,
 } from '@shared/permissions'
 import { isDefaultNavigationLayout, normaliseNavigationLayout } from '@shared/navigation'
+import { SERIES_DOC_TYPE_OPTIONS } from '@shared/transactionCatalog'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import type { Account, AccountGroup, AccountType, BillingSettings, Currency, FiscalYear } from '../lib/types'
 import { useLang, useT } from '../lib/i18n'
@@ -565,21 +566,10 @@ function Section({
 }
 
 /* ─── Constants ────────────────────────────────────────────── */
-// Document type options for number series.
-// Duplicated from src/collections/DocSequences/index.ts (DOC_TYPE_OPTIONS).
-// Keep in sync with the backend source.
-const DOC_TYPE_OPTIONS = [
-  { label: 'Sales Invoice', value: 'sales-invoice' },
-  { label: 'Purchase Invoice', value: 'purchase-invoice' },
-  { label: 'Receipt Voucher', value: 'receipt-voucher' },
-  { label: 'Payment Voucher', value: 'payment-voucher' },
-  { label: 'Journal Voucher', value: 'journal-voucher' },
-  { label: 'Contra Voucher', value: 'contra-voucher' },
-  { label: 'Credit Note', value: 'credit-note' },
-  { label: 'Debit Note', value: 'debit-note' },
-  { label: 'GRN', value: 'grn' },
-  { label: 'Delivery Challan', value: 'delivery-challan' },
-]
+// Number-series document types come from the canonical catalog in
+// src/lib/transactionCatalog.ts (via `@shared`), so Settings offers every
+// registered type — including those without a posting flow yet — without a
+// second copy of the list drifting out of sync.
 
 const ACCOUNT_FIELDS: { key: keyof BillingSettings; label: string }[] = [
   { key: 'receivableAccount', label: 'Accounts Receivable' },
@@ -1290,11 +1280,11 @@ export default function Settings() {
       if (seriesEditingId != null) {
         // ── EDIT ──
         await api(`/doc-sequences/${seriesEditingId}`, { method: 'PATCH', body })
-        pushToast('success', 'Series updated', DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label || seriesForm.docType)
+        pushToast('success', 'Series updated', SERIES_DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label || seriesForm.docType)
       } else {
         // ── CREATE ──
         await api('/doc-sequences', { method: 'POST', body })
-        pushToast('success', 'Series created', DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label || seriesForm.docType)
+        pushToast('success', 'Series created', SERIES_DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label || seriesForm.docType)
       }
       closeSeriesModal()
       await loadSequences()
@@ -4373,7 +4363,7 @@ export default function Settings() {
                         <td className="px-3 py-2">
                           <span className="inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                             <Type size={10} />
-                            {DOC_TYPE_OPTIONS.find((o) => o.value === s.docType)?.label || s.docType}
+                            {SERIES_DOC_TYPE_OPTIONS.find((o) => o.value === s.docType)?.label || s.docType}
                           </span>
                         </td>
                         <td className="px-3 py-2 font-mono text-xs text-slate-600">
@@ -4497,7 +4487,6 @@ export default function Settings() {
 
           <p className="mt-3 text-xs text-slate-400">
             {t('settings.seriesDetermineNumbers', 'Series determine document numbers like')}{' '}
-            <span className="font-mono">{DOC_TYPE_OPTIONS[0].label}</span> →{' '}
             <span className="font-mono">SI-2083-84-0001</span>. {t('settings.fyResetNote', 'FY-scoped series reset each fiscal year.')}{' '}
             {t('settings.postedSeriesLock', 'Series with posted documents cannot be deleted.')}
           </p>
@@ -4530,7 +4519,7 @@ export default function Settings() {
                   value={seriesForm.docType}
                   onChange={(v) => setSeriesForm((f) => ({ ...f, docType: v }))}
                   placeholder="— select document type —"
-                  options={DOC_TYPE_OPTIONS}
+                  options={SERIES_DOC_TYPE_OPTIONS}
                 />
               </div>
 
@@ -4541,7 +4530,7 @@ export default function Settings() {
                   type="text"
                   value={seriesForm.prefix}
                   onChange={(e) => setSeriesForm((f) => ({ ...f, prefix: e.target.value }))}
-                  placeholder={DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label || ''}
+                  placeholder={SERIES_DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label || ''}
                   className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 h-[38px]"
                 />
                 {seriesForm.docType && (
@@ -4549,7 +4538,7 @@ export default function Settings() {
                     Example:{' '}
                     <span className="font-mono">
                       {seriesForm.prefix || 'SI-'}{' '}
-                      {DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label}
+                      {SERIES_DOC_TYPE_OPTIONS.find((o) => o.value === seriesForm.docType)?.label}
                     </span>
                   </p>
                 )}

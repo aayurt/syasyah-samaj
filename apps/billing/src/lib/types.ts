@@ -1,3 +1,5 @@
+import { isImplementedType } from '@shared/transactionCatalog'
+
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense'
 export type AccountClass = 'cash' | 'bank' | 'other'
 export type EntryStatus = 'draft' | 'posted' | 'void'
@@ -59,6 +61,22 @@ export const DOC_TYPE_LABELS: Record<string, string> = {
   contra: 'Contra Entry',
   'membership-receipt': 'Membership Receipt',
   'donation-receipt': 'Donation Receipt',
+  // Registered for number series only — no posting flow yet, so these are NOT
+  // in the `DocType` union above and never appear in the voucher type picker.
+  // The labels exist so Settings' series table and activity feeds can name them.
+  'purchase-return': 'Purchase Return',
+  'sales-return': 'Sales Return',
+  'expense-voucher': 'Expense Voucher',
+  'bank-payment': 'Bank Payment',
+  'bank-receipt': 'Bank Receipt',
+  'bank-transfer': 'Bank Transfer',
+  'opening-balance': 'Opening Balance',
+  'fixed-asset-acquisition': 'Fixed Asset Acquisition',
+  'asset-disposal': 'Asset Disposal',
+  'depreciation-journal': 'Depreciation Journal',
+  'stock-adjustment': 'Stock Adjustment',
+  'stock-transfer': 'Stock Transfer',
+  'stock-issue': 'Stock Issue',
 }
 
 /**
@@ -72,11 +90,17 @@ const DOC_TYPE_ALIASES: Record<string, DocType> = {
   'journal-entry': 'journal-voucher',
 }
 
-/** Normalize a URL/parameter value to a DocType, or null when unknown. */
+/**
+ * Normalize a URL/parameter value to a DocType, or null when unknown.
+ *
+ * Types registered for numbering only (see `@shared/transactionCatalog`) have
+ * labels but no posting flow — they normalize to `null` so a typed URL cannot
+ * open a voucher form for a document type that cannot be saved.
+ */
 export function normalizeDocType(value: string | null | undefined): DocType | null {
   if (!value) return null
   const key = value.trim().toLowerCase()
-  if (key in DOC_TYPE_LABELS) return key as DocType
+  if (key in DOC_TYPE_LABELS) return isImplementedType(key) ? (key as DocType) : null
   return DOC_TYPE_ALIASES[key] ?? null
 }
 
@@ -1004,3 +1028,25 @@ export interface ConsolidatedBalanceSheetResponse {
   reconciled: boolean
   metadata: { generatedAt: string; engineVersion: string }
 }
+
+/* ─── Donation & membership module extensions ───────────────────────
+ * Canonical shapes live in `lib/donations.ts` / `lib/membership.ts`; these
+ * aliases give pages one import surface and keep the API contract visible
+ * alongside the rest of the SPA types. */
+export type { Donor, DonorType, DonorStatus } from './donations'
+export type {
+  DonationDocument,
+  DonationInfo,
+  DonationInKind,
+  DonationRow,
+  DocApproval,
+  FundRecord,
+  FundBalance,
+  FundLedgerRow,
+} from './donations'
+export type {
+  MemberRecord,
+  MembershipCategory,
+  MembershipFeeSchedule,
+  MembershipTransaction,
+} from './membership'

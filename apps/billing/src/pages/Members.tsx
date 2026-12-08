@@ -558,6 +558,7 @@ function ApplicationForm({
   onSaved: () => void
 }) {
   const t = useT()
+  const { tenantId } = useTenant()
   const [editingMemberId, setEditingMemberId] = useState<number | null>(null)
   const [form, setForm] = useState<FormState>({ ...blankForm })
   const [error, setError] = useState('')
@@ -647,6 +648,12 @@ function ApplicationForm({
         await api(`/members/${editingMemberId}`, { method: 'PATCH', body })
         pushToast('success', t('members.memberUpdated', 'Member updated'), form.fullName.trim())
       } else {
+        // Tenant-scoped collections reject unscoped writes: `assignTenant`
+        // on the server needs the owning company explicitly, it never falls
+        // back to a default. Only on create — an update must keep the
+        // member's existing company (moving a row between companies is a
+        // migration, not an ordinary write).
+        if (tenantId) body.tenant = tenantId
         await api('/members', { method: 'POST', body })
         pushToast('success', t('members.memberCreated', 'Member created'), form.fullName.trim())
       }
@@ -1006,7 +1013,10 @@ export default function Members() {
 
   useEffect(() => {
     loadMembers()
-  }, [loadMembers, tenantId])
+    // cacheVersion bumps when the background sync applies pulled rows: a new
+    // member created through the outbox lands in the cache after the flush,
+    // and without this dep the table kept showing the pre-create list.
+  }, [loadMembers, tenantId, cacheVersion])
 
   // Load membership types for the application form
   useEffect(() => {
