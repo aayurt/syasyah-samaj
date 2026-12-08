@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Download, FileText, Loader2, Printer } from 'lucide-react'
+import { ArrowLeft, Loader2 } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, fmt, list } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import DataStatus from '../../components/DataStatus'
@@ -219,8 +221,10 @@ export default function PartyStatement() {
       ]),
     )
 
-  const pdf = () =>
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!party) return null
+    return {
       filename: `${party?.name || 'party'}-statement.pdf`,
       title: `${t('reports.partyStatement', 'Party Statement')} — ${party?.name || ''} (${party?.type ? party.type.toUpperCase() : 'PARTY'})`,
       meta: [
@@ -252,7 +256,18 @@ export default function PartyStatement() {
           totals: [t('reports.totals', 'Totals'), '', '', '', fmt(totalDebit), fmt(totalCredit), fmt(closingBalance)],
         },
       ],
-    })
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <div className="w-full">
@@ -278,29 +293,13 @@ export default function PartyStatement() {
             )}
           </div>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={csv}
-            disabled={!selectedParty || loading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download size={14} /> {t('common.csv', 'CSV')}
-          </button>
-          <button
-            onClick={pdf}
-            disabled={!selectedParty || loading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <FileText size={14} /> {t('common.pdf', 'PDF')}
-          </button>
-          <button
-            onClick={() => window.print()}
-            disabled={!selectedParty || loading}
-            className="flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Printer size={14} /> {t('common.print', 'Print')}
-          </button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={!selectedParty || loading}
+        />
       </div>
 
       <div className="mt-2">

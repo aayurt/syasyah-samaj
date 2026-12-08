@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -75,12 +77,26 @@ export default function IncomeCategory() {
 
   const csv = () => downloadCsv('income-category.csv', [t('reports.category', 'Category'), t('common.account', 'Account'), t('reports.amount', 'Amount')],
     categories.flatMap((c) => c.accounts.map((a) => [c.name, a.name, a.amount])))
-  const pdf = () => exportReportPdf({
-    filename: 'income-category.pdf', title: t('reports.incomeCategories', 'Income Categories'),
-    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.totalIncome', 'Total Income'), fmt(total)]],
-    tables: categories.map((c) => ({ title: `${c.name} (${fmt(c.total)})`, columns: [t('common.account', 'Account'), t('reports.amount', 'Amount')], rows: c.accounts.map((a) => [a.name, a.amount]), totals: [t('reports.subtotal', 'Subtotal'), c.total] })),
-    foot: [{ label: t('reports.totalIncome', 'Total Income'), value: total }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (categories.length === 0) return null
+    return {
+      filename: 'income-category.pdf', title: t('reports.incomeCategories', 'Income Categories'),
+      meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.totalIncome', 'Total Income'), fmt(total)]],
+      tables: categories.map((c) => ({ title: `${c.name} (${fmt(c.total)})`, columns: [t('common.account', 'Account'), t('reports.amount', 'Amount')], rows: c.accounts.map((a) => [a.name, a.amount]), totals: [t('reports.subtotal', 'Subtotal'), c.total] })),
+      foot: [{ label: t('reports.totalIncome', 'Total Income'), value: total }],
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <div className="w-full">
@@ -89,11 +105,13 @@ export default function IncomeCategory() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.incomeCategory', 'Income Category') }</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={csv} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || categories.length === 0}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">

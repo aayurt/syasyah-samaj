@@ -224,6 +224,18 @@ export interface PdfReportTable {
   totals?: (string | number | null | undefined)[]
 }
 
+/** Alias with the same shape — `reportExcel.ts` renders these tables to .xlsx,
+ *  so both exporters share one vocabulary. */
+export type ReportPdfTable = PdfReportTable
+
+/** One code ↔ name pair for a report's `_Reference` sheet (Excel only). */
+export interface ReportRef {
+  code: string | number
+  name: string
+  /** 'account' | 'party' | 'item' | … — free-form, used for grouping. */
+  kind?: string
+}
+
 export interface ReportPdfOptions {
   filename: string
   title: string
@@ -232,6 +244,9 @@ export interface ReportPdfOptions {
   tables: PdfReportTable[]
   /** Bold closing lines rendered under all tables (e.g. net profit). */
   foot?: { label: string; value: number }[]
+  /** Optional code ↔ name listing. Written to a `_Reference` sheet by the
+   *  Excel exporter and ignored by the PDF one. */
+  refs?: ReportRef[]
 }
 
 /** Renders a report to an A4 PDF: header, meta, tables with page breaks and

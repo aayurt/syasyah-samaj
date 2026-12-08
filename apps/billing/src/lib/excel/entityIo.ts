@@ -8,7 +8,14 @@
  */
 import ExcelJS from 'exceljs'
 import { ENTITY_REGISTRY, type EntityExcelConfig } from './entities'
-import { buildCoaExcel, parseEntityExcel } from '../importExport'
+import { buildCoaExcel, fetchAllDocs, parseEntityExcel } from '../importExport'
+import { TEXT_FMT } from '../reportExcel'
+
+/** 1-based column index of a column key, or -1. */
+const keyIndex = (cfg: EntityExcelConfig, key: string): number => {
+  const i = cfg.columns.findIndex((c) => c.key === key)
+  return i >= 0 ? i + 1 : -1
+}
 
 // Parse lives with the other import plumbing; re-exported here so callers
 // can find build + parse side by side.
@@ -147,8 +154,60 @@ export async function buildEntityExcel(
   return new Blob([buffer], { type: BLOB_TYPE })
 }
 
-/** Downloadable blank template: headers + one example row + `_ReadMe` glossary. */
-export async function buildTemplate(slug: string): Promise<Blob> {
+/** Reference values a template can offer as dropdowns, keyed by ref slug. */
+export type TemplateRefValues = { code: string; name?: string }[]
+
+/** Loader supplied by the caller (keeps this module free of API access).
+ *  `refField` is the business key the importer resolves (`name`, `code`, `label`). */
+export type TemplateRefLoader = (
+  refSlug: string,
+  refField: string,
+) => Promise<TemplateRefValues>
+
+/**
+ * Default reference loader for templates: reads the referenced collection
+ * through the cache-first `api()`, so building a template works offline too
+ * (it just serves the cached list).
+ */
+export function makeTemplateRefLoader(
+  tenantQuery: Record<string, unknown> = {},
+): TemplateRefLoader {
+  return async (refSlug, refField) => {
+    try {
+      const docs = await fetchAllDocs<Record<string, unknown>>(refSlug, tenantQuery)
+      const out: TemplateRefValues = []
+      const seen = new Set<string>()
+      for (const d of docs) {
+        const raw = d[refField] ?? d.code ?? d.name ?? d.label ?? d.number ?? d.id
+        if (raw === undefined || raw === null || raw === '') continue
+        const code = String(raw)
+        if (seen.has(code)) continue
+        seen.add(code)
+        const name = String(d.name ?? d.label ?? d.title ?? d.fullName ?? '')
+        out.push({ code, name })
+      }
+      return out
+    } catch {
+      return []
+    }
+  }
+}
+
+/** Rows covered by a template's dropdown validation. */
+const VALIDATION_ROWS = 500
+
+/**
+ * Downloadable blank template: headers + one example row + `_ReadMe` glossary.
+ *
+ * When a `loadRefs` loader is supplied, FK columns (parties, accounts, items…)
+ * become **dropdowns** backed by a hidden `_Refs` sheet, so a template cannot
+ * be filled with a party name that does not exist. Without a loader the
+ * template is still valid — it just falls back to free text.
+ */
+export async function buildTemplate(
+  slug: string,
+  loadRefs?: TemplateRefLoader,
+): Promise<Blob> {
   const cfg = getCfg(slug)
 
   const workbook = new ExcelJS.Workbook()
@@ -172,6 +231,26 @@ export async function buildTemplate(slug: string): Promise<Blob> {
     example[c.key] = cfg.example?.[c.key] ?? ''
   }
   dataSheet.addRow(example)
+
+  // ── Reference values for FK dropdowns ──
+  const links = cfg.fkLinks || []
+  // A ref is identified by (slug, field) — the same entity may be linked by
+  // `name` in one column and `code` in another.
+  const refKeys = [
+    ...new Set(links.map((l) => `${l.refSlug}\u0000${l.refField}`)),
+  ]
+  const refValues = new Map<string, TemplateRefValues>()
+  if (loadRefs) {
+    for (const key of refKeys) {
+      const [refSlug, refField] = key.split('\u0000')
+      try {
+        const values = await loadRefs(refSlug, refField)
+        if (values.length) refValues.set(key, values)
+      } catch {
+        // Offline or unauthorised — a template without dropdowns still works.
+      }
+    }
+  }
 
   // Glossary
   const readme = workbook.addWorksheet('_ReadMe')
@@ -207,6 +286,78 @@ export async function buildTemplate(slug: string): Promise<Blob> {
   }
 
   addMetaSheet(workbook, cfg, {}, [['Record Count', 1], ['Format', 'Template']])
+
+  // ── _Refs sheet + dropdown validation ──
+  // One (code, name) column pair per referenced entity, so the dropdown shows
+  // codes (which is what the importer resolves) while the neighbour column
+  // keeps the human-readable name visible.
+  if (refValues.size > 0) {
+    const refSheet = workbook.addWorksheet('_Refs', {
+      state: 'hidden',
+      views: [{ state: 'frozen', ySplit: 1 }],
+    })
+    const refColIndex = new Map<string, number>()
+    let col = 1
+    for (const key of refValues.keys()) {
+      const [refSlug, refField] = key.split('\u0000')
+      refColIndex.set(key, col)
+      refSheet.getCell(1, col).value = `${refSlug}.${refField}`
+      refSheet.getCell(1, col + 1).value = `${refSlug} (name)`
+      styleHeader(refSheet.getRow(1))
+      refSheet.getColumn(col).width = 24
+      refSheet.getColumn(col + 1).width = 38
+      const values = refValues.get(key) || []
+      values.forEach((v, i) => {
+        refSheet.getCell(i + 2, col).value = String(v.code)
+        refSheet.getCell(i + 2, col).numFmt = TEXT_FMT
+        if (v.name !== undefined) refSheet.getCell(i + 2, col + 1).value = v.name
+      })
+      col += 2
+    }
+
+    const colLetter = (n: number) => {
+      let s = ''
+      while (n > 0) {
+        const rem = (n - 1) % 26
+        s = String.fromCharCode(65 + rem) + s
+        n = Math.floor((n - 1) / 26)
+      }
+      return s
+    }
+
+    for (const link of links) {
+      const fkCol = keyIndex(cfg, link.field)
+      const refKey = `${link.refSlug}\u0000${link.refField}`
+      const refCol = refColIndex.get(refKey)
+      if (fkCol <= 0 || !refCol) continue
+      const letter = colLetter(refCol)
+      const lastRefRow = Math.max((refValues.get(refKey) || []).length + 1, 2)
+      const formula = `='_Refs'!$${letter}$2:$${letter}$${lastRefRow}`
+      for (let r = 2; r <= VALIDATION_ROWS; r++) {
+        const cell = dataSheet.getCell(r, fkCol)
+        cell.dataValidation = {
+          type: 'list',
+          allowBlank: true,
+          formulae: [formula],
+          showErrorMessage: true,
+          errorTitle: 'Invalid value',
+          error: `Pick a value from the ${link.refSlug} list (see the _Refs sheet).`,
+        }
+        // Force text so codes keep leading zeros on save.
+        cell.numFmt = TEXT_FMT
+      }
+    }
+
+    readme.addRow(['', '', ''])
+    const refNote = readme.addRow(['', '', ''])
+    refNote.getCell(1).value = 'Reference lists'
+    refNote.getCell(1).font = { bold: true }
+    readme.addRow([
+      '',
+      '',
+      'Columns marked "Linked to …" are dropdowns sourced from the hidden _Refs sheet. Pick from the list — do not type a name that is not there.',
+    ])
+  }
 
   const buffer = await workbook.xlsx.writeBuffer()
   return new Blob([buffer], { type: BLOB_TYPE })

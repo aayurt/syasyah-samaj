@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import ReportLayout from '../../components/ReportLayout'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -90,8 +91,8 @@ export default function DepreciationSchedule() {
     )
   }
 
-  const exportPdf = () => {
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel cannot drift. */
+  const reportOpts = (): ReportPdfOptions => ({
       filename: 'depreciation-schedule.pdf',
       title: t('reports.depreciationSchedule', 'Depreciation Schedule'),
       subtitle: t('reports.depreciationScheduleDesc', 'Monthly depreciation postings per fixed asset'),
@@ -101,8 +102,11 @@ export default function DepreciationSchedule() {
         rows: filteredSchedule.map((r) => [r.assetCode, r.assetName, r.date, r.amount.toFixed(2), r.journalEntry ?? '']),
         totals: [t('reports.totalRow', 'TOTAL'), '', '', total.toFixed(2), ''],
       }],
+      refs: [...new Map(filteredSchedule.filter((r) => r.assetCode).map((r) => [r.assetCode, { code: r.assetCode, name: r.assetName, kind: 'asset' }])).values()],
     })
-  }
+
+  const exportPdf = () => exportReportPdf(reportOpts())
+  const exportExcel = async () => { await exportReportExcel(reportOpts()) }
 
   return (
     <ReportLayout
@@ -116,6 +120,7 @@ export default function DepreciationSchedule() {
       hasData={schedule.length > 0}
       onExportCsv={exportCsv}
       onExportPdf={exportPdf}
+      onExportExcel={exportExcel}
       pdfTitle={t('reports.depreciationSchedule', 'Depreciation Schedule')}
       pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}
     >

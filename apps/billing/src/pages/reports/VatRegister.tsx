@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { fmt, list } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useFiscalYear } from '../../lib/fiscalYear'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
@@ -120,7 +122,8 @@ export default function VatRegister() {
     }),
   )
 
-  const pdf = () => exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions => ({
     filename: `vat-${mode}.pdf`,
     title: t(VAT_MODE_KEYS[mode], modeLabel(mode)),
     subtitle: from && to ? `${from} → ${to}` : undefined,
@@ -136,7 +139,17 @@ export default function VatRegister() {
       }),
       totals: [t('reports.totals', 'Totals'), '', '', '', totals.taxable, totals.vat, totals.total],
     }],
+    // PAN ↔ party listing so the workbook carries its own references.
+    refs: rows
+      .filter((e) => e.partyPan)
+      .map((e) => ({ code: e.partyPan as string, name: e.partyName, kind: 'party' })),
   })
+
+  const pdf = () => exportReportPdf(reportOpts())
+
+  const excel = async () => {
+    await exportReportExcel(reportOpts())
+  }
 
   return (
     <div className="w-full">
@@ -145,11 +158,13 @@ export default function VatRegister() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.vatRegister', 'VAT Register') }</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={csv} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
 

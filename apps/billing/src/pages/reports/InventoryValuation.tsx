@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import { ReportSkeleton } from '../../components/Skeleton'
 import DataStatus from '../../components/DataStatus'
@@ -71,13 +73,31 @@ export default function InventoryValuation() {
   const csv = () => downloadCsv('inventory-valuation.csv',
     [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.unit', 'Unit'), t('reports.openingQty', 'Opening Qty'), t('reports.openingValue', 'Opening Value'), t('reports.receiptsQty', 'Receipts Qty'), t('reports.receiptsValue', 'Receipts Value'), t('reports.issuesQty', 'Issues Qty'), t('reports.issuesValue', 'Issues Value'), t('reports.closingQty', 'Closing Qty'), t('reports.closingValue', 'Closing Value'), t('reports.avgCost', 'Avg Cost'), t('reports.status', 'Status')],
     rows.map((r) => [r.item.code, r.item.name, r.item.unit, r.openingQty, r.openingValue, r.receiptsQty, r.receiptsValue, r.issuesQty, r.issuesValue, r.closingQty, r.closingValue, r.avgCost, r.belowReorder ? t('reports.low', 'Low') : t('reports.ok', 'OK')]))
-  const pdf = () => exportReportPdf({
-    filename: 'inventory-valuation.pdf', title: t('reports.inventoryValuationReport', 'Inventory Valuation Report'),
-    meta: [[t('reports.items', 'Items'), String(rows.length)], [t('reports.closingValue', 'Closing Value'), fmt(totals.closingValue)]],
-    tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.opening', 'Opening'), t('reports.receipts', 'Receipts'), t('reports.issues', 'Issues'), t('reports.closing', 'Closing'), t('reports.avgCost', 'Avg Cost'), t('reports.value', 'Value'), t('reports.status', 'Status')],
-      rows: rows.map((r) => [r.item.code || '—', r.item.name, r.openingQty, r.receiptsQty, r.issuesQty, r.closingQty, fmt(r.avgCost), fmt(r.closingValue), r.belowReorder ? t('reports.low', 'Low') : t('reports.ok', 'OK')]),
-      totals: [t('common.total', 'Total'), '', totals.openingQty, '', '', totals.closingQty, '', fmt(totals.closingValue), ''] }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (rows.length === 0) return null
+    return {
+      filename: 'inventory-valuation.pdf', title: t('reports.inventoryValuationReport', 'Inventory Valuation Report'),
+      meta: [[t('reports.items', 'Items'), String(rows.length)], [t('reports.closingValue', 'Closing Value'), fmt(totals.closingValue)]],
+      tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.opening', 'Opening'), t('reports.receipts', 'Receipts'), t('reports.issues', 'Issues'), t('reports.closing', 'Closing'), t('reports.avgCost', 'Avg Cost'), t('reports.value', 'Value'), t('reports.status', 'Status')],
+        rows: rows.map((r) => [r.item.code || '—', r.item.name, r.openingQty, r.receiptsQty, r.issuesQty, r.closingQty, fmt(r.avgCost), fmt(r.closingValue), r.belowReorder ? t('reports.low', 'Low') : t('reports.ok', 'OK')]),
+        totals: [t('common.total', 'Total'), '', totals.openingQty, '', '', totals.closingQty, '', fmt(totals.closingValue), ''] }],
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: rows
+        .filter((r) => r.item.code)
+        .map((r) => ({ code: r.item.code as string, name: r.item.name, kind: 'item' })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <div className="w-full">
@@ -86,11 +106,13 @@ export default function InventoryValuation() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.inventoryValuation', 'Inventory Valuation')}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={csv} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || rows.length === 0}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">

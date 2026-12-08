@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -107,13 +109,33 @@ export default function StockQuantity() {
 
   const csv = () => downloadCsv('stock-quantity.csv', [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.unit', 'Unit'), t('reports.opening', 'Opening'), t('reports.purchased', 'Purchased'), t('reports.sold', 'Sold'), t('reports.closing', 'Closing'), t('reports.reorder', 'Reorder'), t('reports.status', 'Status'), t('reports.purchasePrice', 'Purchase Price'), t('reports.salePrice', 'Sale Price')],
     rows.map((r) => [r.code, r.name, r.unit, r.opening, r.purchased, r.sold, r.closing, r.reorderLevel || '', r.status, r.purchasePrice, r.salePrice]))
-  const pdf = () => exportReportPdf({
-    filename: 'stock-quantity.pdf', title: t('reports.stockQuantityReport', 'Stock Quantity Report'),
-    meta: [[t('reports.items', 'Items'), String(rows.length)], [t('reports.stockValue', 'Stock Value'), fmt(totalValue)]],
-    tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.opening', 'Opening'), t('reports.stockIn', 'In'), t('reports.stockOut', 'Out'), t('reports.closing', 'Closing'), t('reports.reorder', 'Reorder'), t('reports.status', 'Status')],
-      rows: rows.map((r) => [r.code || '—', r.name, r.opening, r.purchased, r.sold, r.closing, r.reorderLevel || '—', r.status]),
-      totals: [t('common.total', 'Total'), '', totalOpening, totalPurchased, totalSold, totalClosing, '', ''] }],
-  })
+
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!rows.length) return null
+    return {
+      filename: 'stock-quantity.pdf', title: t('reports.stockQuantityReport', 'Stock Quantity Report'),
+      meta: [[t('reports.items', 'Items'), String(rows.length)], [t('reports.stockValue', 'Stock Value'), fmt(totalValue)]],
+      tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.opening', 'Opening'), t('reports.stockIn', 'In'), t('reports.stockOut', 'Out'), t('reports.closing', 'Closing'), t('reports.reorder', 'Reorder'), t('reports.status', 'Status')],
+        rows: rows.map((r) => [r.code || '—', r.name, r.opening, r.purchased, r.sold, r.closing, r.reorderLevel || '—', r.status]),
+        totals: [t('common.total', 'Total'), '', totalOpening, totalPurchased, totalSold, totalClosing, '', ''] }],
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: rows
+        .filter((r) => r.code)
+        .map((r) => ({ code: r.code, name: r.name, kind: 'item' })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
+
 
   return (
     <div className="w-full">
@@ -122,11 +144,13 @@ export default function StockQuantity() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.stockQuantity', 'Stock Quantity') }</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={csv} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || !rows.length}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">

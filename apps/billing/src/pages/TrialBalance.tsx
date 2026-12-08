@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Download, FileText, Printer } from 'lucide-react'
 import { api, fmt, list, useSyncState } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
+import ExportFormatBar from '../components/ExportFormatBar'
 import { ReportSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
 import { useCalendar } from '../lib/calendar'
@@ -95,8 +96,23 @@ export default function TrialBalance() {
     rows: rows.filter((r) => r.account.type === type),
   })).filter((g) => g.rows.length > 0)
 
-  const pdf = () =>
-    exportReportPdf({
+  const csv = () =>
+    downloadCsv(
+      'trial-balance.csv',
+      ['Type', 'Account', 'Debit', 'Credit', 'Balance'],
+      rows.map((r) => [
+        t(TYPE_LABELS[r.account.type] as any, r.account.type),
+        r.account.name,
+        r.debit,
+        r.credit,
+        r.balance,
+      ]),
+    )
+
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (rows.length === 0) return null
+    return {
       filename: 'trial-balance.pdf',
       title: t('trialBalance.title', 'Trial Balance'),
       subtitle: balanced
@@ -114,49 +130,38 @@ export default function TrialBalance() {
         ]),
         totals: ['Totals', totals.debit, totals.credit, ''],
       })),
-    })
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: rows
+        .filter((r) => r.account.code)
+        .map((r) => ({
+          code: r.account.code as string,
+          name: r.account.name,
+          kind: 'account',
+        })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <div className="w-full">
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-900">{t('trialBalance.title', 'Trial Balance')}</h1>
-        <div className="print:hidden flex items-center gap-2">
-          <button
-            onClick={() =>
-              downloadCsv(
-                'trial-balance.csv',
-                ['Type', 'Account', 'Debit', 'Credit', 'Balance'],
-                rows.map((r) => [
-                  t(TYPE_LABELS[r.account.type] as any, r.account.type),
-                  r.account.name,
-                  r.debit,
-                  r.credit,
-                  r.balance,
-                ]),
-              )
-            }
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
-          >
-            <Download size={14} />
-            CSV
-          </button>
-          <button
-            onClick={pdf}
-            disabled={rows.length === 0}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <FileText size={14} />
-            PDF
-          </button>
-          <button
-            onClick={() => window.print()}
-            disabled={rows.length === 0}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Printer size={14} />
-            {t('common.print', 'Print')}
-          </button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={rows.length === 0}
+        />
       </div>
 
       <div className="mt-2">

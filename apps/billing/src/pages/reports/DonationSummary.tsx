@@ -9,7 +9,8 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import ReportLayout from '../../components/ReportLayout'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -97,8 +98,8 @@ export default function DonationSummary() {
     )
   }
 
-  const exportPdf = () => {
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel cannot drift. */
+  const reportOpts = (): ReportPdfOptions => ({
       filename: 'donation-summary.pdf',
       title: t('reports.donationSummary', 'Donation Summary'),
       subtitle: t('reports.donationSummaryDesc', 'Donation receipts with party, amount, and status'),
@@ -108,8 +109,11 @@ export default function DonationSummary() {
         rows: filtered.map((r) => [r.number, r.date, r.party?.name || '—', r.amount.toFixed(2), r.status]),
         totals: [t('reports.totalRow', 'TOTAL'), '', '', totals.total.toFixed(2), ''],
       }],
+      refs: [...new Map(filtered.map((r) => [r.number, { code: r.number, name: r.party?.name || r.number, kind: 'donation' }])).values()],
     })
-  }
+
+  const exportPdf = () => exportReportPdf(reportOpts())
+  const exportExcel = async () => { await exportReportExcel(reportOpts()) }
 
   return (
     <ReportLayout
@@ -123,6 +127,7 @@ export default function DonationSummary() {
       hasData={rows.length > 0}
       onExportCsv={exportCsv}
       onExportPdf={exportPdf}
+      onExportExcel={exportExcel}
       pdfTitle={t('reports.donationSummary', 'Donation Summary')}
       pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}
     >

@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { fmt } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
+import ExportFormatBar from './ExportFormatBar'
 import { useTenant } from '../lib/tenant'
 import { useFiscalYear } from '../lib/fiscalYear'
 import { useT } from '../lib/i18n'
@@ -155,8 +157,9 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
     ]
   }
 
-  const pdf = () => {
-    if (!data) return
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!data) return null
     const tables = sectionBlocks
       .filter((b) => b.rows.length > 0)
       .map((block) => ({
@@ -164,7 +167,7 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
         columns: ['Account', 'Amount'],
         rows: block.rows.map((r) => [accountLabel(r), r.amount] as Array<string | number>),
       }))
-    exportReportPdf({
+    return {
       filename: isBS ? 'consolidated-balance-sheet.pdf' : 'consolidated-profit-loss.pdf',
       title,
       subtitle: `Scope: ${data.scope.tenants.map((x) => tenantLabel(x)).join(', ')}`,
@@ -180,7 +183,17 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
       ],
       tables,
       foot: totalsForCsv().map(([label, value]) => ({ label, value })),
-    })
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   if (!isCentral) {
@@ -228,29 +241,13 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
             )}
           </div>
         </div>
-        <div className="print:hidden flex items-center gap-2">
-          <button
-            onClick={csv}
-            disabled={loading || !data}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download size={14} /> {t('common.csv', 'CSV')}
-          </button>
-          <button
-            onClick={pdf}
-            disabled={loading || !data}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <FileText size={14} /> {t('common.pdf', 'PDF')}
-          </button>
-          <button
-            onClick={() => window.print()}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Printer size={14} /> {t('common.print', 'Print')}
-          </button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || !data}
+        />
       </div>
 
       <div className="mt-2">

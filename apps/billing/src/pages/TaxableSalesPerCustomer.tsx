@@ -11,7 +11,8 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout, { DateFilter } from '../components/ReportLayout'
@@ -148,23 +149,37 @@ export default function TaxableSalesPerCustomer() {
     downloadCsv(`taxable-sales-customer-${from || 'all'}-${to || 'all'}.csv`, headers, data)
   }
 
-  const pdf = () => exportReportPdf({
-    filename: `taxable-sales-customer-${from || 'all'}-${to || 'all'}.pdf`,
-    title: t('reports.taxableSalesPerCustomer', 'Taxable Sales per Customer'),
-    subtitle: t('reports.taxableSalesPerCustomerDesc', 'Taxable sales and tax amounts broken down by customer and tax type'),
-    meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
-    tables: [{
-      columns: ['Customer', 'Total Base', 'Total Tax', ...allTaxTypes.flatMap((tt) => [`${tt.code} Base`, `${tt.code} Tax`])],
-      rows: filtered.map((r) => [
-        r.party.name, fmt(r.totalBase), fmt(r.totalTax),
-        ...allTaxTypes.flatMap((tt) => {
-          const b = r.taxBreakdown.get(tt.id)
-          return [b ? fmt(b.base) : '0.00', b ? fmt(b.tax) : '0.00']
-        }),
-      ]),
-      totals: ['TOTAL', fmt(totals.totalBase), fmt(totals.totalTax), ...allTaxTypes.flatMap(() => ['', ''])],
-    }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (filtered.length === 0) return null
+    return {
+      filename: `taxable-sales-customer-${from || 'all'}-${to || 'all'}.pdf`,
+      title: t('reports.taxableSalesPerCustomer', 'Taxable Sales per Customer'),
+      subtitle: t('reports.taxableSalesPerCustomerDesc', 'Taxable sales and tax amounts broken down by customer and tax type'),
+      meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
+      tables: [{
+        columns: ['Customer', 'Total Base', 'Total Tax', ...allTaxTypes.flatMap((tt) => [`${tt.code} Base`, `${tt.code} Tax`])],
+        rows: filtered.map((r) => [
+          r.party.name, fmt(r.totalBase), fmt(r.totalTax),
+          ...allTaxTypes.flatMap((tt) => {
+            const b = r.taxBreakdown.get(tt.id)
+            return [b ? fmt(b.base) : '0.00', b ? fmt(b.tax) : '0.00']
+          }),
+        ]),
+        totals: ['TOTAL', fmt(totals.totalBase), fmt(totals.totalTax), ...allTaxTypes.flatMap(() => ['', ''])],
+      }],
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <ReportLayout
@@ -177,6 +192,7 @@ export default function TaxableSalesPerCustomer() {
       error={error}
       hasData={filtered.length > 0}
       onExportCsv={csv}
+      onExportExcel={excel}
       onExportPdf={pdf}
       pdfTitle={t('reports.taxableSalesPerCustomer', 'Taxable Sales per Customer')}
       pdfMeta={[['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]]}

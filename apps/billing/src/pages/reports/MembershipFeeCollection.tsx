@@ -10,7 +10,8 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, list } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import ReportLayout from '../../components/ReportLayout'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -123,8 +124,10 @@ export default function MembershipFeeCollection() {
     )
   }
 
-  const exportPdf = () => {
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (filtered.length === 0) return null
+    return {
       filename: 'membership-fee-collection.pdf',
       title: t('reports.membershipFeeCollection', 'Membership Fee Collection'),
       subtitle: t('reports.membershipFeeCollectionDesc', 'Member fee payment status and renewal dates'),
@@ -137,7 +140,21 @@ export default function MembershipFeeCollection() {
         ]),
         totals: [t('reports.totalRow', 'TOTAL'), '', '', totals.totalExpected.toFixed(2), '', ''],
       }],
-    })
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: filtered
+        .filter((r) => r.memberId)
+        .map((r) => ({ code: r.memberId as string, name: r.fullName, kind: 'member' })),
+    }
+  }
+
+  const exportPdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const exportExcel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
@@ -155,6 +172,7 @@ export default function MembershipFeeCollection() {
       error={error}
       hasData={rows.length > 0}
       onExportCsv={exportCsv}
+      onExportExcel={exportExcel}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.membershipFeeCollection', 'Membership Fee Collection')}
       pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}

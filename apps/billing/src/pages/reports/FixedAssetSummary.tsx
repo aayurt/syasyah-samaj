@@ -9,7 +9,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import ReportLayout from '../../components/ReportLayout'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -105,8 +106,10 @@ export default function FixedAssetSummary() {
     )
   }
 
-  const exportPdf = () => {
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (filteredRows.length === 0) return null
+    return {
       filename: 'fixed-asset-summary.pdf',
       title: t('reports.fixedAssetSummary', 'Fixed Asset Summary'),
       subtitle: t('reports.fixedAssetSummaryDesc', 'All fixed assets with cost, depreciation, and net book value'),
@@ -120,7 +123,21 @@ export default function FixedAssetSummary() {
         ]),
         totals: [t('reports.totalRow', 'TOTAL'), '', '', '', '', computedTotals.cost.toFixed(2), computedTotals.accumulatedDepreciation.toFixed(2), computedTotals.netBookValue.toFixed(2), ''],
       }],
-    })
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: filteredRows
+        .filter((r) => r.code)
+        .map((r) => ({ code: r.code as string, name: r.name, kind: 'asset' })),
+    }
+  }
+
+  const exportPdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const exportExcel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
@@ -134,6 +151,7 @@ export default function FixedAssetSummary() {
       error={error}
       hasData={rows.length > 0}
       onExportCsv={exportCsv}
+      onExportExcel={exportExcel}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.fixedAssetSummary', 'Fixed Asset Summary')}
       pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}

@@ -5,7 +5,7 @@
  *   - Report header (title, description, back button)
  *   - Common filter row (date range + quick ranges)
  *   - Loading / error / empty states
- *   - Export actions (CSV + PDF)
+ *   - Export actions (CSV + Excel + PDF + Print)
  *   - Responsive container with consistent spacing
  *
  * Parents own their data loading and render their own table/statement
@@ -13,17 +13,17 @@
  * ================================================================ */
 
 import { useCallback, type ReactNode } from 'react'
-import { ArrowLeft, Download, FileText, Info, Printer } from 'lucide-react'
+import { ArrowLeft, Info } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { ReportSkeleton } from './Skeleton'
 import DataStatus from './DataStatus'
 import { useT } from '../lib/i18n'
 import NepaliDateInput from './NepaliDateInput'
+import ExportFormatBar from './ExportFormatBar'
 
 interface ReportLayoutProps {
   title: string
@@ -38,6 +38,8 @@ interface ReportLayoutProps {
   error?: string
   hasData?: boolean
   onExportCsv?: () => void
+  /** Excel is async (it builds a workbook), so it may return a promise. */
+  onExportExcel?: () => void | Promise<void>
   onExportPdf?: () => void
   pdfTitle?: string
   pdfSubtitle?: string
@@ -56,6 +58,7 @@ export default function ReportLayout({
   error = '',
   hasData = true,
   onExportCsv,
+  onExportExcel,
   onExportPdf,
   pdfTitle,
   pdfSubtitle,
@@ -66,13 +69,9 @@ export default function ReportLayout({
   const t = useT()
   const { formatDate } = useCalendar()
 
-  const handleExportCsv = useCallback(() => {
-    if (onExportCsv) onExportCsv()
-  }, [onExportCsv])
-
-  const handleExportPdf = useCallback(() => {
-    if (onExportPdf) onExportPdf()
-  }, [onExportPdf])
+  const handleExportExcel = useCallback(async () => {
+    if (onExportExcel) await onExportExcel()
+  }, [onExportExcel])
 
   const handlePrint = useCallback(() => {
     window.print()
@@ -115,33 +114,12 @@ export default function ReportLayout({
             )}
           </div>
         </div>
-        <div className="flex gap-2">
-          {onExportCsv && (
-            <button
-              type="button"
-              onClick={handleExportCsv}
-              className="flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-            >
-              <Download size={14} /> {t('common.export', 'Export')}
-            </button>
-          )}
-          {onExportPdf && (
-            <button
-              type="button"
-              onClick={handleExportPdf}
-              className="flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-            >
-              <FileText size={14} /> {t('common.pdf', 'PDF')}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={handlePrint}
-            className="flex items-center gap-1.5 rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-          >
-            <Printer size={14} /> {t('common.print', 'Print')}
-          </button>
-        </div>
+        <ExportFormatBar
+          onCsv={onExportCsv}
+          onExcel={onExportExcel ? handleExportExcel : undefined}
+          onPdf={onExportPdf}
+          onPrint={handlePrint}
+        />
       </div>
 
       {error && (

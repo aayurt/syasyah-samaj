@@ -9,7 +9,8 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout from '../components/ReportLayout'
@@ -93,8 +94,9 @@ export default function Payables() {
     downloadCsv(`payables-${asOf}.csv`, headers, rows)
   }
 
-  const exportPdf = () => {
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    return {
       filename: `payables-${asOf}.pdf`,
       title: t('reports.payables', 'Payables'),
       subtitle: t('reports.payablesDesc', 'Vendor outstanding balances by aging period'),
@@ -119,7 +121,17 @@ export default function Payables() {
           totals: ['TOTAL', totals.current.toFixed(2), totals.d1_30.toFixed(2), totals.d31_60.toFixed(2), totals.d61_90.toFixed(2), totals.over90.toFixed(2), totals.total.toFixed(2)],
         },
       ],
-    })
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
@@ -133,7 +145,8 @@ export default function Payables() {
       error={error}
       hasData={filtered.length > 0}
       onExportCsv={exportCsv}
-      onExportPdf={exportPdf}
+      onExportPdf={pdf}
+      onExportExcel={excel}
       pdfTitle={t('reports.payables', 'Payables')}
       pdfMeta={[
         ['As of Date', asOf],

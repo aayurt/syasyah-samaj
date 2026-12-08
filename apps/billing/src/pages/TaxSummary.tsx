@@ -8,7 +8,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout, { DateFilter } from '../components/ReportLayout'
@@ -127,17 +128,34 @@ export default function TaxSummary() {
     rows.map((r) => [r.taxType.code, r.taxType.name, r.taxType.rate, r.taxType.nature, r.salesBase.toFixed(2), r.salesTax.toFixed(2), r.purchaseBase.toFixed(2), r.purchaseTax.toFixed(2), r.netBase.toFixed(2), r.netTax.toFixed(2)]),
   )
 
-  const pdf = () => exportReportPdf({
-    filename: `tax-summary-${from || 'all'}-${to || 'all'}.pdf`,
-    title: t('reports.taxSummary', 'Tax Summary'),
-    subtitle: t('reports.taxSummaryDesc', 'Consolidated tax by type for sales and purchases'),
-    meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
-    tables: [{
-      columns: ['Tax Code', 'Tax Name', 'Rate', 'Nature', 'Sales Base', 'Sales Tax', 'Purchase Base', 'Purchase Tax', 'Net Base', 'Net Tax'],
-      rows: rows.map((r) => [r.taxType.code, r.taxType.name, `${r.taxType.rate}%`, r.taxType.nature, fmt(r.salesBase), fmt(r.salesTax), fmt(r.purchaseBase), fmt(r.purchaseTax), fmt(r.netBase), fmt(r.netTax)]),
-      totals: ['TOTAL', '', '', '', fmt(totals.salesBase), fmt(totals.salesTax), fmt(totals.purchaseBase), fmt(totals.purchaseTax), fmt(totals.netBase), fmt(totals.netTax)],
-    }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    return {
+      filename: `tax-summary-${from || 'all'}-${to || 'all'}.pdf`,
+      title: t('reports.taxSummary', 'Tax Summary'),
+      subtitle: t('reports.taxSummaryDesc', 'Consolidated tax by type for sales and purchases'),
+      meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
+      tables: [{
+        columns: ['Tax Code', 'Tax Name', 'Rate', 'Nature', 'Sales Base', 'Sales Tax', 'Purchase Base', 'Purchase Tax', 'Net Base', 'Net Tax'],
+        rows: rows.map((r) => [r.taxType.code, r.taxType.name, `${r.taxType.rate}%`, r.taxType.nature, fmt(r.salesBase), fmt(r.salesTax), fmt(r.purchaseBase), fmt(r.purchaseTax), fmt(r.netBase), fmt(r.netTax)]),
+        totals: ['TOTAL', '', '', '', fmt(totals.salesBase), fmt(totals.salesTax), fmt(totals.purchaseBase), fmt(totals.purchaseTax), fmt(totals.netBase), fmt(totals.netTax)],
+      }],
+      // Tax code ↔ name listing so the workbook carries its own references.
+      refs: rows
+        .filter((r) => r.taxType.code)
+        .map((r) => ({ code: r.taxType.code, name: r.taxType.name, kind: 'tax' })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <ReportLayout
@@ -151,6 +169,7 @@ export default function TaxSummary() {
       hasData={rows.length > 0}
       onExportCsv={csv}
       onExportPdf={pdf}
+      onExportExcel={excel}
       pdfTitle={t('reports.taxSummary', 'Tax Summary')}
       pdfMeta={[['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]]}
     >

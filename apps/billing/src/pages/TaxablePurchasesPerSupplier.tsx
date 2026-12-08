@@ -11,7 +11,8 @@ import { Search } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout, { DateFilter } from '../components/ReportLayout'
@@ -148,23 +149,40 @@ export default function TaxablePurchasesPerSupplier() {
     downloadCsv(`taxable-purchases-supplier-${from || 'all'}-${to || 'all'}.csv`, headers, data)
   }
 
-  const pdf = () => exportReportPdf({
-    filename: `taxable-purchases-supplier-${from || 'all'}-${to || 'all'}.pdf`,
-    title: t('reports.taxablePurchasesPerSupplier', 'Taxable Purchases per Supplier'),
-    subtitle: t('reports.taxablePurchasesPerSupplierDesc', 'Taxable purchases and tax amounts broken down by supplier and tax type'),
-    meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
-    tables: [{
-      columns: ['Supplier', 'Total Base', 'Total Tax', ...allTaxTypes.flatMap((tt) => [`${tt.code} Base`, `${tt.code} Tax`])],
-      rows: filtered.map((r) => [
-        r.party.name, fmt(r.totalBase), fmt(r.totalTax),
-        ...allTaxTypes.flatMap((tt) => {
-          const b = r.taxBreakdown.get(tt.id)
-          return [b ? fmt(b.base) : '0.00', b ? fmt(b.tax) : '0.00']
-        }),
-      ]),
-      totals: ['TOTAL', fmt(totals.totalBase), fmt(totals.totalTax), ...allTaxTypes.flatMap(() => ['', ''])],
-    }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    return {
+      filename: `taxable-purchases-supplier-${from || 'all'}-${to || 'all'}.pdf`,
+      title: t('reports.taxablePurchasesPerSupplier', 'Taxable Purchases per Supplier'),
+      subtitle: t('reports.taxablePurchasesPerSupplierDesc', 'Taxable purchases and tax amounts broken down by supplier and tax type'),
+      meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
+      tables: [{
+        columns: ['Supplier', 'Total Base', 'Total Tax', ...allTaxTypes.flatMap((tt) => [`${tt.code} Base`, `${tt.code} Tax`])],
+        rows: filtered.map((r) => [
+          r.party.name, fmt(r.totalBase), fmt(r.totalTax),
+          ...allTaxTypes.flatMap((tt) => {
+            const b = r.taxBreakdown.get(tt.id)
+            return [b ? fmt(b.base) : '0.00', b ? fmt(b.tax) : '0.00']
+          }),
+        ]),
+        totals: ['TOTAL', fmt(totals.totalBase), fmt(totals.totalTax), ...allTaxTypes.flatMap(() => ['', ''])],
+      }],
+      // Tax code ↔ name listing so the workbook carries its own references.
+      refs: allTaxTypes
+        .filter((tt) => tt.code)
+        .map((tt) => ({ code: tt.code, name: tt.name, kind: 'tax' })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <ReportLayout
@@ -178,6 +196,7 @@ export default function TaxablePurchasesPerSupplier() {
       hasData={filtered.length > 0}
       onExportCsv={csv}
       onExportPdf={pdf}
+      onExportExcel={excel}
       pdfTitle={t('reports.taxablePurchasesPerSupplier', 'Taxable Purchases per Supplier')}
       pdfMeta={[['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]]}
     >

@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, Printer } from 'lucide-react'
+import { FileText } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
+import ExportFormatBar from '../components/ExportFormatBar'
 import { ReportSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
 import { useCalendar } from '../lib/calendar'
@@ -139,9 +141,10 @@ export default function Daybooks() {
     }
   const label = t(labelKey[type] || '', TYPES.find((ty) => ty.value === type)?.label ?? type)
 
-  const pdf = () => {
-    if (!data) return
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!data) return null
+    return {
       filename: `daybook-${type}.pdf`,
       title: label,
       meta: [
@@ -173,39 +176,30 @@ export default function Daybooks() {
         },
       ],
       foot: isCash ? [{ label: 'Closing balance', value: data.closingBalance }] : undefined,
-    })
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
     <div className="w-full">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-lg font-semibold text-slate-900">{t('daybooks.title', 'Daybooks')}</h1>
-        <div className="print:hidden flex items-center gap-2">
-          <button
-            onClick={csv}
-            disabled={!data}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Download size={14} />
-            {t('common.csv', 'CSV')}
-          </button>
-          <button
-            onClick={pdf}
-            disabled={!data}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <FileText size={14} />
-            {t('common.pdf', 'PDF')}
-          </button>
-          <button
-            onClick={() => window.print()}
-            disabled={!data}
-            className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-          >
-            <Printer size={14} />
-            {t('common.print', 'Print')}
-          </button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={!data}
+        />
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">

@@ -10,7 +10,8 @@ import { Search } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api, fmt, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout, { DateFilter, ReportTableHeader, ReportTableRow } from '../components/ReportLayout'
@@ -116,9 +117,10 @@ export default function GeneralLedger() {
     ]))
   }
 
-  const exportPdf = () => {
-    if (!selectedAccount) return
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!selectedAccount) return null
+    return {
       filename: `ledger-${selectedAccount.code || selectedAccount.id}.pdf`,
       title: 'General Ledger',
       subtitle: `${selectedAccount.code ? selectedAccount.code + ' · ' : ''}${selectedAccount.name}`,
@@ -143,7 +145,21 @@ export default function GeneralLedger() {
           totals: ['Total', '', '', '', totalDebit.toFixed(2), totalCredit.toFixed(2), closing.toFixed(2)],
         },
       ],
-    })
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: selectedAccount.code
+        ? [{ code: selectedAccount.code, name: selectedAccount.name, kind: 'account' }]
+        : undefined,
+    }
+  }
+
+  const exportPdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const exportExcel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
@@ -157,6 +173,7 @@ export default function GeneralLedger() {
       error={error}
       hasData={rows.length > 0 || !!selectedAccount}
       onExportCsv={exportCsv}
+      onExportExcel={exportExcel}
       onExportPdf={exportPdf}
       pdfTitle="General Ledger"
       pdfSubtitle={selectedAccount ? `${selectedAccount.code ? selectedAccount.code + ' · ' : ''}${selectedAccount.name}` : ''}

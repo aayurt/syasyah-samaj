@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -160,13 +162,35 @@ export default function PurchaseReport() {
     [t('common.date', 'Date'), t('reports.invoiceNo', 'Invoice No'), t('common.party', 'Party'), t('common.status', 'Status'), t('reports.typeLabel', 'Type'), t('common.amount', 'Amount'), t('reports.paidStatus', 'Paid'), t('reports.balance', 'Balance')],
     rows.map((r) => [formatDate(r.doc.date), r.doc.number || '', r.partyName, r.doc.status, r.type === 'return' ? t('reports.return', 'Return') : t('reports.purchase', 'Purchase'), r.amount, r.paid, r.balance]))
 
-  const pdf = () => exportReportPdf({
-    filename: 'purchase-report.pdf', title: t('reports.purchaseReport', 'Purchase Report'),
-    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.generated', 'Generated'), formatDate(new Date().toISOString())]],
-    tables: [{ columns: [t('common.date', 'Date'), t('reports.invoice', 'Invoice'), t('common.party', 'Party'), t('common.status', 'Status'), t('common.amount', 'Amount'), t('reports.paidStatus', 'Paid'), t('reports.balance', 'Balance')],
-      rows: rows.map((r) => [formatDate(r.doc.date), r.doc.number || '—', r.partyName, r.doc.status, r.amount, r.paid, r.balance]),
-      totals: [t('common.total', 'Total'), '', '', '', totalPurchases, totalPaid, totalUnpaid] }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!rows.length) return null
+    return {
+      filename: 'purchase-report.pdf', title: t('reports.purchaseReport', 'Purchase Report'),
+      meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.generated', 'Generated'), formatDate(new Date().toISOString())]],
+      tables: [{ columns: [t('common.date', 'Date'), t('reports.invoice', 'Invoice'), t('common.party', 'Party'), t('common.status', 'Status'), t('common.amount', 'Amount'), t('reports.paidStatus', 'Paid'), t('reports.balance', 'Balance')],
+        rows: rows.map((r) => [formatDate(r.doc.date), r.doc.number || '—', r.partyName, r.doc.status, r.amount, r.paid, r.balance]),
+        totals: [t('common.total', 'Total'), '', '', '', totalPurchases, totalPaid, totalUnpaid] }],
+      // Code ↔ name listing (party PAN) so the workbook carries its own references.
+      refs: rows.flatMap((r) => {
+        const party = r.doc.party && typeof r.doc.party === 'object' ? r.doc.party : null
+        return party && party.taxId
+          ? [{ code: party.taxId, name: r.partyName || party.name, kind: 'party' }]
+          : []
+      }),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
+
 
   return (
     <div className="w-full">
@@ -175,11 +199,13 @@ export default function PurchaseReport() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.purchaseReport', 'Purchase Report')}</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={csv} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || !rows.length}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
 

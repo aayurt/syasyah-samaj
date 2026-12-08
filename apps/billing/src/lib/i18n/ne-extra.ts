@@ -921,4 +921,10 @@ export const neExtra: Record<string, string> = {
   'dateInput.ad': 'ई.सं.',
   'reports.openingBalanceBroughtForward': 'प्रारम्भिक मौज्दात अग्राइत',
   'reports.balanceBroughtForward': 'मौज्दात अग्राइत',
+  // Excel export rollout — report export bar + workbook wording.
+  'common.excel': 'एक्सेल',
+  'common.csvHint': 'अन्य लेखा प्रणालीसँग आदान-प्रदान गर्ने फ्ल्याट फाइल',
+  'common.excelHint': 'सन्दर्भ पाना र सुरक्षित कोडसहितको कार्यपुस्तक',
+  'common.pdfHint': 'छाप्न तयार कागजात',
+  'common.excelExportFailed': 'एक्सेल फाइल बनाउन सकिएन — फेरि प्रयास गर्नुहोस्',
 }

@@ -1,9 +1,11 @@
 import { useCallback, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { fmt } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useTenant } from '../../lib/tenant'
 import { useFiscalYear } from '../../lib/fiscalYear'
@@ -84,8 +86,9 @@ export default function ConsolidatedTrialBalance() {
     downloadCsv('consolidated-trial-balance.csv', [t('reports.section', 'Section'), t('common.account', 'Account'), t('reports.code', 'Code'), t('reports.openingDr', 'Opening Dr'), t('reports.openingCr', 'Opening Cr'), t('reports.periodDr', 'Period Dr'), t('reports.periodCr', 'Period Cr'), t('reports.closingDr', 'Closing Dr'), t('reports.closingCr', 'Closing Cr')], rows)
   }
 
-  const exportPdf = () => {
-    if (!data) return
+  /** One options object feeds both exporters, so PDF and Excel cannot drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!data) return null
     const tables: { title?: string; columns: string[]; rows: (string | number)[][]; totals?: (string | number)[] }[] = []
     tables.push({
       title: t('reports.mappedAccounts', 'Mapped accounts'),
@@ -122,7 +125,7 @@ export default function ConsolidatedTrialBalance() {
         rows: data.integrityWarnings.map((w) => [w]),
       })
     }
-    exportReportPdf({
+    return {
       filename: 'consolidated-trial-balance.pdf',
       title: t('reports.consolidatedTrialBalance', 'Consolidated Trial Balance'),
       subtitle: data.consolidated.balanced ? t('reports.debitsCreditsInBalance', 'Debits and credits are in balance') : t('reports.outOfBalanceVerify', 'Out of balance — verify your postings'),
@@ -146,7 +149,32 @@ export default function ConsolidatedTrialBalance() {
         { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.closingDr', 'Closing Dr')}`, value: data.consolidated.totals.all.closingDebit },
         { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.closingCr', 'Closing Cr')}`, value: data.consolidated.totals.all.closingCredit },
       ],
-    })
+      refs: [
+        // Mapped rows carry the template account plus the source accounts that
+        // fed it; unmapped/exceptions carry a single account ref.
+        ...data.consolidated.mapped.flatMap((r) => [
+          r.templateAccount,
+          ...r.sourceAccounts,
+        ]),
+        ...data.consolidated.unmapped.map((r) => r.account),
+        ...data.consolidated.exceptions.map((r) => r.account),
+      ]
+        .filter((a) => a.code)
+        .map((a) => ({
+          code: a.code as string,
+          name: a.name ?? String(a.id),
+          kind: 'account',
+        })),
+    }
+  }
+
+  const exportPdf = () => {
+    const o = reportOpts()
+    if (o) exportReportPdf(o)
+  }
+  const exportExcel = async () => {
+    const o = reportOpts()
+    if (o) await exportReportExcel(o)
   }
 
   if (!isCentral) {
@@ -166,16 +194,14 @@ export default function ConsolidatedTrialBalance() {
           </button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.consolidatedTrialBalance', 'Consolidated Trial Balance')}</h1>
         </div>
-        <div className="print:hidden flex items-center gap-2">
-          <button onClick={exportCsv} disabled={!data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-            <Download size={14} /> {t('common.csv', 'CSV')}
-          </button>
-          <button onClick={exportPdf} disabled={!data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-            <FileText size={14} /> {t('common.pdf', 'PDF')}
-          </button>
-          <button onClick={() => window.print()} disabled={!data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-            <Printer size={14} /> {t('common.print', 'Print')}
-          </button>
+        <div className="flex items-center gap-2">
+          <ExportFormatBar
+            onCsv={exportCsv}
+            onExcel={exportExcel}
+            onPdf={exportPdf}
+            onPrint={() => window.print()}
+            disabled={!data}
+          />
           <button onClick={reload} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
             {t('reports.reload', 'Reload')}
           </button>

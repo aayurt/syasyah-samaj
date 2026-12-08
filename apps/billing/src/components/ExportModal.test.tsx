@@ -89,7 +89,7 @@ describe('ExportModal', () => {
     await user.click(screen.getByText('Blank template (.xlsx)'))
     await user.click(screen.getByRole('button', { name: /Download now|Download/i }))
 
-    expect(mockBuildTemplate).toHaveBeenCalledWith('members')
+    expect(mockBuildTemplate).toHaveBeenCalledWith('members', expect.any(Function))
     expect(mockFetchAllDocs).not.toHaveBeenCalled()
     expect(mockDownload).toHaveBeenCalledWith(
       expect.stringMatching(/members_template_.*\.xlsx$/),

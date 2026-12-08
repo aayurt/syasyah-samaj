@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import { ReportSkeleton } from '../../components/Skeleton'
@@ -55,39 +57,53 @@ export default function ProfitLoss() {
       ['', t('reports.netProfitLossSlash', 'Net Profit/Loss'), data.totals.netProfit],
     ])
   }
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!data) return null
+    return {
+        filename: 'profit-loss.pdf',
+        title: t('reports.pnlStatement', 'Profit & Loss Statement'),
+        subtitle: data.totals.netProfit >= 0 ? `${t('reports.netProfit', 'Net Profit')}: ${fmt(data.totals.netProfit)}` : `${t('reports.netLoss', 'Net Loss')}: ${fmt(Math.abs(data.totals.netProfit))}`,
+        meta: [[t('reports.period', 'Period'), `${from || t('reports.earliest', 'Earliest')} ${t('reports.toShort', 'to')} ${to || t('reports.latest', 'Latest')}`], [t('reports.generated', 'Generated'), new Date().toLocaleString()]],
+        tables: [
+          {
+            title: `${t('dashboard.income', 'Income')} (${fmt(data.totals.income)})`,
+            columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
+            rows: data.income.map((r) => [r.account.name, r.amount]),
+            totals: [t('reports.totalIncome', 'Total Income'), data.totals.income],
+          },
+          {
+            title: `${t('reports.costOfGoodsSold', 'Cost of Goods Sold')} (${fmt(data.totals.cogs)})`,
+            columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
+            rows: data.cogs.map((r) => [r.account.name, r.amount]),
+            totals: [t('reports.totalCogs', 'Total COGS'), data.totals.cogs],
+          },
+          {
+            title: `${t('reports.operatingExpenses', 'Operating Expenses')} (${fmt(data.totals.otherExpense)})`,
+            columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
+            rows: data.otherExpense.map((r) => [r.account.name, r.amount]),
+            totals: [t('reports.totalOperatingExpenses', 'Total Operating Expenses'), data.totals.otherExpense],
+          },
+        ],
+        foot: [
+          { label: t('reports.grossProfit', 'Gross Profit'), value: data.totals.grossProfit },
+          { label: data.totals.netProfit >= 0 ? t('reports.netProfit', 'Net Profit') : t('reports.netLoss', 'Net Loss'), value: data.totals.netProfit },
+        ],
+        // Code ↔ name listing so the workbook carries its own references.
+        refs: [...data.income, ...data.cogs, ...data.otherExpense]
+          .filter((r) => r.account.code)
+          .map((r) => ({ code: r.account.code as string, name: r.account.name, kind: 'account' })),
+      }
+  }
 
   const pdf = () => {
-    if (!data) return
-    exportReportPdf({
-      filename: 'profit-loss.pdf',
-      title: t('reports.pnlStatement', 'Profit & Loss Statement'),
-      subtitle: data.totals.netProfit >= 0 ? `${t('reports.netProfit', 'Net Profit')}: ${fmt(data.totals.netProfit)}` : `${t('reports.netLoss', 'Net Loss')}: ${fmt(Math.abs(data.totals.netProfit))}`,
-      meta: [[t('reports.period', 'Period'), `${from || t('reports.earliest', 'Earliest')} ${t('reports.toShort', 'to')} ${to || t('reports.latest', 'Latest')}`], [t('reports.generated', 'Generated'), new Date().toLocaleString()]],
-      tables: [
-        {
-          title: `${t('dashboard.income', 'Income')} (${fmt(data.totals.income)})`,
-          columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
-          rows: data.income.map((r) => [r.account.name, r.amount]),
-          totals: [t('reports.totalIncome', 'Total Income'), data.totals.income],
-        },
-        {
-          title: `${t('reports.costOfGoodsSold', 'Cost of Goods Sold')} (${fmt(data.totals.cogs)})`,
-          columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
-          rows: data.cogs.map((r) => [r.account.name, r.amount]),
-          totals: [t('reports.totalCogs', 'Total COGS'), data.totals.cogs],
-        },
-        {
-          title: `${t('reports.operatingExpenses', 'Operating Expenses')} (${fmt(data.totals.otherExpense)})`,
-          columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
-          rows: data.otherExpense.map((r) => [r.account.name, r.amount]),
-          totals: [t('reports.totalOperatingExpenses', 'Total Operating Expenses'), data.totals.otherExpense],
-        },
-      ],
-      foot: [
-        { label: t('reports.grossProfit', 'Gross Profit'), value: data.totals.grossProfit },
-        { label: data.totals.netProfit >= 0 ? t('reports.netProfit', 'Net Profit') : t('reports.netLoss', 'Net Loss'), value: data.totals.netProfit },
-      ],
-    })
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   const RowList = ({ title, rows, total, color, onAccountClick }: { title: string; rows: PnlRow[]; total: number; color: string; onAccountClick?: (id: string, name: string) => void }) => (
@@ -134,11 +150,13 @@ export default function ProfitLoss() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.profitLoss', 'Profit & Loss')}</h1>
         </div>
-        <div className="print:hidden flex items-center gap-2">
-          <button onClick={csv} disabled={loading || !data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading || !data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || !data}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
       <ReportFilterBar from={from} to={to} onFromChange={setFrom} onToChange={setTo} className="mt-4" />

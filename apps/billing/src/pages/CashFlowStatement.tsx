@@ -10,7 +10,8 @@ import { Calculator } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout, { DateFilter } from '../components/ReportLayout'
@@ -164,8 +165,9 @@ export default function CashFlowStatement() {
     downloadCsv(`cash-flow-${from || 'all'}-${to || 'all'}.csv`, ['', t('common.description', 'Description'), t('common.amount', 'Amount'), ''], rows)
   }
 
-  const exportPdf = () => {
-    const tables: any[] = []
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions => {
+    const tables: ReportPdfOptions['tables'] = []
     for (const sec of sections) {
       tables.push({
         title: sec.title,
@@ -174,7 +176,7 @@ export default function CashFlowStatement() {
         totals: [t('common.total', 'Total'), sec.total.toFixed(2)],
       })
     }
-    exportReportPdf({
+    return {
       filename: `cash-flow-${from || 'all'}-${to || 'all'}.pdf`,
       title: t('reports.cashFlowStatement', 'Cash Flow Statement'),
       subtitle: '',
@@ -186,7 +188,13 @@ export default function CashFlowStatement() {
         [t('reports.closingCashShort', 'Closing Cash'), String(closingCash)],
       ],
       tables,
-    })
+    }
+  }
+
+  const exportPdf = () => exportReportPdf(reportOpts())
+
+  const exportExcel = async () => {
+    await exportReportExcel(reportOpts())
   }
 
   return (
@@ -200,6 +208,7 @@ export default function CashFlowStatement() {
       error={error}
       hasData={sections.length > 0}
       onExportCsv={exportCsv}
+      onExportExcel={exportExcel}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.cashFlowStatement', 'Cash Flow Statement')}
       pdfMeta={[

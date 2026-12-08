@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, FileText, Printer, FileSearch } from 'lucide-react'
+import { FileSearch } from 'lucide-react'
 import { api } from '../lib/api'
 import { useNavigate } from 'react-router-dom'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
+import ExportFormatBar from '../components/ExportFormatBar'
 import { ReportSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
 import { useCalendar } from '../lib/calendar'
@@ -69,9 +71,16 @@ export default function Aging() {
     defaultSort: { key: 'total', dir: 'desc' },
   })
 
-  const pdf = () => {
+  const csv = () => {
     if (!data) return
-    exportReportPdf({
+    downloadCsv(`aging-${side}.csv`, ['Party', ...BUCKETS, 'Total'],
+      visible.map((p) => [p.party.name, ...BUCKETS.map((b) => p.buckets[b] || 0), p.total]))
+  }
+
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!data) return null
+    return {
       filename: `aging-${side}.pdf`,
       title: `Aging — ${sideLabel}`,
       meta: [
@@ -93,7 +102,17 @@ export default function Aging() {
           ],
         },
       ],
-    })
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
@@ -124,34 +143,13 @@ export default function Aging() {
               onChange={setQuery}
               placeholder={t('aging.searchPlaceholder', 'Search party…')}
             />
-            <button
-              onClick={() => {
-                if (!data) return
-                downloadCsv(`aging-${side}.csv`, ['Party', ...BUCKETS, 'Total'],
-                  visible.map((p) => [p.party.name, ...BUCKETS.map((b) => p.buckets[b] || 0), p.total]))
-              }}
+            <ExportFormatBar
+              onCsv={csv}
+              onExcel={excel}
+              onPdf={pdf}
+              onPrint={() => window.print()}
               disabled={!data}
-              className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <Download size={14} />
-              CSV
-            </button>
-            <button
-              onClick={pdf}
-              disabled={!data}
-              className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <FileText size={14} />
-              PDF
-            </button>
-            <button
-              onClick={() => window.print()}
-              disabled={!data}
-              className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-            >
-              <Printer size={14} />
-              Print
-            </button>
+            />
           </div>
         </div>
       </div>

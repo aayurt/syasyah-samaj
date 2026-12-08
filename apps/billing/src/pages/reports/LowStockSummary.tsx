@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer, TriangleAlert } from 'lucide-react'
+import { ArrowLeft, TriangleAlert } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
 import { ReportSkeleton } from '../../components/Skeleton'
 import DataStatus from '../../components/DataStatus'
@@ -42,12 +44,30 @@ export default function LowStockSummary() {
   const csv = () => downloadCsv('low-stock.csv', [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.currentQty', 'Current Qty'), t('reports.reorderLevel', 'Reorder Level'), t('reports.shortage', 'Shortage')],
     items.map((it) => [it.code || '', it.name, it.stock?.onHand || 0, it.reorderLevel || 0, (it.reorderLevel || 0) - (it.stock?.onHand || 0)]))
 
-  const pdf = () => exportReportPdf({
-    filename: 'low-stock.pdf', title: t('reports.lowStockSummary', 'Low Stock Summary'),
-    meta: [[t('reports.itemsBelowReorder', 'Items below reorder level'), String(items.length)]],
-    tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.currentQty', 'Current Qty'), t('reports.reorderLevel', 'Reorder Level'), t('reports.shortage', 'Shortage')],
-      rows: items.map((it) => [it.code || '—', it.name, it.stock?.onHand || 0, it.reorderLevel || 0, (it.reorderLevel || 0) - (it.stock?.onHand || 0)]) }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (items.length === 0) return null
+    return {
+      filename: 'low-stock.pdf', title: t('reports.lowStockSummary', 'Low Stock Summary'),
+      meta: [[t('reports.itemsBelowReorder', 'Items below reorder level'), String(items.length)]],
+      tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.currentQty', 'Current Qty'), t('reports.reorderLevel', 'Reorder Level'), t('reports.shortage', 'Shortage')],
+        rows: items.map((it) => [it.code || '—', it.name, it.stock?.onHand || 0, it.reorderLevel || 0, (it.reorderLevel || 0) - (it.stock?.onHand || 0)]) }],
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: items
+        .filter((it) => it.code)
+        .map((it) => ({ code: it.code as string, name: it.name, kind: 'item' })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <div className="w-full">
@@ -56,11 +76,13 @@ export default function LowStockSummary() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.lowStockSummary', 'Low Stock Summary') }</h1>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={csv} disabled={loading || items.length === 0} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading || items.length === 0} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading || items.length === 0} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || items.length === 0}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
       {error && <p className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}

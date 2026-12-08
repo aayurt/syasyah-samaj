@@ -12,6 +12,7 @@ import {
   type ImportContext,
   type ValidationError,
 } from './excel/entities'
+import { TEXT_FMT } from './reportExcel'
 
 // Types live with the registry (single source of truth); re-exported here
 // so existing imports keep working.
@@ -190,6 +191,20 @@ export async function buildExportExcel<T extends Record<string, unknown>>(
     dataSheet.addRow(row)
   }
 
+  // Lock every column whose values are strings to Text. Without this a code
+  // such as `0012` or a 12-digit PAN is re-coerced by whichever spreadsheet
+  // opens the file next, and the leading zeros vanish on the round-trip.
+  if (docs.length > 0) {
+    columns.forEach((col, i) => {
+      const sample = docs
+        .map((d) => d[col.key])
+        .find((v) => v !== null && v !== undefined && typeof v !== 'object')
+      if (typeof sample === 'string') {
+        dataSheet.getColumn(i + 1).numFmt = TEXT_FMT
+      }
+    })
+  }
+
   // Auto-filter
   if (columns.length > 0) {
     dataSheet.autoFilter = {
@@ -327,21 +342,85 @@ export async function parseExcelFile<T>(file: File): Promise<ParsedImport<T>> {
     }
   })
 
+  const warnings = collectReferenceWarnings(
+    normalizedHeaders.filter(Boolean) as string[],
+    results as Record<string, unknown>[],
+  )
+
   return {
     // _Meta wins over the filename guess — master-workbook sheets and
     // renamed files still route to the right entity.
     collection: metaCollection || guessCollection(file.name),
     docs: results,
     meta: { ...meta, count: results.length },
+    ...(warnings.length ? { warnings } : {}),
   }
 }
 
 /* ── Import: Parse ────────────────────────────────────────── */
 
+/** Non-fatal data-integrity problem found while parsing an import file. */
+export interface ImportWarning {
+  /** Spreadsheet header / field the problem was seen in. */
+  column: string
+  /** Offending value, as it came out of the file. */
+  value: unknown
+  /** `numeric-code`: a reference column arrived as a number, so Excel has
+   *  already dropped leading zeros / truncated precision. */
+  code: 'numeric-code'
+  message: string
+}
+
 export type ParsedImport<T> = {
   collection: string
   docs: T[]
   meta: { tenant?: string; exportedAt?: string; count?: number; format?: 'json' | 'csv' | 'excel' }
+  /** Reference-integrity problems to surface before committing the import. */
+  warnings?: ImportWarning[]
+}
+
+/** Headers that carry a business key rather than a quantity or an amount. */
+const REFERENCE_HEADER = /(^|[^a-z])(code|no\.?|number|pan|vat|reg(istration)?|id|ref(erence)?|account|sr\.?\s*no)([^a-z]|$)/i
+
+/** Digit ceiling for a code that Excel shows as a plain number; beyond this
+ *  Excel switches to scientific notation and silently rounds. */
+const CODE_PRECISION_LIMIT = 1e11
+
+/**
+ * Flag reference columns that arrive as numbers.
+ *
+ * A spreadsheet stores `0012` as `12` the moment the cell is numeric, and a
+ * 13-digit registration number loses its last digits. By import time those
+ * characters are gone — the only honest response is to warn rather than to
+ * write a silently corrupted record.
+ */
+export function collectReferenceWarnings(
+  headers: string[],
+  rows: Record<string, unknown>[],
+): ImportWarning[] {
+  const warnings: ImportWarning[] = []
+  const seen = new Set<string>()
+  headers.forEach((header) => {
+    if (!header || !REFERENCE_HEADER.test(header)) return
+    for (const row of rows) {
+      const value = row[header]
+      if (typeof value !== 'number' || !Number.isFinite(value)) continue
+      const key = `${header}\u0000${value}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const truncated = Math.abs(value) >= CODE_PRECISION_LIMIT
+      warnings.push({
+        column: header,
+        value,
+        code: 'numeric-code',
+        message: truncated
+          ? `"${header}" was stored as the number ${value} — Excel has already rounded it. Re-enter it as text (prefix with an apostrophe) to keep every digit.`
+          : `"${header}" was stored as the number ${value} — leading zeros are lost. Format the column as Text and re-enter it.`,
+      })
+      break // one warning per column is enough to act on
+    }
+  })
+  return warnings
 }
 
 /** Robust RFC-4180 compliant CSV parser with quote unescaping. */
@@ -639,7 +718,17 @@ export async function parseEntityExcel<T = Record<string, unknown>>(
       return true
     })
 
-  return { ...parsed, docs, meta: { ...parsed.meta, count: docs.length } } as ParsedImport<T>
+  const warnings = collectReferenceWarnings(
+    [...new Set([...(parsed.warnings || []).map((w) => w.column), ...Object.keys(docs[0] || {})])],
+    docs as Record<string, unknown>[],
+  )
+
+  return {
+    ...parsed,
+    docs,
+    meta: { ...parsed.meta, count: docs.length },
+    ...(warnings.length ? { warnings } : {}),
+  } as ParsedImport<T>
 }
 
 function guessCollection(filename: string): string {

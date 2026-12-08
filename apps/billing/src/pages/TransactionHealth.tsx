@@ -10,7 +10,8 @@ import { AlertCircle, AlertTriangle, CheckCircle, Info } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout from '../components/ReportLayout'
 import { ReportSkeleton } from '../components/Skeleton'
@@ -267,8 +268,10 @@ export default function TransactionHealth() {
     downloadCsv(`transaction-health-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
   }
 
-  const exportPdf = () => {
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (issues.length === 0) return null
+    return {
       filename: `transaction-health-${new Date().toISOString().slice(0, 10)}.pdf`,
       title: t('reports.transactionHealth', 'Transaction Health'),
       subtitle: t('reports.transactionHealthDesc', 'Diagnostic audit of transaction integrity'),
@@ -286,7 +289,17 @@ export default function TransactionHealth() {
           rows: issues.map((i) => [i.title, i.description, i.count, i.severity.toUpperCase()]),
         },
       ],
-    })
+    }
+  }
+
+  const exportPdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   return (
@@ -300,6 +313,7 @@ export default function TransactionHealth() {
       error={error}
       hasData={issues.length > 0}
       onExportCsv={exportCsv}
+      onExportExcel={excel}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.transactionHealth', 'Transaction Health')}
       pdfMeta={[

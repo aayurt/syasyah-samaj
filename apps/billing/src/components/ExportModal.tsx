@@ -6,7 +6,7 @@ import {
   downloadBlob,
   fetchAllDocs,
 } from '../lib/importExport'
-import { buildEntityExcel, buildTemplate } from '../lib/excel/entityIo'
+import { buildEntityExcel, buildTemplate, makeTemplateRefLoader } from '../lib/excel/entityIo'
 import { ENTITY_REGISTRY } from '../lib/excel/entities'
 import { useT } from '../lib/i18n'
 import { useTenant, useTenantQuery } from '../lib/tenant'
@@ -38,7 +38,9 @@ export default function ExportModal({
   const tenantQuery = useTenantQuery()
   const { tenantId } = useTenant()
   const [selectedSlug, setSelectedSlug] = useState(defaultCollection || 'members')
-  const [format, setFormat] = useState<'csv' | 'json' | 'excel' | 'template'>('csv')
+  // Excel is the default: it preserves reference codes and carries a
+  // `_Reference` sheet, which plain CSV cannot.
+  const [format, setFormat] = useState<'csv' | 'json' | 'excel' | 'template'>('excel')
   const [exporting, setExporting] = useState(false)
 
   const handleExport = async () => {
@@ -48,7 +50,10 @@ export default function ExportModal({
 
       // Templates need no data — download straight away.
       if (format === 'template') {
-        const blob = await buildTemplate(selectedSlug)
+        const blob = await buildTemplate(
+          selectedSlug,
+          makeTemplateRefLoader(tenantQuery),
+        )
         downloadBlob(`${selectedSlug}_template_${dateStr}.xlsx`, blob)
         pushToast(
           'success',

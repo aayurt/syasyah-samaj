@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, Download, FileText, Printer } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import LedgerModal from '../../components/LedgerModal'
 import { api, fmt } from '../../lib/api'
 import { downloadCsv } from '../../lib/csv'
-import { exportReportPdf } from '../../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../../lib/pdf'
+import { exportReportExcel } from '../../lib/reportExcel'
+import ExportFormatBar from '../../components/ExportFormatBar'
 import { useCalendar } from '../../lib/calendar'
 import { todayAD } from '../../lib/nepaliDate'
 import { useTenant, useTenantQuery } from '../../lib/tenant'
@@ -76,9 +78,10 @@ export default function BalanceSheet() {
     ])
   }
 
-  const pdf = () => {
-    if (!data) return
-    exportReportPdf({
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    if (!data) return null
+    return {
       filename: 'balance-sheet.pdf',
       title: t('reports.balanceSheet', 'Balance Sheet'),
       subtitle: data.balanced ? t('reports.balanced', 'Balanced') : t('reports.outOfBalanceVerify', 'Out of balance — verify your postings'),
@@ -104,7 +107,25 @@ export default function BalanceSheet() {
         { label: t('reports.totalAssets', 'Total Assets'), value: data.totals.assets },
         { label: t('reports.totalLiabilitiesEquity', 'Total Liabilities + Equity'), value: data.totals.liabilitiesEquity },
       ],
-    })
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: [...data.assets, ...data.liabilities, ...data.equity]
+        .filter((r) => r.account.code)
+        .map((r) => ({
+          code: r.account.code as string,
+          name: r.account.name,
+          kind: 'account',
+        })),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
   }
 
   const Section = ({ title, rows, total, sectionKey, onAccountClick }: { title: string; rows: BsRow[]; total: number; sectionKey: string; onAccountClick?: (id: string, name: string) => void }) => (
@@ -152,11 +173,13 @@ export default function BalanceSheet() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><ArrowLeft size={18} /></button>
           <h1 className="text-lg font-semibold text-slate-900">{t('reports.balanceSheet', 'Balance Sheet')}</h1>
         </div>
-        <div className="print:hidden flex items-center gap-2">
-          <button onClick={csv} disabled={loading || !data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Download size={14} /> {t('common.csv', 'CSV')}</button>
-          <button onClick={pdf} disabled={loading || !data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><FileText size={14} /> {t('common.pdf', 'PDF')}</button>
-          <button onClick={() => window.print()} disabled={loading} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"><Printer size={14} /> {t('common.print', 'Print')}</button>
-        </div>
+        <ExportFormatBar
+          onCsv={csv}
+          onExcel={excel}
+          onPdf={pdf}
+          onPrint={() => window.print()}
+          disabled={loading || !data}
+        />
       </div>
       <div className="mt-2"><DataStatus /></div>
 

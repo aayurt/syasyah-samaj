@@ -23,8 +23,8 @@ import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { pushToast } from '../lib/toast'
 import type { BillingSettings } from '../lib/types'
-import { fetchAllDocs, buildExportJson, downloadBlob, parseImportFile } from '../lib/importExport'
-import { buildEntityExcel, buildTemplate } from '../lib/excel/entityIo'
+import { fetchAllDocs, buildExportJson, downloadBlob, parseImportFile, type ImportWarning } from '../lib/importExport'
+import { buildEntityExcel, buildTemplate, makeTemplateRefLoader } from '../lib/excel/entityIo'
 import { buildMasterWorkbook } from '../lib/excel/masterWorkbook'
 import { parseMasterWorkbook, importMasterWorkbook } from '../lib/excel/masterWorkbook.import'
 import { ENTITY_REGISTRY } from '../lib/excel/entities'
@@ -116,7 +116,11 @@ export default function DataManagement() {
     sequencesReset?: number
     epoch?: number
   } | null>(null)
-  const [importData, setImportData] = useState<{ collection: string; docs: Record<string, unknown>[] } | null>(null)
+  const [importData, setImportData] = useState<{
+    collection: string
+    docs: Record<string, unknown>[]
+    warnings?: ImportWarning[]
+  } | null>(null)
   const { session } = useOfflineSession()
 
   useEffect(() => {
@@ -619,7 +623,7 @@ export default function DataManagement() {
                           <button
                             onClick={async () => {
                               try {
-                                const blob = await buildTemplate(slug)
+                                const blob = await buildTemplate(slug, makeTemplateRefLoader(tenantQuery))
                                 downloadBlob(`${slug}-template.xlsx`, blob)
                                 pushToast('success', 'Template ready', `${slug} — blank template with example row`)
                               } catch (err) {
@@ -651,7 +655,18 @@ export default function DataManagement() {
                             if (!file) return
                             try {
                               const parsed = await parseImportFile<Record<string, unknown>>(file)
-                              setImportData({ collection: parsed.collection, docs: parsed.docs })
+                              setImportData({
+                                collection: parsed.collection,
+                                docs: parsed.docs,
+                                warnings: parsed.warnings,
+                              })
+                              if (parsed.warnings?.length) {
+                                pushToast(
+                                  'warning',
+                                  'Check reference columns',
+                                  parsed.warnings[0].message,
+                                )
+                              }
                             } catch (err) {
                               pushToast('error', 'Parse failed', err instanceof Error ? err.message : String(err))
                             }

@@ -9,7 +9,8 @@ import { AlertTriangle, CheckCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { api, fmt, list } from '../lib/api'
 import { downloadCsv } from '../lib/csv'
-import { exportReportPdf } from '../lib/pdf'
+import { exportReportPdf, type ReportPdfOptions } from '../lib/pdf'
+import { exportReportExcel } from '../lib/reportExcel'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import ReportLayout, { DateFilter } from '../components/ReportLayout'
@@ -198,24 +199,50 @@ export default function TaxReconciliation() {
     ]),
   )
 
-  const pdf = () => exportReportPdf({
-    filename: `tax-reconciliation-${from || 'all'}-${to || 'all'}.pdf`,
-    title: t('reports.taxReconciliation', 'Tax Reconciliation'),
-    subtitle: t('reports.taxReconciliationDesc', 'Reconcile tax report totals to tax control ledger accounts'),
-    meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
-    tables: [{
-      columns: ['Tax Code', 'Tax Name', 'Sales Account', 'Report Sales Tax', 'GL Sales', 'Sales Var', 'Purchase Account', 'Report Purchase Tax', 'GL Purchase', 'Purchase Var', 'Status'],
-      rows: rows.map((r) => [
-        r.taxType.code, r.taxType.name,
-        r.salesAccount ? `${r.salesAccount.code} ${r.salesAccount.name}` : '—',
-        fmt(r.reportSalesTax), fmt(r.glSalesBalance), fmt(r.salesVariance),
-        r.purchaseAccount ? `${r.purchaseAccount.code} ${r.purchaseAccount.name}` : '—',
-        fmt(r.reportPurchaseTax), fmt(r.glPurchaseBalance), fmt(r.purchaseVariance),
-        r.status,
-      ]),
-      totals: ['TOTAL', '', '', fmt(totals.reportSalesTax), fmt(totals.glSalesBalance), fmt(totals.salesVariance), '', fmt(totals.reportPurchaseTax), fmt(totals.glPurchaseBalance), fmt(totals.purchaseVariance), ''],
-    }],
-  })
+  /** One options object feeds both exporters, so PDF and Excel can never drift. */
+  const reportOpts = (): ReportPdfOptions | null => {
+    return {
+      filename: `tax-reconciliation-${from || 'all'}-${to || 'all'}.pdf`,
+      title: t('reports.taxReconciliation', 'Tax Reconciliation'),
+      subtitle: t('reports.taxReconciliationDesc', 'Reconcile tax report totals to tax control ledger accounts'),
+      meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
+      tables: [{
+        columns: ['Tax Code', 'Tax Name', 'Sales Account', 'Report Sales Tax', 'GL Sales', 'Sales Var', 'Purchase Account', 'Report Purchase Tax', 'GL Purchase', 'Purchase Var', 'Status'],
+        rows: rows.map((r) => [
+          r.taxType.code, r.taxType.name,
+          r.salesAccount ? `${r.salesAccount.code} ${r.salesAccount.name}` : '—',
+          fmt(r.reportSalesTax), fmt(r.glSalesBalance), fmt(r.salesVariance),
+          r.purchaseAccount ? `${r.purchaseAccount.code} ${r.purchaseAccount.name}` : '—',
+          fmt(r.reportPurchaseTax), fmt(r.glPurchaseBalance), fmt(r.purchaseVariance),
+          r.status,
+        ]),
+        totals: ['TOTAL', '', '', fmt(totals.reportSalesTax), fmt(totals.glSalesBalance), fmt(totals.salesVariance), '', fmt(totals.reportPurchaseTax), fmt(totals.glPurchaseBalance), fmt(totals.purchaseVariance), ''],
+      }],
+      // Code ↔ name listing so the workbook carries its own references.
+      refs: (() => {
+        const byCode = new Map<string, { code: string; name: string; kind: string }>()
+        for (const r of rows) {
+          if (r.taxType.code) {
+            byCode.set(`tax:${r.taxType.code}`, { code: r.taxType.code, name: r.taxType.name, kind: 'tax' })
+          }
+          for (const a of [r.salesAccount, r.purchaseAccount]) {
+            if (a?.code) byCode.set(`account:${a.code}`, { code: a.code, name: a.name, kind: 'account' })
+          }
+        }
+        return [...byCode.values()]
+      })(),
+    }
+  }
+
+  const pdf = () => {
+    const opts = reportOpts()
+    if (opts) exportReportPdf(opts)
+  }
+
+  const excel = async () => {
+    const opts = reportOpts()
+    if (opts) await exportReportExcel(opts)
+  }
 
   return (
     <ReportLayout
@@ -229,6 +256,7 @@ export default function TaxReconciliation() {
       hasData={rows.length > 0}
       onExportCsv={csv}
       onExportPdf={pdf}
+      onExportExcel={excel}
       pdfTitle={t('reports.taxReconciliation', 'Tax Reconciliation')}
       pdfMeta={[['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]]}
     >
