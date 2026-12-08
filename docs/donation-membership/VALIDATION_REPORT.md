@@ -365,7 +365,7 @@ Reports: `tools/api-mcp/reports/run_mxf2wepy_1/report.md` (final suite) — JSON
 
 ## 12. Post-hand-off fixes (Lead, after the QA report)
 
-QA handed off with D2/D3/D4 open. All four reported defects (D1 already fixed during validation) were addressed by the implementer after hand-off; nothing QA validated was weakened.
+QA handed off with D2/D3/D4 open. All four reported defects (D1 already fixed during validation) were addressed by the implementer after hand-off; nothing QA validated was weakened. The final tree is committed as `e9993722` (code, tests, docs) with the knowledge graph refresh in `666a67eb`.
 
 ### 12.1 Fixes
 
