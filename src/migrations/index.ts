@@ -49,6 +49,7 @@ import * as migration_20261214_120000_doc_sequences_series_number from './202612
 import * as migration_20261215_120000_tenant_navigation_layout from './20261215_120000_tenant_navigation_layout';
 import * as migration_20261216_120000_document_number_prefix from './20261216_120000_document_number_prefix';
 import * as migration_20261217_120000_donation_membership from './20261217_120000_donation_membership'
+import * as migration_20261218_120000_number_series_label_cleanup from './20261218_120000_number_series_label_cleanup'
 
 export const migrations = [
   {
@@ -305,5 +306,10 @@ export const migrations = [
     up: migration_20261217_120000_donation_membership.up,
     down: migration_20261217_120000_donation_membership.down,
     name: '20261217_120000_donation_membership',
+  },
+  {
+    up: migration_20261218_120000_number_series_label_cleanup.up,
+    down: migration_20261218_120000_number_series_label_cleanup.down,
+    name: '20261218_120000_number_series_label_cleanup',
   },
 ];
