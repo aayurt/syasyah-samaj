@@ -219,7 +219,7 @@ export function AnimatedSidebar({
           } ${
             isActive
               ? 'text-crimson-700 font-semibold'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100/70'
+              : 'text-slate-600 hover:text-crimson-700 hover:bg-crimson-50/70'
           }`
         }
       >
@@ -242,7 +242,7 @@ export function AnimatedSidebar({
               <Icon
                 size={iconSize}
                 className={`shrink-0 transition-transform duration-200 group-hover:scale-110 ${
-                  isActive ? 'text-crimson-600' : 'text-slate-400 group-hover:text-slate-600'
+                  isActive ? 'text-crimson-600' : 'text-slate-400 group-hover:text-crimson-500'
                 }`}
               />
               {!collapsed && <span className="truncate">{translatedLabel}</span>}
