@@ -4,6 +4,7 @@ import { X } from 'lucide-react'
 import { LiquidButton } from './ui/LiquidButton'
 import { api } from '../lib/api'
 import { pushToast } from '../lib/toast'
+import { useT } from '../lib/i18n'
 import type { AccountType, AccountGroup, Account } from '../lib/types'
 
 export interface AccountFormModalProps {
@@ -45,6 +46,7 @@ export default function AccountFormModal({
   tenantId,
   saving: externalSaving,
 }: AccountFormModalProps) {
+  const t = useT()
   const inputRef = useRef<HTMLInputElement>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -273,13 +275,15 @@ export default function AccountFormModal({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <h2 id="account-form-modal-title" className="text-lg font-semibold text-slate-900">
-            {mode === 'create' ? 'New Account' : 'Edit Account'}
+            {mode === 'create'
+              ? t('accounts.newAccount', 'New Account')
+              : t('accounts.editAccount', 'Edit Account')}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
-            aria-label="Close"
+            aria-label={t('common.close', 'Close')}
           >
             <X size={20} />
           </button>
@@ -290,20 +294,20 @@ export default function AccountFormModal({
           {/* Section 1: Account Classification */}
           <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              1. Account Classification
+              {t('accounts.stepClassification', '1. Account Classification')}
             </h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {/* Account Class */}
               <label className="text-sm text-slate-700">
-                Account Class *
+                {t('accounts.accountClass', 'Account Class *')}
                 <select
                   value={formClass}
                   onChange={(e) => handleClassChange(e.target.value as AccountType)}
                   className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
                 >
-                  {TYPES.map((t) => (
-                    <option key={t} value={t}>
-                      {CLASS_ROOT_NAMES[t]}
+                  {TYPES.map((type) => (
+                    <option key={type} value={type}>
+                      {t(`accounts.classRoot.${type}`, CLASS_ROOT_NAMES[type])}
                     </option>
                   ))}
                 </select>
@@ -311,7 +315,7 @@ export default function AccountFormModal({
 
               {/* Account Category (level 0) */}
               <label className="text-sm text-slate-700">
-                Account Category *
+                {t('accounts.accountCategory', 'Account Category *')}
                 <div className="flex flex-col sm:flex-row items-end gap-2">
                   <select
                     value={formCategory}
@@ -319,10 +323,12 @@ export default function AccountFormModal({
                     disabled={!formClass}
                     className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
                   >
-                    <option value="">— select category —</option>
+                    <option value="">{t('accounts.selectCategory', '— select category —')}</option>
                     {accountCategories.length === 0 ? (
                       <option value="__no-categories__" disabled>
-                        No {CLASS_ROOT_NAMES[formClass].toLowerCase()} categories yet
+                        {t('accounts.noCategoriesYet', 'No')}{' '}
+                        {t(`accounts.classRoot.${formClass}`, CLASS_ROOT_NAMES[formClass]).toLowerCase()}{' '}
+                        {t('accounts.categoriesYet', 'categories yet')}
                       </option>
                     ) : (
                       accountCategories.map((cat) => {
@@ -344,7 +350,7 @@ export default function AccountFormModal({
                       disabled={externalSaving || !formClass}
                       className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      + Add
+                      {t('accounts.addShort', '+ Add')}
                     </button>
                   )}
                 </div>
@@ -352,7 +358,7 @@ export default function AccountFormModal({
 
               {/* Account Group (level 1) */}
               <label className="text-sm text-slate-700">
-                Account Group
+                {t('accounts.accountGroup', 'Account Group')}
                 <div className="flex flex-col sm:flex-row items-end gap-2">
                   <select
                     value={formGroup}
@@ -360,10 +366,10 @@ export default function AccountFormModal({
                     disabled={!formCategory}
                     className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
                   >
-                    <option value="">— select category first —</option>
+                    <option value="">{t('accounts.selectCategoryFirst', '— select category first —')}</option>
                     {accountGroups.length === 0 ? (
                       <option value="__no-groups__" disabled>
-                        No groups under this category
+                        {t('accounts.noGroupsUnderCategory', 'No groups under this category')}
                       </option>
                     ) : (
                       accountGroups.map((grp) => (
@@ -382,7 +388,7 @@ export default function AccountFormModal({
                       disabled={externalSaving || !formCategory}
                       className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      + Add
+                      {t('accounts.addShort', '+ Add')}
                     </button>
                   )}
                 </div>
@@ -390,7 +396,7 @@ export default function AccountFormModal({
 
               {/* Account Subgroup (level 2+) */}
               <label className="text-sm text-slate-700">
-                Account Subgroup
+                {t('accounts.accountSubgroup', 'Account Subgroup')}
                 <div className="flex flex-col sm:flex-row items-end gap-2">
                   <select
                     value={formSubgroup}
@@ -398,10 +404,10 @@ export default function AccountFormModal({
                     disabled={!formGroup}
                     className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500"
                   >
-                    <option value="">— select group first —</option>
+                    <option value="">{t('accounts.selectGroupFirst', '— select group first —')}</option>
                     {accountSubgroups.length === 0 ? (
                       <option value="__no-subgroups__" disabled>
-                        No subgroups under this group
+                        {t('accounts.noSubgroupsUnderGroup', 'No subgroups under this group')}
                       </option>
                     ) : (
                       accountSubgroups.map((sub) => (
@@ -420,7 +426,7 @@ export default function AccountFormModal({
                       disabled={externalSaving || !formGroup}
                       className="px-2.5 py-1.5 rounded border border-slate-300 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 hover:border-slate-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      + Add
+                      {t('accounts.addShort', '+ Add')}
                     </button>
                   )}
                 </div>
@@ -431,12 +437,12 @@ export default function AccountFormModal({
           {/* Section 2: Account Details */}
           <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              2. Account Details
+              {t('accounts.stepDetails', '2. Account Details')}
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="name" className="block text-xs font-medium text-slate-700 mb-1">
-                  Account Name <span className="text-crimson-600">*</span>
+                  {t('accounts.accountName', 'Account Name')} <span className="text-crimson-600">*</span>
                 </label>
                 <input
                   ref={inputRef}
@@ -452,7 +458,7 @@ export default function AccountFormModal({
               </div>
               <div>
                 <label htmlFor="code" className="block text-xs font-medium text-slate-700 mb-1">
-                  Code (optional)
+                  {t('accounts.codeOptional', 'Code (optional)')}
                 </label>
                 <input
                   id="code"
@@ -466,7 +472,7 @@ export default function AccountFormModal({
               </div>
               <div className="sm:col-span-2">
                 <label htmlFor="description" className="block text-xs font-medium text-slate-700 mb-1">
-                  Description (optional)
+                  {t('accounts.descriptionOptional', 'Description (optional)')}
                 </label>
                 <textarea
                   id="description"
@@ -483,12 +489,12 @@ export default function AccountFormModal({
           {/* Section 3: Opening Balance & Options */}
           <section className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
             <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              3. Opening Balance & Options
+              {t('accounts.stepOpening', '3. Opening Balance & Options')}
             </h3>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <label htmlFor="openingBalance" className="block text-xs font-medium text-slate-700 mb-1">
-                  Opening Balance
+                  {t('accounts.openingBalance', 'Opening Balance')}
                 </label>
                 <input
                   id="openingBalance"
@@ -509,7 +515,7 @@ export default function AccountFormModal({
                     disabled={externalSaving || saving}
                     className="rounded border-slate-300 text-crimson-600 focus:ring-crimson-500"
                   />
-                  <span className="text-sm text-slate-700">Active</span>
+                  <span className="text-sm text-slate-700">{t('accounts.active', 'Active')}</span>
                 </label>
               </div>
               <div className="flex items-center gap-3">
@@ -521,7 +527,7 @@ export default function AccountFormModal({
                     disabled={externalSaving || saving}
                     className="rounded border-slate-300 text-crimson-600 focus:ring-crimson-500"
                   />
-                  <span className="text-sm text-slate-700">Allow Manual Posting</span>
+                  <span className="text-sm text-slate-700">{t('accounts.allowManualPosting', 'Allow Manual Posting')}</span>
                 </label>
               </div>
             </div>
@@ -543,7 +549,7 @@ export default function AccountFormModal({
             variant="outline"
             size="sm"
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </LiquidButton>
           <LiquidButton
             type="submit"
@@ -552,7 +558,11 @@ export default function AccountFormModal({
             size="sm"
             className="bg-slate-900 hover:bg-slate-800"
           >
-            {externalSaving || saving ? 'Saving…' : mode === 'create' ? 'Create' : 'Save'}
+            {externalSaving || saving
+              ? t('common.saving', 'Saving…')
+              : mode === 'create'
+                ? t('accounts.createAction', 'Create')
+                : t('common.save', 'Save')}
           </LiquidButton>
         </div>
       </div>

@@ -313,7 +313,7 @@ export default function AIImportEntitiesModal({
             <p className="mt-0.5 text-xs text-slate-500">
               {t(
                 'aiImport.subtitle',
-                'Generate a prompt, paste the AI response, review every row, then import the ones you keep.',
+                t('aiImport.entitiesIntro', 'Generate a prompt, paste the AI response, review every row, then import the ones you keep.'),
               )}
             </p>
           </div>
@@ -334,7 +334,7 @@ export default function AIImportEntitiesModal({
                 <li>
                   {t(
                     'aiImport.step1',
-                    'Copy the prompt below and paste it into your AI assistant together with the source data.',
+                    t('aiImport.entitiesPromptDesc', 'Copy the prompt below and paste it into your AI assistant together with the source data.'),
                   )}
                 </li>
                 <li>

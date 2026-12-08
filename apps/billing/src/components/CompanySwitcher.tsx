@@ -128,7 +128,11 @@ export default function CompanySwitcher() {
             {/* Header */}
             <div className="px-3 py-2 border-b border-slate-100 bg-slate-50/50">
               <div className="text-xs font-medium text-slate-500 uppercase tracking-wide">
-                {isCentral ? 'Organizations' : isIllaka ? 'Company' : 'Companies'}
+                {isCentral
+                  ? t('tenant.organizations', 'Organizations')
+                  : isIllaka
+                    ? t('tenant.companySingular', 'Company')
+                    : t('tenant.companies', 'Companies')}
               </div>
             </div>
 
@@ -210,7 +214,7 @@ export default function CompanySwitcher() {
                   className="w-full px-3 py-2 text-left text-xs flex items-center gap-1.5 text-crimson-600 hover:bg-crimson-50 transition-colors"
                 >
                   <Plus size={12} />
-                  <span>Add parent company</span>
+                  <span>{t('company.addParent', 'Add parent company')}</span>
                 </button>
               </div>
             )}
@@ -226,7 +230,7 @@ export default function CompanySwitcher() {
                   className="w-full px-3 py-2 text-left text-xs flex items-center gap-1.5 text-emerald-600 hover:bg-emerald-50 transition-colors"
                 >
                   <Plus size={12} />
-                  <span>Add sub-company</span>
+                  <span>{t('company.addChild', 'Add sub-company')}</span>
                 </button>
               </div>
             )}

@@ -2,6 +2,7 @@ import { Fragment, useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { fmt } from '../lib/api'
 import ConsolidatedSourceAccounts from './ConsolidatedSourceAccounts'
+import { useT } from '../lib/i18n'
 import type {
   ConsolidatedMappedRow,
   ConsolidatedUnmappedAccount,
@@ -23,7 +24,14 @@ interface Props {
   onSourceAccountClick?: (id: string, name: string, tenantId?: string) => void
 }
 
-const COLS = ['Opening Dr', 'Opening Cr', 'Period Dr', 'Period Cr', 'Closing Dr', 'Closing Cr'] as const
+const COLS: { key: string; label: string }[] = [
+  { key: 'openingDr', label: 'Opening Dr' },
+  { key: 'openingCr', label: 'Opening Cr' },
+  { key: 'periodDr', label: 'Period Dr' },
+  { key: 'periodCr', label: 'Period Cr' },
+  { key: 'closingDr', label: 'Closing Dr' },
+  { key: 'closingCr', label: 'Closing Cr' },
+]
 
 function numRow(values: number[]) {
   return values.map((v, i) => (
@@ -53,6 +61,7 @@ export default function ConsolidatedTrialBalanceTable({
   includeUnmapped,
   onSourceAccountClick,
 }: Props) {
+  const t = useT()
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
   const toggle = (id: number) =>
@@ -67,9 +76,9 @@ export default function ConsolidatedTrialBalanceTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-            <th className="px-3 py-2">Account</th>
+            <th className="px-3 py-2">{t('common.account', 'Account')}</th>
             {COLS.map((c) => (
-              <th key={c} className="px-3 py-2 text-right">{c}</th>
+              <th key={c.key} className="px-3 py-2 text-right">{t(`accounts.cols.${c.key}`, c.label)}</th>
             ))}
           </tr>
         </thead>
@@ -78,7 +87,7 @@ export default function ConsolidatedTrialBalanceTable({
           {mapped.length > 0 && (
             <tr className="bg-slate-50">
               <td colSpan={7} className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                Mapped accounts (grouped under parent template)
+                {t('accounts.mappedAccounts', 'Mapped accounts (grouped under parent template)')}
               </td>
             </tr>
           )}
@@ -99,7 +108,7 @@ export default function ConsolidatedTrialBalanceTable({
                         {row.templateAccount.name ?? row.templateAccount.id}
                       </span>
                       <span className="ml-2 text-xs text-slate-400">
-                        ({row.sourceAccounts.length} source)
+                        ({row.sourceAccounts.length} {t('accounts.sourceSuffix', 'source')})
                       </span>
                     </button>
                   </td>
@@ -122,7 +131,7 @@ export default function ConsolidatedTrialBalanceTable({
           })}
           {mapped.length > 0 && (
             <tr className="border-t border-slate-200 bg-slate-50">
-              <td className="px-3 py-2 font-semibold text-slate-700">Mapped subtotal</td>
+              <td className="px-3 py-2 font-semibold text-slate-700">{t('accounts.mappedSubtotal', 'Mapped subtotal')}</td>
               <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.mapped.openingDebit)}</td>
               <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.mapped.openingCredit)}</td>
               <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.mapped.periodDebit)}</td>
@@ -137,7 +146,7 @@ export default function ConsolidatedTrialBalanceTable({
             <>
               <tr className="bg-amber-50">
                 <td colSpan={7} className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-amber-700">
-                  Unmapped accounts
+                  {t('accounts.unmappedAccounts', 'Unmapped accounts')}
                 </td>
               </tr>
               {unmapped.map((row, i) => (
@@ -158,7 +167,7 @@ export default function ConsolidatedTrialBalanceTable({
                 </tr>
               ))}
               <tr className="border-t border-amber-200 bg-amber-50/60">
-                <td className="px-3 py-2 font-semibold text-amber-800">Unmapped subtotal</td>
+                <td className="px-3 py-2 font-semibold text-amber-800">{t('accounts.unmappedSubtotal', 'Unmapped subtotal')}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.unmapped.openingDebit)}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.unmapped.openingCredit)}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.unmapped.periodDebit)}</td>
@@ -174,14 +183,16 @@ export default function ConsolidatedTrialBalanceTable({
             <>
               <tr className="bg-red-50">
                 <td colSpan={7} className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-red-700">
-                  Mapping exceptions
+                  {t('accounts.mappingExceptions', 'Mapping exceptions')}
                 </td>
               </tr>
               {exceptions.map((row, i) => (
                 <tr key={`exc-${i}`} className="border-b border-slate-100 hover:bg-slate-50">
                   <td className="px-3 py-2 text-slate-800">
                     <span className="mr-2 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-red-700">
-                      {row.type === 'inactive-mapping' ? 'inactive' : 'invalid'}
+                      {row.type === 'inactive-mapping'
+                        ? t('accounts.exceptionInactive', 'inactive')
+                        : t('accounts.invalid', 'invalid')}
                     </span>
                     {row.account.code ? `${row.account.code} · ` : ''}
                     {row.account.name ?? row.account.id}
@@ -195,7 +206,7 @@ export default function ConsolidatedTrialBalanceTable({
                 </tr>
               ))}
               <tr className="border-t border-red-200 bg-red-50/60">
-                <td className="px-3 py-2 font-semibold text-red-800">Exceptions subtotal</td>
+                <td className="px-3 py-2 font-semibold text-red-800">{t('accounts.exceptionsSubtotal', 'Exceptions subtotal')}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.exceptions.openingDebit)}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.exceptions.openingCredit)}</td>
                 <td className="px-3 py-2 text-right font-mono font-semibold">{fmt(totals.exceptions.periodDebit)}</td>
@@ -210,14 +221,14 @@ export default function ConsolidatedTrialBalanceTable({
           {mapped.length === 0 && unmapped.length === 0 && exceptions.length === 0 && (
             <tr>
               <td colSpan={7} className="px-3 py-8 text-center text-sm text-slate-400">
-                No posted transactions for the selected period.
+                {t('accounts.noPostedTransactions', 'No posted transactions for the selected period.')}
               </td>
             </tr>
           )}
 
           {/* Grand total */}
           <tr className="border-t-2 border-slate-300 bg-slate-100">
-            <td className="px-3 py-2 font-bold text-slate-900">Grand total</td>
+            <td className="px-3 py-2 font-bold text-slate-900">{t('accounts.grandTotal', 'Grand total')}</td>
             <td className="px-3 py-2 text-right font-mono font-bold">{fmt(totals.all.openingDebit)}</td>
             <td className="px-3 py-2 text-right font-mono font-bold">{fmt(totals.all.openingCredit)}</td>
             <td className="px-3 py-2 text-right font-mono font-bold">{fmt(totals.all.periodDebit)}</td>

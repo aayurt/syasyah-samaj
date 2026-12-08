@@ -2,6 +2,7 @@ import React from 'react'
 import { CheckCircle2, Circle } from 'lucide-react'
 import type { StepDef } from '../types'
 import { useT } from '../../../lib/i18n'
+import { stepTitle } from './stepLabels'
 
 interface SetupRailProps {
   requiredSteps: StepDef[]
@@ -29,7 +30,7 @@ export const SetupRail: React.FC<SetupRailProps> = ({
           {t('setup.title', 'Get the books ready')}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Complete the required steps below before you start posting.
+          {t('setup.railSubtitle', 'Complete the required steps below before you start posting.')}
         </p>
       </div>
 
@@ -83,7 +84,9 @@ export const SetupRail: React.FC<SetupRailProps> = ({
               ) : (
                 <Circle size={13} className="text-slate-300" />
               )}
-              <span>{s.title} (optional)</span>
+              <span>
+                {stepTitle(s, t)} {t('setup.optionalSuffix', '(optional)')}
+              </span>
             </button>
           )
         })}

@@ -1,5 +1,6 @@
 import { CloudOff, RefreshCw } from 'lucide-react'
 import { useSyncState } from '../lib/api'
+import { useT } from '../lib/i18n'
 
 /**
  * Inline data-source hint for list/report pages.
@@ -10,6 +11,7 @@ import { useSyncState } from '../lib/api'
  * Online + idle: renders nothing.
  */
 export default function DataStatus() {
+  const t = useT()
   const { online, syncingCount, lastSyncAt } = useSyncState()
 
   if (!online) {
@@ -22,7 +24,7 @@ export default function DataStatus() {
     return (
       <span className="inline-flex items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700">
         <CloudOff size={12} />
-        Offline · showing saved data{time ? ` · ${time}` : ''}
+        {t('sync.offlineShowingSaved', 'Offline · showing saved data')}{time ? ` · ${time}` : ''}
       </span>
     )
   }
@@ -31,7 +33,7 @@ export default function DataStatus() {
     return (
       <span className="inline-flex items-center gap-1.5 rounded border border-sky-200 bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700">
         <RefreshCw size={12} className="animate-spin" />
-        Refreshing…
+        {t('sync.refreshing', 'Refreshing…')}
       </span>
     )
   }

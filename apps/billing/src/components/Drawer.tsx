@@ -1,5 +1,6 @@
 import { X } from 'lucide-react'
 import { type ReactNode } from 'react'
+import { useT } from '../lib/i18n'
 
 interface DrawerProps {
   isOpen: boolean
@@ -31,6 +32,7 @@ export default function Drawer({
   className,
   width = 'default',
 }: DrawerProps) {
+  const t = useT()
   if (!isOpen) return null
 
   return (
@@ -64,7 +66,7 @@ export default function Drawer({
             <button
               type="button"
               onClick={onClose}
-              aria-label="Close"
+              aria-label={t('common.close', 'Close')}
               className="shrink-0 rounded p-1 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
             >
               <X size={16} />

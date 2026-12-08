@@ -131,7 +131,13 @@ function AppShell() {
 
   return (
     <TooltipsProvider>
-      <React.Suspense fallback={<div className="grid h-screen place-items-center text-sm text-slate-500">Loading organization…</div>}>
+      <React.Suspense
+        fallback={
+          <div className="grid h-screen place-items-center text-sm text-slate-500">
+            {t('login.loadingOrganization', 'Loading organization…')}
+          </div>
+        }
+      >
         <CompanyProvider>
           <CompanyConfigurationProvider>
             <CalendarProvider>
@@ -182,6 +188,7 @@ function readCompanySelection(email: string): StoredCompanySelection | null {
  * picker: their company is assigned, so it is selected for them.
  */
 function AppWithCompanySelection({ email }: { email: string }) {
+  const t = useT()
   const { tenants, tenantId, setTenantId, isIllaka, isViewer, isSuperAdmin, isAdmin, role } = useTenant()
   const [selection, setSelection] = useState<StoredCompanySelection | null>(() => readCompanySelection(email))
 
@@ -228,7 +235,13 @@ function AppWithCompanySelection({ email }: { email: string }) {
 
   if (!storedValid) {
     return (
-      <React.Suspense fallback={<div className="grid h-screen place-items-center text-sm text-slate-500">Loading companies…</div>}>
+      <React.Suspense
+        fallback={
+          <div className="grid h-screen place-items-center text-sm text-slate-500">
+            {t('login.loadingCompanies', 'Loading companies…')}
+          </div>
+        }
+      >
         <CompanySelectionPage
           userEmail={email}
           onSelected={(companyId: string, parentId: string | null) => setSelection({ companyId, parentId })}
@@ -592,7 +605,13 @@ function Shell({ email }: { email: string }) {
               path="/accounts"
               element={
                 coaUnifiedUi ? (
-                  <React.Suspense fallback={<div className="p-6 text-sm text-slate-500">Loading chart of accounts…</div>}>
+                  <React.Suspense
+                    fallback={
+                      <div className="p-6 text-sm text-slate-500">
+                        {t('login.loadingCoa', 'Loading chart of accounts…')}
+                      </div>
+                    }
+                  >
                     <CoaModulePage tab="accounts" />
                   </React.Suspense>
                 ) : (

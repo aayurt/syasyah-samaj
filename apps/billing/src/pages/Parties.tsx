@@ -73,7 +73,7 @@ export default function Parties() {
       setParties(res.docs)
       setAccounts(glRes.docs)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load parties')
+      setError(err instanceof Error ? err.message : t('parties.loadFailed', 'Failed to load parties'))
     } finally {
       setLoading(false)
     }
@@ -112,7 +112,7 @@ export default function Parties() {
   const validateForm = (): boolean => {
     const errs: Record<string, string> = {}
     if (!form.name.trim()) errs.name = t('parties.nameRequired', 'Name is required')
-    if (!form.type) errs.type = 'Type is required'
+    if (!form.type) errs.type = t('parties.typeRequired', 'Type is required')
     // Conditional AR/AP mandatory by party type
     if (form.type === 'customer' && !form.receivableAccount)
       errs.receivableAccount = t('parties.arRequired', 'AR account is required for customers')
@@ -162,13 +162,19 @@ export default function Parties() {
       setShowForm(false)
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : editing ? 'Failed to update party' : 'Failed to create party')
+      setError(
+        err instanceof Error
+          ? err.message
+          : editing
+            ? t('parties.updateFailed', 'Failed to update party')
+            : t('parties.createFailed', 'Failed to create party'),
+      )
     }
     setSaving(false)
   }
 
   const remove = async (id: number) => {
-    if (!window.confirm('Delete this party?')) return
+    if (!window.confirm(t('parties.deleteConfirm', 'Delete this party?'))) return
     try {
       // Queued to the offline outbox — resolves local ids, and if the row
       // hasn't synced yet the optimistic row is simply dropped. When offline
@@ -176,7 +182,7 @@ export default function Parties() {
       await api(`/parties/${id}`, { method: 'DELETE' })
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete party')
+      setError(err instanceof Error ? err.message : t('parties.deleteFailed', 'Failed to delete party'))
     }
   }
 
@@ -272,7 +278,11 @@ export default function Parties() {
             const parsed = await parseImportFile<Record<string, unknown>>(file, 'parties')
             setImportData({ collection: parsed.collection, docs: parsed.docs })
           } catch (err) {
-            pushToast('error', 'Parse failed', err instanceof Error ? err.message : String(err))
+            pushToast(
+              'error',
+              t('coa.parseFailed', 'Parse failed'),
+              err instanceof Error ? err.message : String(err),
+            )
           }
           e.target.value = ''
         }}
@@ -292,10 +302,15 @@ export default function Parties() {
         isOpen={showForm}
         onClose={() => { setShowForm(false); setEditing(null) }}
         width="wide"
-        title={editing ? 'Edit Party' : 'New Party'}
-        subtitle={editing
-          ? 'Modify party details and AR/AP account assignments.'
-          : 'Create a new customer, vendor, or both.'}
+        title={editing ? t('parties.editParty', 'Edit Party') : t('parties.createParty', 'New Party')}
+        subtitle={
+          editing
+            ? t(
+                'parties.editSubtitle',
+                t('parties.editDesc', 'Modify party details and AR/AP account assignments.'),
+              )
+            : t('parties.newSubtitle', 'Create a new customer, vendor, or both.')
+        }
       >
         <form onSubmit={save} className="space-y-4">
           {/* Phones get one field per row; the drawer is only ~420px at sm+, so
@@ -420,7 +435,11 @@ export default function Parties() {
               size="sm"
               className="w-full sm:w-auto"
             >
-              {saving ? 'Saving…' : editing ? 'Update' : 'Save'}
+              {saving
+                ? t('common.saving', 'Saving…')
+                : editing
+                  ? t('parties.update', 'Update')
+                  : t('common.save', 'Save')}
             </LiquidButton>
             <LiquidButton
               type="button"
@@ -429,7 +448,7 @@ export default function Parties() {
               className="w-full sm:w-auto"
               onClick={() => { setShowForm(false); setEditing(null) }}
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </LiquidButton>
           </div>
         </form>
@@ -518,12 +537,12 @@ export default function Parties() {
                   <ActionMenu
                     items={[
                       {
-                        label: 'Edit',
+                        label: t('common.edit', 'Edit'),
                         icon: <Pencil size={13} />,
                         onClick: () => startEdit(p),
                       },
                       {
-                        label: 'Delete',
+                        label: t('common.delete', 'Delete'),
                         icon: <Trash2 size={13} />,
                         danger: true,
                         onClick: () => remove(p.id),

@@ -6,7 +6,11 @@ import type { TenantOption } from '../../lib/tenant'
 export interface StepDef {
   key: string
   title: string
+  /** i18n key for `title`; falls back to the English literal when omitted. */
+  titleKey?: string
   blurb: string
+  /** i18n key for `blurb`; falls back to the English literal when omitted. */
+  blurbKey?: string
   icon: ComponentType<{ size?: number; className?: string }>
   optional?: boolean
 }

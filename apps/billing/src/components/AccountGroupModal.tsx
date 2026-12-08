@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Loader2 } from 'lucide-react'
 import { LiquidButton } from './ui/LiquidButton'
+import { useT } from '../lib/i18n'
 import { api } from '../lib/api'
 import { pushToast } from '../lib/toast'
 import type { AccountType, AccountGroup, Account } from '../lib/types'
@@ -56,6 +57,7 @@ export default function AccountGroupModal({
   onSuccess,
   tenantId,
 }: AccountGroupModalProps) {
+  const t = useT()
   const modalRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const [name, setName] = React.useState('')
@@ -65,6 +67,7 @@ export default function AccountGroupModal({
   const [error, setError] = React.useState<string | null>(null)
 
   const { singular, plural } = LEVEL_LABELS[level]
+  const localizedSingular = t(`accounts.level.${level}`, singular)
 
   // Initialize form on open or when initialData changes
   useEffect(() => {
@@ -173,13 +176,17 @@ export default function AccountGroupModal({
         }) as AccountGroup | Account
       }
 
-      pushToast('success', `${singular} ${mode === 'create' ? 'Created' : 'Updated'}`, `"${name}" has been ${mode === 'create' ? 'created' : 'updated'}.`)
+      pushToast(
+        'success',
+        `${localizedSingular} ${mode === 'create' ? t('accounts.groupCreated', 'Created') : t('accounts.groupUpdated', 'Updated')}`,
+        `"${name}" ${mode === 'create' ? t('accounts.hasBeenCreated', 'has been created.') : t('accounts.hasBeenUpdated', 'has been updated.')}`,
+      )
       onSuccess?.(result)
       onClose()
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err)
       setError(message)
-      pushToast('error', `Failed to ${mode} ${singular.toLowerCase()}`, message)
+      pushToast('error', `${t('accounts.failedTo', 'Failed to')} ${localizedSingular.toLowerCase()}`, message)
     } finally {
       setSaving(false)
     }
@@ -187,7 +194,7 @@ export default function AccountGroupModal({
 
   if (!isOpen) return null
 
-  const title = `${mode === 'create' ? 'Add' : 'Edit'} Account ${singular}`
+  const title = `${mode === 'create' ? t('accounts.addAccountShort', 'Add') : t('common.edit', 'Edit')} ${localizedSingular}`
 
   const modalContent = (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" onClick={handleBackdropClick}>
@@ -211,7 +218,7 @@ export default function AccountGroupModal({
             onClick={onClose}
             disabled={saving}
             className="rounded-lg p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
-            aria-label="Close"
+            aria-label={t('common.close', 'Close')}
           >
             <X size={20} />
           </button>
@@ -222,16 +229,16 @@ export default function AccountGroupModal({
           {/* Parent context */}
           {parentName && (
             <div className="rounded-lg bg-slate-50 p-3 border border-slate-200">
-              <p className="text-xs font-medium text-slate-500">Parent</p>
+              <p className="text-xs font-medium text-slate-500">{t('accounts.parent', 'Parent')}</p>
               <p className="text-sm font-medium text-slate-900">{parentName}</p>
-              <p className="text-xs text-slate-500 mt-0.5">{LEVEL_HELP[level]}</p>
+              <p className="text-xs text-slate-500 mt-0.5">{t(`accounts.levelHelp.${level}`, LEVEL_HELP[level])}</p>
             </div>
           )}
 
           {/* Name */}
           <div>
             <label htmlFor="name" className="block text-xs font-medium text-slate-700 mb-1">
-              Name <span className="text-crimson-600">*</span>
+              {t('common.name', 'Name')} <span className="text-crimson-600">*</span>
             </label>
             <input
               ref={inputRef}
@@ -239,7 +246,7 @@ export default function AccountGroupModal({
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder={LEVEL_PLACEHOLDERS[level]}
+              placeholder={t(`accounts.levelPlaceholder.${level}`, LEVEL_PLACEHOLDERS[level])}
               required
               disabled={saving}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500 disabled:bg-slate-50"
@@ -250,14 +257,14 @@ export default function AccountGroupModal({
           {/* Code */}
           <div>
             <label htmlFor="code" className="block text-xs font-medium text-slate-700 mb-1">
-              Code (optional)
+              {t('accounts.codeOptional', 'Code (optional)')}
             </label>
             <input
               id="code"
               type="text"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="e.g. 1500"
+              placeholder={t('accounts.codePlaceholder', 'e.g. 1500')}
               disabled={saving}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500 disabled:bg-slate-50"
               autoComplete="off"
@@ -267,13 +274,13 @@ export default function AccountGroupModal({
           {/* Description */}
           <div>
             <label htmlFor="description" className="block text-xs font-medium text-slate-700 mb-1">
-              Description (optional)
+              {t('accounts.descriptionOptional', 'Description (optional)')}
             </label>
             <textarea
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Brief description..."
+              placeholder={t('accounts.briefDescription', 'Brief description...')}
               rows={3}
               disabled={saving}
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500 disabled:bg-slate-50 resize-none"
@@ -297,7 +304,7 @@ export default function AccountGroupModal({
             variant="outline"
             size="sm"
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </LiquidButton>
           <LiquidButton
             type="submit"
@@ -306,7 +313,9 @@ export default function AccountGroupModal({
             size="sm"
             className="bg-slate-900 hover:bg-slate-800"
           >
-            {mode === 'create' ? `Create ${singular}` : `Save ${singular}`}
+            {mode === 'create'
+              ? `${t('accounts.createAction', 'Create')} ${localizedSingular}`
+              : `${t('common.save', 'Save')} ${localizedSingular}`}
           </LiquidButton>
         </div>
       </div>

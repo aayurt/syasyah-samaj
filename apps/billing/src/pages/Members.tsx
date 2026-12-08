@@ -227,6 +227,7 @@ function PhotoUpload({
   imageUrl: string
   onUpload: (id: number, url: string) => void
 }) {
+  const t = useT()
   const [uploading, setUploading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -235,7 +236,7 @@ function PhotoUpload({
     try {
       const formData = new FormData()
       formData.append('file', file)
-      formData.append('alt', 'Member photo')
+      formData.append('alt', t('members.photoAlt', 'Member photo'))
       // Use direct fetch — api() always sets Content-Type: application/json
       const res = await fetch(`${API_BASE}/api/media`, {
         method: 'POST',
@@ -245,9 +246,13 @@ function PhotoUpload({
       if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
       const data = (await res.json()) as { doc: { id: number; url: string } }
       onUpload(data.doc.id, data.doc.url)
-      pushToast('success', 'Photo uploaded')
+      pushToast('success', t('members.photoUploaded', 'Photo uploaded'))
     } catch (err) {
-      pushToast('error', 'Upload failed', err instanceof Error ? err.message : String(err))
+      pushToast(
+        'error',
+        t('members.uploadFailed', 'Upload failed'),
+        err instanceof Error ? err.message : String(err),
+      )
     } finally {
       setUploading(false)
     }
@@ -259,12 +264,16 @@ function PhotoUpload({
       <div
         className="flex h-[150px] w-[120px] cursor-pointer items-center justify-center rounded border-2 border-dashed border-slate-400 bg-slate-50 overflow-hidden"
         onClick={() => inputRef.current?.click()}
-        title="Click to upload photo"
+        title={t('members.clickToUploadPhoto', 'Click to upload photo')}
       >
         {imageUrl ? (
-          <img src={imageUrl} alt="Member photo" className="h-full w-full object-cover" />
+          <img
+            src={imageUrl}
+            alt={t('members.photoAlt', 'Member photo')}
+            className="h-full w-full object-cover"
+          />
         ) : uploading ? (
-          <span className="text-xs text-slate-400">Uploading…</span>
+          <span className="text-xs text-slate-400">{t('members.uploading', 'Uploading…')}</span>
         ) : (
           <div className="flex flex-col items-center gap-1 text-slate-400">
             <Image size={24} />
@@ -413,6 +422,7 @@ const PRINT_CSS = `
    ───────────────────────────────────────────────────────────── */
 
 function PrintableForm({ data, photoUrl }: { data: FormState; photoUrl: string }) {
+  const t = useT()
   const fld = (label: string, value: string) => (
     <span className="pf-field">
       <span className="pf-label">{label}</span>
@@ -424,10 +434,10 @@ function PrintableForm({ data, photoUrl }: { data: FormState; photoUrl: string }
     <div className="print-sheet">
       {/* ── Org header ─────────────────────────────────── */}
       <div className="pf-header">
-        <img src="/logo.png" alt="Logo" className="pf-logo" />
+        <img src="/logo.png" alt={t('members.logoAlt', 'Logo')} className="pf-logo" />
         <div className="pf-org">
           <div className="pf-org-name-ne">स्यस्यः समाज, यल</div>
-          <div className="pf-org-name-en">Syasyah Samaj, Yala</div>
+          <div className="pf-org-name-en">{t('members.orgNameLatin', 'Syasyah Samaj, Yala')}</div>
           <div className="pf-org-phone">Phone: 01-XXXXXXX</div>
         </div>
         {/* Photo box */}
@@ -635,16 +645,16 @@ function ApplicationForm({
       }
       if (editingMemberId) {
         await api(`/members/${editingMemberId}`, { method: 'PATCH', body })
-        pushToast('success', 'Member updated', form.fullName.trim())
+        pushToast('success', t('members.memberUpdated', 'Member updated'), form.fullName.trim())
       } else {
         await api('/members', { method: 'POST', body })
-        pushToast('success', 'Member created', form.fullName.trim())
+        pushToast('success', t('members.memberCreated', 'Member created'), form.fullName.trim())
       }
       setEditingMemberId(null)
       setForm({ ...blankForm })
       onSaved()
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save member')
+      setError(err instanceof Error ? err.message : t('members.saveFailed', 'Failed to save member'))
     } finally {
       setSaving(false)
     }
@@ -670,10 +680,10 @@ function ApplicationForm({
       {/* ── Screen-only: org header ────────────────────── */}
       <div className="screen-only">
         <div className="mb-6 flex items-center gap-4 border-b-2 border-slate-300 pb-4">
-          <img src="/logo.png" alt="Logo" className="h-14 w-14 object-contain" />
+          <img src="/logo.png" alt={t('members.logoAlt', 'Logo')} className="h-14 w-14 object-contain" />
           <div className="flex-1">
             <h2 className="text-lg font-bold text-slate-800">स्यस्यः समाज, यल</h2>
-            <p className="text-sm text-slate-600">Syasyah Samaj, Yala</p>
+            <p className="text-sm text-slate-600">{t('members.orgNameLatin', 'Syasyah Samaj, Yala')}</p>
             <p className="text-xs text-slate-500">Phone: 01-XXXXXXX</p>
           </div>
           {/* Photo upload in top-right */}
@@ -696,12 +706,14 @@ function ApplicationForm({
           <div className="flex items-center justify-between gap-3">
             <div className="flex-1">
               <label className="mb-1 block text-xs font-medium text-slate-600">
-                {editingMemberId ? 'Editing existing member' : 'Edit existing member (optional)'}
+                {editingMemberId
+                  ? t('members.editingExistingMember', 'Editing existing member')
+                  : t('members.editExistingMemberOptional', 'Edit existing member (optional)')}
               </label>
               <input
                 value={searchMember}
                 onChange={(e) => setSearchMember(e.target.value)}
-                placeholder="Search by name or email to edit…"
+                placeholder={t('members.searchMemberToEdit', 'Search by name or email to edit…')}
                 className="h-[34px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
               />
             </div>
@@ -711,7 +723,7 @@ function ApplicationForm({
                 onClick={startNew}
                 className="mt-5 rounded border border-slate-300 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
               >
-                New
+                {t('members.newButton', 'New')}
               </button>
             )}
           </div>
@@ -767,14 +779,17 @@ function ApplicationForm({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <FieldLabel label="नाम" />
-                <TextInput value={form.fullName} onChange={(v) => set('fullName', v)} placeholder="e.g. Ram Bahadur Shrestha" />
+                <TextInput value={form.fullName} onChange={(v) => set('fullName', v)} placeholder={t('members.placeholderFullName', 'e.g. Ram Bahadur Shrestha')} />
               </div>
               <div>
                 <FieldLabel label="नागरिकता ल्या:" />
                 <TextInput value={form.citizenshipNo} onChange={(v) => set('citizenshipNo', v)} placeholder="e.g. 12-34-56-78901" />
               </div>
               <div>
-                <FieldLabel label="Citizenship Issued Date (BS)" sublabel="YYYY-MM-DD" />
+                <FieldLabel
+                  label={t('members.citizenshipIssuedDate', 'Citizenship Issued Date (BS)')}
+                  sublabel={t('members.dateFormatHint', 'YYYY-MM-DD')}
+                />
                 <TextInput value={form.citizenshipIssuedDateBs} onChange={(v) => set('citizenshipIssuedDateBs', v)} placeholder="2080-01-15" />
               </div>
               <div>
@@ -783,7 +798,7 @@ function ApplicationForm({
                   value={form.citizenshipDistrict}
                   onChange={(v) => set('citizenshipDistrict', v)}
                   options={DISTRICTS.map((d) => ({ value: d.value, label: d.label }))}
-                  placeholder="— Select district —"
+                  placeholder={t('members.selectDistrict', '— Select district —')}
                 />
               </div>
             </div>
@@ -794,11 +809,11 @@ function ApplicationForm({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <FieldLabel label="स्थायी ठेगाना" />
-                <TextArea value={form.addressPermanent} onChange={(v) => set('addressPermanent', v)} placeholder="Ward, VDC/Municipality, District" />
+                <TextArea value={form.addressPermanent} onChange={(v) => set('addressPermanent', v)} placeholder={t('members.addressPermanentPlaceholder', 'Ward, VDC/Municipality, District')} />
               </div>
               <div className="sm:col-span-2">
                 <FieldLabel label="अस्थाई ठेगाना" />
-                <TextArea value={form.addressTemporary} onChange={(v) => set('addressTemporary', v)} placeholder="Current residence address" />
+                <TextArea value={form.addressTemporary} onChange={(v) => set('addressTemporary', v)} placeholder={t('members.addressTemporaryPlaceholder', 'Current residence address')} />
               </div>
               <div>
                 <FieldLabel label="इमेल" />
@@ -824,20 +839,20 @@ function ApplicationForm({
                   value={form.bloodGroup}
                   onChange={(v) => set('bloodGroup', v)}
                   options={BLOOD_GROUPS.map((g) => ({ value: g, label: g }))}
-                  placeholder="— Select —"
+                  placeholder={t('members.selectPlaceholder', '— Select —')}
                 />
               </div>
               <div>
                 <FieldLabel label="विशिष्टता" />
-                <TextInput value={form.specialQualification} onChange={(v) => set('specialQualification', v)} placeholder="e.g. MBA, PhD" />
+                <TextInput value={form.specialQualification} onChange={(v) => set('specialQualification', v)} placeholder={t('members.placeholderQualification', 'e.g. MBA, PhD')} />
               </div>
               <div>
                 <FieldLabel label="पेशा" />
-                <TextInput value={form.occupation} onChange={(v) => set('occupation', v)} placeholder="e.g. Engineer" />
+                <TextInput value={form.occupation} onChange={(v) => set('occupation', v)} placeholder={t('members.placeholderOccupation', 'e.g. Engineer')} />
               </div>
               <div>
                 <FieldLabel label="कार्यालयको नाम" />
-                <TextInput value={form.officeName} onChange={(v) => set('officeName', v)} placeholder="e.g. Nepal Telecom" />
+                <TextInput value={form.officeName} onChange={(v) => set('officeName', v)} placeholder={t('members.placeholderOffice', 'e.g. Nepal Telecom')} />
               </div>
             </div>
           </Section>
@@ -880,7 +895,7 @@ function ApplicationForm({
                 <SearchSelect
                   value={form.membershipTypeId}
                   onChange={(v) => set('membershipTypeId', v)}
-                  placeholder="— Select type —"
+                  placeholder={t('members.selectType', '— Select type —')}
                   options={membershipTypes.map((t) => ({
                     value: t.id,
                     label: t.name,
@@ -889,7 +904,10 @@ function ApplicationForm({
                 />
               </div>
               <div>
-                <FieldLabel label="Application Date (BS)" sublabel="YYYY-MM-DD" />
+                <FieldLabel
+                  label={t('members.applicationDate', 'Application Date (BS)')}
+                  sublabel={t('members.dateFormatHint', 'YYYY-MM-DD')}
+                />
                 <TextInput value={form.appliedDateBs} onChange={(v) => set('appliedDateBs', v)} placeholder="2082-05-15" />
               </div>
             </div>
@@ -1053,20 +1071,36 @@ export default function Members() {
 
   const handleDelete = async (m: Member) => {
     setOpenMenu(null)
-    if (!window.confirm(`Delete member "${m.fullName}"? This cannot be undone.`)) return
+    if (
+      !window.confirm(
+        t('members.deleteConfirm', 'Delete member "{name}"? This cannot be undone.').replace(
+          '{name}',
+          m.fullName,
+        ),
+      )
+    )
+      return
     try {
       // Queued to the offline outbox — flushes on reconnect when offline.
       await api(`/members/${m.id}`, { method: 'DELETE' })
-      pushToast('success', 'Member deleted', m.fullName)
+      pushToast('success', t('members.memberDeleted', 'Member deleted'), m.fullName)
       await refreshMembers()
     } catch (err) {
-      pushToast('error', 'Delete failed', err instanceof Error ? err.message : String(err))
+      pushToast(
+        'error',
+        t('members.deleteFailed', 'Delete failed'),
+        err instanceof Error ? err.message : String(err),
+      )
     }
   }
 
   const handlePayFee = async (member: Member) => {
     if (!member.membershipType) {
-      pushToast('error', 'No membership type', 'Assign a membership type before collecting payment.')
+      pushToast(
+        'error',
+        t('members.noMembershipType', 'No membership type'),
+        t('members.noMembershipTypeDetail', 'Assign a membership type before collecting payment.'),
+      )
       return
     }
     setPaying(member.id)
@@ -1075,11 +1109,19 @@ export default function Members() {
         `/members/${member.id}/pay-fee`,
         { method: 'POST' },
       )
-      pushToast('success', 'Fee collected', `${res.receiptNumber} — ${fmt(res.amount)} · Renews ${res.renewalDate}`)
+      pushToast(
+        'success',
+        t('members.feeCollected', 'Fee collected'),
+        `${res.receiptNumber} — ${fmt(res.amount)} · ${t('members.renews', 'Renews')} ${res.renewalDate}`,
+      )
       // Refresh the list from server
       await refreshMembers()
     } catch (err) {
-      pushToast('error', 'Payment failed', err instanceof Error ? err.message : String(err))
+      pushToast(
+        'error',
+        t('members.paymentFailed', 'Payment failed'),
+        err instanceof Error ? err.message : String(err),
+      )
     } finally {
       setPaying(null)
     }
@@ -1132,7 +1174,13 @@ export default function Members() {
                 <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
               </button>
               <button
-                onClick={() => downloadCsv('members.csv', ['Name', 'Email', 'Membership Type', 'Payment Status', 'Renewal Date'],
+                onClick={() => downloadCsv('members.csv', [
+                  t('common.name', 'Name'),
+                  t('common.email', 'Email'),
+                  t('members.membershipTypeColumn', 'Membership Type'),
+                  t('members.paymentStatusColumn', 'Payment Status'),
+                  t('members.renewalDateColumn', 'Renewal Date'),
+                ],
                   filtered.map((m) => [m.fullName, m.email, m.membershipType?.name || '', m.paymentStatus || '', m.renewalDate || '']))
                 }
                 disabled={filtered.length === 0}
@@ -1159,7 +1207,11 @@ export default function Members() {
                     const parsed = await parseImportFile<Record<string, unknown>>(file, 'members')
                     setImportData({ collection: parsed.collection, docs: parsed.docs })
                   } catch (err) {
-                    pushToast('error', 'Parse failed', err instanceof Error ? err.message : String(err))
+                    pushToast(
+                      'error',
+                      t('coa.parseFailed', 'Parse failed'),
+                      err instanceof Error ? err.message : String(err),
+                    )
                   }
                   e.target.value = ''
                 }}
@@ -1171,13 +1223,19 @@ export default function Members() {
 
       <PageGuide
         storageKey="members-page"
-        title="Community Members & Registration Guide"
-        description="Register and manage community members, membership categories, photo ID uploads, and validity periods. Members remain safely preserved across all data cleanup routines."
+        title={t('members.guideTitle', 'Community Members & Registration Guide')}
+        description={t('members.guideDescription', 'Register and manage community members, membership categories, photo ID uploads, and validity periods. Members remain safely preserved across all data cleanup routines.')}
         tips={[
-          "Switch to 'Application Form' view to register a new member with photo upload.",
-          "Editing a member (row ⋮ → Edit Member, or View Details → Edit) opens that same Application Form pre-filled — there is no separate inline edit form.",
-          "Use the Table view to filter by membership tier (General, Permanent, Lifetime) or search by phone/name.",
-          "Member records and ID cards are securely preserved even during tenant data resets."
+          t(
+            'members.guideTip1',
+            "Switch to 'Application Form' view to register a new member with photo upload.",
+          ),
+          t(
+            'members.guideTip2',
+            'Editing a member (row ⋮ → Edit Member, or View Details → Edit) opens that same Application Form pre-filled — there is no separate inline edit form.',
+          ),
+          t('members.guideTip3', 'Use the Table view to filter by membership tier (General, Permanent, Lifetime) or search by phone/name.'),
+          t('members.guideTip4', 'Member records and ID cards are securely preserved even during tenant data resets.'),
         ]}
       />
 
@@ -1204,13 +1262,13 @@ export default function Members() {
                 <thead className="border-b border-slate-200 bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
                   <tr>
                     <SortableTh label={t('common.name', 'Name')} sortKey="fullName" sort={sort} onSort={toggleSort} />
-                    <th className="px-4 py-3 text-left">Member ID</th>
+                    <th className="px-4 py-3 text-left">{t('members.memberId', 'Member ID')}</th>
                     <SortableTh label={t('common.email', 'Email')} sortKey="email" sort={sort} onSort={toggleSort} />
                     <SortableTh label={t('common.type', 'Type')} sortKey="membershipType" sort={sort} onSort={toggleSort} />
                     <SortableTh label={t('common.status', 'Status')} sortKey="paymentStatus" sort={sort} onSort={toggleSort} />
-                    <SortableTh label={t('members.title', 'Renewal')} sortKey="renewalDate" sort={sort} onSort={toggleSort} />
-                    <SortableTh label={t('members.title', 'Updated')} sortKey="updatedAt" sort={sort} onSort={toggleSort} />
-                    <th className="px-4 py-3 text-right">Actions</th>
+                    <SortableTh label={t('members.renewal', 'Renewal')} sortKey="renewalDate" sort={sort} onSort={toggleSort} />
+                    <SortableTh label={t('members.updated', 'Updated')} sortKey="updatedAt" sort={sort} onSort={toggleSort} />
+                    <th className="px-4 py-3 text-right">{t('settings.actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1250,7 +1308,14 @@ export default function Members() {
                                 : 'bg-slate-100 text-slate-600'
                           }`}
                         >
-                          {m.paymentStatus || 'unpaid'}
+                          {t(
+                            m.paymentStatus === 'paid'
+                              ? 'status.paid'
+                              : m.paymentStatus === 'overdue'
+                                ? 'members.overdue'
+                                : 'status.unpaid',
+                            m.paymentStatus || 'unpaid',
+                          )}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-slate-600">{m.renewalDate || '—'}</td>
@@ -1273,7 +1338,7 @@ export default function Members() {
                             <button
                               onClick={() => setOpenMenu(openMenu === m.id ? null : m.id)}
                               className="rounded border border-slate-200 p-1.5 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
-                              aria-label="Actions"
+                              aria-label={t('settings.actions', 'Actions')}
                             >
                               <MoreVertical size={14} />
                             </button>
@@ -1337,7 +1402,10 @@ export default function Members() {
           {pagState.total > 0 && (
             <div className="mt-4 flex items-center justify-between gap-2">
               <span className="text-xs text-slate-500">
-                Page {pagState.page} of {pagState.totalPages} ({pagState.total} members)
+                {t('members.pageOf', 'Page {page} of {pages} ({total} members)')
+                .replace('{page}', String(pagState.page))
+                .replace('{pages}', String(pagState.totalPages))
+                .replace('{total}', String(pagState.total))}
               </span>
               <Pagination state={pagState} actions={pagActions} />
             </div>

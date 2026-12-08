@@ -288,7 +288,7 @@ export default function ImportPreviewModal({
                 </div>
               )}
               <button onClick={onClose} className="mt-2 rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700">
-                Done
+                {t('common.done', 'Done')}
               </button>
             </div>
           )}

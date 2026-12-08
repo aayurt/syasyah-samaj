@@ -166,8 +166,20 @@ export default function MembershipTypes() {
           </button>
           <button
             onClick={() => downloadCsv('membership-types.csv',
-              ['Name', 'Fee (NPR)', 'Period (Months)', 'Description', 'Active'],
-              filtered.map((t) => [t.name, t.fee, t.periodMonths, t.description || '', t.active ? 'Yes' : 'No']))
+              [
+                t('common.name', 'Name'),
+                t('membershipTypes.csvFee', 'Fee (NPR)'),
+                t('membershipTypes.csvPeriod', 'Period (Months)'),
+                t('common.description', 'Description'),
+                t('status.active', 'Active'),
+              ],
+              filtered.map((mt) => [
+                mt.name,
+                mt.fee,
+                mt.periodMonths,
+                mt.description || '',
+                mt.active ? t('common.yes', 'Yes') : t('common.no', 'No'),
+              ]))
             }
             disabled={filtered.length === 0}
             className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
@@ -311,7 +323,7 @@ export default function MembershipTypes() {
                 <tr key={mt.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-medium text-slate-800">{mt.name}</td>
                   <td className="px-4 py-3 text-right font-mono tabular-nums text-slate-600">{fmt(mt.fee)}</td>
-                  <td className="px-4 py-3 text-slate-600">{t('membershipTypes.periodMonths', mt.periodMonths + ' months').replace('{n}', String(mt.periodMonths))}</td>
+                  <td className="px-4 py-3 text-slate-600">{t('membershipTypes.months', '{n} months').replace('{n}', String(mt.periodMonths))}</td>
                   <td className="px-4 py-3 text-slate-500">{mt.description || '—'}</td>
                   <td className="px-4 py-3">
                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
@@ -324,14 +336,14 @@ export default function MembershipTypes() {
                     <div className="flex items-center justify-end gap-1">
                       <button
                         onClick={() => handleEdit(mt)}
-                        title="Edit"
+                        title={t('common.edit', 'Edit')}
                         className="cursor-pointer rounded p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                       >
                         <Pencil size={14} />
                       </button>
                       <button
                         onClick={() => handleDelete(mt)}
-                        title="Delete"
+                        title={t('common.delete', 'Delete')}
                         className="cursor-pointer rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
                       >
                         <Trash2 size={14} />

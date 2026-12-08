@@ -267,7 +267,7 @@ export default function TransactionLine({
             onClick={() => {}}
             className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 disabled:opacity-40"
             disabled
-            aria-label="Search items"
+            aria-label={t('vouchers.searchItems', 'Search items')}
           >
             <Search size={14} />
           </button>
@@ -492,7 +492,7 @@ export default function TransactionLine({
               type="button"
               onClick={() => { setShowAddItem(false); setAddItemError('') }}
               className="rounded p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-900"
-              aria-label="Close"
+              aria-label={t('common.close', 'Close')}
             >
               <X size={20} />
             </button>

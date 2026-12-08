@@ -16,6 +16,7 @@ import { api } from '../../../lib/api'
 import { runSeedSelective } from '../../../lib/dataOps'
 import { pushToast } from '../../../lib/toast'
 import { useTenant } from '../../../lib/tenant'
+import { useT } from '../../../lib/i18n'
 import type { SeedTableProps } from '../types'
 
 export const SeedTableStep: React.FC<SeedTableProps> = ({
@@ -40,6 +41,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
   isInherited,
   inheritedFromParentName,
 }) => {
+  const t = useT()
   const { isViewer } = useTenant()
   const [records, setRecords] = useState<any[]>([])
   const [loading, setLoading] = useState(true)
@@ -345,7 +347,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
         ) : empty ? (
           <div className="rounded-xl border border-dashed border-slate-300 py-10 text-center bg-slate-50/50">
             <Database size={24} className="mx-auto text-slate-400 mb-2" />
-            <p className="text-sm font-medium text-slate-700">No records found</p>
+            <p className="text-sm font-medium text-slate-700">{t('setup.noRecordsFound', 'No records found')}</p>
             <p className="text-xs text-slate-400 mt-0.5">
               {isViewer
                 ? 'No records configured. Data seeding is disabled in View-Only mode.'
@@ -354,7 +356,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
             <div className="mt-4 flex justify-center gap-2">
               {isViewer ? (
                 <div className="inline-flex items-center gap-1.5 rounded-lg bg-amber-50 border border-amber-200 px-3.5 py-1.5 text-xs text-amber-800">
-                  <span>Data seeding disabled (View-Only)</span>
+                  <span>{t('setup.seedingDisabledViewOnly', 'Data seeding disabled (View-Only)')}</span>
                 </div>
               ) : (
                 <button
@@ -401,7 +403,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
                       {c.label}
                     </th>
                   ))}
-                  <th className="px-3 py-2.5 text-right w-24">Actions</th>
+                  <th className="px-3 py-2.5 text-right w-24">{t('common.actions', 'Actions')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -490,14 +492,14 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
                       <td className="px-3 py-2">
                         {isViewer ? (
                           <div className="flex items-center justify-end">
-                            <span className="text-xs text-slate-400 italic">View only</span>
+                            <span className="text-xs text-slate-400 italic">{t('setup.viewOnly', 'View only')}</span>
                           </div>
                         ) : editing ? (
                           <div className="flex items-center justify-end gap-1">
                             <button
                               type="button"
                               onClick={() => saveRow(String(row.id))}
-                              title="Save"
+                              title={t('setup.save', 'Save')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-crimson-600"
                             >
                               <Save size={13} />
@@ -505,7 +507,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
                             <button
                               type="button"
                               onClick={() => setEditRow(null)}
-                              title="Cancel"
+                              title={t('setup.cancel', 'Cancel')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             >
                               <X size={13} />
@@ -516,7 +518,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
                             <button
                               type="button"
                               onClick={() => startEdit(row)}
-                              title="Edit"
+                              title={t('setup.editRow', 'Edit')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             >
                               <Edit2 size={13} />
@@ -525,7 +527,7 @@ export const SeedTableStep: React.FC<SeedTableProps> = ({
                               type="button"
                               onClick={() => deleteRow(String(row.id))}
                               disabled={busyId === String(row.id) || busyId === 'seed'}
-                              title="Delete"
+                              title={t('setup.deleteRow', 'Delete')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600"
                             >
                               <Trash2 size={13} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Banknote, Plus, Trash2, Users } from 'lucide-react'
 import { api, fmt } from '../lib/api'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import { useT } from '../lib/i18n'
 import Drawer from '../components/Drawer'
 import { todayAD } from '../lib/nepaliDate'
 import { pushToast } from '../lib/toast'
@@ -56,6 +57,7 @@ const STATUS_LABELS: Record<string, string> = {
 }
 
 export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = {}) {
+  const t = useT()
   const tenantQuery = useTenantQuery()
   const { tenantId } = useTenant()
 
@@ -102,7 +104,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
   const handleGenerate = async () => {
     setGenError('')
     if (!period) {
-      setGenError('Period is required (YYYY-MM).')
+      setGenError(t('payroll.periodRequired', 'Period is required (YYYY-MM).'))
       return
     }
     setGenerating(true)
@@ -123,9 +125,9 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
         setRuns((prev) => [doc, ...prev.filter((r) => r.id !== doc.id)])
         setLinesFor(doc.id)
       }
-      pushToast('success', 'Payroll run generated', period)
+      pushToast('success', t('payroll.runGenerated', 'Payroll run generated'), period)
     } catch (err) {
-      setGenError(err instanceof Error ? err.message : 'Failed to generate run')
+      setGenError(err instanceof Error ? err.message : t('payroll.generateFailed', 'Failed to generate run'))
     } finally {
       setGenerating(false)
     }
@@ -169,7 +171,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
 
   const handleSaveEmployee = async () => {
     if (!form.name.trim()) {
-      setFormError('Name is required.')
+      setFormError(t('payroll.nameRequired', 'Name is required.'))
       return
     }
     setFormError('')
@@ -203,7 +205,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
       setForm(emptyForm())
       await load()
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to save employee')
+      setFormError(err instanceof Error ? err.message : t('payroll.saveEmployeeFailed', 'Failed to save employee'))
     } finally {
       setSaving(false)
     }
@@ -216,7 +218,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
       <div className="mb-4 flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900">
           <Banknote size={20} className="text-crimson-600" />
-          Payroll
+          {t('nav.payroll', 'Payroll')}
         </h1>
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
           <button
@@ -225,7 +227,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               tab === 'runs' ? 'bg-white text-slate-900 shadow' : 'text-slate-600'
             }`}
           >
-            Runs
+            {t('payroll.tabRuns', 'Runs')}
           </button>
           <button
             onClick={() => setTab('employees')}
@@ -233,7 +235,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               tab === 'employees' ? 'bg-white text-slate-900 shadow' : 'text-slate-600'
             }`}
           >
-            Employees
+            {t('nav.employees', 'Employees')}
           </button>
         </div>
       </div>
@@ -244,7 +246,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
           <div className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-white p-4">
             <div>
               <label htmlFor="payroll-period" className="block text-xs font-medium text-slate-500">
-                Period
+                {t('payroll.period', 'Period')}
               </label>
               <input
                 id="payroll-period"
@@ -256,7 +258,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
             </div>
             <div>
               <label htmlFor="payroll-paydate" className="block text-xs font-medium text-slate-500">
-                Pay date
+                {t('payroll.payDate', 'Pay date')}
               </label>
               <input
                 id="payroll-paydate"
@@ -272,7 +274,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
             >
               <Plus size={15} />
-              Generate run
+              {t('payroll.generateRun', 'Generate run')}
             </button>
             {genError && (
               <p role="alert" className="w-full text-sm text-red-600">
@@ -284,21 +286,21 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
           {/* Runs table */}
           {runs.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-              No payroll runs yet — pick a period and generate one above.
+              {t('payroll.noRuns', 'No payroll runs yet — pick a period and generate one above.')}
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-                    <th className="px-3 py-2">Run #</th>
-                    <th className="px-3 py-2">Period</th>
-                    <th className="px-3 py-2">Pay date</th>
-                    <th className="px-3 py-2">Status</th>
-                    <th className="px-3 py-2 text-right">Gross</th>
-                    <th className="px-3 py-2 text-right">Deductions</th>
-                    <th className="px-3 py-2 text-right">Net</th>
-                    <th className="px-3 py-2 text-right">Actions</th>
+                    <th className="px-3 py-2">{t('payroll.runNo', 'Run #')}</th>
+                    <th className="px-3 py-2">{t('payroll.period', 'Period')}</th>
+                    <th className="px-3 py-2">{t('payroll.payDate', 'Pay date')}</th>
+                    <th className="px-3 py-2">{t('common.status', 'Status')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.colGross', 'Gross')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.deductions', 'Deductions')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.colNet', 'Net')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.colActions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -327,7 +329,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
           <div className="mb-4 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-lg font-medium text-slate-800">
               <Users size={18} className="text-slate-500" />
-              Employee roster
+              {t('payroll.employeeRoster', 'Employee roster')}
             </h2>
             <button
               onClick={() => {
@@ -338,7 +340,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700"
             >
               <Plus size={15} />
-              New employee
+              {t('payroll.newEmployee', 'New employee')}
             </button>
           </div>
 
@@ -346,8 +348,8 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
             isOpen={showForm}
             onClose={() => { setShowForm(false); setFormError(''); setForm(emptyForm()); }}
             width="wide"
-            title="New Employee"
-            subtitle="Add a new employee to the payroll roster."
+            title={t('payroll.newEmployeeTitle', 'New Employee')}
+            subtitle={t('payroll.newEmployeeSubtitle', 'Add a new employee to the payroll roster.')}
           >
             <form
               data-testid="employee-form"
@@ -358,7 +360,9 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   inputs can go; phones get one field per row. */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label className="block text-sm">
-                  <span className="text-xs font-medium text-slate-500">Employee ID</span>
+                  <span className="text-xs font-medium text-slate-500">
+                    {t('payroll.employeeId', 'Employee ID')}
+                  </span>
                   <input
                     value={form.employeeId}
                     onChange={(e) => setField('employeeId', e.target.value)}
@@ -367,7 +371,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="text-xs font-medium text-slate-500">Name</span>
+                  <span className="text-xs font-medium text-slate-500">{t('common.name', 'Name')}</span>
                   <input
                     value={form.name}
                     onChange={(e) => setField('name', e.target.value)}
@@ -375,7 +379,9 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="text-xs font-medium text-slate-500">Position</span>
+                  <span className="text-xs font-medium text-slate-500">
+                    {t('payroll.position', 'Position')}
+                  </span>
                   <input
                     value={form.position}
                     onChange={(e) => setField('position', e.target.value)}
@@ -383,7 +389,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="text-xs font-medium text-slate-500">Phone</span>
+                  <span className="text-xs font-medium text-slate-500">{t('common.phone', 'Phone')}</span>
                   <input
                     value={form.phone}
                     onChange={(e) => setField('phone', e.target.value)}
@@ -399,7 +405,9 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="text-xs font-medium text-slate-500">Basic salary</span>
+                  <span className="text-xs font-medium text-slate-500">
+                    {t('payroll.basicSalary', 'Basic salary')}
+                  </span>
                   <input
                     type="number"
                     min={0}
@@ -416,14 +424,14 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   checked={form.active}
                   onChange={(e) => setField('active', e.target.checked)}
                 />
-                Active (included in payroll runs)
+                {t('payroll.activeIncluded', 'Active (included in payroll runs)')}
               </label>
 
               {/* Allowances */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase text-slate-500">
-                    Allowances
+                    {t('payroll.allowancesTitle', 'Allowances')}
                   </span>
                   <button
                     type="button"
@@ -435,13 +443,13 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                     }
                     className="text-xs font-medium text-crimson-600 hover:text-crimson-700"
                   >
-                    Add allowance
+                    {t('payroll.addAllowance', 'Add allowance')}
                   </button>
                 </div>
                 {form.allowances.map((row, i) => (
                   <div key={i} className="flex items-center gap-2">
                     <input
-                      placeholder="Allowance head"
+                      placeholder={t('payroll.allowanceHead', 'Allowance head')}
                       value={row.label}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -452,7 +460,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                       className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
                     />
                     <input
-                      placeholder="Allowance amount"
+                      placeholder={t('payroll.allowanceAmount', 'Allowance amount')}
                       type="number"
                       min={0}
                       value={row.amount}
@@ -466,7 +474,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                     />
                     <button
                       type="button"
-                      aria-label={`Remove allowance ${i + 1}`}
+                      aria-label={`${t('payroll.removeAllowance', 'Remove allowance')} ${i + 1}`}
                       onClick={() =>
                         setForm((f) => ({
                           ...f,
@@ -485,7 +493,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold uppercase text-slate-500">
-                    Deductions
+                    {t('payroll.deductionsTitle', 'Deductions')}
                   </span>
                   <button
                     type="button"
@@ -497,13 +505,13 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                     }
                     className="text-xs font-medium text-crimson-600 hover:text-crimson-700"
                   >
-                    Add deduction
+                    {t('payroll.addDeduction', 'Add deduction')}
                   </button>
                 </div>
                 {form.deductions.map((row, i) => (
                   <div key={i} className="flex flex-wrap items-center gap-2">
                     <input
-                      placeholder="Deduction head"
+                      placeholder={t('payroll.deductionHead', 'Deduction head')}
                       value={row.label}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -514,7 +522,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                       className="min-w-0 basis-full rounded border border-slate-300 px-2 py-1.5 text-sm sm:flex-1 sm:basis-auto"
                     />
                     <input
-                      placeholder="Deduction amount"
+                      placeholder={t('payroll.deductionAmount', 'Deduction amount')}
                       type="number"
                       min={0}
                       value={row.amount}
@@ -527,7 +535,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                       className="w-24 shrink-0 rounded border border-slate-300 px-2 py-1.5 text-sm sm:w-32"
                     />
                     <select
-                      aria-label={`Deduction account ${i + 1}`}
+                      aria-label={`${t('payroll.deductionAccount', 'Deduction account')} ${i + 1}`}
                       value={row.accountId}
                       onChange={(e) =>
                         setForm((f) => ({
@@ -537,7 +545,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                       }
                       className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm sm:w-44 sm:flex-none"
                     >
-                      <option value="">Accrued payables (default)</option>
+                      <option value="">{t('payroll.accruedPayablesDefault', 'Accrued payables (default)')}</option>
                       {accounts.map((a) => (
                         <option key={a.id} value={String(a.id)}>
                           {a.code ? `${a.code} — ` : ''}
@@ -575,7 +583,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   disabled={saving}
                   className="w-full rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 sm:w-auto"
                 >
-                  Save employee
+                  {t('payroll.saveEmployee', 'Save employee')}
                 </button>
                 <button
                   type="button"
@@ -585,7 +593,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                   }}
                   className="w-full rounded border border-slate-300 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 sm:w-auto"
                 >
-                  Cancel
+                  {t('common.cancel', 'Cancel')}
                 </button>
               </div>
             </form>
@@ -594,20 +602,20 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
           {/* Roster table */}
           {employees.length === 0 ? (
             <p className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-              No employees yet — add your roster to run payroll.
+              {t('payroll.noEmployees', 'No employees yet — add your roster to run payroll.')}
             </p>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-                    <th className="px-3 py-2">Employee ID</th>
-                    <th className="px-3 py-2">Name</th>
-                    <th className="px-3 py-2">Position</th>
-                    <th className="px-3 py-2 text-right">Basic</th>
-                    <th className="px-3 py-2 text-right">Allowances</th>
-                    <th className="px-3 py-2 text-right">Deductions</th>
-                    <th className="px-3 py-2">Status</th>
+                    <th className="px-3 py-2">{t('payroll.employeeIdCol', 'Employee ID')}</th>
+                    <th className="px-3 py-2">{t('common.name', 'Name')}</th>
+                    <th className="px-3 py-2">{t('payroll.position', 'Position')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.colBasic', 'Basic')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.colAllowances', 'Allowances')}</th>
+                    <th className="px-3 py-2 text-right">{t('payroll.colDeductions', 'Deductions')}</th>
+                    <th className="px-3 py-2">{t('common.status', 'Status')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -640,7 +648,9 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                                 : 'bg-slate-100 text-slate-500'
                             }`}
                           >
-                            {emp.active !== false ? 'Active' : 'Inactive'}
+                            {emp.active !== false
+                              ? t('common.active', 'Active')
+                              : t('payroll.inactive', 'Inactive')}
                           </span>
                         </td>
                       </tr>
@@ -673,6 +683,7 @@ function RunRow({
   onVoid: () => void
   onDelete: () => void
 }) {
+  const t = useT()
   const lines = run.lines || []
   return (
     <>
@@ -686,7 +697,7 @@ function RunRow({
               STATUS_STYLES[run.status] || STATUS_STYLES.draft
             }`}
           >
-            {STATUS_LABELS[run.status] || run.status}
+            {t(`status.${run.status}`, STATUS_LABELS[run.status] || run.status)}
           </span>
         </td>
         <td className="px-3 py-2 text-right">{fmt(run.grossPay)}</td>
@@ -698,7 +709,7 @@ function RunRow({
               onClick={onToggleLines}
               className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50"
             >
-              {expanded ? 'Hide lines' : 'View lines'}
+              {expanded ? t('payroll.hideLines', 'Hide lines') : t('payroll.viewLines', 'View lines')}
             </button>
             {run.status === 'draft' && (
               <>
@@ -706,13 +717,13 @@ function RunRow({
                   onClick={onPost}
                   className="rounded bg-crimson-600 px-2 py-1 text-xs font-medium text-white hover:bg-crimson-700"
                 >
-                  Post
+                  {t('payroll.postRun', 'Post')}
                 </button>
                 <button
                   onClick={onDelete}
                   className="rounded border border-slate-300 px-2 py-1 text-xs font-medium text-slate-500 hover:bg-slate-50"
                 >
-                  Delete
+                  {t('payroll.deleteRun', 'Delete')}
                 </button>
               </>
             )}
@@ -721,7 +732,7 @@ function RunRow({
                 onClick={onVoid}
                 className="rounded border border-red-200 px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50"
               >
-                Void
+                {t('payroll.voidRun', 'Void')}
               </button>
             )}
           </div>
@@ -734,13 +745,13 @@ function RunRow({
               <table className="w-full text-xs">
                 <thead>
                   <tr className="border-b border-slate-200 text-left uppercase text-slate-400">
-                    <th className="px-2 py-1.5">Code</th>
-                    <th className="px-2 py-1.5">Employee</th>
-                    <th className="px-2 py-1.5 text-right">Basic</th>
-                    <th className="px-2 py-1.5 text-right">Allowances</th>
-                    <th className="px-2 py-1.5 text-right">Gross</th>
-                    <th className="px-2 py-1.5 text-right">Deductions</th>
-                    <th className="px-2 py-1.5 text-right">Net</th>
+                    <th className="px-2 py-1.5">{t('payroll.colCode', 'Code')}</th>
+                    <th className="px-2 py-1.5">{t('payroll.colEmployee', 'Employee')}</th>
+                    <th className="px-2 py-1.5 text-right">{t('payroll.colBasic', 'Basic')}</th>
+                    <th className="px-2 py-1.5 text-right">{t('payroll.colAllowances', 'Allowances')}</th>
+                    <th className="px-2 py-1.5 text-right">{t('payroll.colGross', 'Gross')}</th>
+                    <th className="px-2 py-1.5 text-right">{t('payroll.colDeductions', 'Deductions')}</th>
+                    <th className="px-2 py-1.5 text-right">{t('payroll.colNet', 'Net')}</th>
                   </tr>
                 </thead>
                 <tbody>

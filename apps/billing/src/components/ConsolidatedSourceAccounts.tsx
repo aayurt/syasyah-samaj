@@ -1,5 +1,6 @@
 import { fmt } from '../lib/api'
 import type { ConsolidatedSourceAccount } from '../lib/types'
+import { useT } from '../lib/i18n'
 
 interface Props {
   sources: ConsolidatedSourceAccount[]
@@ -7,18 +8,19 @@ interface Props {
 }
 
 export default function ConsolidatedSourceAccounts({ sources, onAccountClick }: Props) {
+  const t = useT()
   if (!sources || sources.length === 0) return null
   return (
     <table className="w-full text-xs">
       <thead>
         <tr className="border-b border-slate-100 text-left text-[10px] uppercase tracking-wide text-slate-400">
-          <th className="px-3 py-1.5">Source account</th>
-          <th className="px-3 py-1.5 text-right">Opening Dr</th>
-          <th className="px-3 py-1.5 text-right">Opening Cr</th>
-          <th className="px-3 py-1.5 text-right">Period Dr</th>
-          <th className="px-3 py-1.5 text-right">Period Cr</th>
-          <th className="px-3 py-1.5 text-right">Closing Dr</th>
-          <th className="px-3 py-1.5 text-right">Closing Cr</th>
+          <th className="px-3 py-1.5">{t('accounts.sourceAccountColumn', 'Source account')}</th>
+          <th className="px-3 py-1.5 text-right">{t('accounts.cols.openingDr', 'Opening Dr')}</th>
+          <th className="px-3 py-1.5 text-right">{t('accounts.cols.openingCr', 'Opening Cr')}</th>
+          <th className="px-3 py-1.5 text-right">{t('accounts.cols.periodDr', 'Period Dr')}</th>
+          <th className="px-3 py-1.5 text-right">{t('accounts.cols.periodCr', 'Period Cr')}</th>
+          <th className="px-3 py-1.5 text-right">{t('accounts.cols.closingDr', 'Closing Dr')}</th>
+          <th className="px-3 py-1.5 text-right">{t('accounts.cols.closingCr', 'Closing Cr')}</th>
         </tr>
       </thead>
       <tbody>

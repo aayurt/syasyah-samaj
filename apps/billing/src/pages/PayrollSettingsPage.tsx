@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Save, Settings2 } from 'lucide-react'
 import { api } from '../lib/api'
 import { pushToast } from '../lib/toast'
+import { useT } from '../lib/i18n'
 import { INDIAN_STATES } from '../lib/indiaStates'
 import type { Account, PayrollSettings } from '../lib/types'
 
@@ -20,32 +21,44 @@ const STATUTES: Array<{
     'epfEnabled' | 'esicEnabled' | 'professionalTaxEnabled' | 'lwfEnabled' | 'tdsEnabled'
   >;
   label: string
+  labelKey: string
   description: string
+  descriptionKey: string
 }> = [
   {
     key: 'epfEnabled',
     label: 'Provident Fund (EPF)',
+    labelKey: 'payroll.statuteEpf',
     description: '12 % employee on PF wage (Basic + DA), capped at the statutory ceiling; employer EPF/EPS/EDLI/admin accrued.',
+    descriptionKey: 'payroll.statuteEpfHint',
   },
   {
     key: 'esicEnabled',
     label: 'Employee State Insurance (ESIC)',
+    labelKey: 'payroll.statuteEsic',
     description: '0.75 % employee / 3.25 % employer on ESI wage when gross ≤ ₹21,000.',
+    descriptionKey: 'payroll.statuteEsicHint',
   },
   {
     key: 'professionalTaxEnabled',
     label: 'Professional Tax',
+    labelKey: 'payroll.statutePt',
     description: 'State slabs on the employment state — monthly, half-yearly or yearly with cumulative adjustment.',
+    descriptionKey: 'payroll.statutePtHint',
   },
   {
     key: 'lwfEnabled',
     label: 'Labour Welfare Fund',
+    labelKey: 'payroll.statuteLwf',
     description: 'Employee + employer amounts per the state frequency (monthly, June + December, or December).',
+    descriptionKey: 'payroll.statuteLwfHint',
   },
   {
     key: 'tdsEnabled',
     label: 'TDS on salary',
+    labelKey: 'payroll.statuteTds',
     description: 'Monthly instalment of the projected annual tax (new or old regime, rebate, surcharge + relief, cess).',
+    descriptionKey: 'payroll.statuteTdsHint',
   },
 ]
 
@@ -62,15 +75,20 @@ const ACCOUNT_FIELDS: Array<{
     | 'statutoryExpenseAccount'
   >;
   label: string
+  labelKey: string
 }> = [
-  { key: 'epfPayableAccount', label: 'EPF payable' },
-  { key: 'epsPayableAccount', label: 'EPS (pension) payable' },
-  { key: 'edliPayableAccount', label: 'EDLI + admin payable' },
-  { key: 'esicPayableAccount', label: 'ESIC payable' },
-  { key: 'ptPayableAccount', label: 'Professional Tax payable' },
-  { key: 'lwfPayableAccount', label: 'LWF payable' },
-  { key: 'tdsPayableAccount', label: 'TDS payable' },
-  { key: 'statutoryExpenseAccount', label: 'Employer contributions expense' },
+  { key: 'epfPayableAccount', label: 'EPF payable', labelKey: 'payroll.acctEpfPayable' },
+  { key: 'epsPayableAccount', label: 'EPS (pension) payable', labelKey: 'payroll.acctEpsPayable' },
+  { key: 'edliPayableAccount', label: 'EDLI + admin payable', labelKey: 'payroll.acctEdliPayable' },
+  { key: 'esicPayableAccount', label: 'ESIC payable', labelKey: 'payroll.acctEsicPayable' },
+  { key: 'ptPayableAccount', label: 'Professional Tax payable', labelKey: 'payroll.acctPtPayable' },
+  { key: 'lwfPayableAccount', label: 'LWF payable', labelKey: 'payroll.acctLwfPayable' },
+  { key: 'tdsPayableAccount', label: 'TDS payable', labelKey: 'payroll.acctTdsPayable' },
+  {
+    key: 'statutoryExpenseAccount',
+    label: 'Employer contributions expense',
+    labelKey: 'payroll.acctEmployerExpense',
+  },
 ]
 
 const relId = (v: number | Account | null | undefined): string => {
@@ -79,6 +97,7 @@ const relId = (v: number | Account | null | undefined): string => {
 }
 
 export default function PayrollSettingsPage() {
+  const t = useT()
   const [settings, setSettings] = useState<PayrollSettings>({})
   const [accounts, setAccounts] = useState<Account[]>([])
   const [loading, setLoading] = useState(true)
@@ -115,12 +134,14 @@ export default function PayrollSettingsPage() {
     setSaving(true)
     try {
       await api('/globals/payroll-settings', { method: 'POST', body: settings })
-      pushToast('success', 'Payroll settings saved')
+      pushToast('success', t('payroll.settingsSaved', 'Payroll settings saved'))
     } catch (err) {
       pushToast(
         'error',
-        'Save failed',
-        err instanceof Error ? err.message : 'Failed to save payroll settings',
+        t('payroll.saveFailed', 'Save failed'),
+        err instanceof Error
+          ? err.message
+          : t('payroll.saveSettingsFailed', 'Failed to save payroll settings'),
       )
     } finally {
       setSaving(false)
@@ -128,7 +149,11 @@ export default function PayrollSettingsPage() {
   }
 
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading payroll settings…</div>
+    return (
+      <div className="p-6 text-sm text-slate-500">
+        {t('payroll.loadingSettings', 'Loading payroll settings…')}
+      </div>
+    )
   }
 
   return (
@@ -136,7 +161,7 @@ export default function PayrollSettingsPage() {
       <div className="mb-5 flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900">
           <Settings2 size={20} className="text-crimson-600" />
-          Payroll Settings
+          {t('nav.payrollSettings', 'Payroll Settings')}
         </h1>
         <button
           onClick={handleSave}
@@ -144,14 +169,14 @@ export default function PayrollSettingsPage() {
           className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
         >
           <Save size={15} />
-          {saving ? 'Saving…' : 'Save'}
+          {saving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
         </button>
       </div>
 
       {/* Statute toggles */}
       <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Statutes
+          {t('payroll.statutes', 'Statutes')}
         </h2>
         <div className="space-y-3">
           {STATUTES.map((s) => (
@@ -163,8 +188,12 @@ export default function PayrollSettingsPage() {
                 className="mt-0.5"
               />
               <span>
-                <span className="block text-sm font-medium text-slate-800">{s.label}</span>
-                <span className="block text-xs text-slate-500">{s.description}</span>
+                <span className="block text-sm font-medium text-slate-800">
+                  {t(s.labelKey, s.label)}
+                </span>
+                <span className="block text-xs text-slate-500">
+                  {t(s.descriptionKey, s.description)}
+                </span>
               </span>
             </label>
           ))}
@@ -174,11 +203,13 @@ export default function PayrollSettingsPage() {
       {/* Registration numbers + default state */}
       <section className="mb-5 rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Registration &amp; defaults
+          {t('payroll.registrationDefaults', 'Registration & defaults')}
         </h2>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="text-xs font-medium text-slate-500">PF account number</span>
+            <span className="text-xs font-medium text-slate-500">
+              {t('payroll.pfAccountNumber', 'PF account number')}
+            </span>
             <input
               value={settings.pfNumber || ''}
               onChange={(e) => set('pfNumber', e.target.value)}
@@ -186,7 +217,9 @@ export default function PayrollSettingsPage() {
             />
           </label>
           <label className="block text-sm">
-            <span className="text-xs font-medium text-slate-500">ESIC registration number</span>
+            <span className="text-xs font-medium text-slate-500">
+              {t('payroll.esicRegistrationNumber', 'ESIC registration number')}
+            </span>
             <input
               value={settings.esiNumber || ''}
               onChange={(e) => set('esiNumber', e.target.value)}
@@ -194,7 +227,9 @@ export default function PayrollSettingsPage() {
             />
           </label>
           <label className="block text-sm">
-            <span className="text-xs font-medium text-slate-500">LWF number</span>
+            <span className="text-xs font-medium text-slate-500">
+              {t('payroll.lwfNumber', 'LWF number')}
+            </span>
             <input
               value={settings.lwfNumber || ''}
               onChange={(e) => set('lwfNumber', e.target.value)}
@@ -203,14 +238,14 @@ export default function PayrollSettingsPage() {
           </label>
           <label className="block text-sm">
             <span className="text-xs font-medium text-slate-500">
-              Default employment state
+              {t('payroll.defaultEmploymentState', 'Default employment state')}
             </span>
             <select
               value={settings.defaultEmploymentState || ''}
               onChange={(e) => set('defaultEmploymentState', e.target.value || null)}
               className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
             >
-              <option value="">— none —</option>
+              <option value="">{t('payroll.noneOption', '— none —')}</option>
               {INDIAN_STATES.map((st) => (
                 <option key={st} value={st}>
                   {st}
@@ -224,16 +259,15 @@ export default function PayrollSettingsPage() {
       {/* Account mappings */}
       <section className="rounded-lg border border-slate-200 bg-white p-4">
         <h2 className="mb-1 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Accounts
+          {t('payroll.accountsHeading', 'Accounts')}
         </h2>
         <p className="mb-3 text-xs text-slate-500">
-          Empty mappings fall back to Accrued Payables (deductions) or the salary
-          expense account (employer contributions) at posting time.
+          {t('payroll.accountsHint', 'Empty mappings fall back to Accrued Payables (deductions) or the salary expense account (employer contributions) at posting time.')}
         </p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {ACCOUNT_FIELDS.map((f) => (
             <label key={f.key} className="block text-sm">
-              <span className="text-xs font-medium text-slate-500">{f.label}</span>
+              <span className="text-xs font-medium text-slate-500">{t(f.labelKey, f.label)}</span>
               <select
                 value={relId(settings[f.key])}
                 onChange={(e) =>
@@ -241,7 +275,9 @@ export default function PayrollSettingsPage() {
                 }
                 className="mt-1 w-full rounded border border-slate-300 px-2 py-1.5 text-sm"
               >
-                <option value="">— Accrued Payables fallback —</option>
+                <option value="">
+                  {t('payroll.accruedPayablesFallback', '— Accrued Payables fallback —')}
+                </option>
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.name}

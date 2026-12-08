@@ -73,12 +73,12 @@ export default function VoucherNotesCard({
               {attachmentUrl.endsWith('.pdf') ? (
                 <div className="flex flex-col items-center gap-1 text-slate-600">
                   <FileText size={24} className="text-red-500" />
-                  <span className="text-[10px] font-mono">PDF Doc</span>
+                  <span className="text-[10px] font-mono">{t('vouchers.pdfDoc', 'PDF Doc')}</span>
                 </div>
               ) : (
                 <img
                   src={attachmentUrl}
-                  alt="Voucher attachment"
+                  alt={t('vouchers.attachmentAlt', 'Voucher attachment')}
                   className="h-full w-full object-cover transition-transform group-hover:scale-105"
                 />
               )}
@@ -88,7 +88,7 @@ export default function VoucherNotesCard({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="rounded bg-white/90 p-1 text-slate-700 hover:bg-white hover:text-blue-600"
-                  title="View full image"
+                  title={t('vouchers.viewFullImage', 'View full image')}
                 >
                   <Eye size={14} />
                 </a>
@@ -96,7 +96,7 @@ export default function VoucherNotesCard({
                   type="button"
                   onClick={handleRemove}
                   className="rounded bg-white/90 p-1 text-slate-700 hover:bg-white hover:text-red-600"
-                  title="Remove attachment"
+                  title={t('vouchers.removeAttachment', 'Remove attachment')}
                 >
                   <X size={14} />
                 </button>
@@ -108,17 +108,17 @@ export default function VoucherNotesCard({
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
               className="flex h-20 w-24 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 text-slate-400 hover:border-crimson-400 hover:bg-crimson-50/20 hover:text-crimson-600 transition-colors disabled:opacity-50"
-              title="Click to upload bill, receipt, or supporting document"
+              title={t('vouchers.uploadTitle', 'Click to upload bill, receipt, or supporting document')}
             >
               {uploading ? (
                 <>
                   <Loader2 size={20} className="animate-spin text-crimson-600" />
-                  <span className="text-[10px] text-slate-500">Uploading…</span>
+                  <span className="text-[10px] text-slate-500">{t('vouchers.uploading', 'Uploading…')}</span>
                 </>
               ) : (
                 <>
                   <Camera size={22} />
-                  <span className="text-[10px] font-medium">Attach Image</span>
+                  <span className="text-[10px] font-medium">{t('vouchers.attachImage', 'Attach Image')}</span>
                 </>
               )}
             </button>
@@ -127,10 +127,10 @@ export default function VoucherNotesCard({
           <div className="flex flex-col gap-0.5">
             <span className="text-xs text-slate-500">
               {attachmentUrl
-                ? 'Attached document ready to save.'
+                ? t('vouchers.attachmentReady', 'Attached document ready to save.')
                 : t('vouchers.uploadHint', 'Upload receipts, bills, or photo of physical voucher.')}
             </span>
-            <span className="text-[11px] text-slate-400">Supported: JPG, PNG, WebP, PDF (max 10MB)</span>
+            <span className="text-[11px] text-slate-400">{t('vouchers.attachmentFormats', 'Supported: JPG, PNG, WebP, PDF (max 10MB)')}</span>
           </div>
 
           <input

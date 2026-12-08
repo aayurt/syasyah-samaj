@@ -1,5 +1,6 @@
 import type { SortState } from '../../../../lib/useSortSearch'
 import SortableTh from '../../../../components/SortableTh'
+import { useT } from '../../../../lib/i18n'
 import type { AccountNode } from '../lib/directory'
 import type { CoaTaxonomy } from '../lib/types'
 import AccountStatusBadge from './AccountStatusBadge'
@@ -22,6 +23,14 @@ const TYPE_LABELS: Record<string, string> = {
   expense: 'Expense',
 }
 
+const TYPE_KEYS: Record<string, string> = {
+  asset: 'coa.typeAsset',
+  liability: 'coa.typeLiability',
+  equity: 'coa.typeEquity',
+  income: 'coa.typeIncome',
+  expense: 'coa.typeExpense',
+}
+
 /** Sortable account table. Row selection opens the details drawer. */
 export default function AccountTable({
   rows,
@@ -30,13 +39,18 @@ export default function AccountTable({
   onSort = () => {},
   selectedId,
   onSelect,
-  emptyLabel = 'No accounts match the current filters.',
+  emptyLabel,
 }: Props) {
+  const t = useT()
   const sectionLabel = (section?: string | null): string =>
     section ? (taxonomy?.sectionMeta[section]?.label ?? section) : '—'
 
   if (rows.length === 0) {
-    return <p className="px-4 py-8 text-sm text-slate-500">{emptyLabel}</p>
+    return (
+      <p className="px-4 py-8 text-sm text-slate-500">
+        {emptyLabel ?? t('coa.noAccountsMatch', 'No accounts match the current filters.')}
+      </p>
+    )
   }
 
   return (
@@ -44,11 +58,11 @@ export default function AccountTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs">
-            <SortableTh label="Code" sortKey="code" sort={sort} onSort={onSort} />
-            <SortableTh label="Name" sortKey="name" sort={sort} onSort={onSort} />
-            <SortableTh label="Type" sortKey="type" sort={sort} onSort={onSort} />
-            <SortableTh label="Section" sortKey="section" sort={sort} onSort={onSort} />
-            <SortableTh label="Status" sortKey="status" sort={sort} onSort={onSort} />
+            <SortableTh label={t('coa.columnCode', 'Code')} sortKey="code" sort={sort} onSort={onSort} />
+            <SortableTh label={t('coa.columnName', 'Name')} sortKey="name" sort={sort} onSort={onSort} />
+            <SortableTh label={t('coa.columnType', 'Type')} sortKey="type" sort={sort} onSort={onSort} />
+            <SortableTh label={t('coa.columnSection', 'Section')} sortKey="section" sort={sort} onSort={onSort} />
+            <SortableTh label={t('coa.columnStatus', 'Status')} sortKey="status" sort={sort} onSort={onSort} />
           </tr>
         </thead>
         <tbody>
@@ -71,12 +85,12 @@ export default function AccountTable({
                   <span style={{ paddingLeft: depth * 14 }}>{account.name}</span>
                   {account.postingAllowed === false && (
                     <span className="ml-2 text-[10px] uppercase tracking-wide text-slate-400">
-                      heading
+                      {t('coa.headingTag', 'heading')}
                     </span>
                   )}
                 </td>
                 <td className="px-4 py-1.5 text-slate-600">
-                  {TYPE_LABELS[account.type] ?? account.type}
+                  {t(TYPE_KEYS[account.type] ?? 'coa.typeOther', TYPE_LABELS[account.type] ?? account.type)}
                 </td>
                 <td className="px-4 py-1.5 text-slate-600">
                   {sectionLabel(account.statementSection)}

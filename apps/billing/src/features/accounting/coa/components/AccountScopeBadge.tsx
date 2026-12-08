@@ -1,4 +1,5 @@
 import type { TenantOption } from '../../../../lib/tenant'
+import { useT } from '../../../../lib/i18n'
 
 interface Props {
   tenant?: TenantOption | null
@@ -19,12 +20,13 @@ function parentCode(tenant: TenantOption, tenants: TenantOption[]): string | nul
  * Parent companies own templates; branches own accounts and mappings.
  */
 export default function AccountScopeBadge({ tenant, tenants = [], className = '' }: Props) {
+  const t = useT()
   if (!tenant) {
     return (
       <span
         className={`inline-flex items-center gap-1.5 rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-500 ${className}`}
       >
-        No company selected
+        {t('coa.noCompanySelected', 'No company selected')}
       </span>
     )
   }
@@ -33,9 +35,12 @@ export default function AccountScopeBadge({ tenant, tenants = [], className = ''
     return (
       <span
         className={`inline-flex items-center gap-1.5 rounded border border-blue-200 bg-blue-50 px-2 py-1 text-xs font-medium text-blue-700 ${className}`}
-        title="Parent company — account templates and consolidated mappings live here."
+        title={t(
+          'coa.parentScopeHint',
+          'Parent company — account templates and consolidated mappings live here.',
+        )}
       >
-        <span aria-hidden>●</span> Parent · {tenant.code}
+        <span aria-hidden>●</span> {t('coa.parentChip', 'Parent')} · {tenant.code}
       </span>
     )
   }
@@ -44,10 +49,14 @@ export default function AccountScopeBadge({ tenant, tenants = [], className = ''
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded border border-purple-200 bg-purple-50 px-2 py-1 text-xs font-medium text-purple-700 ${className}`}
-      title={parent ? `Branch of ${parent}` : 'Branch company'}
+      title={
+        parent
+          ? t('coa.branchOfTitle', 'Branch of {code}').replace('{code}', parent)
+          : t('coa.branchCompany', 'Branch company')
+      }
     >
-      <span aria-hidden>◐</span> Branch · {tenant.code}
-      {parent ? ` of ${parent}` : ''}
+      <span aria-hidden>◐</span> {t('coa.branchChip', 'Branch')} · {tenant.code}
+      {parent ? ` ${t('coa.ofParent', 'of')} ${parent}` : ''}
     </span>
   )
 }

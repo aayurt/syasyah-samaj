@@ -8,6 +8,7 @@ import {
   X,
 } from 'lucide-react'
 import type { TenantOption } from '../../../lib/tenant'
+import { useT } from '../../../lib/i18n'
 
 interface SetupFlowChoiceModalProps {
   open: boolean
@@ -32,6 +33,8 @@ export function SetupFlowChoiceModal({
   onContinueParent,
   onSelectChild,
 }: SetupFlowChoiceModalProps) {
+  const t = useT()
+
   if (!open) return null
 
   const displayName = parentCompany?.name || parentName || 'Parent Company'
@@ -46,7 +49,7 @@ export function SetupFlowChoiceModal({
               <CheckCircle2 size={22} />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Company Profile Saved</h3>
+              <h3 className="text-base font-bold text-slate-900">{t('setup.companyProfileSaved', 'Company Profile Saved')}</h3>
               <p className="text-xs text-slate-500">
                 Choose how you would like to continue with your setup.
               </p>
@@ -56,7 +59,7 @@ export function SetupFlowChoiceModal({
             type="button"
             onClick={onClose}
             className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
-            title="Close dialog"
+            title={t('setup.closeDialog', 'Close dialog')}
           >
             <X size={16} />
           </button>
@@ -97,7 +100,7 @@ export function SetupFlowChoiceModal({
               type="button"
               className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white group-hover:bg-crimson-600 transition shadow-2xs shrink-0 self-end sm:self-center"
             >
-              <span>Continue Parent</span>
+              <span>{t('setup.continueParent', 'Continue Parent')}</span>
               <ArrowRight size={13} />
             </button>
           </div>
@@ -122,10 +125,10 @@ export function SetupFlowChoiceModal({
 
             {!canOnboardChildren ? (
               <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3.5 text-xs text-amber-800 space-y-1 shadow-2xs">
-                <p className="font-semibold text-amber-950">Parent Chart of Accounts Required</p>
+                <p className="font-semibold text-amber-950">{t('setup.parentCoaRequired', 'Parent Chart of Accounts Required')}</p>
                 <p className="text-amber-800 leading-relaxed">
                   {parentCoaMissingReason ||
-                    'Please complete the parent company setup (Account Types & Chart of Accounts) first before onboarding child branches.'}
+                    t('setup.parentCoaRequiredBody', 'Please complete the parent company setup (Account Types & Chart of Accounts) first before onboarding child branches.')}
                 </p>
               </div>
             ) : (
@@ -160,7 +163,7 @@ export function SetupFlowChoiceModal({
                       type="button"
                       className="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-700 shadow-2xs group-hover:bg-indigo-600 group-hover:text-white transition shrink-0"
                     >
-                      <span>Onboard</span>
+                      <span>{t('setup.onboard', 'Onboard')}</span>
                       <ArrowRight size={12} />
                     </button>
                   </div>

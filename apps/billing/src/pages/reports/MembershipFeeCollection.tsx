@@ -81,9 +81,9 @@ export default function MembershipFeeCollection() {
       })
       setRows(memberRows)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load members')
+      setError(err instanceof Error ? err.message : t('reports.failedMembers', 'Failed to load members'))
     } finally { setLoading(false) }
-  }, [tenantQuery])
+  }, [tenantQuery, t])
 
   useEffect(() => { load() }, [load])
 
@@ -115,7 +115,7 @@ export default function MembershipFeeCollection() {
 
   const exportCsv = () => {
     downloadCsv('membership-fee-collection.csv',
-      ['Member ID', 'Name', 'Email', 'Phone', 'Status', 'Payment Status', 'Membership Type', 'Fee', 'Renewal Date'],
+      [t('reports.memberId', 'Member ID'), t('common.name', 'Name'), t('common.email', 'Email'), t('common.phone', 'Phone'), t('common.status', 'Status'), t('reports.paymentStatus', 'Payment Status'), t('reports.membershipType', 'Membership Type'), t('reports.fee', 'Fee'), t('reports.renewalDate', 'Renewal Date')],
       filtered.map((r) => [
         r.memberId, r.fullName, r.email, r.phoneNumber, r.status, r.paymentStatus,
         r.membershipType?.name || '—', (r.membershipType?.fee || 0).toFixed(2), r.renewalDate || '—',
@@ -128,14 +128,14 @@ export default function MembershipFeeCollection() {
       filename: 'membership-fee-collection.pdf',
       title: t('reports.membershipFeeCollection', 'Membership Fee Collection'),
       subtitle: t('reports.membershipFeeCollectionDesc', 'Member fee payment status and renewal dates'),
-      meta: [['Generated', new Date().toLocaleString()]],
+      meta: [[t('reports.generated', 'Generated'), new Date().toLocaleString()]],
       tables: [{
-        columns: ['Member ID', 'Name', 'Membership Type', 'Fee', 'Payment Status', 'Renewal Date'],
+        columns: [t('reports.memberId', 'Member ID'), t('common.name', 'Name'), t('reports.membershipType', 'Membership Type'), t('reports.fee', 'Fee'), t('reports.paymentStatus', 'Payment Status'), t('reports.renewalDate', 'Renewal Date')],
         rows: filtered.map((r) => [
           r.memberId, r.fullName, r.membershipType?.name || '—',
           (r.membershipType?.fee || 0).toFixed(2), r.paymentStatus, r.renewalDate || '—',
         ]),
-        totals: ['TOTAL', '', '', totals.totalExpected.toFixed(2), '', ''],
+        totals: [t('reports.totalRow', 'TOTAL'), '', '', totals.totalExpected.toFixed(2), '', ''],
       }],
     })
   }
@@ -157,7 +157,7 @@ export default function MembershipFeeCollection() {
       onExportCsv={exportCsv}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.membershipFeeCollection', 'Membership Fee Collection')}
-      pdfMeta={[['Generated', new Date().toLocaleString()]]}
+      pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}
     >
       <div className="mt-4 px-2">
         <ReportFilterBar
@@ -168,7 +168,7 @@ export default function MembershipFeeCollection() {
           className="mb-4"
           extraControls={
             <div className="flex flex-wrap items-center gap-2">
-              <SearchBox value={query} onChange={setQuery} placeholder={t('common.search', 'Search members...')} />
+              <SearchBox value={query} onChange={setQuery} placeholder={t('reports.searchMembers', 'Search members...')} />
               <select
                 value={paymentStatusFilter}
                 onChange={(e) => setPaymentStatusFilter(e.target.value)}

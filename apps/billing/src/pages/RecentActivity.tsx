@@ -198,7 +198,7 @@ export default function RecentActivity() {
                         <span className={`shrink-0 rounded-md p-1.5 ${meta.color}`}>
                           <Icon size={15} />
                         </span>
-                        <span className="shrink-0 text-xs font-medium text-slate-500">{r.kind}</span>
+                        <span className="shrink-0 text-xs font-medium text-slate-500">{t(`activity.kind.${r.kind}`, r.kind)}</span>
                         <span className="flex-1 truncate text-sm font-medium text-slate-800">{r.label}</span>
                         {r.sub && <span className="hidden max-w-[220px] truncate text-xs text-slate-400 sm:inline">{r.sub}</span>}
                         <span className="shrink-0 text-xs text-slate-400">

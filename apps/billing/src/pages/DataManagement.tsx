@@ -54,16 +54,16 @@ const CLEANUP_LABELS: Record<string, string> = {
   'fixed-assets': 'Fixed assets',
 }
 
-const KEPT = [
-  'Ilakas / Tenants',
-  'Accounts & groups',
-  'Parties',
-  'Items',
-  'Members & membership types',
-  'Tax types',
-  'Fiscal years',
-  'Users & roles',
-  'Settings & audit log',
+const KEPT: { key: string; label: string }[] = [
+  { key: 'dataManagement.keepIlakas', label: 'Ilakas / Tenants' },
+  { key: 'dataManagement.keepAccounts', label: 'Accounts & groups' },
+  { key: 'dataManagement.keepParties', label: 'Parties' },
+  { key: 'dataManagement.keepItems', label: 'Items' },
+  { key: 'dataManagement.keepMembers', label: 'Members & membership types' },
+  { key: 'dataManagement.keepTaxTypes', label: 'Tax types' },
+  { key: 'dataManagement.keepFiscalYears', label: 'Fiscal years' },
+  { key: 'dataManagement.keepUsers', label: 'Users & roles' },
+  { key: 'dataManagement.keepSettings', label: 'Settings & audit log' },
 ]
 
 const RESET_LABELS: Record<string, string> = {
@@ -82,12 +82,12 @@ const RESET_LABELS: Record<string, string> = {
   'fiscal-years': 'Fiscal years',
 }
 
-const RESET_KEPT = [
-  'Users & roles',
-  'Settings & audit log',
-  'Ilakas / Tenants',
-  'Members & membership types',
-  'Tax types',
+const RESET_KEPT: { key: string; label: string }[] = [
+  { key: 'dataManagement.keepUsers', label: 'Users & roles' },
+  { key: 'dataManagement.keepSettings', label: 'Settings & audit log' },
+  { key: 'dataManagement.keepIlakas', label: 'Ilakas / Tenants' },
+  { key: 'dataManagement.keepMembers', label: 'Members & membership types' },
+  { key: 'dataManagement.keepTaxTypes', label: 'Tax types' },
 ]
 
 const TYPED_CONFIRMATION = 'DELETE ALL TRANSACTIONS'
@@ -226,7 +226,7 @@ export default function DataManagement() {
 
       <PageGuide
         storageKey="data-management-page"
-        title="Data Lifecycle & Safety Guide"
+        title={t('dataManagement.lifecycleGuideTitle', 'Data Lifecycle & Safety Guide')}
         description="Data Management provides tools to safely cleanup transaction rows or reset an Illaka back to initial state. The system is designed with strict data isolation and user safety."
         tips={[
           "User accounts, credentials, and passwords are NEVER touched by cleanup or reset operations.",
@@ -257,7 +257,7 @@ export default function DataManagement() {
               {DATA_COLLECTIONS.map((c) => (
                 <li key={c} className="flex items-center gap-2 text-sm text-slate-600">
                   <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-                  {CLEANUP_LABELS[c] || c}
+                  {t(`dataManagement.cleanup.${c}`, CLEANUP_LABELS[c] || c)}
                 </li>
               ))}
             </ul>
@@ -266,9 +266,9 @@ export default function DataManagement() {
             <p className="text-xs font-semibold uppercase tracking-wide text-emerald-500">{t('dataManagement.keeps', 'Keeps')}</p>
             <ul className="mt-2 space-y-1">
               {KEPT.map((k) => (
-                <li key={k} className="flex items-center gap-2 text-sm text-emerald-700">
+                <li key={k.key} className="flex items-center gap-2 text-sm text-emerald-700">
                   <CheckCircle2 size={13} className="shrink-0 text-emerald-500" />
-                  {k}
+                  {t(k.key, k.label)}
                 </li>
               ))}
             </ul>
@@ -319,7 +319,7 @@ export default function DataManagement() {
                 if (n === 0 && f === 0) return null
                 return (
                   <div key={c} className="flex justify-between text-xs text-slate-500">
-                    <span>{CLEANUP_LABELS[c] || c}</span>
+                    <span>{t(`dataManagement.cleanup.${c}`, CLEANUP_LABELS[c] || c)}</span>
                     <span>{n} deleted{f > 0 ? `, ${f} kept` : ''}</span>
                   </div>
                 )
@@ -361,7 +361,7 @@ export default function DataManagement() {
                 {RESET_COLLECTIONS.map((c) => (
                   <li key={c} className="flex items-center gap-2 text-sm text-slate-600">
                     <span className="h-1.5 w-1.5 rounded-full bg-red-400" />
-                    {RESET_LABELS[c] || c}
+                    {t(`dataManagement.reset.${c}`, RESET_LABELS[c] || c)}
                   </li>
                 ))}
               </ul>
@@ -372,9 +372,9 @@ export default function DataManagement() {
               </p>
               <ul className="mt-2 space-y-1">
                 {RESET_KEPT.map((k) => (
-                  <li key={k} className="flex items-center gap-2 text-sm text-emerald-700">
+                  <li key={k.key} className="flex items-center gap-2 text-sm text-emerald-700">
                     <CheckCircle2 size={13} className="shrink-0 text-emerald-500" />
-                    {k}
+                    {t(k.key, k.label)}
                   </li>
                 ))}
               </ul>
@@ -420,7 +420,7 @@ export default function DataManagement() {
                   : t('dataManagement.reset', 'Reset Application Data')}
               </button>
               {!isAdmin && (
-                <span className="text-xs text-slate-400">Admin only</span>
+                <span className="text-xs text-slate-400">{t('dataManagement.adminOnly', 'Admin only')}</span>
               )}
             </div>
           </div>
@@ -439,7 +439,7 @@ export default function DataManagement() {
                   if (n === 0 && f === 0) return null
                   return (
                     <div key={c} className="flex justify-between text-xs text-slate-500">
-                      <span>{RESET_LABELS[c] || c}</span>
+                      <span>{t(`dataManagement.reset.${c}`, RESET_LABELS[c] || c)}</span>
                       <span>
                         {n} deleted{f > 0 ? `, ${f} failed` : ''}
                       </span>
@@ -517,7 +517,7 @@ export default function DataManagement() {
             <Database size={20} />
           </div>
           <div className="flex-1">
-            <h2 className="text-base font-semibold text-slate-800">Import / Export</h2>
+            <h2 className="text-base font-semibold text-slate-800">{t('dataManagement.importExport', 'Import / Export')}</h2>
             <p className="mt-1 text-sm text-slate-500">
               Export your data as JSON for backup, or import data from another system.
               Imported records are compared against existing data — you choose what to keep.
@@ -541,7 +541,7 @@ export default function DataManagement() {
             <p className="mt-0.5 text-xs text-emerald-700">
               {t(
                 'dataManagement.companyBooksDesc',
-                'Export a parent company and its children into one linked Excel workbook, or import it back company by company.',
+                t('dataManagement.exportDesc', 'Export a parent company and its children into one linked Excel workbook, or import it back company by company.'),
               )}
             </p>
           </div>
@@ -678,7 +678,7 @@ export default function DataManagement() {
                                 pushToast(
                                   'warning',
                                   `Missing sheets: ${parsed.missingSheets.join(', ')}`,
-                                  'Those entities were skipped.',
+                                  t('dataManagement.entitiesSkipped', 'Those entities were skipped.'),
                                 )
                               }
                               if (parsed.orphans.length > 0) {
@@ -698,13 +698,13 @@ export default function DataManagement() {
                               if (summary.totals.errors.length === 0) {
                                 pushToast(
                                   'success',
-                                  'Master import complete',
+                                  t('dataManagement.masterImportComplete', 'Master import complete'),
                                   `${summary.totals.created} created · ${summary.totals.skipped} duplicates skipped`,
                                 )
                               } else {
                                 pushToast(
                                   'error',
-                                  'Master import finished with errors',
+                                  t('dataManagement.masterImportErrors', 'Master import finished with errors'),
                                   `${summary.totals.errors.length} errors — e.g. ${summary.totals.errors[0]}`,
                                 )
                               }

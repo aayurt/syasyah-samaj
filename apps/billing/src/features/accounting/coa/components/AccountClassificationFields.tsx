@@ -1,3 +1,4 @@
+import { useT } from '../../../../lib/i18n'
 import type { AccountFilterState } from './AccountFilters'
 import type { CoaIssue } from '../lib/coaValidation'
 import type { CoaTaxonomy } from '../lib/types'
@@ -60,6 +61,20 @@ export function sectionsFor(
   return [...new Set([...byType, ...byStatement])]
 }
 
+const TYPE_KEYS: Record<string, string> = {
+  asset: 'coa.typeAsset',
+  liability: 'coa.typeLiability',
+  equity: 'coa.typeEquity',
+  income: 'coa.typeIncome',
+  expense: 'coa.typeExpense',
+}
+
+const CLASS_KEYS: Record<string, string> = {
+  cash: 'coa.classCash',
+  bank: 'coa.classBank',
+  other: 'coa.classOther',
+}
+
 function FieldIssue({ issues, field }: { issues?: CoaIssue[]; field: string }) {
   const relevant = (issues ?? []).filter(
     (issue) => issue.field === field && issue.severity === 'error',
@@ -80,6 +95,7 @@ export default function AccountClassificationFields({
   locked = new Set(),
   issues = [],
 }: Props) {
+  const t = useT()
   const sections = sectionsFor(taxonomy, value.financialStatement, value.type)
   const secMeta = value.statementSection ? taxonomy?.sectionMeta[value.statementSection] : undefined
 
@@ -109,19 +125,21 @@ export default function AccountClassificationFields({
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-slate-700">Account type</span>
+        <span className="mb-1 block font-medium text-slate-700">
+          {t('coa.fieldAccountType', 'Account type')}
+        </span>
         <select
-          aria-label="Account type"
+          aria-label={t('coa.fieldAccountType', 'Account type')}
           value={value.type}
           disabled={locked.has('type')}
           onChange={(e) => changeType(e.target.value)}
           className={fieldClass}
         >
-          <option value="">— select —</option>
+          <option value="">{t('coa.selectPlaceholder', '— select —')}</option>
           {(taxonomy?.types ?? ['asset', 'liability', 'equity', 'income', 'expense']).map(
             (type) => (
               <option key={type} value={type}>
-                {type.charAt(0).toUpperCase() + type.slice(1)}
+                {t(TYPE_KEYS[type] ?? 'coa.typeOther', type.charAt(0).toUpperCase() + type.slice(1))}
               </option>
             ),
           )}
@@ -130,53 +148,57 @@ export default function AccountClassificationFields({
       </label>
 
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-slate-700">Class</span>
+        <span className="mb-1 block font-medium text-slate-700">{t('coa.fieldClass', 'Class')}</span>
         <select
-          aria-label="Class"
+          aria-label={t('coa.fieldClass', 'Class')}
           value={value.class}
           disabled={locked.has('class')}
           onChange={(e) => onChange({ class: e.target.value })}
           className={fieldClass}
         >
-          <option value="">— none —</option>
+          <option value="">{t('coa.noneOption', '— none —')}</option>
           {(taxonomy?.classes ?? ['cash', 'bank', 'other']).map((klass) => (
             <option key={klass} value={klass}>
-              {klass.charAt(0).toUpperCase() + klass.slice(1)}
+              {t(CLASS_KEYS[klass] ?? 'coa.classOther', klass.charAt(0).toUpperCase() + klass.slice(1))}
             </option>
           ))}
         </select>
       </label>
 
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-slate-700">Financial statement</span>
+        <span className="mb-1 block font-medium text-slate-700">
+          {t('coa.fieldFinancialStatement', 'Financial statement')}
+        </span>
         <select
-          aria-label="Financial statement"
+          aria-label={t('coa.fieldFinancialStatement', 'Financial statement')}
           value={value.financialStatement}
           disabled={locked.has('financialStatement')}
           onChange={(e) => changeStatement(e.target.value)}
           className={fieldClass}
         >
-          <option value="">— derive from type —</option>
-          <option value="balance-sheet">Balance sheet</option>
-          <option value="income-statement">Income statement</option>
+          <option value="">{t('coa.deriveFromType', '— derive from type —')}</option>
+          <option value="balance-sheet">{t('coa.balanceSheet', 'Balance sheet')}</option>
+          <option value="income-statement">{t('coa.incomeStatement', 'Income statement')}</option>
         </select>
       </label>
 
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-slate-700">Statement section</span>
+        <span className="mb-1 block font-medium text-slate-700">
+          {t('coa.fieldStatementSection', 'Statement section')}
+        </span>
         <select
-          aria-label="Statement section"
+          aria-label={t('coa.fieldStatementSection', 'Statement section')}
           value={value.statementSection}
           onChange={(e) => onChange({ statementSection: e.target.value })}
           className={fieldClass}
         >
-          <option value="">— not classified —</option>
+          <option value="">{t('coa.notClassified', '— not classified —')}</option>
           {sections.map((section) => {
             const meta = taxonomy?.sectionMeta[section]
             return (
               <option key={section} value={section}>
                 {meta?.label ?? section}
-                {meta?.isContra ? ' (contra)' : ''}
+                {meta?.isContra ? ` ${t('coa.contraSuffix', '(contra)')}` : ''}
               </option>
             )
           })}
@@ -184,32 +206,42 @@ export default function AccountClassificationFields({
         <FieldIssue issues={issues} field="statementSection" />
         {secMeta && (
           <span className="mt-1 block text-[11px] text-slate-500">
-            {secMeta.financialStatement === 'balance-sheet' ? 'Balance sheet' : 'Income statement'}{' '}
-            · {secMeta.defaultType} · normal {secMeta.normalBalance}
+            {secMeta.financialStatement === 'balance-sheet'
+              ? t('coa.balanceSheet', 'Balance sheet')
+              : t('coa.incomeStatement', 'Income statement')}{' '}
+            · {secMeta.defaultType} · {t('coa.normalBalanceShort', 'normal')} {secMeta.normalBalance}
           </span>
         )}
       </label>
 
       <label className="block text-sm">
-        <span className="mb-1 block font-medium text-slate-700">Normal balance</span>
+        <span className="mb-1 block font-medium text-slate-700">
+          {t('coa.fieldNormalBalance', 'Normal balance')}
+        </span>
         <select
-          aria-label="Normal balance"
+          aria-label={t('coa.fieldNormalBalance', 'Normal balance')}
           value={value.normalBalance}
           disabled={locked.has('normalBalance')}
           onChange={(e) => onChange({ normalBalance: e.target.value })}
           className={fieldClass}
         >
-          <option value="">— derive from type —</option>
+          <option value="">{t('coa.deriveFromType', '— derive from type —')}</option>
           {(taxonomy?.normalBalances ?? ['debit', 'credit']).map((balance) => (
             <option key={balance} value={balance}>
-              {balance.charAt(0).toUpperCase() + balance.slice(1)}
+              {t(
+                balance === 'credit' ? 'coa.credit' : 'coa.debit',
+                balance.charAt(0).toUpperCase() + balance.slice(1),
+              )}
             </option>
           ))}
         </select>
         <FieldIssue issues={issues} field="normalBalance" />
         {issues.some((i) => i.code === 'ACCT-008' && i.severity === 'warning') && (
           <span className="mt-1 block text-[11px] text-amber-700">
-            Unusual for this type. Confirm this is a contra account.
+            {t(
+              'coa.contraWarning',
+              t('coa.unusualContraWarning', 'Unusual for this type. Confirm this is a contra account.'),
+            )}
           </span>
         )}
       </label>

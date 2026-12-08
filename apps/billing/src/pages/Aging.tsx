@@ -223,7 +223,7 @@ export default function Aging() {
                     </button>
                     <button
                       onClick={() => navigate(`/reports/party-statement?party=${p.party.id}`)}
-                      title="View full statement"
+                      title={t('aging.viewStatementTitle', 'View full statement')}
                       className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-crimson-600"
                     >
                       <FileSearch size={13} />

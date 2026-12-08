@@ -105,13 +105,13 @@ export default function MemberViewModal({
                 onClick={() => onEdit(member)}
                 className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                Edit
+                {t('common.edit', 'Edit')}
               </button>
               <button
                 onClick={handlePrint}
                 className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
               >
-                <Printer size={12} /> Print
+                <Printer size={12} /> {t('common.print', 'Print')}
               </button>
               <button
                 onClick={onClose}
@@ -126,16 +126,16 @@ export default function MemberViewModal({
           <div className="p-6">
             {/* Org header */}
             <div className="mb-4 flex items-center gap-4 border-b-2 border-slate-300 pb-4">
-              <img src="/logo.png" alt="Logo" className="h-12 w-12 object-contain" />
+              <img src="/logo.png" alt={t('common.logo', 'Logo')} className="h-12 w-12 object-contain" />
               <div className="flex-1">
                 <h3 className="text-base font-bold text-slate-800">स्यस्यः समाज, यल</h3>
                 <p className="text-xs text-slate-600">Syasyah Samaj, Yala</p>
-                <p className="text-xs text-slate-500">Phone: 01-XXXXXXX</p>
+                <p className="text-xs text-slate-500">{t('memberView.phoneLabel', 'Phone:')} 01-XXXXXXX</p>
               </div>
               {/* Photo */}
               <div className="flex h-[120px] w-[100px] flex-col items-center justify-center overflow-hidden rounded border-2 border-dashed border-slate-400 bg-slate-50">
                 {photoUrl ? (
-                  <img src={photoUrl} alt="Photo" className="h-full w-full object-cover" />
+                  <img src={photoUrl} alt={t('members.photoAlt', 'Photo')} className="h-full w-full object-cover" />
                 ) : (
                   <span className="text-xs text-slate-400">फोटो</span>
                 )}
@@ -198,8 +198,8 @@ export default function MemberViewModal({
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   <Field label="दुज़" value={member.membershipType?.name} />
                   <Field label="आवेदन मिति" value={a.appliedDateBs} />
-                  <Field label="Payment Status" value={member.paymentStatus} />
-                  <Field label="Renewal Date" value={member.renewalDate || undefined} />
+                  <Field label={t('memberView.paymentStatus', 'Payment Status')} value={member.paymentStatus} />
+                  <Field label={t('memberView.renewalDate', 'Renewal Date')} value={member.renewalDate || undefined} />
                 </div>
               </Section>
             </div>
@@ -222,7 +222,7 @@ export default function MemberViewModal({
       `}</style>
       <div className="member-print-sheet hidden">
         <div className="mb-4 flex items-center gap-4 border-b-2 border-black pb-3">
-          <img src="/logo.png" alt="Logo" className="h-10 w-10 object-contain" />
+          <img src="/logo.png" alt={t('common.logo', 'Logo')} className="h-10 w-10 object-contain" />
           <div className="flex-1">
             <div className="text-base font-bold">स्यस्यः समाज, यल</div>
             <div className="text-xs">Syasyah Samaj, Yala</div>

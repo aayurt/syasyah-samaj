@@ -52,7 +52,7 @@ import { focusCell, handleGridKeyDown } from '../lib/gridNav'
 import { calcDoc, type LineInput } from '../lib/transactionCalc'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useFiscalYear } from '../lib/fiscalYear'
-import { todayAD } from '../lib/nepaliDate'
+import { todayAD, getDateLocale } from '../lib/nepaliDate'
 import { useSetupStatus } from '../lib/setup'
 import { numberToNepaliWords } from '../lib/nepaliNumbers'
 import {
@@ -121,6 +121,9 @@ export const DOC_TYPE_META: Record<string, {
   inactiveClasses: string
   textClasses: string
   shortLabel: string
+  /** Dictionary key for `shortLabel` — resolves through `t()` so the chips
+   *  in the transaction picker render in the active language. */
+  shortLabelKey: string
   category: 'sales' | 'purchase' | 'cash' | 'journal' | 'stock'
 }> = {
   'sales-quote': {
@@ -129,6 +132,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-indigo-700',
     shortLabel: 'Quote',
+    shortLabelKey: 'docType.quote',
     category: 'sales',
   },
   'sales-order': {
@@ -137,6 +141,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-indigo-700',
     shortLabel: 'Sales Order',
+    shortLabelKey: 'docType.salesOrder',
     category: 'sales',
   },
   'sales-invoice': {
@@ -145,6 +150,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-crimson-700',
     shortLabel: 'Sales Invoice',
+    shortLabelKey: 'docType.salesInvoice',
     category: 'sales',
   },
   'purchase-invoice': {
@@ -153,6 +159,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-blue-700',
     shortLabel: 'Purchase Invoice',
+    shortLabelKey: 'docType.purchaseInvoice',
     category: 'purchase',
   },
   'purchase-order': {
@@ -161,6 +168,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-blue-700',
     shortLabel: 'Purchase Order',
+    shortLabelKey: 'docType.purchaseOrder',
     category: 'purchase',
   },
   'payment-voucher': {
@@ -169,6 +177,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-amber-700',
     shortLabel: 'Payment',
+    shortLabelKey: 'docType.paymentVoucher',
     category: 'cash',
   },
   'receipt-voucher': {
@@ -177,6 +186,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-emerald-700',
     shortLabel: 'Receipt',
+    shortLabelKey: 'docType.receiptVoucher',
     category: 'cash',
   },
   'credit-note': {
@@ -185,6 +195,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-amber-700',
     shortLabel: 'Credit Note',
+    shortLabelKey: 'docType.creditNote',
     category: 'sales',
   },
   'debit-note': {
@@ -193,6 +204,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-slate-700',
     shortLabel: 'Debit Note',
+    shortLabelKey: 'docType.debitNote',
     category: 'sales',
   },
   'petty-cash-voucher': {
@@ -201,6 +213,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-amber-700',
     shortLabel: 'Petty Cash',
+    shortLabelKey: 'docType.pettyCashVoucher',
     category: 'cash',
   },
   grn: {
@@ -209,6 +222,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-blue-700',
     shortLabel: 'Goods Receipt',
+    shortLabelKey: 'docType.grn',
     category: 'stock',
   },
   'delivery-challan': {
@@ -217,6 +231,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-emerald-700',
     shortLabel: 'Delivery Challan',
+    shortLabelKey: 'docType.deliveryChallan',
     category: 'stock',
   },
   'journal-voucher': {
@@ -225,6 +240,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-violet-700',
     shortLabel: 'Journal Entry',
+    shortLabelKey: 'docType.journalVoucher',
     category: 'journal',
   },
   contra: {
@@ -233,6 +249,7 @@ export const DOC_TYPE_META: Record<string, {
     inactiveClasses: 'border-slate-200 hover:border-slate-300 hover:bg-slate-50',
     textClasses: 'text-orange-700',
     shortLabel: 'Contra Entry',
+    shortLabelKey: 'docType.contra',
     category: 'cash',
   },
 }
@@ -504,10 +521,11 @@ function amountInWords(n: number): string {
 }
 
 function RequiredChecklist({ items }: { items: { label: string; filled: boolean }[] }) {
+  const t = useT()
   const filled = items.filter((i) => i.filled).length
   return (
     <div className="flex items-center gap-3 text-xs text-slate-500">
-      <span className="font-medium">Required:</span>
+      <span className="font-medium">{t('vouchers.requiredLabel', 'Required:')}</span>
       {items.map((item) => (
         <span key={item.label} className={`flex items-center gap-1 ${item.filled ? 'text-emerald-600' : 'text-slate-400'}`}>
           <Check size={12} className={item.filled ? 'text-emerald-500' : 'text-slate-300'} />
@@ -612,9 +630,13 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     ? tenants.find((t) => String(t.id) === String(activeTenant.parentId)) ?? activeTenant
     : activeTenant
   const vatApplies = !(orgTenant?.isNonProfit === true && orgTenant?.vatEnabled === false)
-  /** In-words line honoring the nepaliWordsOnPrintEnabled toggle. */
+  /**
+   * In-words line. Uses Nepali when either the company enables
+   * `nepaliWordsOnPrintEnabled` or the UI language is Nepali, so a Nepali
+   * session never shows an English amount phrase.
+   */
   const amountInWordsFor = (n: number): string =>
-    nepaliWordsOnPrint ? numberToNepaliWords(n) : amountInWords(n)
+    nepaliWordsOnPrint || getDateLocale() === 'ne' ? numberToNepaliWords(n) : amountInWords(n)
 
   // Form state
   const urlType = normalizeDocType(searchParams.get('type'))
@@ -1058,14 +1080,14 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     // Petty cash posts Expense dr / Petty Cash cr — the party is optional
     // (the dataset and API accept it party-less), so don't gate posting on it.
     if (docType !== 'petty-cash-voucher') {
-      items.push({ label: 'Party', filled: !!party })
+      items.push({ label: t('common.party', 'Party'), filled: !!party })
     }
-    items.push({ label: 'Date', filled: !!date })
+    items.push({ label: t('common.date', 'Date'), filled: !!date })
     if (isItem) {
-      items.push({ label: 'Items', filled: lines.some((l) => (l.item || l.description) && (Number(l.qty) || 0) > 0) })
+      items.push({ label: t('vouchers.items', 'Items'), filled: lines.some((l) => (l.item || l.description) && (Number(l.qty) || 0) > 0) })
     }
     if (isCash) {
-      items.push({ label: 'Payment Method', filled: !!paymentMethod })
+      items.push({ label: t('vouchers.paymentMethod', 'Payment Method'), filled: !!paymentMethod })
     }
     return items
   }, [docType, party, date, lines, fromAccount, toAccount, contraTotal, paymentMethod, isJournal, isContra, isItem, isCash])
@@ -1352,7 +1374,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-xs">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            Posting into: <strong className="text-slate-900">{activeTenant ? `${activeTenant.name} (${activeTenant.code})` : (tenantId ? `Tenant #${tenantId}` : 'Consolidated / All Illakas')}</strong>
+            {t('vouchers.postingInto', 'Posting into:')}{' '}
+            <strong className="text-slate-900">{activeTenant ? `${activeTenant.name} (${activeTenant.code})` : (tenantId ? `Tenant #${tenantId}` : t('vouchers.consolidatedAll', 'Consolidated / All Illakas'))}</strong>
           </div>
         </div>
       )}
@@ -1374,14 +1397,34 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
         <PageGuide
           storageKey={`voucher-form-${docType}`}
           defaultMinimized
-          title={DOC_TYPE_GUIDES[docType]?.title || `${docTypeLabels[docType] || 'Transaction'} Helper`}
-          description={DOC_TYPE_GUIDES[docType]?.description || 'Create and record financial transactions with automated double-entry ledger posting and audit trails.'}
-          tips={DOC_TYPE_GUIDES[docType]?.tips || [
-            'Fill required fields marked with an asterisk (*).',
-            'Save draft to review later, or Save & post to update the General Ledger immediately.',
-            'Attach physical bills or receipts for audit compliance.',
-          ]}
-          badge="Voucher Guidance"
+          title={
+            DOC_TYPE_GUIDES[docType]
+              ? t(`vouchers.guide.${docType}.title`, DOC_TYPE_GUIDES[docType].title)
+              : t('vouchers.guide.fallbackTitle', `${docTypeLabels[docType] || 'Transaction'} Helper`)
+          }
+          description={
+            DOC_TYPE_GUIDES[docType]
+              ? t(`vouchers.guide.${docType}.description`, DOC_TYPE_GUIDES[docType].description)
+              : t(
+                  'vouchers.guide.fallbackDescription',
+                  'Create and record financial transactions with automated double-entry ledger posting and audit trails.',
+                )
+          }
+          tips={
+            DOC_TYPE_GUIDES[docType]
+              ? DOC_TYPE_GUIDES[docType].tips.map((tip, index) =>
+                  t(`vouchers.guide.${docType}.tip${index + 1}`, tip),
+                )
+              : [
+                  t('vouchers.guide.fallbackTip1', 'Fill required fields marked with an asterisk (*).'),
+                  t(
+                    'vouchers.guide.fallbackTip2',
+                    'Save draft to review later, or Save & post to update the General Ledger immediately.',
+                  ),
+                  t('vouchers.guide.fallbackTip3', 'Attach physical bills or receipts for audit compliance.'),
+                ]
+          }
+          badge={t('vouchers.guideBadge', 'Voucher Guidance')}
         />
       </div>
 
@@ -1460,7 +1503,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             {/* Date */}
             <div className="sm:col-span-2">
               <NepaliDateInput
-                label="Date"
+                label={t('vouchers.dateLabel', 'Date')}
                 required
                 value={date}
                 onChange={(v) => {
@@ -1501,7 +1544,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                   </div>
                   {showPartyDropdown && (
                     <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto overscroll-y-contain rounded-lg border border-slate-200 bg-white shadow-lg">
-                      {filteredParties.length === 0 && <div className="px-3 py-2 text-sm text-slate-400">No parties found</div>}
+                      {filteredParties.length === 0 && <div className="px-3 py-2 text-sm text-slate-400">{t('vouchers.noPartiesFound', 'No parties found')}</div>}
                       <button type="button" onClick={() => { setShowPartyPopup(true); setShowPartyDropdown(false) }}
                         className="w-full border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-emerald-600 hover:bg-emerald-50">
                         {t('vouchers.addNewParty', '+ Add new party')}
@@ -1857,19 +1900,19 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 </div>
                 {globalDiscountEnabled && globalDiscountAmount > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Discount</span>
+                    <span className="text-slate-500">{t('vouchers.discount', 'Discount')}</span>
                     <span className="font-mono text-red-600">−{fmt(globalDiscountAmount)}</span>
                   </div>
                 )}
                 {globalDiscountEnabled && globalDiscountAmount > 0 && (
                   <div className="flex justify-between border-t border-slate-100 pt-2">
-                    <span className="text-slate-500">Taxable Amount</span>
+                    <span className="text-slate-500">{t('vouchers.taxableAmount', 'Taxable Amount')}</span>
                     <span className="font-mono text-slate-700">{fmt(lineTotals - globalDiscountAmount)}</span>
                   </div>
                 )}
                 {vatTotal > 0 && (
                   <div className="flex justify-between">
-                    <span className="text-slate-500">Tax (VAT)</span>
+                    <span className="text-slate-500">{t('vouchers.taxVat', 'Tax (VAT)')}</span>
                     <span className="font-mono text-slate-700">+{fmt(vatTotal)}</span>
                   </div>
                 )}
@@ -1885,7 +1928,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 </div>
                 {grandTotal > 0 && (
                   <p className="pt-2 text-sm font-medium text-slate-600 bg-slate-50 rounded px-3 py-2">
-                    In words: {amountInWordsFor(grandTotal)}
+                    {t('vouchers.inWords', 'In words:')} {amountInWordsFor(grandTotal)}
                   </p>
                 )}
               </div>
@@ -1895,7 +1938,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
 
         {/* ── Journal Lines ───────────────────────────────────── */}
         {isJournal && (
-          <EntryCard title="Journal Lines">
+          <EntryCard title={t('vouchers.journalLines', 'Journal Lines')}>
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
@@ -1965,7 +2008,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
 
         {/* ── Contra Fields ───────────────────────────────────── */}
         {isContra && (
-          <EntryCard title="Contra Entry">
+          <EntryCard title={t('vouchers.contraEntry', 'Contra Entry')}>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <label className="text-sm text-slate-700">
                 {t('vouchers.fromAccount', 'From account (credited)')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
@@ -2013,7 +2056,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
 
         {/* ── Cash Flow Panel (receipt/payment) ───────────────── */}
         {isCash && (
-          <EntryCard title="Cash / Bank">
+          <EntryCard title={t('vouchers.cashBank', 'Cash / Bank')}>
             {/* Simplified: one tactile 3-field strip for counter cashiers */}
             {cashSimple && (
               <div className="mt-4">
@@ -2155,7 +2198,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     {t('vouchers.paymentMethod', 'Payment Method')}
                     <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}
                       className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
-                      <option value="bank">Bank</option><option value="cash">Cash</option>
+                      <option value="bank">{t('vouchers.bankOption', 'Bank')}</option><option value="cash">{t('vouchers.cashOption', 'Cash')}</option>
                     </select>
                   </label>
                   <label className="text-sm text-slate-700">
@@ -2227,7 +2270,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 {t('vouchers.paymentMethod', 'Payment Method')}
                 <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}
                   className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
-                  <option value="bank">Bank</option><option value="cash">Cash</option>
+                  <option value="bank">{t('vouchers.bankOption', 'Bank')}</option><option value="cash">{t('vouchers.cashOption', 'Cash')}</option>
                 </select>
               </label>
               {paymentMethod === 'bank' && (
@@ -2428,7 +2471,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             </div>
             <div className="mt-6 flex justify-end gap-2">
               <button type="button" onClick={() => { setShowPartyPopup(false); setNewPartyName(''); setNewPartyPhone(''); setNewPartyEmail('') }}
-                className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">Cancel</button>
+                className="rounded border border-slate-300 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">{t('common.cancel', 'Cancel')}</button>
               <button type="button" disabled={!newPartyName || newPartySaving}
                 onClick={async () => {
                   setNewPartySaving(true)

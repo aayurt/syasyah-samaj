@@ -62,21 +62,28 @@ export default function ReportFilterBar({
     return todayBs.month < 3 ? todayBs.year - 1 : todayBs.year
   }, [selectedYear])
 
+  // Month names follow the UI language through the dictionary, so the pill
+  // labels re-derive on a language switch without a separate context read.
+  const monthNames = useMemo(
+    () => BS_MONTHS.map((fallback, idx) => t(`month.bs.${idx}`, fallback)),
+    [t],
+  )
+
   // 12 BS months in Nepali fiscal year order: Shrawan (3) to Asar (2)
   const fyMonths = useMemo(() => {
     const list = [
-      { name: BS_MONTHS[3], monthIdx: 3, year: fyBsStartYear },
-      { name: BS_MONTHS[4], monthIdx: 4, year: fyBsStartYear },
-      { name: BS_MONTHS[5], monthIdx: 5, year: fyBsStartYear },
-      { name: BS_MONTHS[6], monthIdx: 6, year: fyBsStartYear },
-      { name: BS_MONTHS[7], monthIdx: 7, year: fyBsStartYear },
-      { name: BS_MONTHS[8], monthIdx: 8, year: fyBsStartYear },
-      { name: BS_MONTHS[9], monthIdx: 9, year: fyBsStartYear },
-      { name: BS_MONTHS[10], monthIdx: 10, year: fyBsStartYear },
-      { name: BS_MONTHS[11], monthIdx: 11, year: fyBsStartYear },
-      { name: BS_MONTHS[0], monthIdx: 0, year: fyBsStartYear + 1 },
-      { name: BS_MONTHS[1], monthIdx: 1, year: fyBsStartYear + 1 },
-      { name: BS_MONTHS[2], monthIdx: 2, year: fyBsStartYear + 1 },
+      { name: monthNames[3], monthIdx: 3, year: fyBsStartYear },
+      { name: monthNames[4], monthIdx: 4, year: fyBsStartYear },
+      { name: monthNames[5], monthIdx: 5, year: fyBsStartYear },
+      { name: monthNames[6], monthIdx: 6, year: fyBsStartYear },
+      { name: monthNames[7], monthIdx: 7, year: fyBsStartYear },
+      { name: monthNames[8], monthIdx: 8, year: fyBsStartYear },
+      { name: monthNames[9], monthIdx: 9, year: fyBsStartYear },
+      { name: monthNames[10], monthIdx: 10, year: fyBsStartYear },
+      { name: monthNames[11], monthIdx: 11, year: fyBsStartYear },
+      { name: monthNames[0], monthIdx: 0, year: fyBsStartYear + 1 },
+      { name: monthNames[1], monthIdx: 1, year: fyBsStartYear + 1 },
+      { name: monthNames[2], monthIdx: 2, year: fyBsStartYear + 1 },
     ]
     return list.map((m) => {
       const len = bsMonthLength(m.year, m.monthIdx)
@@ -88,37 +95,37 @@ export default function ReportFilterBar({
         endDate,
       }
     })
-  }, [fyBsStartYear])
+  }, [fyBsStartYear, monthNames])
 
   // Quarters
   const quarters = useMemo(() => {
     return [
       {
         label: 'Q1',
-        name: 'Q1 (Shr - Ash)',
+        name: t('reports.quarter1', 'Q1 (Shr - Ash)'),
         from: toLocalDateString(toAD(fyBsStartYear, 3, 1)),
         to: toLocalDateString(toAD(fyBsStartYear, 5, bsMonthLength(fyBsStartYear, 5))),
       },
       {
         label: 'Q2',
-        name: 'Q2 (Kar - Pou)',
+        name: t('reports.quarter2', 'Q2 (Kar - Pou)'),
         from: toLocalDateString(toAD(fyBsStartYear, 6, 1)),
         to: toLocalDateString(toAD(fyBsStartYear, 8, bsMonthLength(fyBsStartYear, 8))),
       },
       {
         label: 'Q3',
-        name: 'Q3 (Mag - Chi)',
+        name: t('reports.quarter3', 'Q3 (Mag - Chi)'),
         from: toLocalDateString(toAD(fyBsStartYear, 9, 1)),
         to: toLocalDateString(toAD(fyBsStartYear, 11, bsMonthLength(fyBsStartYear, 11))),
       },
       {
         label: 'Q4',
-        name: 'Q4 (Bai - Asa)',
+        name: t('reports.quarter4', 'Q4 (Bai - Asa)'),
         from: toLocalDateString(toAD(fyBsStartYear + 1, 0, 1)),
         to: toLocalDateString(toAD(fyBsStartYear + 1, 2, bsMonthLength(fyBsStartYear + 1, 2))),
       },
     ]
-  }, [fyBsStartYear])
+  }, [fyBsStartYear, t])
 
   // Current BS month & last BS month
   const { thisMonthRange, lastMonthRange } = useMemo(() => {

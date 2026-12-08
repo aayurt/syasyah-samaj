@@ -260,14 +260,14 @@ export default function OutstandingInvoices({
                       className={`px-2 py-1 text-[11px] font-medium transition-colors ${
                         filterMode === 'and' ? 'bg-crimson-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'
                       }`}
-                    >AND</button>
+                    >{t('common.and', 'AND')}</button>
                     <button
                       type="button"
                       onClick={() => setFilterMode('or')}
                       className={`px-2 py-1 text-[11px] font-medium transition-colors ${
                         filterMode === 'or' ? 'bg-crimson-600 text-white' : 'bg-white text-slate-500 hover:bg-slate-50'
                       }`}
-                    >OR</button>
+                    >{t('common.or', 'OR')}</button>
                   </div>
                 </div>
               )}

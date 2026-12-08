@@ -2,6 +2,7 @@ import React, { useMemo } from 'react'
 import { CheckCircle2, Circle, CircleDot, ArrowRight, Sparkles, Loader2 } from 'lucide-react'
 import type { StepDef } from '../types'
 import { useT } from '../../../lib/i18n'
+import { stepTitle, stepBlurb } from './stepLabels'
 import { SEED_KEYS } from '../../../lib/dataOps'
 
 interface SetupBoardProps {
@@ -50,7 +51,9 @@ export function SetupBoard({
         <div className="rounded-xl border border-slate-200 bg-slate-50/40 p-4">
           <div className="flex items-center gap-2 mb-3">
             <Circle size={16} className="text-slate-400" />
-            <h3 className="text-sm font-semibold text-slate-700">To Do</h3>
+            <h3 className="text-sm font-semibold text-slate-700">
+              {t('setup.todoColumn', 'To Do')}
+            </h3>
             <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full">
               {pendingSteps.length}
             </span>
@@ -67,7 +70,9 @@ export function SetupBoard({
               />
             ))}
             {pendingSteps.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-2">Nothing left to do here.</p>
+              <p className="text-xs text-slate-400 text-center py-2">
+                {t('setup.nothingLeft', 'Nothing left to do here.')}
+              </p>
             )}
           </div>
         </div>
@@ -76,7 +81,7 @@ export function SetupBoard({
         <div className="rounded-xl border border-emerald-200 bg-emerald-50/30 p-4">
           <div className="flex items-center gap-2 mb-3">
             <CheckCircle2 size={16} className="text-emerald-500" />
-            <h3 className="text-sm font-semibold text-slate-900">Done</h3>
+            <h3 className="text-sm font-semibold text-slate-900">{t('setup.doneColumn', 'Done')}</h3>
             <span className="text-[10px] font-medium text-emerald-600 bg-emerald-100 px-1.5 py-0.5 rounded-full">
               {doneSteps.length}
             </span>
@@ -94,10 +99,14 @@ export function SetupBoard({
               />
             ))}
             {doneSteps.length === 0 && (
-              <p className="text-xs text-slate-400 text-center py-2">No steps completed yet.</p>
+              <p className="text-xs text-slate-400 text-center py-2">
+                {t('setup.noStepsDone', 'No steps completed yet.')}
+              </p>
             )}
             {pendingSteps.length === 0 && (
-              <p className="text-xs text-emerald-600 text-center py-2">All done — you're ready!</p>
+              <p className="text-xs text-emerald-600 text-center py-2">
+                {t('setup.allDone', "All done — you're ready!")}
+              </p>
             )}
           </div>
         </div>
@@ -176,7 +185,7 @@ function StepCard({
           <span className={`text-sm font-semibold ${
             done ? 'text-emerald-800' : 'text-slate-800 group-hover:text-slate-900'
           }`}>
-            {step.title}
+            {stepTitle(step, t)}
           </span>
           {active && (
             <span className="text-[10px] font-semibold text-crimson-600 bg-crimson-100 px-1.5 py-0.5 rounded-full">
@@ -185,11 +194,11 @@ function StepCard({
           )}
           {step.optional && (
             <span className="text-[10px] font-medium text-slate-400 bg-slate-100 px-1.5 py-0.5 rounded-full">
-              optional
+              {t('setup.optionalChip', 'optional')}
             </span>
           )}
         </div>
-        <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">{step.blurb}</p>
+        <p className="mt-0.5 text-xs text-slate-500 line-clamp-2">{stepBlurb(step, t)}</p>
       </div>
       {!done && (
         <ArrowRight size={14} className={`shrink-0 mt-1 text-slate-300 group-hover:text-crimson-500 transition ${isBusy ? 'opacity-30' : ''}`} />
@@ -291,7 +300,7 @@ function SeedChip({
           : 'border-slate-200 bg-white text-slate-700 hover:border-crimson-300 hover:bg-crimson-50/30'
       }`}
     >
-      <span className="truncate max-w-[100px]">{step.title}</span>
+      <span className="truncate max-w-[100px]">{stepTitle(step, t)}</span>
       <Loader2 size={12} className={`animate-spin ${busy === step.key ? '' : 'hidden'}`} />
     </button>
   )

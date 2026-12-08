@@ -50,9 +50,9 @@ export default function BalanceSheet() {
       const res = await api<BsResponse>('/journal-entries/balance-sheet', { query: q })
       setData(res)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load balance sheet')
+      setError(err instanceof Error ? err.message : t('reports.failedBalanceSheet', 'Failed to load balance sheet'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -65,7 +65,7 @@ export default function BalanceSheet() {
 
   const csv = () => {
     if (!data) return
-    downloadCsv('balance-sheet.csv', ['Section', 'Account', 'Balance'], [
+    downloadCsv('balance-sheet.csv', [t('reports.section', 'Section'), t('common.account', 'Account'), t('reports.balance', 'Balance')], [
       ...data.assets.map((r) => [t('reports.assets', 'Assets'), r.account.name, r.balance]),
       ...data.liabilities.map((r) => [t('reports.liabilities', 'Liabilities'), r.account.name, r.balance]),
       ...data.equity.map((r) => [t('reports.equity', 'Equity'), r.account.name, r.balance]),
@@ -80,29 +80,29 @@ export default function BalanceSheet() {
     if (!data) return
     exportReportPdf({
       filename: 'balance-sheet.pdf',
-      title: 'Balance Sheet',
-      subtitle: data.balanced ? 'Balanced' : 'Out of balance — verify your postings',
-      meta: [['As of', to || 'Latest'], ['Generated', new Date().toLocaleString()]],
+      title: t('reports.balanceSheet', 'Balance Sheet'),
+      subtitle: data.balanced ? t('reports.balanced', 'Balanced') : t('reports.outOfBalanceVerify', 'Out of balance — verify your postings'),
+      meta: [[t('reports.asOfShort', 'As of'), to || t('reports.latest', 'Latest')], [t('reports.generated', 'Generated'), new Date().toLocaleString()]],
       tables: [
         {
-          title: `Assets (${fmt(data.totals.assets)})`,
-          columns: ['Account', 'Balance'],
+          title: `${t('reports.assets', 'Assets')} (${fmt(data.totals.assets)})`,
+          columns: [t('common.account', 'Account'), t('reports.balance', 'Balance')],
           rows: data.assets.map((r) => [r.account.name, r.balance]),
         },
         {
-          title: `Liabilities (${fmt(data.totals.liabilities)})`,
-          columns: ['Account', 'Balance'],
+          title: `${t('reports.liabilities', 'Liabilities')} (${fmt(data.totals.liabilities)})`,
+          columns: [t('common.account', 'Account'), t('reports.balance', 'Balance')],
           rows: data.liabilities.map((r) => [r.account.name, r.balance]),
         },
         {
-          title: `Equity (${fmt(data.totals.equity)})`,
-          columns: ['Account', 'Balance'],
+          title: `${t('reports.equity', 'Equity')} (${fmt(data.totals.equity)})`,
+          columns: [t('common.account', 'Account'), t('reports.balance', 'Balance')],
           rows: data.equity.map((r) => [r.account.name, r.balance]),
         },
       ],
       foot: [
-        { label: 'Total Assets', value: data.totals.assets },
-        { label: 'Total Liabilities + Equity', value: data.totals.liabilitiesEquity },
+        { label: t('reports.totalAssets', 'Total Assets'), value: data.totals.assets },
+        { label: t('reports.totalLiabilitiesEquity', 'Total Liabilities + Equity'), value: data.totals.liabilitiesEquity },
       ],
     })
   }
@@ -120,8 +120,8 @@ export default function BalanceSheet() {
         <table className="w-full border-t border-slate-100 text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-4 py-2">Account</th>
-              <th className="px-4 py-2 text-right">Balance</th>
+              <th className="px-4 py-2">{t('common.account', 'Account')}</th>
+              <th className="px-4 py-2 text-right">{t('reports.balance', 'Balance')}</th>
             </tr>
           </thead>
           <tbody>
@@ -173,7 +173,7 @@ export default function BalanceSheet() {
         <>
           {/* Balance check banner */}
           <div className={`mt-4 rounded-lg border px-4 py-3 text-sm font-medium ${data.balanced ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-red-200 bg-red-50 text-red-700'}`}>
-            {data.balanced ? '✓ Assets = Liabilities + Equity — balance sheet is balanced.' : `✗ Out of balance — Assets ${fmt(data.totals.assets)} vs Liabilities+Equity ${fmt(data.totals.liabilitiesEquity)}.`}
+            {data.balanced ? t('reports.balancedBanner', '✓ Assets = Liabilities + Equity — balance sheet is balanced.') : `${t('reports.outOfBalanceAssets', '✗ Out of balance — Assets')} ${fmt(data.totals.assets)} ${t('reports.vsLiabilitiesEquity', 'vs Liabilities+Equity')} ${fmt(data.totals.liabilitiesEquity)}.`}
           </div>
 
           {/* Visual Balance Sheet Capital Structure Chart */}
@@ -234,7 +234,7 @@ export default function BalanceSheet() {
               <span className="font-mono font-semibold text-emerald-700">{fmt(data.totals.assets)}</span>
             </div>
             <div className="mt-1 flex justify-between text-sm">
-              <span className="font-semibold text-slate-700">{t('reports.liabilitiesEquity', 'Total Liabilities + Equity')}</span>
+              <span className="font-semibold text-slate-700">{t('reports.totalLiabilitiesEquity', 'Total Liabilities + Equity')}</span>
               <span className="font-mono font-semibold text-amber-700">{fmt(data.totals.liabilitiesEquity)}</span>
             </div>
           </div>

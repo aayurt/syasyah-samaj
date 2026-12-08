@@ -261,7 +261,7 @@ export default function RecurringBilling() {
             className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
           >
             <Plus size={14} />
-            {t('recurringBilling.newSchedule', 'New Schedule')}
+            {t('recurringBilling.newScheduleBtn', 'New Schedule')}
           </button>
         </div>
       </div>
@@ -271,8 +271,8 @@ export default function RecurringBilling() {
         isOpen={showForm}
         onClose={() => { setShowForm(false); resetForm(); setError('') }}
         width="wide"
-        title="New Recurring Schedule"
-        subtitle="Create a template that auto-generates invoices on a schedule."
+        title={t('recurringBilling.formTitle', 'New Recurring Schedule')}
+        subtitle={t('recurringBilling.formSubtitle', 'Create a template that auto-generates invoices on a schedule.')}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && (
@@ -280,14 +280,15 @@ export default function RecurringBilling() {
           )}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="sm:col-span-2">
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.title', 'Schedule Name')}</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.scheduleName', 'Schedule Name')}</label>
               <input
-                value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Monthly office rent"
+                value={name} onChange={(e) => setName(e.target.value)}
+                placeholder={t('recurringBilling.scheduleNamePlaceholder', 'e.g. Monthly office rent')}
                 className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('common.type', 'Document Type')}</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.documentType', 'Document Type')}</label>
               <SearchSelect
                 value={docType}
                 onChange={(v) => setDocType(v as DocType)}
@@ -295,7 +296,7 @@ export default function RecurringBilling() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.title', 'Frequency')}</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.frequencyLabel', 'Frequency')}</label>
               <SearchSelect
                 value={frequency}
                 onChange={(v) => setFrequency(v as RecurringFrequency)}
@@ -303,7 +304,7 @@ export default function RecurringBilling() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.title', 'Day of Month')}</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.dayOfMonth', 'Day of Month')}</label>
               <input type="number" min={1} max={31} value={dayOfMonth} onChange={(e) => setDayOfMonth(e.target.value)}
                 className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
             </div>
@@ -312,22 +313,22 @@ export default function RecurringBilling() {
               <SearchSelect
                 value={partyId}
                 onChange={setPartyId}
-                placeholder="Select party…"
+                placeholder={t('recurringBilling.selectParty', 'Select party…')}
                 options={parties.map((p) => ({ value: p.id, label: p.name }))}
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('common.date', 'Start Date')}</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.startDate', 'Start Date')}</label>
               <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)}
                 className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('common.date', 'End Date')} ({t('common.cancel', 'optional')})</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.endDate', 'End Date')} ({t('common.optional', 'optional')})</label>
               <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)}
                 className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">Tax Rate %</label>
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('recurringBilling.taxRatePercent', 'Tax Rate %')}</label>
               <input type="number" min={0} max={100} step={0.1} value={taxRate} onChange={(e) => setTaxRate(e.target.value)}
                 placeholder="0" className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
             </div>
@@ -336,7 +337,7 @@ export default function RecurringBilling() {
           {/* Line items */}
           <div className="mt-3">
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-500">{t('recurringBilling.title', 'Template Lines')}</label>
+              <label className="text-xs font-medium text-slate-500">{t('recurringBilling.templateLines', 'Template Lines')}</label>
               <button type="button" onClick={addLine}
                 className="text-xs text-crimson-600 hover:underline">{t('vouchers.addLine', 'Add line')}</button>
             </div>
@@ -344,18 +345,18 @@ export default function RecurringBilling() {
               {lines.map((line, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-2 last:border-0 last:pb-0 sm:flex-nowrap sm:border-0 sm:pb-0">
                   <input value={line.description} onChange={(e) => updateLine(i, 'description', e.target.value)}
-                    placeholder="Description" className="min-w-0 basis-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 sm:flex-1 sm:basis-auto" />
+                    placeholder={t('vouchers.description', 'Description')} className="min-w-0 basis-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 sm:flex-1 sm:basis-auto" />
                   <input type="number" min={1} value={line.qty} onChange={(e) => updateLine(i, 'qty', e.target.value)}
-                    aria-label="Quantity"
+                    aria-label={t('recurringBilling.quantity', 'Quantity')}
                     className="w-16 shrink-0 rounded border border-slate-300 px-2 py-2 text-right text-sm outline-none focus:border-crimson-500" />
                   <input type="number" min={0} step={0.01} value={line.rate} onChange={(e) => updateLine(i, 'rate', e.target.value)}
-                    placeholder="Rate" aria-label="Rate"
+                    placeholder={t('vouchers.rate', 'Rate')} aria-label={t('vouchers.rate', 'Rate')}
                     className="w-20 shrink-0 rounded border border-slate-300 px-2 py-2 text-right text-sm outline-none focus:border-crimson-500 sm:w-24" />
                   <span className="min-w-0 flex-1 text-right text-sm font-mono text-slate-600 sm:w-24 sm:flex-none">
                     {fmt((Number(line.qty) || 1) * Number(line.rate || 0))}
                   </span>
                   {lines.length > 1 && (
-                    <button type="button" onClick={() => removeLine(i)} aria-label="Remove line" className="shrink-0 text-slate-400 hover:text-red-500">
+                    <button type="button" onClick={() => removeLine(i)} aria-label={t('vouchers.removeLine', 'Remove line')} className="shrink-0 text-slate-400 hover:text-red-500">
                       <Trash2 size={14} />
                     </button>
                   )}
@@ -366,14 +367,15 @@ export default function RecurringBilling() {
 
           <div className="mt-3">
             <label className="mb-1 block text-xs font-medium text-slate-500">{t('journal.columnNarration', 'Narration')}</label>
-            <input value={narration} onChange={(e) => setNarration(e.target.value)} placeholder="Optional note…"
+            <input value={narration} onChange={(e) => setNarration(e.target.value)}
+              placeholder={t('transfers.narrationPlaceholder', 'Optional note…')}
               className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
           </div>
 
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3">
             <button type="submit" disabled={submitting}
               className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 sm:w-auto">
-              {submitting ? t('msg.saving', 'Creating…') : t('recurringBilling.newSchedule', 'Create Schedule')}
+              {submitting ? t('recurringBilling.creating', 'Creating…') : t('recurringBilling.createScheduleBtn', 'Create Schedule')}
             </button>
             <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }}
               className="inline-flex h-[42px] w-full items-center justify-center rounded border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-800 sm:w-auto sm:border-0 sm:bg-transparent sm:px-1 sm:text-slate-500 sm:hover:bg-transparent">
@@ -386,10 +388,10 @@ export default function RecurringBilling() {
       {/* ── Schedule list ──────────────────────────────────── */}
       <div className="rounded-lg border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-4 py-3 text-sm text-slate-500">
-          {t('recurringBilling.title', 'Schedules')}{loading ? '' : ` (${filtered.length})`}
+          {t('recurringBilling.schedules', 'Schedules')}{loading ? '' : ` (${filtered.length})`}
         </div>
         {loading && schedules.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-slate-400">Loading…</p>
+          <p className="px-4 py-8 text-center text-sm text-slate-400">{t('common.loading', 'Loading…')}</p>
         ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <CalendarClock size={32} className="mx-auto mb-2 text-slate-300" />
@@ -442,16 +444,16 @@ export default function RecurringBilling() {
                     <div className="flex items-center justify-end gap-1">
                       {s.status === 'active' && (
                         <button onClick={() => handleRunNow(String(s.id))} disabled={running === String(s.id)}
-                          title="Generate invoice now"
+                          title={t('recurringBilling.generateNow', 'Generate invoice now')}
                           className="inline-flex items-center gap-1 rounded p-1.5 text-slate-400 hover:bg-emerald-50 hover:text-emerald-600 disabled:opacity-50">
                           <Zap size={14} />
                         </button>
                       )}
-                      <button onClick={() => handleToggle(String(s.id), s.status)} title={s.status === 'active' ? 'Pause' : 'Resume'}
+                      <button onClick={() => handleToggle(String(s.id), s.status)} title={s.status === 'active' ? t('recurringBilling.pause', 'Pause') : t('recurringBilling.resume', 'Resume')}
                         className={`inline-flex items-center gap-1 rounded p-1.5 ${s.status === 'active' ? 'text-amber-500 hover:bg-amber-50' : 'text-emerald-500 hover:bg-emerald-50'}`}>
                         {s.status === 'active' ? <Pause size={14} /> : <Play size={14} />}
                       </button>
-                      <button onClick={() => handleDelete(String(s.id), s.name)} title="Delete"
+                      <button onClick={() => handleDelete(String(s.id), s.name)} title={t('common.delete', 'Delete')}
                         className="inline-flex items-center gap-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500">
                         <Trash2 size={14} />
                       </button>

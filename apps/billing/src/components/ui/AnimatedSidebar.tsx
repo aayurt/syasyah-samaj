@@ -618,7 +618,7 @@ export function AnimatedSidebar({
                   <span
                     className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-medium text-slate-600"
                   >
-                    {userRole.charAt(0).toUpperCase() + userRole.slice(1)}
+                    {t(`roles.${userRole}`, userRole.charAt(0).toUpperCase() + userRole.slice(1))}
                   </span>
                 )}
               </div>

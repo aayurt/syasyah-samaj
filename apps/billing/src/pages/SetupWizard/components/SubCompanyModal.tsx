@@ -152,7 +152,7 @@ export const SubCompanyModal: React.FC<SubCompanyModalProps> = ({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="text-xs font-medium text-slate-600">PAN</label>
+            <label className="text-xs font-medium text-slate-600">{t('setup.panShort', 'PAN')}</label>
             <input
               value={subCompanyForm.pan || ''}
               onChange={(e) => setSubCompanyForm({ ...subCompanyForm, pan: e.target.value })}

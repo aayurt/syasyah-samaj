@@ -36,23 +36,23 @@ export default function ProfitLoss() {
       const res = await api<PnlResponse>('/journal-entries/profit-loss', { query: q })
       setData(res)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load P&L')
+      setError(err instanceof Error ? err.message : t('reports.failedPnl', 'Failed to load P&L'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
   const csv = () => {
     if (!data) return
-    downloadCsv('profit-loss.csv', ['Section', 'Account', 'Amount'], [
-      ...data.income.map((r) => ['Income', r.account.name, r.amount]),
-      ['', 'Total Income', data.totals.income],
-      ...data.cogs.map((r) => ['Cost of Goods Sold', r.account.name, r.amount]),
-      ['', 'Total COGS', data.totals.cogs],
-      ['', 'Gross Profit', data.totals.grossProfit],
-      ...data.otherExpense.map((r) => ['Operating Expenses', r.account.name, r.amount]),
-      ['', 'Total Operating Expenses', data.totals.otherExpense],
-      ['', 'Net Profit/Loss', data.totals.netProfit],
+    downloadCsv('profit-loss.csv', [t('reports.section', 'Section'), t('common.account', 'Account'), t('common.amount', 'Amount')], [
+      ...data.income.map((r) => [t('dashboard.income', 'Income'), r.account.name, r.amount]),
+      ['', t('reports.totalIncome', 'Total Income'), data.totals.income],
+      ...data.cogs.map((r) => [t('reports.costOfGoodsSold', 'Cost of Goods Sold'), r.account.name, r.amount]),
+      ['', t('reports.totalCogs', 'Total COGS'), data.totals.cogs],
+      ['', t('reports.grossProfit', 'Gross Profit'), data.totals.grossProfit],
+      ...data.otherExpense.map((r) => [t('reports.operatingExpenses', 'Operating Expenses'), r.account.name, r.amount]),
+      ['', t('reports.totalOperatingExpenses', 'Total Operating Expenses'), data.totals.otherExpense],
+      ['', t('reports.netProfitLossSlash', 'Net Profit/Loss'), data.totals.netProfit],
     ])
   }
 
@@ -60,32 +60,32 @@ export default function ProfitLoss() {
     if (!data) return
     exportReportPdf({
       filename: 'profit-loss.pdf',
-      title: 'Profit & Loss Statement',
-      subtitle: data.totals.netProfit >= 0 ? `Net Profit: ${fmt(data.totals.netProfit)}` : `Net Loss: ${fmt(Math.abs(data.totals.netProfit))}`,
-      meta: [['Period', `${from || 'Earliest'} to ${to || 'Latest'}`], ['Generated', new Date().toLocaleString()]],
+      title: t('reports.pnlStatement', 'Profit & Loss Statement'),
+      subtitle: data.totals.netProfit >= 0 ? `${t('reports.netProfit', 'Net Profit')}: ${fmt(data.totals.netProfit)}` : `${t('reports.netLoss', 'Net Loss')}: ${fmt(Math.abs(data.totals.netProfit))}`,
+      meta: [[t('reports.period', 'Period'), `${from || t('reports.earliest', 'Earliest')} ${t('reports.toShort', 'to')} ${to || t('reports.latest', 'Latest')}`], [t('reports.generated', 'Generated'), new Date().toLocaleString()]],
       tables: [
         {
-          title: `Income (${fmt(data.totals.income)})`,
-          columns: ['Account', 'Amount'],
+          title: `${t('dashboard.income', 'Income')} (${fmt(data.totals.income)})`,
+          columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
           rows: data.income.map((r) => [r.account.name, r.amount]),
-          totals: ['Total Income', data.totals.income],
+          totals: [t('reports.totalIncome', 'Total Income'), data.totals.income],
         },
         {
-          title: `Cost of Goods Sold (${fmt(data.totals.cogs)})`,
-          columns: ['Account', 'Amount'],
+          title: `${t('reports.costOfGoodsSold', 'Cost of Goods Sold')} (${fmt(data.totals.cogs)})`,
+          columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
           rows: data.cogs.map((r) => [r.account.name, r.amount]),
-          totals: ['Total COGS', data.totals.cogs],
+          totals: [t('reports.totalCogs', 'Total COGS'), data.totals.cogs],
         },
         {
-          title: `Operating Expenses (${fmt(data.totals.otherExpense)})`,
-          columns: ['Account', 'Amount'],
+          title: `${t('reports.operatingExpenses', 'Operating Expenses')} (${fmt(data.totals.otherExpense)})`,
+          columns: [t('common.account', 'Account'), t('common.amount', 'Amount')],
           rows: data.otherExpense.map((r) => [r.account.name, r.amount]),
-          totals: ['Total Operating Expenses', data.totals.otherExpense],
+          totals: [t('reports.totalOperatingExpenses', 'Total Operating Expenses'), data.totals.otherExpense],
         },
       ],
       foot: [
-        { label: 'Gross Profit', value: data.totals.grossProfit },
-        { label: data.totals.netProfit >= 0 ? 'Net Profit' : 'Net Loss', value: data.totals.netProfit },
+        { label: t('reports.grossProfit', 'Gross Profit'), value: data.totals.grossProfit },
+        { label: data.totals.netProfit >= 0 ? t('reports.netProfit', 'Net Profit') : t('reports.netLoss', 'Net Loss'), value: data.totals.netProfit },
       ],
     })
   }
@@ -100,8 +100,8 @@ export default function ProfitLoss() {
         <table className="w-full border-t border-slate-100 text-sm">
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-              <th className="px-4 py-2">Account</th>
-              <th className="px-4 py-2 text-right">Amount</th>
+              <th className="px-4 py-2">{t('common.account', 'Account')}</th>
+              <th className="px-4 py-2 text-right">{t('common.amount', 'Amount')}</th>
             </tr>
           </thead>
           <tbody>
@@ -122,7 +122,7 @@ export default function ProfitLoss() {
           </tbody>
         </table>
       ) : (
-        <p className="px-4 py-4 text-center text-sm text-slate-400">No {title.toLowerCase()} found.</p>
+        <p className="px-4 py-4 text-center text-sm text-slate-400">{t('reports.rowListEmpty', 'No {list} found.').replace('{list}', title.toLowerCase())}</p>
       )}
     </div>
   )
@@ -204,7 +204,7 @@ export default function ProfitLoss() {
               </div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.netProfitLoss', 'Net Profit / Loss')}</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.netProfitOrLoss', 'Net Profit / Loss')}</div>
               <div className={`mt-1 font-mono text-xl font-semibold ${data.totals.netProfit >= 0 ? 'text-emerald-700' : 'text-red-600'}`}>
                 {data.totals.netProfit >= 0 ? '+' : ''}{fmt(data.totals.netProfit)}
               </div>

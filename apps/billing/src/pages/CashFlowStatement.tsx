@@ -133,11 +133,11 @@ export default function CashFlowStatement() {
       ])
       setClosingCash(totalOpening + totalCashMovement)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load cash flow')
+      setError(err instanceof Error ? err.message : t('reports.failedCashFlow', 'Failed to load cash flow'))
     } finally {
       setLoading(false)
     }
-  }, [cashAccounts, from, to, tenantId])
+  }, [cashAccounts, from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -145,10 +145,10 @@ export default function CashFlowStatement() {
 
   const exportCsv = () => {
     const rows: (string | number)[][] = []
-    rows.push(['Cash Flow Statement', '', '', ''])
-    rows.push(['Period', `${from || 'Earliest'} to ${to || 'Latest'}`, '', ''])
+    rows.push([t('reports.cashFlowStatement', 'Cash Flow Statement'), '', '', ''])
+    rows.push([t('reports.period', 'Period'), `${from || t('reports.earliest', 'Earliest')} ${t('reports.toShort', 'to')} ${to || t('reports.latest', 'Latest')}`, '', ''])
     rows.push(['', '', '', ''])
-    rows.push(['Section', 'Description', 'Amount', ''])
+    rows.push([t('reports.section', 'Section'), t('common.description', 'Description'), t('common.amount', 'Amount'), ''])
     for (const sec of sections) {
       rows.push([sec.title, '', '', ''])
       for (const item of sec.items) {
@@ -161,7 +161,7 @@ export default function CashFlowStatement() {
     rows.push(['', t('reports.netChange', 'Net Change in Cash'), netChange, ''])
     rows.push(['', t('reports.closingCash', 'Closing Cash & Bank'), closingCash, ''])
 
-    downloadCsv(`cash-flow-${from || 'all'}-${to || 'all'}.csv`, ['', 'Description', 'Amount', ''], rows)
+    downloadCsv(`cash-flow-${from || 'all'}-${to || 'all'}.csv`, ['', t('common.description', 'Description'), t('common.amount', 'Amount'), ''], rows)
   }
 
   const exportPdf = () => {
@@ -169,9 +169,9 @@ export default function CashFlowStatement() {
     for (const sec of sections) {
       tables.push({
         title: sec.title,
-        columns: ['Description', 'Amount'],
+        columns: [t('common.description', 'Description'), t('common.amount', 'Amount')],
         rows: sec.items.map((i) => [i.label, i.amount.toFixed(2)]),
-        totals: ['Total', sec.total.toFixed(2)],
+        totals: [t('common.total', 'Total'), sec.total.toFixed(2)],
       })
     }
     exportReportPdf({
@@ -179,11 +179,11 @@ export default function CashFlowStatement() {
       title: t('reports.cashFlowStatement', 'Cash Flow Statement'),
       subtitle: '',
       meta: [
-        ['Period', `${from || 'Earliest'} to ${to || 'Latest'}`],
-        ['Generated', new Date().toLocaleString()],
-        ['Opening Cash', String(openingCash)],
-        ['Net Change', String(netChange)],
-        ['Closing Cash', String(closingCash)],
+        [t('reports.period', 'Period'), `${from || t('reports.earliest', 'Earliest')} ${t('reports.toShort', 'to')} ${to || t('reports.latest', 'Latest')}`],
+        [t('reports.generated', 'Generated'), new Date().toLocaleString()],
+        [t('reports.openingCashShort', 'Opening Cash'), String(openingCash)],
+        [t('reports.netChangeShort', 'Net Change'), String(netChange)],
+        [t('reports.closingCashShort', 'Closing Cash'), String(closingCash)],
       ],
       tables,
     })
@@ -203,11 +203,11 @@ export default function CashFlowStatement() {
       onExportPdf={exportPdf}
       pdfTitle={t('reports.cashFlowStatement', 'Cash Flow Statement')}
       pdfMeta={[
-        ['Period', `${from || 'Earliest'} to ${to || 'Latest'}`],
-        ['Generated', new Date().toLocaleString()],
-        ['Opening Cash', String(openingCash)],
-        ['Net Change', String(netChange)],
-        ['Closing Cash', String(closingCash)],
+        [t('reports.period', 'Period'), `${from || t('reports.earliest', 'Earliest')} ${t('reports.toShort', 'to')} ${to || t('reports.latest', 'Latest')}`],
+        [t('reports.generated', 'Generated'), new Date().toLocaleString()],
+        [t('reports.openingCashShort', 'Opening Cash'), String(openingCash)],
+        [t('reports.netChangeShort', 'Net Change'), String(netChange)],
+        [t('reports.closingCashShort', 'Closing Cash'), String(closingCash)],
       ]}
     >
       <div className="mt-4">

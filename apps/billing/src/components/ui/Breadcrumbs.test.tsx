@@ -65,7 +65,8 @@ describe('Breadcrumbs', () => {
 
   it('translates known segments for the Nepali dictionary', () => {
     renderWith('/reports', 'ne')
-    const nav = screen.getByRole('navigation', { name: 'Breadcrumb' })
+    // The nav landmark label is localized too, so query it without a name.
+    const nav = screen.getByRole('navigation')
     expect(nav.textContent).not.toContain('nav.reportsHub')
     expect(nav.textContent?.length).toBeGreaterThan(0)
   })

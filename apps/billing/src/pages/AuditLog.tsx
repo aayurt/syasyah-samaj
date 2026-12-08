@@ -51,12 +51,13 @@ function weekStart(): string { const d = new Date(); d.setDate(d.getDate() - d.g
 function monthStart(): string { const d = new Date(); d.setDate(1); return fmtLocal(d) }
 
 function JsonDiff({ before, after }: { before?: Record<string, unknown> | null; after?: Record<string, unknown> | null }) {
+  const t = useT()
   if (!before && !after) return null
   const keys = [...new Set([...Object.keys(before || {}), ...Object.keys(after || {})])]
   // Filter out internal/relationship fields
   const skip = new Set(['id', 'createdAt', 'updatedAt', 'tenant', 'sort'])
   const relevant = keys.filter((k) => !skip.has(k) && before?.[k] !== after?.[k])
-  if (relevant.length === 0) return <span className="text-xs text-slate-400">No field changes</span>
+  if (relevant.length === 0) return <span className="text-xs text-slate-400">{t('audit.noFieldChanges', 'No field changes')}</span>
   return (
     <div className="mt-2 space-y-1">
       {relevant.map((k) => (

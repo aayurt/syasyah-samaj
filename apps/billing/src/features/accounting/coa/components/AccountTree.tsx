@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Lock } from 'lucide-react'
+import { useT } from '../../../../lib/i18n'
 import type { AccountNode } from '../lib/directory'
 import AccountStatusBadge from './AccountStatusBadge'
 
@@ -16,6 +17,7 @@ interface Props {
  * rows; leaf accounts render as selectable rows.
  */
 export default function AccountTree({ nodes, selectedId, onSelect, showStatus = true }: Props) {
+  const t = useT()
   const [expanded, setExpanded] = useState<Set<string>>(
     () => new Set(nodes.map((node) => String(node.account.id))),
   )
@@ -46,7 +48,9 @@ export default function AccountTree({ nodes, selectedId, onSelect, showStatus = 
             <button
               type="button"
               onClick={() => toggle(id)}
-              aria-label={isOpen ? 'Collapse children' : 'Expand children'}
+              aria-label={
+                isOpen ? t('coa.collapseChildren', 'Collapse children') : t('coa.expandChildren', 'Expand children')
+              }
               className="rounded p-0.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700"
             >
               {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
@@ -64,7 +68,11 @@ export default function AccountTree({ nodes, selectedId, onSelect, showStatus = 
             </span>
             <span className="truncate">{node.account.name}</span>
             {node.account.postingAllowed === false && (
-              <Lock size={12} className="shrink-0 text-slate-400" aria-label="Posting blocked" />
+              <Lock
+                size={12}
+                className="shrink-0 text-slate-400"
+                aria-label={t('coa.postingBlocked', 'Posting blocked')}
+              />
             )}
           </button>
           {showStatus && (
@@ -81,11 +89,15 @@ export default function AccountTree({ nodes, selectedId, onSelect, showStatus = 
   }
 
   if (nodes.length === 0) {
-    return <p className="px-2 py-6 text-sm text-slate-500">No accounts in this company yet.</p>
+    return (
+      <p className="px-2 py-6 text-sm text-slate-500">
+        {t('coa.noAccountsInCompany', 'No accounts in this company yet.')}
+      </p>
+    )
   }
 
   return (
-    <ul role="tree" aria-label="Chart of accounts" className="space-y-0.5">
+    <ul role="tree" aria-label={t('coa.treeLabel', 'Chart of accounts')} className="space-y-0.5">
       {nodes.map(renderNode)}
     </ul>
   )

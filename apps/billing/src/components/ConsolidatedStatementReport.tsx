@@ -187,16 +187,18 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
     return (
       <div className="w-full">
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          <p className="font-semibold">Central-only report</p>
+          <p className="font-semibold">{t('reports.centralOnlyTitle', 'Central-only report')}</p>
           <p className="mt-1">
-            Consolidated statements are available to central users only. Switch to the parent
-            company to view them.
+            {t(
+              'reports.centralOnlyBody',
+              t('reports.centralOnlyNote', 'Consolidated statements are available to central users only. Switch to the parent company to view them.'),
+            )}
           </p>
           <button
             onClick={() => navigate('/reports')}
             className="mt-3 rounded border border-amber-300 bg-white px-3 py-1.5 text-sm text-amber-800 hover:bg-amber-100"
           >
-            Back to reports
+            {t('reports.backToReports', 'Back to reports')}
           </button>
         </div>
       </div>
@@ -265,13 +267,13 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
           extraControls={
             <>
               <label className="flex items-center gap-1.5 text-xs text-slate-600">
-                <span>Branch</span>
+                <span>{t('reports.branch', 'Branch')}</span>
                 <select
                   value={branch}
                   onChange={(e) => setBranch(e.target.value)}
                   className="rounded border border-slate-300 bg-white px-2 py-1 text-xs text-slate-700"
                 >
-                  <option value="">All branches</option>
+                  <option value="">{t('reports.allBranches', 'All branches')}</option>
                   {branches.map((b: any) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
@@ -285,7 +287,7 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
                   checked={allowMixedModel}
                   onChange={(e) => setAllowMixedModel(e.target.checked)}
                 />
-                <span>Allow mixed commercial / non-profit</span>
+                <span>{t('reports.allowMixedModel', 'Allow mixed commercial / non-profit')}</span>
               </label>
             </>
           }
@@ -294,13 +296,13 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
 
       {error && (
         <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <p className="font-semibold">Could not build the consolidated statement</p>
+          <p className="font-semibold">{t('reports.consolidatedBuildFailed', 'Could not build the consolidated statement')}</p>
           <p className="mt-1">{error}</p>
           <button
             onClick={() => reload()}
             className="mt-2 rounded border border-amber-300 bg-white px-3 py-1.5 text-xs text-amber-800 hover:bg-amber-100"
           >
-            Retry
+            {t('common.retry', 'Retry')}
           </button>
         </div>
       )}
@@ -333,8 +335,10 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
                 </tbody>
               </table>
               <p className="px-4 py-2 text-xs text-amber-800">
-                These accounts have no statement section or active mapping; exclude or classify
-                them before relying on the statement.
+                {t(
+                  'reports.unclassifiedHint',
+                  'These accounts have no statement section or active mapping; exclude or classify them before relying on the statement.',
+                )}
               </p>
             </div>
           )}
@@ -369,7 +373,7 @@ export default function ConsolidatedStatementReport({ kind }: Props) {
           <IntegrityWarningsPanel warnings={data.integrityWarnings} reconciled={data.reconciled} />
 
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs text-slate-600">
-            <p className="font-semibold text-slate-800">Disclosures</p>
+            <p className="font-semibold text-slate-800">{t('reports.disclosures', 'Disclosures')}</p>
             <ul className="mt-1.5 list-disc space-y-1 pl-5">
               <li>{data.disclosures.modelBasisNote}</li>
               <li>{data.disclosures.interBranchElimination.note}</li>
@@ -406,16 +410,21 @@ function Metric({ label, value, tone = 'default' }: { label: string; value: numb
 }
 
 function BalanceSheetTotals({ data }: { data: ConsolidatedBalanceSheetResponse }) {
+  const t = useT()
   const totals = data.totals
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-      <Metric label="Assets (net)" value={totals.assets} />
-      <Metric label="Liabilities" value={totals.liabilities} />
-      <Metric label="Equity (book)" value={totals.equity} />
-      <Metric label="Current-year result" value={totals.currentYearResult} />
-      <Metric label="Total equity" value={totals.totalEquity} tone="strong" />
+      <Metric label={t('reports.assetsNet', 'Assets (net)')} value={totals.assets} />
+      <Metric label={t('reports.liabilities', 'Liabilities')} value={totals.liabilities} />
+      <Metric label={t('reports.equityBook', 'Equity (book)')} value={totals.equity} />
+      <Metric label={t('reports.currentYearResult', 'Current-year result')} value={totals.currentYearResult} />
+      <Metric label={t('reports.consolidatedTotalEquity', 'Total equity')} value={totals.totalEquity} tone="strong" />
       <Metric
-        label={data.balanced ? 'Liabilities + equity ✓' : 'Liabilities + equity (unbalanced)'}
+        label={
+          data.balanced
+            ? t('reports.liabEquityBalanced', 'Liabilities + equity ✓')
+            : t('reports.liabEquityUnbalanced', 'Liabilities + equity (unbalanced)')
+        }
         value={totals.liabilitiesAndEquity}
         tone={data.balanced ? 'positive' : 'negative'}
       />
@@ -424,29 +433,31 @@ function BalanceSheetTotals({ data }: { data: ConsolidatedBalanceSheetResponse }
 }
 
 function ProfitLossTotals({ data }: { data: ConsolidatedProfitLossResponse }) {
+  const t = useT()
   const totals = data.totals
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
-      <Metric label="Net income" value={totals.netIncome} />
-      <Metric label="Net cost of sales" value={totals.netCostOfSales} />
-      <Metric label="Gross profit" value={totals.grossProfit} />
-      <Metric label="Operating result" value={totals.operatingResult} />
-      <Metric label="Net profit" value={totals.netProfit} tone="strong" />
+      <Metric label={t('reports.netIncome', 'Net income')} value={totals.netIncome} />
+      <Metric label={t('reports.netCostOfSales', 'Net cost of sales')} value={totals.netCostOfSales} />
+      <Metric label={t('reports.consolidatedGrossProfit', 'Gross profit')} value={totals.grossProfit} />
+      <Metric label={t('reports.operatingResult', 'Operating result')} value={totals.operatingResult} />
+      <Metric label={t('reports.consolidatedNetProfit', 'Net profit')} value={totals.netProfit} tone="strong" />
     </div>
   )
 }
 
 function SectionTable({ block }: { block: ConsolidatedStatementSectionBlock }) {
+  const t = useT()
   return (
     <div className="rounded-lg border border-slate-200 bg-white">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2.5">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-slate-800">
-            {SECTION_LABEL_FALLBACK[block.section] ?? block.section}
+            {t(`reports.section.${block.section}`, SECTION_LABEL_FALLBACK[block.section] ?? block.section)}
           </span>
           {block.isContra && (
             <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-amber-700">
-              contra
+              {t('reports.contra', 'contra')}
             </span>
           )}
         </div>
@@ -460,12 +471,12 @@ function SectionTable({ block }: { block: ConsolidatedStatementSectionBlock }) {
                 {accountLabel(row)}
                 {row.mapped && (
                   <span className="ml-2 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-700">
-                    mapped
+                    {t('reports.mapped', 'mapped')}
                   </span>
                 )}
                 {row.requiresReview && (
                   <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
-                    review
+                    {t('reports.review', 'review')}
                   </span>
                 )}
               </td>
@@ -474,7 +485,7 @@ function SectionTable({ block }: { block: ConsolidatedStatementSectionBlock }) {
           ))}
           {block.rows.length === 0 && (
             <tr>
-              <td className="px-4 py-2 text-xs italic text-slate-400">No accounts</td>
+              <td className="px-4 py-2 text-xs italic text-slate-400">{t('reports.noAccounts', 'No accounts')}</td>
               <td className="px-4 py-2 text-right font-mono text-slate-400">{fmt(0)}</td>
             </tr>
           )}

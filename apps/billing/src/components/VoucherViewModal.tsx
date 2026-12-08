@@ -58,7 +58,7 @@ export default function VoucherViewModal({
           )}
           {voucher.attachment && (
             <div className="pt-1 pb-1 flex items-center gap-2">
-              <span className="text-slate-400">Attachment:</span>
+              <span className="text-slate-400">{t('voucherView.attachment', 'Attachment:')}</span>
               {typeof voucher.attachment === 'object' && voucher.attachment?.url ? (
                 voucher.attachment.url.endsWith('.pdf') ? (
                   <a
@@ -67,7 +67,7 @@ export default function VoucherViewModal({
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-blue-600 hover:underline"
                   >
-                    View Document (PDF)
+                    {t('voucherView.viewDocument', 'View Document (PDF)')}
                   </a>
                 ) : (
                   <a
@@ -78,7 +78,7 @@ export default function VoucherViewModal({
                   >
                     <img
                       src={voucher.attachment.url}
-                      alt="Attachment"
+                      alt={t('voucherView.attachmentAlt', 'Attachment')}
                       className="h-full w-full object-cover"
                     />
                   </a>

@@ -119,9 +119,9 @@ export default function SalesReport() {
       setParties(p.docs)
       setBase(baseCurrencyOf(s))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load sales report')
+      setError(err instanceof Error ? err.message : t('reports.failedSalesReport', 'Failed to load sales report'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -155,22 +155,24 @@ export default function SalesReport() {
 
   const drillTo = (type: string) => `/vouchers?type=${type}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`
   const kpis = [
-    { label: 'Total Entries', value: String(invoices.length), sub: `${creditNotes.length} return${creditNotes.length !== 1 ? 's' : ''}`, href: drillTo('sales-invoice') },
-    { label: 'Total Sales', value: fmt(totalSales), href: drillTo('sales-invoice') },
-    { label: 'Received', value: fmt(totalReceived), href: `/vouchers?type=receipt-voucher${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}` },
-    { label: 'Unpaid', value: fmt(totalUnpaid), alert: totalUnpaid > 0 },
+    { label: t('reports.totalEntries', 'Total Entries'), value: String(invoices.length), sub: creditNotes.length !== 1
+      ? t('reports.returnsCountPlural', '{n} returns').replace('{n}', String(creditNotes.length))
+      : t('reports.returnsCountSingular', '{n} return').replace('{n}', String(creditNotes.length)), href: drillTo('sales-invoice') },
+    { label: t('reports.totalSales', 'Total Sales'), value: fmt(totalSales), href: drillTo('sales-invoice') },
+    { label: t('reports.received', 'Received'), value: fmt(totalReceived), href: `/vouchers?type=receipt-voucher${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}` },
+    { label: t('reports.unpaid', 'Unpaid'), value: fmt(totalUnpaid), alert: totalUnpaid > 0 },
   ]
 
   const csv = () => downloadCsv('sales-report.csv',
-    ['Date', 'Invoice No', 'Party', 'Status', 'Type', 'Amount', 'Received', 'Balance'],
-    rows.map((r) => [formatDate(r.doc.date), r.doc.number || '', r.partyName, r.doc.status, r.type === 'return' ? 'Return' : 'Sale', r.amount, r.received, r.balance]))
+    [t('common.date', 'Date'), t('reports.invoiceNo', 'Invoice No'), t('common.party', 'Party'), t('common.status', 'Status'), t('reports.typeLabel', 'Type'), t('common.amount', 'Amount'), t('reports.received', 'Received'), t('reports.balance', 'Balance')],
+    rows.map((r) => [formatDate(r.doc.date), r.doc.number || '', r.partyName, r.doc.status, r.type === 'return' ? t('reports.return', 'Return') : t('reports.sale', 'Sale'), r.amount, r.received, r.balance]))
 
   const pdf = () => exportReportPdf({
-    filename: 'sales-report.pdf', title: 'Sales Report',
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest'], ['Generated', formatDate(new Date().toISOString())]],
-    tables: [{ columns: ['Date', 'Invoice', 'Party', 'Status', 'Amount', 'Received', 'Balance'],
+    filename: 'sales-report.pdf', title: t('reports.salesReport', 'Sales Report'),
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.generated', 'Generated'), formatDate(new Date().toISOString())]],
+    tables: [{ columns: [t('common.date', 'Date'), t('reports.invoice', 'Invoice'), t('common.party', 'Party'), t('common.status', 'Status'), t('common.amount', 'Amount'), t('reports.received', 'Received'), t('reports.balance', 'Balance')],
       rows: rows.map((r) => [formatDate(r.doc.date), r.doc.number || '—', r.partyName, r.doc.status, r.amount, r.received, r.balance]),
-      totals: ['Total', '', '', '', totalSales, totalReceived, totalUnpaid] }],
+      totals: [t('common.total', 'Total'), '', '', '', totalSales, totalReceived, totalUnpaid] }],
   })
 
   return (
@@ -196,16 +198,16 @@ export default function SalesReport() {
         className="mt-4"
         extraControls={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBox value={query} onChange={setQuery} placeholder="Search invoices…" />
+            <SearchBox value={query} onChange={setQuery} placeholder={t('reports.searchInvoices', 'Search invoices…')} />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-hidden"
             >
-              <option value="all">All Status</option>
-              <option value="posted">Posted</option>
-              <option value="draft">Draft</option>
-              <option value="void">Void</option>
+              <option value="all">{t('reports.allStatus', 'All Status')}</option>
+              <option value="posted">{t('status.posted', 'Posted')}</option>
+              <option value="draft">{t('status.draft', 'Draft')}</option>
+              <option value="void">{t('status.void', 'Void')}</option>
             </select>
           </div>
         }
@@ -247,7 +249,7 @@ export default function SalesReport() {
               <button key={k.label} onClick={() => navigate(k.href!)} className="rounded-lg border border-slate-200 bg-white p-4 text-left transition-colors hover:border-crimson-200 hover:bg-crimson-50/30">
                 <div className="text-xs uppercase tracking-wide text-slate-500">{k.label}</div>
                 <div className={`mt-1 font-mono text-lg font-semibold ${k.alert ? 'text-red-600' : 'text-amber-700'}`}>{k.value}</div>
-                <div className="mt-0.5 text-[10px] text-crimson-500">Click to view →</div>
+                <div className="mt-0.5 text-[10px] text-crimson-500">{t('reports.clickToView', 'Click to view →')}</div>
               </button>
             ) : (
               <div key={k.label} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -261,18 +263,18 @@ export default function SalesReport() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Date</th>
-                  <th className="px-4 py-2">Invoice No</th>
-                  <th className="px-4 py-2">Party</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2 text-right">Amount</th>
-                  <th className="px-4 py-2 text-right">Received</th>
-                  <th className="px-4 py-2 text-right">Balance</th>
+                  <th className="px-4 py-2">{t('common.date', 'Date')}</th>
+                  <th className="px-4 py-2">{t('reports.invoiceNo', 'Invoice No')}</th>
+                  <th className="px-4 py-2">{t('common.party', 'Party')}</th>
+                  <th className="px-4 py-2">{t('common.status', 'Status')}</th>
+                  <th className="px-4 py-2 text-right">{t('common.amount', 'Amount')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.received', 'Received')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.balance', 'Balance')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.length === 0 && (
-                  <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No sales entries found.</td></tr>
+                  <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">{t('reports.noSalesEntries', 'No sales entries found.')}</td></tr>
                 )}
                 {rows.map((r) => (
                   <tr key={r.doc.id} className="border-b border-slate-50">
@@ -282,7 +284,7 @@ export default function SalesReport() {
                     <td className="px-4 py-2">
                       <div className="flex items-center gap-2">
                         <StatusPill status={r.doc.status} />
-                        {r.type === 'return' && <span className="text-xs font-medium text-amber-600">Return</span>}
+                        {r.type === 'return' && <span className="text-xs font-medium text-amber-600">{t('reports.return', 'Return')}</span>}
                       </div>
                     </td>
                     <td className="px-4 py-2 text-right font-mono text-slate-800">{fmt(r.amount)}</td>
@@ -296,7 +298,7 @@ export default function SalesReport() {
               {rows.length > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50">
-                    <td colSpan={4} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">Totals</td>
+                    <td colSpan={4} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">{t('reports.totals', 'Totals')}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmt(totalSales)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-emerald-700">{fmt(totalReceived)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-red-600">{fmt(totalUnpaid)}</td>

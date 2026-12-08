@@ -255,7 +255,11 @@ export default function CommandPalette({ open, onClose }: Props) {
                       )}
                     </div>
                     <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium uppercase text-slate-400">
-                      {r.type}
+                      {r.type === 'document'
+                        ? t('palette.typeDocument', 'document')
+                        : r.type === 'party'
+                          ? t('palette.typeParty', 'party')
+                          : t('palette.typeItem', 'item')}
                     </span>
                   </button>
                 ))}
@@ -265,7 +269,7 @@ export default function CommandPalette({ open, onClose }: Props) {
             /* ---- Shortcut grid ---- */
             <>
               <div className="mb-2 px-1 text-xs font-medium text-slate-400">
-                Shortcuts
+                {t('palette.shortcutsGrid', 'Shortcuts')}
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {SHORTCUTS.map((s, i) => {

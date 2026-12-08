@@ -64,8 +64,8 @@ export default function BankStatement() {
         }
       }
       setRows(result)
-    } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to load bank statement') } finally { setLoading(false) }
-  }, [from, to, tenantId])
+    } catch (err: unknown) { setError(err instanceof Error ? err.message : t('reports.failedBankStatement', 'Failed to load bank statement')) } finally { setLoading(false) }
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -73,14 +73,14 @@ export default function BankStatement() {
   const totalCredit = rows.reduce((s, r) => s + r.credit, 0)
   const closing = rows.length > 0 ? rows[rows.length - 1].runningBalance : 0
 
-  const csv = () => downloadCsv('bank-statement.csv', ['Date', 'Narration', 'Account', 'Debit', 'Credit', 'Running'],
+  const csv = () => downloadCsv('bank-statement.csv', [t('common.date', 'Date'), t('common.narration', 'Narration'), t('common.account', 'Account'), t('common.debit', 'Debit'), t('common.credit', 'Credit'), t('reports.running', 'Running')],
     rows.map((r) => [formatDate(r.date), r.narration, r.accountName, r.debit || '', r.credit || '', r.runningBalance]))
   const pdf = () => exportReportPdf({
-    filename: 'bank-statement.pdf', title: 'Bank Statement',
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest'], ['Closing Balance', fmt(closing)]],
-    tables: [{ columns: ['Date', 'Narration', 'Account', 'Debit', 'Credit', 'Running'],
+    filename: 'bank-statement.pdf', title: t('reports.bankStatement', 'Bank Statement'),
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.closingBalance', 'Closing Balance'), fmt(closing)]],
+    tables: [{ columns: [t('common.date', 'Date'), t('common.narration', 'Narration'), t('common.account', 'Account'), t('common.debit', 'Debit'), t('common.credit', 'Credit'), t('reports.running', 'Running')],
       rows: rows.map((r) => [formatDate(r.date), r.narration, r.accountName, r.debit || '', r.credit || '', r.runningBalance]),
-      totals: ['Totals', '', '', totalDebit, totalCredit, closing] }],
+      totals: [t('reports.totals', 'Totals'), '', '', totalDebit, totalCredit, closing] }],
   })
 
   return (
@@ -99,7 +99,7 @@ export default function BankStatement() {
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">
         <NepaliDateInput compact value={from} onChange={(v) => setFrom(v)} />
-        <span className="text-xs text-slate-400">to</span>
+        <span className="text-xs text-slate-400">{t('reports.toShort', 'to')}</span>
         <NepaliDateInput compact value={to} onChange={(v) => setTo(v)} />
         <div className="flex gap-1">
           {QUICK_RANGES.map((r) => (<button key={r.label} onClick={() => { setFrom(r.from()); setTo(r.to()) }} className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:bg-slate-50">{t(`reports.${r.label === 'This Month' ? 'thisMonth' : r.label === 'Last Month' ? 'lastMonth' : r.label === 'This FY' ? 'thisFY' : r.label === 'This Week' ? 'thisWeek' : r.label === 'Today' ? 'today' : r.label === 'This Year' ? 'thisYear' : 'allTime'}`, r.label)}</button>))}
@@ -110,15 +110,15 @@ export default function BankStatement() {
         <>
           <div className="mt-4 grid grid-cols-3 gap-4">
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Total Deposits</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalDeposits', 'Total Deposits')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-emerald-700">{fmt(totalDebit)}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Total Withdrawals</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalWithdrawals', 'Total Withdrawals')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-red-600">{fmt(totalCredit)}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Closing Balance</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.closingBalance', 'Closing Balance')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-amber-700">{fmt(closing)}</div>
             </div>
           </div>
@@ -126,12 +126,12 @@ export default function BankStatement() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Date</th><th className="px-4 py-2">Narration</th><th className="px-4 py-2">Account</th>
-                  <th className="px-4 py-2 text-right">Debit</th><th className="px-4 py-2 text-right">Credit</th><th className="px-4 py-2 text-right">Running</th>
+                  <th className="px-4 py-2">{t('common.date', 'Date')}</th><th className="px-4 py-2">{t('common.narration', 'Narration')}</th><th className="px-4 py-2">{t('common.account', 'Account')}</th>
+                  <th className="px-4 py-2 text-right">{t('common.debit', 'Debit')}</th><th className="px-4 py-2 text-right">{t('common.credit', 'Credit')}</th><th className="px-4 py-2 text-right">{t('reports.running', 'Running')}</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400">No bank transactions found.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-400">{t('reports.noBankTransactions', 'No bank transactions found.')}</td></tr>}
                 {rows.map((r, i) => (
                   <tr key={`${r.id}-${i}`} className="border-b border-slate-50">
                     <td className="px-4 py-2 text-slate-600">{formatDate(r.date)}</td>
@@ -145,7 +145,7 @@ export default function BankStatement() {
               </tbody>
               {rows.length > 0 && (
                 <tfoot><tr className="border-t border-slate-200 bg-slate-50">
-                  <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">Totals</td>
+                  <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">{t('reports.totals', 'Totals')}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-emerald-700">{fmt(totalDebit)}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-red-600">{fmt(totalCredit)}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmt(closing)}</td>

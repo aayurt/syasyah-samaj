@@ -306,7 +306,7 @@ export default function Journal() {
         >
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             <NepaliDateInput
-              label="Date"
+              label={t('vouchers.dateLabel', 'Date')}
               required
               value={form.date}
               onChange={(v) => setForm({ ...form, date: v })}
@@ -587,7 +587,7 @@ export default function Journal() {
                             type="button"
                             onClick={() => openVoucher(entryDocId(e))}
                             className="text-blue-600 hover:underline"
-                            title="Open source transaction"
+                            title={t('common.openSourceTx', 'Open source transaction')}
                           >
                             {entryNumber(e)}
                           </button>

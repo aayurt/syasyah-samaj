@@ -5,6 +5,7 @@ import { useT } from '../lib/i18n'
 export interface ChooserType {
   icon: React.ReactNode
   shortLabel: string
+  shortLabelKey?: string
   textClasses: string
   category: 'sales' | 'purchase' | 'cash' | 'stock' | 'journal'
 }
@@ -110,7 +111,7 @@ export default function NewTransactionChooser({ types, onPick, onCancel }: NewTr
                 className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-800 transition hover:border-crimson-300 hover:bg-crimson-50/40"
               >
                 <span className={m.textClasses}>{m.icon}</span>
-                {m.shortLabel}
+                {t(m.shortLabelKey ?? m.shortLabel, m.shortLabel)}
               </button>
             )
           })}
@@ -131,11 +132,11 @@ export default function NewTransactionChooser({ types, onPick, onCancel }: NewTr
                     key={key}
                     type="button"
                     onClick={() => onPick(key)}
-                    aria-label={m.shortLabel}
+                    aria-label={t(m.shortLabelKey ?? m.shortLabel, m.shortLabel)}
                     className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-left text-sm text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
                   >
                     <span className={m.textClasses}>{m.icon}</span>
-                    <span className="font-medium">{m.shortLabel}</span>
+                    <span className="font-medium">{t(m.shortLabelKey ?? m.shortLabel, m.shortLabel)}</span>
                   </button>
                 ))}
               </div>

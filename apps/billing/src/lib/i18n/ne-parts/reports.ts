@@ -1,0 +1,291 @@
+/**
+ * Nepali translations for the "reports" slice of the SPA.
+ *
+ * Flat map keyed by the exact `t('ns.key', 'English')` path used in the
+ * components. Merged into `neExtra` by `../ne-extra.ts`; a value here wins
+ * over `ne.ts`. Keys whose English is intentionally Latin (CSV, FY, VAT, PAN,
+ * product names) are allow-listed in `../__tests__/nepaliCoverage.test.ts`
+ * instead of being listed here.
+ */
+export const nePartReports: Record<string, string> = {
+  // ── common / login / lang (allow-listed Latin keys stay out of this file) ──
+  'common.yes': 'हो',
+  'common.no': 'होइन',
+
+  // ── cash flow ──
+  'reports.failedCashFlow': 'नगद प्रवाह लोड गर्न सकिएन',
+  'reports.earliest': 'सुरुको',
+  'reports.toShort': 'सम्म',
+  'reports.latest': 'पछिल्लो',
+  'reports.section': 'खण्ड',
+  'reports.generated': 'तयार गरिएको',
+  'reports.openingCashShort': 'प्रारम्भिक नगद',
+  'reports.netChangeShort': 'खुद परिवर्तन',
+  'reports.closingCashShort': 'अन्तिम नगद',
+  'reports.failedLoadData': 'डाटा लोड गर्न सकिएन',
+
+  // ── transaction health ──
+  'health.issue': 'समस्या',
+  'health.count': 'संख्या',
+  'health.severity': 'गम्भीरता',
+  'health.totalRow': 'कुल',
+  'health.checksTableTitle': 'कारोबार स्वास्थ्य जाँचहरू',
+  'health.check': 'जाँच',
+
+  // ── balance sheet ──
+  'reports.failedBalanceSheet': 'स्थिति विवरण लोड गर्न सकिएन',
+  'reports.balance': 'बाँकी',
+  'reports.balanced': 'सन्तुलित',
+  'reports.outOfBalanceVerify': 'सन्तुलन बाहिर — आफ्ना पोस्टिङ जाँच्नुहोस्',
+  'reports.asOfShort': 'मिति सम्म',
+  'reports.totalLiabilitiesEquity': 'कुल दायित्व + पुँजी',
+  'reports.balancedBanner': '✓ सम्पत्ति = दायित्व + पुँजी — स्थिति विवरण सन्तुलित छ।',
+  'reports.outOfBalanceAssets': '✗ सन्तुलन बाहिर — सम्पत्ति',
+  'reports.vsLiabilitiesEquity': 'दायित्व+पुँजीको तुलनामा',
+
+  // ── bank statement ──
+  'reports.failedBankStatement': 'बैंक विवरण लोड गर्न सकिएन',
+  'reports.running': 'चालु',
+  'reports.closingBalance': 'अन्तिम बाँकी',
+  'reports.totals': 'कुल',
+  'reports.totalDeposits': 'कुल निक्षेप',
+  'reports.totalWithdrawals': 'कुल झिकाइ',
+  'reports.noBankTransactions': 'कुनै बैंक कारोबार भेटिएन।',
+
+  // ── cash statement ──
+  'reports.failedCashStatement': 'नगद विवरण लोड गर्न सकिएन',
+  'reports.totalReceipts': 'कुल भर्पाई',
+  'reports.totalPayments': 'कुल भुक्तानी',
+  'reports.noCashTransactions': 'कुनै नगद कारोबार भेटिएन।',
+
+  // ── shared report chrome ──
+  'reports.source': 'स्रोत',
+  'reports.unmapped': 'सम्बन्ध नजोडिएको',
+  'reports.exception': 'अपवाद',
+  'reports.totalAll': 'कुल (सबै)',
+  'reports.grandTotal': 'महाकुल',
+  'reports.integrityWarnings': 'अखण्डता चेतावनी',
+  'reports.metadata': 'मेटाडाटा',
+  'reports.parentTenant': 'अभिभावक कम्पनी',
+  'reports.selectedTenants': 'छानिएका कम्पनी',
+  'reports.branchScope': 'शाखा दायरा',
+  'reports.yes': 'हो',
+  'reports.no': 'होइन',
+  'reports.reconciled': 'मिलान भएको',
+  'reports.generatedAt': 'तयार गरिएको समय',
+
+  // ── consolidated trial balance ──
+  'reports.openingDr': 'प्रारम्भिक डेबिट',
+  'reports.openingCr': 'प्रारम्भिक क्रेडिट',
+  'reports.periodDr': 'अवधि डेबिट',
+  'reports.periodCr': 'अवधि क्रेडिट',
+  'reports.closingDr': 'अन्तिम डेबिट',
+  'reports.closingCr': 'अन्तिम क्रेडिट',
+  'reports.mappedAccounts': 'सम्बन्ध जोडिएका खाता',
+  'reports.mappedSubtotal': 'सम्बन्ध जोडिएको उप-कुल',
+  'reports.unmappedAccounts': 'सम्बन्ध नजोडिएका खाता',
+  'reports.unmappedSubtotal': 'सम्बन्ध नजोडिएको उप-कुल',
+  'reports.mappingExceptions': 'सम्बन्ध अपवाद',
+  'reports.exceptionsSubtotal': 'अपवाद उप-कुल',
+  'reports.warning': 'चेतावनी',
+  'reports.consolidatedTrialBalance': 'समेकित परीक्षण सन्तुलन',
+  'reports.debitsCreditsInBalance': 'डेबिट र क्रेडिट सन्तुलित छन्',
+  'reports.consolidatedCentralOnly': 'समेकित परीक्षण सन्तुलन केन्द्रीय प्रयोगकर्ताका लागि मात्र उपलब्ध छ।',
+  'reports.reload': 'पुनः लोड',
+  'reports.branchLabel': 'शाखा:',
+  'reports.includeUnmapped': 'सम्बन्ध नजोडिएका समावेश गर्नुहोस्',
+  'reports.viewLabel': 'दृश्य:',
+  'reports.consolidatedView': 'समेकित',
+  'reports.branchComparison': 'शाखा तुलना',
+  'reports.balancedInBalanceBanner': '✓ डेबिट र क्रेडिट सन्तुलित छन्।',
+  'reports.outOfBalanceDebits': '✗ सन्तुलन बाहिर — डेबिट',
+  'reports.vsCredits': 'क्रेडिटको तुलनामा',
+
+  // ── depreciation schedule ──
+  'reports.failedDepreciationSchedule': 'ह्रास तालिका लोड गर्न सकिएन',
+  'reports.assetCode': 'सम्पत्ति कोड',
+  'reports.assetName': 'सम्पत्तिको नाम',
+  'reports.totalRow': 'कुल',
+
+  // ── donations ──
+  'reports.failedDonations': 'चन्दा लोड गर्न सकिएन',
+  'reports.allStatus': 'सबै स्थिति',
+  'reports.verifiedPostedToLedger': 'योगदान प्रमाणित र महालेखामा पोस्ट भएको',
+  'reports.ungrouped': 'समूह नगरिएको',
+
+  // ── expense categories ──
+  'reports.failedExpenseCategories': 'खर्च कोटि लोड गर्न सकिएन',
+  'reports.expenseCategories': 'खर्च कोटिहरू',
+  'reports.subtotal': 'उप-कुल',
+  'reports.noExpenseCategories': 'कुनै खर्च कोटि भेटिएन।',
+
+  // ── fixed assets ──
+  'reports.failedFixedAssets': 'स्थिर सम्पत्ति दर्ता लोड गर्न सकिएन',
+  'reports.cost': 'लागत',
+  'reports.salvageValue': 'अवशिष्ट मूल्य',
+  'reports.usefulLifeYears': 'उपयोगी आयु (वर्ष)',
+  'reports.accumulatedDepn': 'संचित ह्रास',
+  'reports.searchAssets': 'सम्पत्ति खोज्नुहोस्…',
+  'reports.allCategories': 'सबै कोटि',
+  'reports.noFixedAssetsFiltered': 'छनौटसँग मिल्ने कुनै स्थिर सम्पत्ति भेटिएन।',
+
+  // ── income categories ──
+  'reports.failedIncomeCategories': 'आय कोटि लोड गर्न सकिएन',
+  'reports.incomeCategories': 'आय कोटिहरू',
+  'reports.noIncomeCategories': 'कुनै आय कोटि भेटिएन।',
+
+  // ── inventory valuation ──
+  'reports.failedInventoryValuation': 'मौज्दात मूल्याङ्कन लोड गर्न सकिएन',
+  'reports.unit': 'इकाइ',
+  'reports.openingQty': 'प्रारम्भिक परिमाण',
+  'reports.openingValue': 'प्रारम्भिक मूल्य',
+  'reports.receiptsQty': 'प्राप्ति परिमाण',
+  'reports.receiptsValue': 'प्राप्ति मूल्य',
+  'reports.issuesQty': 'निकासी परिमाण',
+  'reports.issuesValue': 'निकासी मूल्य',
+  'reports.closingQty': 'अन्तिम परिमाण',
+  'reports.closingValue': 'अन्तिम मूल्य',
+  'reports.avgCost': 'औसत लागत',
+  'reports.low': 'कम',
+  'reports.ok': 'ठीक',
+  'reports.inventoryValuationReport': 'मौज्दात मूल्याङ्कन प्रतिवेदन',
+  'reports.items': 'वस्तुहरू',
+  'reports.opening': 'प्रारम्भिक',
+  'reports.receipts': 'प्राप्ति',
+  'reports.issues': 'निकासी',
+  'reports.closing': 'अन्तिम',
+  'reports.value': 'मूल्य',
+  'reports.noStockItems': 'कुनै स्टक वस्तु भेटिएन।',
+
+  // ── low stock ──
+  'reports.belowReorder': 'पुनःअर्डरभन्दा कम',
+  'reports.failedLowStock': 'कम स्टक सारांश लोड गर्न सकिएन',
+  'reports.currentQty': 'हालको परिमाण',
+  'reports.reorderLevel': 'पुनःअर्डर स्तर',
+  'reports.shortage': 'अभाव',
+  'reports.itemsBelowReorder': 'पुनःअर्डर स्तरभन्दा कम वस्तुहरू',
+  'reports.itemsPlural': 'वस्तुहरू',
+  'reports.itemSingular': 'वस्तु',
+  'reports.belowReorderLevel': 'पुनःअर्डर स्तरभन्दा कम — पुनःस्टक गर्ने विचार गर्नुहोस्।',
+  'reports.allAboveReorder': 'सबै वस्तु पुनःअर्डर स्तरभन्दा माथि छन्।',
+  'reports.allAboveReorderRestock': 'सबै वस्तु पुनःअर्डर स्तरभन्दा माथि छन्। पुनःस्टक गर्न केही छैन।',
+
+  // ── members ──
+  'reports.failedMembers': 'सदस्य लोड गर्न सकिएन',
+  'reports.searchMembers': 'सदस्य खोज्नुहोस्...',
+
+  // ── party statement ──
+  'reports.failedPartyStatement': 'पक्ष विवरण लोड गर्न सकिएन',
+  'reports.typeLabel': 'प्रकार',
+  'reports.number': 'नम्बर',
+  'reports.runningBalance': 'चालु बाँकी',
+  'reports.partyType': 'पक्ष प्रकार',
+  'reports.openingBalance': 'प्रारम्भिक बाँकी',
+  'reports.totalDebit': 'कुल डेबिट',
+  'reports.totalCredit': 'कुल क्रेडिट',
+  'reports.balanceBroughtForward': 'अघिल्लो बाँकी',
+  'reports.partyLabel': 'पक्ष:',
+  'reports.selectPartyPlaceholder': '— पक्ष छान्नुहोस् —',
+  'reports.loadingShort': 'लोड हुँदै…',
+  'reports.filterTransactions': 'कारोबार छान्नुहोस्…',
+  'reports.fetchingTransactionsFor': 'कारोबार ल्याउँदै',
+  'reports.pleaseWait': 'कृपया प्रतीक्षा गर्नुहोस्…',
+  'reports.activityTurnover': 'कारोबार आवर्त',
+  'reports.totalPeriodVolume': 'अवधिको कुल परिमाण',
+  'reports.paymentsMadeDebit': 'गरिएको भुक्तानी (डेबिट)',
+  'reports.billedInvoicesDebit': 'जारी बीजक (डेबिट)',
+  'reports.vendorBillsCredit': 'आपूर्तिकर्ता बीजक (क्रेडिट)',
+  'reports.receiptsCollectedCredit': 'संकलित भर्पाई (क्रेडिट)',
+  'reports.totalPaidDebits': 'कुल भुक्तानी / डेबिट',
+  'reports.totalBilledDebits': 'कुल बीजक / डेबिट',
+  'reports.baseSuffix': 'आधार',
+  'reports.totalInvoicedCredits': 'कुल बीजक / क्रेडिट',
+  'reports.totalReceivedCredits': 'कुल प्राप्त / क्रेडिट',
+  'reports.closingPayable': 'अन्तिम देय',
+  'reports.closingReceivable': 'अन्तिम प्राप्य',
+  'reports.payableToVendor': 'आपूर्तिकर्तालाई देय',
+  'reports.receivableFromCustomer': 'ग्राहकबाट प्राप्य',
+  'reports.advancePaid': 'अग्रिम भुक्तानी',
+  'reports.advanceReceived': 'अग्रिम प्राप्ति',
+  'reports.settled': 'फर्छ्यौट भएको',
+  'reports.netOutstandingBalance': 'खुद बाँकी रकम',
+  'reports.noPartyTransactions': 'यो पक्षका लागि कुनै कारोबार छैन।',
+  'reports.selectPartyPrompt': 'कारोबार विवरण हेर्न पक्ष छान्नुहोस्।',
+  'reports.choosePartyPrompt': 'माथिको सूचीबाट ग्राहक वा आपूर्तिकर्ता छान्नुहोस्।',
+
+  // ── profit & loss ──
+  'reports.failedPnl': 'नाफा-नोक्सान लोड गर्न सकिएन',
+  'reports.totalCogs': 'कुल बिक्री लागत',
+  'reports.totalOperatingExpenses': 'कुल सञ्चालन खर्च',
+  'reports.netProfitLossSlash': 'खुद नाफा/नोक्सान',
+  'reports.pnlStatement': 'नाफा-नोक्सान विवरण',
+  'reports.rowListEmpty': 'कुनै {list} भेटिएन।',
+  'reports.netProfitOrLoss': 'खुद नाफा / नोक्सान',
+
+  // ── purchase report ──
+  'reports.failedPurchaseReport': 'खरिद प्रतिवेदन लोड गर्न सकिएन',
+  'reports.totalEntries': 'कुल प्रविष्टि',
+  'reports.returnsCountPlural': '{n} फिर्ता',
+  'reports.returnsCountSingular': '{n} फिर्ता',
+  'reports.totalPurchases': 'कुल खरिद',
+  'reports.paidStatus': 'भुक्तान भएको',
+  'reports.invoiceNo': 'बीजक नं',
+  'reports.return': 'फिर्ता',
+  'reports.invoice': 'बीजक',
+  'reports.searchPurchases': 'खरिद खोज्नुहोस्…',
+  'reports.paidToVendors': 'आपूर्तिकर्तालाई भुक्तानी',
+  'reports.clickToView': 'हेर्न क्लिक गर्नुहोस् →',
+  'reports.noPurchaseEntries': 'कुनै खरिद प्रविष्टि भेटिएन।',
+
+  // ── sales report ──
+  'reports.failedSalesReport': 'बिक्री प्रतिवेदन लोड गर्न सकिएन',
+  'reports.totalSales': 'कुल बिक्री',
+  'reports.received': 'प्राप्त',
+  'reports.sale': 'बिक्री',
+  'reports.searchInvoices': 'बीजक खोज्नुहोस्…',
+  'reports.noSalesEntries': 'कुनै बिक्री प्रविष्टि भेटिएन।',
+
+  // ── stock quantities ──
+  'reports.failedStockQuantities': 'स्टक परिमाण लोड गर्न सकिएन',
+  'reports.purchased': 'खरिद गरिएको',
+  'reports.sold': 'बिक्री गरिएको',
+  'reports.reorder': 'पुनःअर्डर',
+  'reports.purchasePrice': 'खरिद मूल्य',
+  'reports.salePrice': 'बिक्री मूल्य',
+  'reports.stockValue': 'स्टक मूल्य',
+  'reports.stockIn': 'आगमन',
+  'reports.stockOut': 'निकास',
+  'reports.below': 'मुनि',
+
+  // ── tax purchase ──
+  'reports.failedTaxPurchases': 'कर खरिद लोड गर्न सकिएन',
+  'reports.taxType': 'कर प्रकार',
+  'reports.base': 'आधार',
+  'reports.tax': 'कर',
+  'reports.taxPurchaseReport': 'कर खरिद प्रतिवेदन',
+  'reports.ratePercent': 'दर %',
+  'reports.taxAmt': 'कर रकम',
+  'reports.totalBaseAmount': 'कुल आधार',
+  'reports.totalTaxTdsVat': 'कुल कर (टिडिएस/भ्याट)',
+  'reports.noTaxEntries': 'कुनै कर प्रविष्टि भेटिएन।',
+
+  // ── tax sales ──
+  'reports.failedTaxSales': 'कर बिक्री लोड गर्न सकिएन',
+  'reports.taxSalesReport': 'कर बिक्री प्रतिवेदन',
+  'reports.totalTaxCollected': 'कुल संकलित कर',
+
+  // ── VAT register ──
+  'reports.failedRegister': 'दर्ता लोड गर्न सकिएन',
+  'reports.registerNo': 'दर्ता नं',
+  'reports.pan': 'प्यान',
+  'reports.taxable': 'कर योग्य',
+  'reports.vat': 'भ्याट',
+  'reports.vatOnly': 'भ्याट मात्र',
+  'reports.entries': 'प्रविष्टि',
+  'reports.vatReturned': 'भ्याट (फिर्ता)',
+  'reports.noRegisterEntries': 'यो दर्तामा कुनै प्रविष्टि भेटिएन।',
+  'reports.vatHintSales': 'पोस्ट भएका बिक्री बीजक। खुद बिक्रीका लागि बिक्री फिर्ता दर्तासँग मिलाउनुहोस्।',
+  'reports.vatHintPurchase': 'पोस्ट भएका खरिद बीजक। खुद खरिदका लागि खरिद फिर्ता दर्तासँग मिलाउनुहोस्।',
+  'reports.vatHintSalesReturn': 'बिक्री विरुद्धका क्रेडिट नोट — खुद बिक्री मिलान होस् भनी ऋणात्मक देखाइएका।',
+  'reports.vatHintPurchaseReturn': 'खरिद विरुद्धका क्रेडिट नोट — खुद खरिद मिलान होस् भनी ऋणात्मक देखाइएका।',
+}

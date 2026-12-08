@@ -681,7 +681,7 @@ export default function AIWorkspaceModal({
                     rows={2}
                     onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), sendThreadMessage())}
                     className="flex-1 rounded border border-slate-300 bg-white px-2 py-2 text-xs font-mono text-slate-700 focus:outline-none focus:ring-1 focus:ring-crimson-600"
-                    placeholder="Type a line to add to the prompt…"
+                    placeholder={t('ai.threadPlaceholder', 'Type a line to add to the prompt…')}
                   />
                   <button
                     onClick={sendThreadMessage}
@@ -869,8 +869,8 @@ export default function AIWorkspaceModal({
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50">
                       <th className="px-3 py-2 text-slate-400 font-medium w-12">#</th>
-                      <th className="px-3 py-2 text-slate-400 font-medium">Document</th>
-                      <th className="px-3 py-2 text-slate-400 font-medium text-right w-20">Issues</th>
+                      <th className="px-3 py-2 text-slate-400 font-medium">{t('ai.columnDocument', 'Document')}</th>
+                      <th className="px-3 py-2 text-slate-400 font-medium text-right w-20">{t('ai.columnIssues', 'Issues')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -937,7 +937,7 @@ export default function AIWorkspaceModal({
                           {field.charAt(0).toUpperCase() + field.slice(1)}
                         </th>
                       ))}
-                      <th className="px-3 py-2 text-slate-400 font-medium text-right w-24">Status</th>
+                      <th className="px-3 py-2 text-slate-400 font-medium text-right w-24">{t('common.status', 'Status')}</th>
                       <th className="px-3 py-2 text-slate-400 font-medium w-16"></th>
                     </tr>
                   </thead>
@@ -1012,7 +1012,7 @@ export default function AIWorkspaceModal({
                             <button
                               onClick={() => removeRow(i)}
                               className="rounded p-1 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                              title="Remove row"
+                              title={t('ai.removeRow', 'Remove row')}
                             >
                               <Trash2 size={14} />
                             </button>

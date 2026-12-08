@@ -54,11 +54,11 @@ export default function BalanceBar({ debit, credit, children, actions }: Balance
         <div className="flex items-center gap-3 overflow-hidden">
           <div className="flex items-center gap-3 font-mono text-sm">
             <span className="text-slate-500">
-              Dr <span className="font-semibold text-slate-800">{fmtNum(debit)}</span>
+              {t('vouchers.drShort', 'Dr')} <span className="font-semibold text-slate-800">{fmtNum(debit)}</span>
             </span>
             <span className="text-slate-400">·</span>
             <span className="text-slate-500">
-              Cr <span className="font-semibold text-slate-800">{fmtNum(credit)}</span>
+              {t('vouchers.crShort', 'Cr')} <span className="font-semibold text-slate-800">{fmtNum(credit)}</span>
             </span>
           </div>
           {balanced ? (
@@ -66,7 +66,7 @@ export default function BalanceBar({ debit, credit, children, actions }: Balance
               className={`shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ${snapping ? 'animate-balance-snap' : ''
                 }`}
             >
-              ✓ {t('vouchers.balanced', 'balanced')}
+              ✓ {t('vouchers.balancedShort', 'balanced')}
             </span>
           ) : (
             <span className="shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-700 ring-1 ring-amber-200">

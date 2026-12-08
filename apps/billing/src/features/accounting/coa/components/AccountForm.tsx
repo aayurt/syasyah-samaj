@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import Drawer from '../../../../components/Drawer'
+import { useT } from '../../../../lib/i18n'
 import AccountClassificationFields, {
   defaultNormalFor,
   type ClassificationValue,
@@ -87,6 +88,7 @@ export default function AccountForm({
   canManageSystem = false,
   onSave,
 }: AccountFormProps) {
+  const t = useT()
   const [draft, setDraft] = useState<Draft>(() => draftFrom(account))
   const [touched, setTouched] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -209,7 +211,9 @@ export default function AccountForm({
       await onSave(payload())
       onClose()
     } catch (err: unknown) {
-      setServerError(err instanceof Error ? err.message : 'Could not save the account.')
+      setServerError(
+        err instanceof Error ? err.message : t('coa.saveAccountFailed', 'Could not save the account.'),
+      )
     } finally {
       setSaving(false)
     }
@@ -219,8 +223,14 @@ export default function AccountForm({
     <Drawer
       isOpen={isOpen}
       onClose={onClose}
-      title={account ? `Edit ${account.code ?? ''} · ${account.name}` : 'New account'}
-      subtitle={account ? undefined : 'The company is fixed by your active scope.'}
+      title={
+        account
+          ? t('coa.editAccountTitle', 'Edit {code} · {name}')
+              .replace('{code}', account.code ?? '')
+              .replace('{name}', account.name)
+          : t('coa.newAccount', 'New account')
+      }
+      subtitle={account ? undefined : t('coa.companyFixedHint', 'The company is fixed by your active scope.')}
     >
       <div className="space-y-4">
         {serverError && (
@@ -234,9 +244,9 @@ export default function AccountForm({
 
         <section className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Code</span>
+            <span className="mb-1 block font-medium text-slate-700">{t('coa.fieldCode', 'Code')}</span>
             <input
-              aria-label="Code"
+              aria-label={t('coa.fieldCode', 'Code')}
               value={draft.code}
               disabled={locked.has('code')}
               onChange={(e) => set({ code: e.target.value })}
@@ -249,9 +259,9 @@ export default function AccountForm({
             )}
           </label>
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Name</span>
+            <span className="mb-1 block font-medium text-slate-700">{t('coa.fieldName', 'Name')}</span>
             <input
-              aria-label="Name"
+              aria-label={t('coa.fieldName', 'Name')}
               value={draft.name}
               onChange={(e) => set({ name: e.target.value })}
               className={field}
@@ -260,9 +270,11 @@ export default function AccountForm({
         </section>
 
         <label className="block text-sm">
-          <span className="mb-1 block font-medium text-slate-700">Description</span>
+          <span className="mb-1 block font-medium text-slate-700">
+            {t('coa.fieldDescription', 'Description')}
+          </span>
           <textarea
-            aria-label="Description"
+            aria-label={t('coa.fieldDescription', 'Description')}
             value={draft.description}
             onChange={(e) => set({ description: e.target.value })}
             rows={2}
@@ -280,15 +292,17 @@ export default function AccountForm({
 
         <section className="grid gap-3 sm:grid-cols-2">
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Parent account</span>
+            <span className="mb-1 block font-medium text-slate-700">
+              {t('coa.fieldParentAccount', 'Parent account')}
+            </span>
             <select
-              aria-label="Parent account"
+              aria-label={t('coa.fieldParentAccount', 'Parent account')}
               value={draft.parent}
               disabled={locked.has('parent')}
               onChange={(e) => set({ parent: e.target.value })}
               className={field}
             >
-              <option value="">— none (top level) —</option>
+              <option value="">{t('coa.noneTopLevel', '— none (top level) —')}</option>
               {parentOptions.map((option) => (
                 <option key={option.id} value={String(option.id)}>
                   {option.code ? `${option.code} · ` : ''}
@@ -299,15 +313,15 @@ export default function AccountForm({
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Heading</span>
+            <span className="mb-1 block font-medium text-slate-700">{t('coa.fieldHeading', 'Heading')}</span>
             <select
-              aria-label="Heading"
+              aria-label={t('coa.fieldHeading', 'Heading')}
               value={draft.group}
               disabled={locked.has('group')}
               onChange={(e) => set({ group: e.target.value })}
               className={field}
             >
-              <option value="">— ungrouped —</option>
+              <option value="">{t('coa.ungrouped', '— ungrouped —')}</option>
               {groupOptions.map(({ group, depth, path }) => (
                 <option key={group.id} value={String(group.id)}>
                   {'　'.repeat(depth)}
@@ -318,32 +332,36 @@ export default function AccountForm({
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Closing role</span>
+            <span className="mb-1 block font-medium text-slate-700">
+              {t('coa.fieldClosingRole', 'Closing role')}
+            </span>
             <select
-              aria-label="Closing role"
+              aria-label={t('coa.fieldClosingRole', 'Closing role')}
               value={draft.closingRole}
               onChange={(e) => set({ closingRole: e.target.value })}
               className={field}
             >
-              <option value="none">None</option>
-              <option value="retained_earnings">Retained earnings</option>
-              <option value="accumulated_fund">Accumulated fund</option>
+              <option value="none">{t('coa.closingNone', 'None')}</option>
+              <option value="retained_earnings">{t('coa.closingRetained', 'Retained earnings')}</option>
+              <option value="accumulated_fund">{t('coa.closingAccumulated', 'Accumulated fund')}</option>
             </select>
-            <span className="mt-1 block text-[11px] text-slate-500">Used by year-end closing.</span>
+            <span className="mt-1 block text-[11px] text-slate-500">
+              {t('coa.closingRoleHint', 'Used by year-end closing.')}
+            </span>
           </label>
 
           <label className="block text-sm">
-            <span className="mb-1 block font-medium text-slate-700">Status</span>
+            <span className="mb-1 block font-medium text-slate-700">{t('coa.fieldStatus', 'Status')}</span>
             <select
-              aria-label="Status"
+              aria-label={t('coa.fieldStatus', 'Status')}
               value={draft.status}
               onChange={(e) => set({ status: e.target.value })}
               className={field}
             >
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-              <option value="blocked">Blocked</option>
-              <option value="archived">Archived</option>
+              <option value="active">{t('coa.statusActive', 'Active')}</option>
+              <option value="inactive">{t('coa.statusInactive', 'Inactive')}</option>
+              <option value="blocked">{t('coa.statusBlocked', 'Blocked')}</option>
+              <option value="archived">{t('coa.statusArchived', 'Archived')}</option>
             </select>
           </label>
         </section>
@@ -357,13 +375,15 @@ export default function AccountForm({
               onChange={(e) => set({ postingAllowed: e.target.checked })}
             />
             <span>
-              Posting allowed{' '}
-              <span className="text-[11px] text-slate-500">(used by mapping validation)</span>
+              {t('coa.postingAllowedLabel', 'Posting allowed')}{' '}
+              <span className="text-[11px] text-slate-500">
+                {t('coa.postingAllowedHint', '(used by mapping validation)')}
+              </span>
             </span>
           </label>
           {[
-            ['controlAccount', 'Control (subledger) account'],
-            ['reconciliationRequired', 'Reconciliation required'],
+            ['controlAccount', t('coa.controlAccount', 'Control (subledger) account')],
+            ['reconciliationRequired', t('coa.reconciliationRequired', 'Reconciliation required')],
           ].map(([key, label]) => (
             <label key={key} className="flex items-center gap-2">
               <input
@@ -375,7 +395,9 @@ export default function AccountForm({
             </label>
           ))}
           <details className="mt-1">
-            <summary className="cursor-pointer text-xs text-slate-500">Advanced</summary>
+            <summary className="cursor-pointer text-xs text-slate-500">
+              {t('coa.advanced', 'Advanced')}
+            </summary>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               <label className="flex items-center gap-2">
                 <input
@@ -383,21 +405,23 @@ export default function AccountForm({
                   checked={draft.allowManualPosting}
                   onChange={(e) => set({ allowManualPosting: e.target.checked })}
                 />
-                <span>Allow manual postings</span>
+                <span>{t('coa.allowManualPostings', 'Allow manual postings')}</span>
               </label>
               <label className="block text-xs">
-                <span className="mb-1 block text-slate-500">Currency</span>
+                <span className="mb-1 block text-slate-500">{t('coa.fieldCurrency', 'Currency')}</span>
                 <input
-                  aria-label="Currency"
+                  aria-label={t('coa.fieldCurrency', 'Currency')}
                   value={draft.currencyCode}
                   onChange={(e) => set({ currencyCode: e.target.value })}
                   className={field}
                 />
               </label>
               <label className="block text-xs sm:col-span-2">
-                <span className="mb-1 block text-slate-500">Effective from</span>
+                <span className="mb-1 block text-slate-500">
+                  {t('coa.fieldEffectiveFrom', 'Effective from')}
+                </span>
                 <input
-                  aria-label="Effective from"
+                  aria-label={t('coa.fieldEffectiveFrom', 'Effective from')}
                   type="date"
                   value={draft.effectiveFrom}
                   onChange={(e) => set({ effectiveFrom: e.target.value })}
@@ -415,7 +439,12 @@ export default function AccountForm({
               onClick={() => setWarningsOpen((open) => !open)}
               className="font-medium"
             >
-              {warnings.length} warning{warnings.length === 1 ? '' : 's'} — review before saving
+              {warnings.length === 1
+                ? t('coa.warningsOne', '1 warning — review before saving')
+                : t('coa.warningsMany', '{n} warnings — review before saving').replace(
+                    '{n}',
+                    String(warnings.length),
+                  )}
             </button>
             {warningsOpen && (
               <ul className="mt-1 list-disc pl-4">
@@ -441,7 +470,7 @@ export default function AccountForm({
             onClick={onClose}
             className="rounded border border-slate-300 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
           >
-            Cancel
+            {t('common.cancel', 'Cancel')}
           </button>
           <button
             type="button"
@@ -449,7 +478,7 @@ export default function AccountForm({
             disabled={saving || (touched && blocked)}
             className="rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            {saving ? 'Saving…' : 'Save account'}
+            {saving ? t('common.saving', 'Saving…') : t('coa.saveAccount', 'Save account')}
           </button>
         </div>
       </div>

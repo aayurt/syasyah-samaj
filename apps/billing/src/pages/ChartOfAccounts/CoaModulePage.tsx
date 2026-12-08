@@ -6,6 +6,7 @@ import PageGuide from '../../components/PageGuide'
 import AccountScopeBadge from '../../features/accounting/coa/components/AccountScopeBadge'
 import { useCapabilities } from '../../features/accounting/coa/lib/useCapabilities'
 import { useTenant } from '../../lib/tenant'
+import { useT } from '../../lib/i18n'
 import AccountsTab from './tabs/AccountsTab'
 import PlaceholderTab from './tabs/PlaceholderTab'
 
@@ -40,6 +41,7 @@ const PLACEHOLDER_COPY: Record<
  * `coa.unifiedUi` runtime flag is on (default off).
  */
 export default function CoaModulePage({ tab }: { tab: CoaTab }) {
+  const t = useT()
   const { tenantId, tenants } = useTenant()
   const caps = useCapabilities()
   const tenant = useMemo(
@@ -67,7 +69,7 @@ export default function CoaModulePage({ tab }: { tab: CoaTab }) {
             <FolderTree size={18} />
           </span>
           <div>
-            <h1 className="text-lg font-semibold text-slate-800">Chart of Accounts</h1>
+            <h1 className="text-lg font-semibold text-slate-800">{t('coa.moduleTitle', 'Chart of Accounts')}</h1>
             <p className="text-xs text-slate-500">
               Accounts, headings, templates and consolidation mappings in one place.
             </p>
@@ -79,16 +81,16 @@ export default function CoaModulePage({ tab }: { tab: CoaTab }) {
 
       <PageGuide
         storageKey="coa-unified-page"
-        title="Chart of Accounts Guide"
-        description="One module manages the chart: accounts for the active company, headings that group them, templates owned by parent companies, and the mappings that consolidate branches into the parent."
+        title={t('coa.guideTitle', 'Chart of Accounts Guide')}
+        description={t('coa.moduleGuideDesc', 'One module manages the chart: accounts for the active company, headings that group them, templates owned by parent companies, and the mappings that consolidate branches into the parent.')}
         tips={[
-          'Scope is fixed by the company switcher — branch users only ever see and edit their own company.',
-          'Locked fields mean the account already has postings; create a new account instead of reclassifying it.',
-          'Headings and templates are shared structure. Ask an administrator if you need a new shared heading.',
+          t('coa.moduleGuideTip1', 'Scope is fixed by the company switcher — branch users only ever see and edit their own company.'),
+          t('coa.moduleGuideTip2', 'Locked fields mean the account already has postings; create a new account instead of reclassifying it.'),
+          t('coa.moduleGuideTip3', 'Headings and templates are shared structure. Ask an administrator if you need a new shared heading.'),
         ]}
       />
 
-      <nav className="flex gap-1 border-b border-slate-200" aria-label="Chart of Accounts sections">
+      <nav className="flex gap-1 border-b border-slate-200" aria-label={t('coa.sectionsAria', 'Chart of Accounts sections')}>
         {visibleTabs.map(({ key, label, to }) => (
           <NavLink
             key={key}
@@ -110,8 +112,8 @@ export default function CoaModulePage({ tab }: { tab: CoaTab }) {
       {tab === 'accounts' && <AccountsTab />}
       {tab === 'groups' && (
         <PlaceholderTab
-          title="Account headings"
-          body="A single heading manager ships in the next rollout phase. Until then, headings are created from the Accounts page."
+          title={t('coa.headingsPaneTitle', 'Account headings')}
+          body={t('coa.headingsPaneBody', 'A single heading manager ships in the next rollout phase. Until then, headings are created from the Accounts page.')}
         />
       )}
       {tab === 'templates' && <PlaceholderTab {...PLACEHOLDER_COPY.templates} />}

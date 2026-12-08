@@ -229,13 +229,13 @@ export default function AccountClassificationForm({
   return (
     <section className="rounded-lg border border-slate-200 bg-slate-50 p-4 space-y-4">
       <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-        1. Account Classification
+        {trans('accounts.stepClassification', '1. Account Classification')}
       </h4>
 
       {/* Account Class — full row */}
       <div className="grid grid-cols-1 gap-3 mb-2">
         <label className="text-sm text-slate-700">
-          Account Class *
+          {trans('accounts.accountClass', 'Account Class *')}
           <select
             value={formClass}
             onChange={(e) => onClassChange(e.target.value as AccountType)}
@@ -254,7 +254,7 @@ export default function AccountClassificationForm({
       {/* Account Category — full row with popover */}
       <div className="grid grid-cols-1 gap-3 mb-2 relative">
         <label className="text-sm text-slate-700">
-          Account Category *
+          {trans('accounts.accountCategory', 'Account Category *')}
           <div className="relative">
             <select
               value={formCategory}
@@ -262,10 +262,11 @@ export default function AccountClassificationForm({
               disabled={disabled || !formClass}
               className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500 pr-10"
             >
-              <option value="">— select category —</option>
+              <option value="">{trans('accounts.selectCategory', '— select category —')}</option>
               {accountCategories.length === 0 ? (
                 <option value="__no-categories__" disabled>
-                  No {typeLabel.toLowerCase()} categories yet
+                  {trans('accounts.noCategoriesYet', 'No')} {typeLabel.toLowerCase()}{' '}
+                  {trans('accounts.categoriesYet', 'categories yet')}
                 </option>
               ) : (
                 accountCategories.map((cat) => (
@@ -282,7 +283,7 @@ export default function AccountClassificationForm({
                   onClick={() => setShowAddCategory?.(true)}
                   className="absolute right-2 top-8 px-2 py-1.5 rounded-md bg-crimson-600 text-white text-xs font-semibold hover:bg-crimson-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  + Add
+                  {trans('accounts.addShort', '+ Add')}
                 </button>
                 {showAddCategory && (
                   <div
@@ -294,7 +295,7 @@ export default function AccountClassificationForm({
                       value={newCategoryName || ''}
                       onChange={(e) => setNewCategoryName?.(e.target.value)}
                       onKeyDown={handleCategoryKeyDown}
-                      placeholder="New category name"
+                      placeholder={trans('accounts.newCategoryName', 'New category name')}
                       autoFocus
                       className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-slate-500"
                     />
@@ -304,7 +305,7 @@ export default function AccountClassificationForm({
                         onClick={() => setShowAddCategory?.(false)}
                         className="px-2 py-1 rounded text-xs text-slate-600 hover:bg-slate-100"
                       >
-                        Cancel
+                        {trans('common.cancel', 'Cancel')}
                       </button>
                       <button
                         type="button"
@@ -312,7 +313,7 @@ export default function AccountClassificationForm({
                         disabled={!newCategoryName?.trim()}
                         className="px-2 py-1 rounded bg-crimson-600 text-white text-xs font-semibold hover:bg-crimson-700 disabled:opacity-50"
                       >
-                        Create
+                        {trans('accounts.createAction', 'Create')}
                       </button>
                     </div>
                   </div>
@@ -326,7 +327,7 @@ export default function AccountClassificationForm({
       {/* Account Group — full row with popover */}
       <div className="grid grid-cols-1 gap-3 mb-2 relative">
         <label className="text-sm text-slate-700">
-          Account Group
+          {trans('accounts.accountGroup', 'Account Group')}
           <div className="flex flex-col sm:flex-row items-end gap-2 relative">
             <select
               value={formGroup}
@@ -334,10 +335,10 @@ export default function AccountClassificationForm({
               disabled={disabled || !formCategory}
               className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500 pr-10"
             >
-              <option value="">— select category first —</option>
+              <option value="">{trans('accounts.selectCategoryFirst', '— select category first —')}</option>
               {accountGroups.length === 0 ? (
                 <option value="__no-groups__" disabled>
-                  No accounts under this category
+                  {trans('accounts.noAccountsUnderCategory', 'No accounts under this category')}
                 </option>
               ) : (
                 accountGroups.map((grp) => (
@@ -354,7 +355,7 @@ export default function AccountClassificationForm({
                   onClick={() => setShowAddGroup?.(true)}
                   className="px-3 py-2 rounded-md bg-crimson-600 text-white text-xs font-semibold hover:bg-crimson-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  + Add Group
+                  {trans('accounts.addGroupShort', '+ Add Group')}
                 </button>
                 {showAddGroup && (
                   <div
@@ -366,7 +367,7 @@ export default function AccountClassificationForm({
                       value={newGroupName || ''}
                       onChange={(e) => setNewGroupName?.(e.target.value)}
                       onKeyDown={handleGroupKeyDown}
-                      placeholder="New group name"
+                      placeholder={trans('accounts.newGroupName', 'New group name')}
                       autoFocus
                       className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-slate-500"
                     />
@@ -376,7 +377,7 @@ export default function AccountClassificationForm({
                         onClick={() => setShowAddGroup?.(false)}
                         className="px-2 py-1 rounded text-xs text-slate-600 hover:bg-slate-100"
                       >
-                        Cancel
+                        {trans('common.cancel', 'Cancel')}
                       </button>
                       <button
                         type="button"
@@ -384,7 +385,7 @@ export default function AccountClassificationForm({
                         disabled={!newGroupName?.trim()}
                         className="px-2 py-1 rounded bg-crimson-600 text-white text-xs font-semibold hover:bg-crimson-700 disabled:opacity-50"
                       >
-                        Create
+                        {trans('accounts.createAction', 'Create')}
                       </button>
                     </div>
                   </div>
@@ -398,7 +399,7 @@ export default function AccountClassificationForm({
       {/* Account Subgroup — full row with popover */}
       <div className="grid grid-cols-1 gap-3 relative">
         <label className="text-sm text-slate-700">
-          Account Subgroup
+          {trans('accounts.accountSubgroup', 'Account Subgroup')}
           <div className="flex flex-col sm:flex-row items-end gap-2 relative">
             <select
               value={formSubgroup}
@@ -406,10 +407,10 @@ export default function AccountClassificationForm({
               disabled={disabled || !formGroup}
               className="w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-500 pr-10"
             >
-              <option value="">— select group first —</option>
+              <option value="">{trans('accounts.selectGroupFirst', '— select group first —')}</option>
               {accountSubgroups.length === 0 ? (
                 <option value="__no-subgroups__" disabled>
-                  No child accounts under this group
+                  {trans('accounts.noChildAccounts', 'No child accounts under this group')}
                 </option>
               ) : (
                 accountSubgroups.map((sub) => (
@@ -426,7 +427,7 @@ export default function AccountClassificationForm({
                   onClick={() => setShowAddSubgroup?.(true)}
                   className="px-3 py-2 rounded-md bg-crimson-600 text-white text-xs font-semibold hover:bg-crimson-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  + Add Subgroup
+                  {trans('accounts.addSubgroupShort', '+ Add Subgroup')}
                 </button>
                 {showAddSubgroup && (
                   <div
@@ -438,7 +439,7 @@ export default function AccountClassificationForm({
                       value={newSubgroupName || ''}
                       onChange={(e) => setNewSubgroupName?.(e.target.value)}
                       onKeyDown={handleSubgroupKeyDown}
-                      placeholder="New subgroup name"
+                      placeholder={trans('accounts.newSubgroupName', 'New subgroup name')}
                       autoFocus
                       className="w-full rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-slate-500"
                     />
@@ -448,7 +449,7 @@ export default function AccountClassificationForm({
                         onClick={() => setShowAddSubgroup?.(false)}
                         className="px-2 py-1 rounded text-xs text-slate-600 hover:bg-slate-100"
                       >
-                        Cancel
+                        {trans('common.cancel', 'Cancel')}
                       </button>
                       <button
                         type="button"
@@ -456,7 +457,7 @@ export default function AccountClassificationForm({
                         disabled={!newSubgroupName?.trim()}
                         className="px-2 py-1 rounded bg-crimson-600 text-white text-xs font-semibold hover:bg-crimson-700 disabled:opacity-50"
                       >
-                        Create
+                        {trans('accounts.createAction', 'Create')}
                       </button>
                     </div>
                   </div>

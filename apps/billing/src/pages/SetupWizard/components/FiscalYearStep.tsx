@@ -13,6 +13,7 @@ import {
 import { adToBsString, bsToAdString } from '../../../lib/nepaliDate'
 import { findOverlappingFiscalYear } from '../../../lib/fiscalYear'
 import type { FiscalYear } from '../../../lib/types'
+import { useT } from '../../../lib/i18n'
 
 interface FiscalYearStepProps {
   isSubCompany: boolean
@@ -26,12 +27,12 @@ interface FiscalYearStepProps {
   fyBs: { start: string; end: string }
   setFyBs: React.Dispatch<React.SetStateAction<{ start: string; end: string }>>
   activeFiscalYearId?: string | number
-  onCreateYear: () => Promise<void>
-  onSetActiveYear: (id: string) => Promise<void>
-  onOpenYear: (id: string) => Promise<void>
-  onCloseYear: (id: string) => Promise<void>
-  onSaveYear: (id: string, draft: any) => Promise<void>
-  onDeleteYear: (id: string) => Promise<void>
+  onCreateYear(): Promise<void>
+  onSetActiveYear(id: string): Promise<void>
+  onOpenYear(id: string): Promise<void>
+  onCloseYear(id: string): Promise<void>
+  onSaveYear(id: string, draft: any): Promise<void>
+  onDeleteYear(id: string): Promise<void>
   busy: string
   isViewer?: boolean
 }
@@ -57,6 +58,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
   busy,
   isViewer = false,
 }) => {
+  const t = useT()
   const [fyEditRow, setFyEditRow] = useState<string | null>(null)
   const [fyRowDraft, setFyRowDraft] = useState<{
     label: string
@@ -96,7 +98,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-slate-100">
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-800">Add Fiscal Period</h3>
+              <h3 className="text-sm font-bold text-slate-800">{t('setup.addFiscalPeriod', 'Add Fiscal Period')}</h3>
               {isViewer && (
                 <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                   View-Only
@@ -140,7 +142,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
 
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label className="text-xs font-medium text-slate-600">Start Date</label>
+            <label className="text-xs font-medium text-slate-600">{t('setup.startDate', 'Start Date')}</label>
             {fyCal === 'AD' ? (
               <input
                 type="date"
@@ -160,17 +162,17 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                   const ad = bsToAdString(v)
                   if (ad) setFy({ ...fy, startDate: ad })
                 }}
-                placeholder="YYYY-MM-DD"
+                placeholder={t('setup.dateFormatHint', 'YYYY-MM-DD')}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-sm outline-none focus:border-crimson-500 disabled:bg-slate-50 disabled:text-slate-500"
               />
             )}
             {fyCal === 'BS' && fyBs.start && !bsToAdString(fyBs.start) && (
-              <p className="mt-1 text-xs text-red-600">Invalid BS date</p>
+              <p className="mt-1 text-xs text-red-600">{t('setup.invalidBsDate', 'Invalid BS date')}</p>
             )}
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-600">End Date</label>
+            <label className="text-xs font-medium text-slate-600">{t('setup.endDate', 'End Date')}</label>
             {fyCal === 'AD' ? (
               <input
                 type="date"
@@ -190,17 +192,17 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                   const ad = bsToAdString(v)
                   if (ad) setFy({ ...fy, endDate: ad })
                 }}
-                placeholder="YYYY-MM-DD"
+                placeholder={t('setup.dateFormatHint', 'YYYY-MM-DD')}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 font-mono text-sm outline-none focus:border-crimson-500 disabled:bg-slate-50 disabled:text-slate-500"
               />
             )}
             {fyCal === 'BS' && fyBs.end && !bsToAdString(fyBs.end) && (
-              <p className="mt-1 text-xs text-red-600">Invalid BS date</p>
+              <p className="mt-1 text-xs text-red-600">{t('setup.invalidBsDate', 'Invalid BS date')}</p>
             )}
           </div>
 
           <div>
-            <label className="text-xs font-medium text-slate-600">Label (optional)</label>
+            <label className="text-xs font-medium text-slate-600">{t('setup.labelOptional', 'Label (optional)')}</label>
             <input
               value={fy.label}
               disabled={isViewer}
@@ -235,7 +237,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
             disabled={isViewer || busy === 'fiscalYear' || !fy.startDate || !fy.endDate || Boolean(overlap) || isDateOrderInvalid}
             className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson-700 disabled:opacity-60 transition shadow-2xs"
           >
-            <Plus size={14} /> <span>Add Year</span>
+            <Plus size={14} /> <span>{t('setup.addYear', 'Add Year')}</span>
           </button>
         </div>
       </div>
@@ -243,7 +245,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
       <div className="mt-6">
         <div className="mb-3 flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold text-slate-800">Fiscal Years</p>
+            <p className="text-sm font-semibold text-slate-800">{t('setup.fiscalYearsHeading', 'Fiscal Years')}</p>
             <p className="text-xs text-slate-400">
               Set working year · Close/reopen · Edit inline · Delete
             </p>
@@ -271,12 +273,12 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                      <th className="px-3 py-2.5">Working</th>
-                      <th className="px-3 py-2.5">Label</th>
-                      <th className="px-3 py-2.5">Start</th>
-                      <th className="px-3 py-2.5">End</th>
-                      <th className="px-3 py-2.5">Status</th>
-                      <th className="px-3 py-2.5 text-right">Actions</th>
+                      <th className="px-3 py-2.5">{t('setup.workingColumn', 'Working')}</th>
+                      <th className="px-3 py-2.5">{t('setup.labelColumn', 'Label')}</th>
+                      <th className="px-3 py-2.5">{t('setup.startColumn', 'Start')}</th>
+                      <th className="px-3 py-2.5">{t('setup.endColumn', 'End')}</th>
+                      <th className="px-3 py-2.5">{t('setup.statusColumn', 'Status')}</th>
+                      <th className="px-3 py-2.5 text-right">{t('common.actions', 'Actions')}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -298,7 +300,13 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                             type="button"
                             disabled={isViewer}
                             onClick={() => onSetActiveYear(String(y.id))}
-                            title={isActive ? 'Active working year' : isViewer ? 'View-only mode' : 'Set as active working year'}
+                            title={
+                              isActive
+                                ? t('setup.activeWorkingYear', 'Active working year')
+                                : isViewer
+                                  ? t('setup.viewOnlyMode', 'View-only mode')
+                                  : t('setup.setActiveWorkingYear', 'Set as active working year')
+                            }
                             className={`flex size-5 items-center justify-center rounded-full border transition ${
                               isActive
                                 ? 'border-crimson-600 bg-crimson-600 text-white'
@@ -370,21 +378,21 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                               setFyRowDraft({ ...fyRowDraft, status: e.target.value })
                             }
                           >
-                            <option value="active">Active (Working)</option>
-                            <option value="open">Open</option>
-                            <option value="closed">Closed</option>
+                            <option value="active">{t('setup.statusActiveWorking', 'Active (Working)')}</option>
+                            <option value="open">{t('setup.statusOpen', 'Open')}</option>
+                            <option value="closed">{t('setup.statusClosed', 'Closed')}</option>
                           </select>
                         ) : isActive ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.2 text-[10px] font-bold text-emerald-700">
-                            <Unlock size={10} /> Active
+                            <Unlock size={10} /> {t('common.active', 'Active')}
                           </span>
                         ) : isOpen ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-sky-100 px-2 py-0.2 text-[10px] font-medium text-sky-700">
-                            <Unlock size={10} /> Open
+                            <Unlock size={10} /> {t('setup.statusOpen', 'Open')}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.2 text-[10px] font-medium text-slate-600">
-                            <Lock size={10} /> Closed
+                            <Lock size={10} /> {t('setup.statusClosed', 'Closed')}
                           </span>
                         )}
                       </td>
@@ -398,7 +406,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                                 await onSaveYear(String(y.id), fyRowDraft)
                                 setFyEditRow(null)
                               }}
-                              title="Save"
+                              title={t('setup.save', 'Save')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-crimson-600"
                             >
                               <Save size={13} />
@@ -406,7 +414,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                             <button
                               type="button"
                               onClick={() => setFyEditRow(null)}
-                              title="Cancel"
+                              title={t('setup.cancel', 'Cancel')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             >
                               <X size={13} />
@@ -414,7 +422,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                           </div>
                         ) : isViewer ? (
                           <div className="flex items-center justify-end">
-                            <span className="text-xs text-slate-400 italic">View only</span>
+                            <span className="text-xs text-slate-400 italic">{t('setup.viewOnly', 'View only')}</span>
                           </div>
                         ) : (
                           <div className="flex items-center justify-end gap-1">
@@ -422,7 +430,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onOpenYear(String(y.id))}
-                                title="Reopen year (Set to Open)"
+                                title={t('setup.reopenYear', 'Reopen year (Set to Open)')}
                                 className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-sky-600"
                               >
                                 <Unlock size={13} />
@@ -431,7 +439,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                               <button
                                 type="button"
                                 onClick={() => onCloseYear(String(y.id))}
-                                title="Close year"
+                                title={t('setup.closeYear', 'Close year')}
                                 className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-amber-600"
                               >
                                 <Lock size={13} />
@@ -448,7 +456,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                                 })
                                 setFyEditRow(String(y.id))
                               }}
-                              title="Edit year"
+                              title={t('setup.editYear', 'Edit year')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             >
                               <Edit2 size={13} />
@@ -456,7 +464,7 @@ export const FiscalYearStep: React.FC<FiscalYearStepProps> = ({
                             <button
                               type="button"
                               onClick={() => onDeleteYear(String(y.id))}
-                              title="Delete year"
+                              title={t('setup.deleteYear', 'Delete year')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-red-600"
                             >
                               <Trash2 size={13} />

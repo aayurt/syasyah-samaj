@@ -8,6 +8,7 @@
 import { useState, useMemo, useCallback, Fragment } from 'react'
 import { Building2, MapPin, ChevronRight, ChevronDown, Check } from 'lucide-react'
 import type { Company } from '../types/company.types'
+import { useT } from '../../../lib/i18n'
 
 interface CompanyHierarchyProps {
   companies: Company[]
@@ -139,6 +140,7 @@ export function CompanyHierarchy({
   onNavigateToParent,
   className = '',
 }: CompanyHierarchyProps) {
+  const t = useT()
   // Build tree structure
   const roots = useMemo(() => 
     companies.filter(c => 
@@ -148,7 +150,7 @@ export function CompanyHierarchy({
   )
 
   return (
-    <div className={`${className}`} role="tree" aria-label="Company hierarchy">
+    <div className={`${className}`} role="tree" aria-label={t('company.hierarchyAria', 'Company hierarchy')}>
       <div className="space-y-1">
         {roots.map((root, index) => {
           const children = companies.filter(c => String(c.parentId) === String(root.id))
@@ -186,6 +188,7 @@ export function CompanyBreadcrumb({
   selectedId?: string | null
   onNavigate: (companyId: string) => void
 }) {
+  const t = useT()
   const selected = companies.find(c => c.id === selectedId)
   if (!selected) return null
 
@@ -200,7 +203,7 @@ export function CompanyBreadcrumb({
   }
 
   return (
-    <nav className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 mb-4" aria-label="Company hierarchy">
+    <nav className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400 mb-4" aria-label={t('company.hierarchyAria', 'Company hierarchy')}>
       <span className="flex items-center gap-1.5">
         {path.map((company, index) => (
           <Fragment key={company.id}>

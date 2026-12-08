@@ -26,6 +26,7 @@ import { useSyncState } from '../../../lib/offline'
 import { usePagination } from '../../../lib/usePagination'
 import { useSortSearch, type SortState } from '../../../lib/useSortSearch'
 import { useTenant } from '../../../lib/tenant'
+import { useT } from '../../../lib/i18n'
 import { Pagination } from '../../../components/ui/Pagination'
 
 type ViewMode = 'tree' | 'table'
@@ -69,6 +70,7 @@ const valueOf = (node: AccountNode, key: string): string | number | null => {
  * kill-switch flag is off.
  */
 export default function AccountsTab() {
+  const t = useT()
   const { tenantId } = useTenant()
   const caps = useCapabilities()
   const { taxonomy } = useAccountTaxonomy()
@@ -213,7 +215,7 @@ export default function AccountsTab() {
       if (!details.canDelete) {
         pushToast(
           'warning',
-          'Account cannot be deleted',
+          t('coa.cannotDeleteTitle', 'Account cannot be deleted'),
           details.deleteReasons[0] ?? 'The account is still referenced.',
         )
         return
@@ -245,7 +247,7 @@ export default function AccountsTab() {
       })
       pushToast(
         'success',
-        'Standard chart ready',
+        t('coa.standardChartReady', 'Standard chart ready'),
         `${result.createdGroups} headings and ${result.createdAccounts} accounts created, ${result.skippedGroups + result.skippedAccounts} already existed.`,
       )
       reload()
@@ -275,7 +277,7 @@ export default function AccountsTab() {
           <div
             className="inline-flex rounded border border-slate-300 bg-white"
             role="group"
-            aria-label="View mode"
+            aria-label={t('coa.viewModeAria', 'View mode')}
           >
             <button
               type="button"
@@ -305,7 +307,7 @@ export default function AccountsTab() {
             onClick={reload}
             disabled={directory.loading}
             className="rounded border border-slate-300 bg-white p-1.5 text-slate-600 hover:bg-slate-50 disabled:opacity-50"
-            aria-label="Refresh accounts"
+            aria-label={t('coa.refreshAccountsAria', 'Refresh accounts')}
           >
             <RefreshCw size={14} />
           </button>
@@ -338,7 +340,7 @@ export default function AccountsTab() {
         <p className="px-4 py-8 text-sm text-slate-500">Loading accounts…</p>
       ) : empty ? (
         <div className="rounded-lg border border-slate-200 bg-white p-8 text-center">
-          <h2 className="text-sm font-semibold text-slate-700">This company has no accounts yet</h2>
+          <h2 className="text-sm font-semibold text-slate-700">{t('coa.noAccountsYet', 'This company has no accounts yet')}</h2>
           <p className="mx-auto mt-1 max-w-md text-sm text-slate-500">
             Start from the standard chart: headings and baseline accounts are created once and are
             safe to run again (existing records are skipped).

@@ -53,6 +53,14 @@ import SearchBox from '../components/SearchBox'
  */
 
 const TYPES: AccountType[] = ['asset', 'liability', 'equity']
+const TYPE_I18N_KEYS: Record<AccountType, string> = {
+  asset: 'trialBalance.typeAssets',
+  liability: 'trialBalance.typeLiabilities',
+  equity: 'trialBalance.typeEquity',
+  income: 'trialBalance.typeIncome',
+  expense: 'trialBalance.typeExpenses',
+}
+
 const TYPE_LABELS: Record<AccountType, string> = {
   asset: 'Assets',
   liability: 'Liabilities',
@@ -509,14 +517,24 @@ export default function SetupOpeningBalances() {
       const existingCredit = Number(credits[targetId] || 0)
       const newCredit = (existingCredit + balanceDiff).toFixed(2)
       setAmount(targetId, 'credit', newCredit)
-      pushToast('info', `Auto-balanced Rs. ${fmt(balanceDiff)} to ${balancingEquityAccount.name}`)
+      pushToast(
+        'info',
+        t('openingBalances.autoBalanced', 'Auto-balanced Rs. {amount} to {account}')
+          .replace('{amount}', fmt(balanceDiff))
+          .replace('{account}', balancingEquityAccount.name),
+      )
     } else {
       // Credits exceed debits: add difference to debit side of equity account
       const diff = Math.abs(balanceDiff)
       const existingDebit = Number(debits[targetId] || 0)
       const newDebit = (existingDebit + diff).toFixed(2)
       setAmount(targetId, 'debit', newDebit)
-      pushToast('info', `Auto-balanced Rs. ${fmt(diff)} to ${balancingEquityAccount.name}`)
+      pushToast(
+        'info',
+        t('openingBalances.autoBalanced', 'Auto-balanced Rs. {amount} to {account}')
+          .replace('{amount}', fmt(diff))
+          .replace('{account}', balancingEquityAccount.name),
+      )
     }
   }
 
@@ -543,13 +561,16 @@ export default function SetupOpeningBalances() {
       return
     }
     if (!tenantId) {
-      pushToast('error', 'Select a company before saving opening balances.')
+      pushToast(
+        'error',
+        t('openingBalances.selectCompanyFirst', 'Select a company before saving opening balances.'),
+      )
       return
     }
     if (hasPostedRows) {
       pushToast(
         'error',
-        'A posted opening-balance batch already exists for this fiscal year. Use the reversal workflow instead.',
+        t('openingBalances.postedBatchExists', 'A posted opening-balance batch already exists for this fiscal year. Use the reversal workflow instead.'),
       )
       return
     }
@@ -557,7 +578,13 @@ export default function SetupOpeningBalances() {
     if (!localBalanced) {
       pushToast(
         'error',
-        `Trial balance not balanced: debits ${fmt(totalDebit)} ≠ credits ${fmt(totalCredit)} (diff ${fmt(Math.abs(balanceDiff))})`,
+        t(
+          'openingBalances.notBalancedToast',
+          'Trial balance not balanced: debits {debits} ≠ credits {credits} (diff {diff})',
+        )
+          .replace('{debits}', fmt(totalDebit))
+          .replace('{credits}', fmt(totalCredit))
+          .replace('{diff}', fmt(Math.abs(balanceDiff))),
       )
       return
     }
@@ -570,7 +597,10 @@ export default function SetupOpeningBalances() {
       if (!exists) {
         pushToast(
           'error',
-          `Account heading (ID: ${accountId}) was not found in Chart of Accounts. Please create the account heading before importing opening balances. The operation has been cancelled.`,
+          t(
+            'openingBalances.accountMissingToast',
+            'Account heading (ID: {id}) was not found in Chart of Accounts. Please create the account heading before importing opening balances. The operation has been cancelled.',
+          ).replace('{id}', String(accountId)),
         )
         return
       }
@@ -632,7 +662,12 @@ export default function SetupOpeningBalances() {
       pushToast('success', t('openingBalances.savedToast', 'Opening balances saved'))
       await refreshAll()
     } catch (err) {
-      pushToast('error', err instanceof Error ? err.message : 'Failed to save opening balances')
+      pushToast(
+        'error',
+        err instanceof Error
+          ? err.message
+          : t('openingBalances.saveFailed', 'Failed to save opening balances'),
+      )
     } finally {
       setSaving(false)
     }
@@ -643,7 +678,10 @@ export default function SetupOpeningBalances() {
     reason?: string,
   ) => {
     if (!selectedYearId || !tenantId) {
-      pushToast('error', 'Select a company and fiscal year first.')
+      pushToast(
+        'error',
+        t('openingBalances.selectCompanyAndYear', 'Select a company and fiscal year first.'),
+      )
       return
     }
     if (!online) {
@@ -669,17 +707,22 @@ export default function SetupOpeningBalances() {
       if (res?.journalId != null) setLastJournalId(res.journalId)
       const fallback =
         action === 'approve'
-          ? 'Opening balances approved'
+          ? t('openingBalances.approvedToast', 'Opening balances approved')
           : action === 'post'
-            ? 'Opening balances posted'
-            : 'Opening balances reversed'
+            ? t('openingBalances.postedToast', 'Opening balances posted')
+            : t('openingBalances.reversedToast', 'Opening balances reversed')
       pushToast('success', res?.message || fallback)
       setReverseReason('')
       await refreshAll()
     } catch (err) {
       pushToast(
         'error',
-        err instanceof Error ? err.message : `Failed to ${action} opening balances`,
+        err instanceof Error
+          ? err.message
+          : t('openingBalances.actionFailed', 'Failed to {action} opening balances').replace(
+              '{action}',
+              action,
+            ),
       )
     } finally {
       setActionBusy(null)
@@ -701,9 +744,11 @@ export default function SetupOpeningBalances() {
           {t('openingBalances.title', 'Opening Balances')}
         </h1>
         <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-6 text-amber-900">
-          <p className="font-medium">Chart of Accounts must be configured before proceeding.</p>
+          <p className="font-medium">
+            {t('openingBalances.coaRequiredTitle', 'Chart of Accounts must be configured before proceeding.')}
+          </p>
           <p className="mt-2 text-sm text-amber-700">
-            Please configure account headings and subheadings before entering opening balances.
+            {t('openingBalances.coaRequiredBody', 'Please configure account headings and subheadings before entering opening balances.')}
           </p>
           <button
             type="button"
@@ -724,10 +769,7 @@ export default function SetupOpeningBalances() {
           {t('openingBalances.title', 'Opening Balances')}
         </h1>
         <p className="mt-4 text-sm text-slate-500">
-          {t(
-            'openingBalances.noData',
-            'Create a fiscal year in Settings before setting opening balances.',
-          )}
+          {t('openingBalances.noData', 'Create a fiscal year in Settings before setting opening balances.')}
         </p>
       </div>
     )
@@ -771,7 +813,7 @@ export default function SetupOpeningBalances() {
             <dd className="font-mono text-slate-700">{fmt(gl)}</dd>
           </div>
           <div>
-            <dt className="text-slate-400">Parties</dt>
+            <dt className="text-slate-400">{t('openingBalances.partiesLabel', 'Parties')}</dt>
             <dd className="font-mono text-slate-700">{fmt(parties)}</dd>
           </div>
           <div>
@@ -808,8 +850,8 @@ export default function SetupOpeningBalances() {
       </div>
 
       <p className="mt-1 text-sm text-slate-500">
-        Company-level opening balance for each account at the start of the selected fiscal year.
-        For per-party opening balances, edit the party in <span className="font-medium">Parties</span>.
+        {t('openingBalances.pageIntro', 'Company-level opening balance for each account at the start of the selected fiscal year. For per-party opening balances, edit the party in')}{' '}
+        <span className="font-medium">{t('parties.title', 'Parties')}</span>.
       </p>
 
       <div className="mt-3">
@@ -888,11 +930,11 @@ export default function SetupOpeningBalances() {
 
         <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
           <div className="rounded-lg bg-slate-50 px-3 py-2">
-            <div className="text-slate-400">Debits</div>
+            <div className="text-slate-400">{t('openingBalances.debitsLabel', 'Debits')}</div>
             <div className="font-mono font-medium text-slate-800">{fmt(totalDebit)}</div>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2">
-            <div className="text-slate-400">Credits</div>
+            <div className="text-slate-400">{t('openingBalances.creditsLabel', 'Credits')}</div>
             <div className="font-mono font-medium text-slate-800">{fmt(totalCredit)}</div>
           </div>
           <div className="rounded-lg bg-slate-50 px-3 py-2">
@@ -969,18 +1011,24 @@ export default function SetupOpeningBalances() {
 
       <div className="mt-4 flex items-center justify-between gap-3">
         <span className="text-xs text-slate-400">
-          {filterAccounts.length} account{filterAccounts.length === 1 ? '' : 's'} · {filledCount} with
-          opening balance
+          {t('openingBalances.accountsWithOpening', '{count} accounts · {filled} with opening balance')
+            .replace('{count}', String(filterAccounts.length))
+            .replace('{filled}', String(filledCount))}
         </span>
-        <SearchBox value={q} onChange={setQ} placeholder="Search by name, code, type…" />
+        <SearchBox
+          value={q}
+          onChange={setQ}
+          placeholder={t('openingBalances.searchPlaceholder', 'Search by name, code, type…')}
+        />
       </div>
 
       <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
-        {t(
-          'openingBalances.balanceSheetOnlyNote',
-          'Opening balances apply to asset, liability, and equity (balance sheet) accounts only. Income and expense accounts are not part of opening balances and are hidden here.',
-        )}
-        {hiddenWithValues > 0 && ` ${hiddenWithValues} hidden non-balance-sheet row(s) carry amounts.`}
+        {t('openingBalances.balanceSheetOnlyNote', 'Opening balances apply to asset, liability, and equity (balance sheet) accounts only. Income and expense accounts are not part of opening balances and are hidden here.')}
+        {hiddenWithValues > 0 &&
+          ` ${t(
+            'openingBalances.hiddenRowsNote',
+            '{count} hidden non-balance-sheet row(s) carry amounts.',
+          ).replace('{count}', String(hiddenWithValues))}`}
       </p>
 
       <div className="mt-2 space-y-4">
@@ -990,7 +1038,7 @@ export default function SetupOpeningBalances() {
           return (
             <div key={type} className="rounded-lg border border-slate-200 bg-white">
               <div className="border-b border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700">
-                {TYPE_LABELS[type]}
+                {t(TYPE_I18N_KEYS[type], TYPE_LABELS[type])}
                 <span className="ml-2 text-xs font-normal text-slate-400">{rows.length}</span>
               </div>
               <table className="w-full text-sm">
@@ -998,9 +1046,9 @@ export default function SetupOpeningBalances() {
                   <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
                     <th className="px-4 py-2">{t('items.code', 'Code')}</th>
                     <th className="px-4 py-2">{t('items.name', 'Name')}</th>
-                    <th className="px-4 py-2">Group</th>
-                    <th className="px-4 py-2 text-right">Debit</th>
-                    <th className="px-4 py-2 text-right">Credit</th>
+                    <th className="px-4 py-2">{t('openingBalances.colGroup', 'Group')}</th>
+                    <th className="px-4 py-2 text-right">{t('openingBalances.colDebit', 'Debit')}</th>
+                    <th className="px-4 py-2 text-right">{t('openingBalances.colCredit', 'Credit')}</th>
                     <th className="px-4 py-2 text-right">{t('openingBalances.net', 'Net')}</th>
                     <th className="px-4 py-2">{t('openingBalances.statusLabel', 'Status')}</th>
                   </tr>

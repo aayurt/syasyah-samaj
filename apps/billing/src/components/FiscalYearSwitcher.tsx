@@ -60,7 +60,7 @@ function FiscalYearSwitcher() {
         {isClosed && (
           <span
             className="pointer-events-none absolute -right-1 -top-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-amber-400 text-white"
-            title="Closed fiscal year — read-only"
+            title={t('fy.closedReadOnly', 'Closed fiscal year — read-only')}
           >
             <Lock size={8} />
           </span>

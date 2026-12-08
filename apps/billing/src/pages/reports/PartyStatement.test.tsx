@@ -19,8 +19,12 @@ vi.mock('../../lib/tenant', () => ({
   useTenantQuery: () => ({ tenant: '1' }),
 }))
 
+// NOTE: the returned translator must keep a stable identity. It is used in
+// useCallback dependency arrays, so a fresh function per render re-triggers the
+// data-loading effect and the test hangs on an infinite update loop.
+const stableT = (key: string, fallback?: string) => fallback ?? key
 vi.mock('../../lib/i18n', () => ({
-  useT: () => (key: string, fallback?: string) => fallback ?? key,
+  useT: () => stableT,
 }))
 
 vi.mock('../../lib/fiscalYear', () => ({

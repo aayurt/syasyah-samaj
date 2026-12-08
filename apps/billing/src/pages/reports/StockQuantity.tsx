@@ -93,9 +93,9 @@ export default function StockQuantity() {
 
       setRows(result)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load stock quantities')
+      setError(err instanceof Error ? err.message : t('reports.failedStockQuantities', 'Failed to load stock quantities'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -105,14 +105,14 @@ export default function StockQuantity() {
   const totalClosing = rows.reduce((s, r) => s + r.closing, 0)
   const totalValue = rows.reduce((s, r) => s + r.closing * r.purchasePrice, 0)
 
-  const csv = () => downloadCsv('stock-quantity.csv', ['Code', 'Name', 'Unit', 'Opening', 'Purchased', 'Sold', 'Closing', 'Reorder', 'Status', 'Purchase Price', 'Sale Price'],
+  const csv = () => downloadCsv('stock-quantity.csv', [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.unit', 'Unit'), t('reports.opening', 'Opening'), t('reports.purchased', 'Purchased'), t('reports.sold', 'Sold'), t('reports.closing', 'Closing'), t('reports.reorder', 'Reorder'), t('reports.status', 'Status'), t('reports.purchasePrice', 'Purchase Price'), t('reports.salePrice', 'Sale Price')],
     rows.map((r) => [r.code, r.name, r.unit, r.opening, r.purchased, r.sold, r.closing, r.reorderLevel || '', r.status, r.purchasePrice, r.salePrice]))
   const pdf = () => exportReportPdf({
-    filename: 'stock-quantity.pdf', title: 'Stock Quantity Report',
-    meta: [['Items', String(rows.length)], ['Stock Value', fmt(totalValue)]],
-    tables: [{ columns: ['Code', 'Name', 'Opening', 'In', 'Out', 'Closing', 'Reorder', 'Status'],
+    filename: 'stock-quantity.pdf', title: t('reports.stockQuantityReport', 'Stock Quantity Report'),
+    meta: [[t('reports.items', 'Items'), String(rows.length)], [t('reports.stockValue', 'Stock Value'), fmt(totalValue)]],
+    tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.opening', 'Opening'), t('reports.stockIn', 'In'), t('reports.stockOut', 'Out'), t('reports.closing', 'Closing'), t('reports.reorder', 'Reorder'), t('reports.status', 'Status')],
       rows: rows.map((r) => [r.code || '—', r.name, r.opening, r.purchased, r.sold, r.closing, r.reorderLevel || '—', r.status]),
-      totals: ['Total', '', totalOpening, totalPurchased, totalSold, totalClosing, '', ''] }],
+      totals: [t('common.total', 'Total'), '', totalOpening, totalPurchased, totalSold, totalClosing, '', ''] }],
   })
 
   return (
@@ -131,7 +131,7 @@ export default function StockQuantity() {
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">
         <NepaliDateInput compact value={from} onChange={(v) => setFrom(v)} />
-        <span className="text-xs text-slate-400">to</span>
+        <span className="text-xs text-slate-400">{t('reports.toShort', 'to')}</span>
         <NepaliDateInput compact value={to} onChange={(v) => setTo(v)} />
         <div className="flex gap-1">
           {QUICK_RANGES.map((r) => (<button key={r.label} onClick={() => { setFrom(r.from()); setTo(r.to()) }} className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:bg-slate-50">{t(`reports.${r.label === 'This Month' ? 'thisMonth' : r.label === 'Last Month' ? 'lastMonth' : r.label === 'This FY' ? 'thisFY' : r.label === 'This Week' ? 'thisWeek' : r.label === 'Today' ? 'today' : r.label === 'This Year' ? 'thisYear' : 'allTime'}`, r.label)}</button>))}
@@ -142,11 +142,11 @@ export default function StockQuantity() {
         <>
           <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-5">
             {[
-              { label: 'Items', value: String(rows.length) },
-              { label: 'Opening', value: fmt(totalOpening) },
-              { label: 'Purchased', value: fmt(totalPurchased) },
-              { label: 'Sold', value: fmt(totalSold) },
-              { label: 'Closing Value', value: fmt(totalValue) },
+              { label: t('reports.items', 'Items'), value: String(rows.length) },
+              { label: t('reports.opening', 'Opening'), value: fmt(totalOpening) },
+              { label: t('reports.purchased', 'Purchased'), value: fmt(totalPurchased) },
+              { label: t('reports.sold', 'Sold'), value: fmt(totalSold) },
+              { label: t('reports.closingValue', 'Closing Value'), value: fmt(totalValue) },
             ].map((k) => (
               <div key={k.label} className="rounded-lg border border-slate-200 bg-white p-4">
                 <div className="text-xs uppercase tracking-wide text-slate-500">{k.label}</div>
@@ -158,14 +158,14 @@ export default function StockQuantity() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Code</th><th className="px-4 py-2">Name</th><th className="px-4 py-2">Unit</th>
-                  <th className="px-4 py-2 text-right">Opening</th><th className="px-4 py-2 text-right">Purchased</th>
-                  <th className="px-4 py-2 text-right">Sold</th><th className="px-4 py-2 text-right">Closing</th>
-                  <th className="px-4 py-2 text-right">Reorder</th><th className="px-4 py-2">Status</th>
+                  <th className="px-4 py-2">{t('reports.code', 'Code')}</th><th className="px-4 py-2">{t('reports.name', 'Name')}</th><th className="px-4 py-2">{t('reports.unit', 'Unit')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.opening', 'Opening')}</th><th className="px-4 py-2 text-right">{t('reports.purchased', 'Purchased')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.sold', 'Sold')}</th><th className="px-4 py-2 text-right">{t('reports.closing', 'Closing')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.reorder', 'Reorder')}</th><th className="px-4 py-2">{t('reports.status', 'Status')}</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-slate-400">No stock items found.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-slate-400">{t('reports.noStockItems', 'No stock items found.')}</td></tr>}
                 {rows.map((r) => (
                   <tr key={r.id} className="border-b border-slate-50">
                     <td className="px-4 py-2 font-mono text-slate-500">{r.code || '—'}</td>
@@ -181,14 +181,14 @@ export default function StockQuantity() {
                         r.status === 'ok' ? 'bg-emerald-100 text-emerald-700' :
                         r.status === 'low' ? 'bg-amber-100 text-amber-700' :
                         'bg-red-100 text-red-700'
-                      }`}>{r.status === 'ok' ? 'OK' : r.status === 'low' ? 'Low' : 'Below'}</span>
+                      }`}>{r.status === 'ok' ? t('reports.ok', 'OK') : r.status === 'low' ? t('reports.low', 'Low') : t('reports.below', 'Below')}</span>
                     </td>
                   </tr>
                 ))}
               </tbody>
               {rows.length > 0 && (
                 <tfoot><tr className="border-t border-slate-200 bg-slate-50">
-                  <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">Totals</td>
+                  <td colSpan={3} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">{t('reports.totals', 'Totals')}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{totalOpening}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-emerald-700">{totalPurchased}</td>
                   <td className="px-4 py-2 text-right font-mono font-semibold text-red-600">{totalSold}</td>

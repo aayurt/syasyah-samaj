@@ -67,9 +67,9 @@ export default function DonationSummary() {
       }))
       setRows(donationRows)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load donations')
+      setError(err instanceof Error ? err.message : t('reports.failedDonations', 'Failed to load donations'))
     } finally { setLoading(false) }
-  }, [tenantQuery])
+  }, [tenantQuery, t])
 
   useEffect(() => { load() }, [load])
 
@@ -92,7 +92,7 @@ export default function DonationSummary() {
 
   const exportCsv = () => {
     downloadCsv('donation-summary.csv',
-      ['Receipt Number', 'Date', 'Party', 'Amount', 'Status', 'Narration'],
+      [t('reports.receiptNumber', 'Receipt Number'), t('common.date', 'Date'), t('common.party', 'Party'), t('reports.amount', 'Amount'), t('common.status', 'Status'), t('common.narration', 'Narration')],
       filtered.map((r) => [r.number, r.date, r.party?.name || '—', r.amount.toFixed(2), r.status, r.narration]),
     )
   }
@@ -102,11 +102,11 @@ export default function DonationSummary() {
       filename: 'donation-summary.pdf',
       title: t('reports.donationSummary', 'Donation Summary'),
       subtitle: t('reports.donationSummaryDesc', 'Donation receipts with party, amount, and status'),
-      meta: [['Generated', new Date().toLocaleString()]],
+      meta: [[t('reports.generated', 'Generated'), new Date().toLocaleString()]],
       tables: [{
-        columns: ['Receipt Number', 'Date', 'Party', 'Amount', 'Status'],
+        columns: [t('reports.receiptNumber', 'Receipt Number'), t('common.date', 'Date'), t('common.party', 'Party'), t('reports.amount', 'Amount'), t('common.status', 'Status')],
         rows: filtered.map((r) => [r.number, r.date, r.party?.name || '—', r.amount.toFixed(2), r.status]),
-        totals: ['TOTAL', '', '', totals.total.toFixed(2), ''],
+        totals: [t('reports.totalRow', 'TOTAL'), '', '', totals.total.toFixed(2), ''],
       }],
     })
   }
@@ -124,7 +124,7 @@ export default function DonationSummary() {
       onExportCsv={exportCsv}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.donationSummary', 'Donation Summary')}
-      pdfMeta={[['Generated', new Date().toLocaleString()]]}
+      pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}
     >
       <div className="mt-4 px-2">
         <ReportFilterBar
@@ -141,9 +141,9 @@ export default function DonationSummary() {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-hidden"
               >
-                <option value="all">All Status</option>
-                <option value="posted">Posted</option>
-                <option value="draft">Draft</option>
+                <option value="all">{t('reports.allStatus', 'All Status')}</option>
+                <option value="posted">{t('status.posted', 'Posted')}</option>
+                <option value="draft">{t('status.draft', 'Draft')}</option>
               </select>
             </div>
           }
@@ -169,7 +169,7 @@ export default function DonationSummary() {
                 percentage={totals.total > 0 ? (totals.posted / totals.total) * 100 : 0}
                 statusColor="text-emerald-700"
                 barColor="bg-emerald-500"
-                description={`${totals.total > 0 ? ((totals.posted / totals.total) * 100).toFixed(1) : 0}% of contributions verified and posted to general ledger`}
+                description={`${totals.total > 0 ? ((totals.posted / totals.total) * 100).toFixed(1) : 0}% ${t('reports.verifiedPostedToLedger', 'of contributions verified and posted to general ledger')}`}
               />
             </div>
           </div>

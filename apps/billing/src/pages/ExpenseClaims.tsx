@@ -223,18 +223,18 @@ export default function ExpenseClaims() {
       {billableCount > 0 && (
         <div className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
           <DollarSign size={16} className="text-amber-600" />
-          <span className="text-sm text-amber-800">{billableCount} {t('expenseClaims.title', 'billable claim(s)')}</span>
+          <span className="text-sm text-amber-800">{billableCount} {t('expenseClaims.billableClaims', 'billable claim(s)')}</span>
           <div className="ml-auto w-48">
             <SearchSelect
               value={billingParty}
               onChange={setBillingParty}
-              placeholder="Select customer…"
+              placeholder={t('expenseClaims.selectCustomer', 'Select customer…')}
               options={parties.filter((p) => p.type === 'customer' || p.type === 'both').map((p) => ({ value: p.id, label: p.name }))}
             />
           </div>
           <button onClick={handleBillToCustomer} disabled={!billingParty || actionId === 'bill'}
             className="rounded bg-amber-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-50">
-            {actionId === 'bill' ? t('msg.saving', 'Creating…') : t('common.add', 'Create Invoice')}
+            {actionId === 'bill' ? t('expenseClaims.creating', 'Creating…') : t('expenseClaims.createInvoice', 'Create Invoice')}
           </button>
         </div>
       )}
@@ -255,15 +255,16 @@ export default function ExpenseClaims() {
         isOpen={showForm}
         onClose={() => { setShowForm(false); resetForm(); setError('') }}
         width="wide"
-        title="New Expense Claim"
-        subtitle="Enter claimant details, expense lines, and total amount."
+        title={t('expenseClaims.formTitle', 'New Expense Claim')}
+        subtitle={t('expenseClaims.formSubtitle', 'Enter claimant details, expense lines, and total amount.')}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {error && <p className="mb-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-slate-500">{t('expenseClaims.title', 'Claimant')}</label>
-              <input value={claimant} onChange={(e) => setClaimant(e.target.value)} placeholder="Employee name"
+              <label className="mb-1 block text-xs font-medium text-slate-500">{t('expenseClaims.columnClaimant', 'Claimant')}</label>
+              <input value={claimant} onChange={(e) => setClaimant(e.target.value)}
+                placeholder={t('expenseClaims.claimantPlaceholder', 'Employee name')}
                 className="h-[42px] w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500" />
             </div>
             <div>
@@ -274,7 +275,7 @@ export default function ExpenseClaims() {
             <div className="flex items-end gap-3">
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={billable} onChange={(e) => setBillable(e.target.checked)} className="rounded" />
-                {t('expenseClaims.title', 'Billable to customer')}
+                {t('expenseClaims.billableToCustomer', 'Billable to customer')}
               </label>
             </div>
           </div>
@@ -284,7 +285,7 @@ export default function ExpenseClaims() {
               <SearchSelect
                 value={partyId}
                 onChange={setPartyId}
-                placeholder="Select customer…"
+                placeholder={t('expenseClaims.selectCustomer', 'Select customer…')}
                 options={parties.filter((p) => p.type === 'customer' || p.type === 'both').map((p) => ({ value: p.id, label: p.name }))}
               />
             </div>
@@ -293,21 +294,21 @@ export default function ExpenseClaims() {
           {/* Lines */}
           <div className="mt-3">
             <div className="mb-1 flex items-center justify-between">
-              <label className="text-xs font-medium text-slate-500">{t('expenseClaims.title', 'Expense Lines')}</label>
+              <label className="text-xs font-medium text-slate-500">{t('expenseClaims.expenseLines', 'Expense Lines')}</label>
               <button type="button" onClick={addLine} className="text-xs text-crimson-600 hover:underline">{t('vouchers.addLine', 'Add line')}</button>
             </div>
             <div className="space-y-2">
               {lines.map((line, i) => (
                 <div key={i} className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-2 last:border-0 last:pb-0 sm:flex-nowrap sm:border-0 sm:pb-0">
                   <input value={line.description} onChange={(e) => updateLine(i, 'description', e.target.value)}
-                    placeholder="Description" className="min-w-0 basis-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 sm:flex-1 sm:basis-auto" />
+                    placeholder={t('vouchers.description', 'Description')} className="min-w-0 basis-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-crimson-500 sm:flex-1 sm:basis-auto" />
                   <input type="number" min={0} step={0.01} value={line.amount} onChange={(e) => updateLine(i, 'amount', e.target.value)}
-                    placeholder="Amount" className="w-24 shrink-0 rounded border border-slate-300 px-3 py-2 text-sm text-right outline-none focus:border-crimson-500 sm:w-28" />
+                    placeholder={t('common.amount', 'Amount')} className="w-24 shrink-0 rounded border border-slate-300 px-3 py-2 text-sm text-right outline-none focus:border-crimson-500 sm:w-28" />
                   <div className="w-full sm:w-48 sm:shrink-0">
                     <SearchSelect
                       value={line.accountId}
                       onChange={(v) => updateLine(i, 'accountId', v)}
-                      placeholder="Expense account…"
+                      placeholder={t('expenseClaims.expenseAccount', 'Expense account…')}
                       options={accounts.filter((a) => a.type === 'expense').map((a) => ({
                         value: a.id,
                         label: a.name,
@@ -316,20 +317,20 @@ export default function ExpenseClaims() {
                     />
                   </div>
                   {lines.length > 1 && (
-                    <button type="button" onClick={() => removeLine(i)} aria-label="Remove line" className="shrink-0 text-slate-400 hover:text-red-500">
+                    <button type="button" onClick={() => removeLine(i)} aria-label={t('vouchers.removeLine', 'Remove line')} className="shrink-0 text-slate-400 hover:text-red-500">
                       <Trash2 size={14} />
                     </button>
                   )}
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-right text-sm font-medium text-slate-700">Total: {fmt(total)}</p>
+            <p className="mt-2 text-right text-sm font-medium text-slate-700">{t('vouchers.total', 'Total')}: {fmt(total)}</p>
           </div>
 
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:gap-3">
             <button type="submit" disabled={submitting}
               className="inline-flex h-[42px] w-full items-center justify-center gap-1.5 rounded bg-crimson-600 px-4 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50 sm:w-auto">
-              {submitting ? t('msg.saving', 'Creating…') : t('expenseClaims.newClaim', 'Create Claim')}
+              {submitting ? t('expenseClaims.creating', 'Creating…') : t('expenseClaims.createClaimBtn', 'Create Claim')}
             </button>
             <button type="button" onClick={() => { setShowForm(false); resetForm(); setError('') }}
               className="inline-flex h-[42px] w-full items-center justify-center rounded border border-slate-200 bg-white px-4 text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-800 sm:w-auto sm:border-0 sm:bg-transparent sm:px-1 sm:text-slate-500 sm:hover:bg-transparent">
@@ -342,10 +343,10 @@ export default function ExpenseClaims() {
       {/* ── Claims list ──────────────────────────────────────── */}
       <div className="rounded-lg border border-slate-200 bg-white">
         <div className="border-b border-slate-200 px-4 py-3 text-sm text-slate-500">
-          {t('expenseClaims.title', 'Claims')}{loading ? '' : ` (${filtered.length})`}
+          {t('expenseClaims.claimsList', 'Claims')}{loading ? '' : ` (${filtered.length})`}
         </div>
         {loading && claims.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-slate-400">Loading…</p>
+          <p className="px-4 py-8 text-center text-sm text-slate-400">{t('common.loading', 'Loading…')}</p>
         ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <Receipt size={32} className="mx-auto mb-2 text-slate-300" />
@@ -359,13 +360,13 @@ export default function ExpenseClaims() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-xs font-medium uppercase tracking-wider text-slate-500">
               <tr>
-                <SortableTh label={t('expenseClaims.columnNumber', 'Number')} sortKey="claimNumber" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('expenseClaims.columnNo', 'Number')} sortKey="claimNumber" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('expenseClaims.columnClaimant', 'Claimant')} sortKey="claimant" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('common.date', 'Date')} sortKey="date" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('common.amount', 'Amount')} sortKey="totalAmount" sort={sort} onSort={toggleSort} align="right" />
                 <SortableTh label={t('expenseClaims.billable', 'Billable')} sortKey="billable" sort={sort} onSort={toggleSort} />
                 <SortableTh label={t('common.status', 'Status')} sortKey="status" sort={sort} onSort={toggleSort} />
-                <th className="px-4 py-3 text-right">{t('settings.actions', 'Actions')}</th>
+                <th className="px-4 py-3 text-right">{t('common.actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -378,7 +379,7 @@ export default function ExpenseClaims() {
                   <td className="px-4 py-3 text-xs text-slate-500">
                     {c.billable ? (
                       c.billedInvoiceId ? (
-                        <span className="text-emerald-600">Invoiced #{c.billedInvoiceId}</span>
+                        <span className="text-emerald-600">{t('expenseClaims.invoiced', 'Invoiced')} #{c.billedInvoiceId}</span>
                       ) : (
                         <span className="text-amber-600">→ {c.party ? partyName(typeof c.party === 'object' ? c.party.id : c.party) : '—'}</span>
                       )
@@ -393,7 +394,7 @@ export default function ExpenseClaims() {
                     <div className="flex items-center justify-end gap-1">
                       {c.status === 'draft' && (
                         <button onClick={() => act(String(c.id), 'submit')} disabled={actionId === String(c.id)}
-                          title="Submit for approval"
+                          title={t('expenseClaims.submitForApproval', 'Submit for approval')}
                           className="inline-flex items-center gap-1 rounded p-1.5 text-blue-500 hover:bg-blue-50 disabled:opacity-50">
                           <Send size={14} />
                         </button>
@@ -401,12 +402,12 @@ export default function ExpenseClaims() {
                       {c.status === 'submitted' && (
                         <>
                           <button onClick={() => act(String(c.id), 'approve')} disabled={actionId === String(c.id)}
-                            title="Approve"
+                            title={t('expenseClaims.approve', 'Approve')}
                             className="inline-flex items-center gap-1 rounded p-1.5 text-emerald-500 hover:bg-emerald-50 disabled:opacity-50">
                             <CheckCircle size={14} />
                           </button>
                           <button onClick={() => act(String(c.id), 'reject')} disabled={actionId === String(c.id)}
-                            title="Reject"
+                            title={t('expenseClaims.reject', 'Reject')}
                             className="inline-flex items-center gap-1 rounded p-1.5 text-red-500 hover:bg-red-50 disabled:opacity-50">
                             <XCircle size={14} />
                           </button>
@@ -414,13 +415,13 @@ export default function ExpenseClaims() {
                       )}
                       {c.status === 'approved' && (
                         <button onClick={() => act(String(c.id), 'reimburse')} disabled={actionId === String(c.id)}
-                          title="Mark as reimbursed"
+                          title={t('expenseClaims.markReimbursed', 'Mark as reimbursed')}
                           className="inline-flex items-center gap-1 rounded p-1.5 text-purple-500 hover:bg-purple-50 disabled:opacity-50">
                           <DollarSign size={14} />
                         </button>
                       )}
                       {c.status === 'draft' && (
-                        <button onClick={() => handleDelete(String(c.id))} title="Delete"
+                        <button onClick={() => handleDelete(String(c.id))} title={t('common.delete', 'Delete')}
                           className="inline-flex items-center gap-1 rounded p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500">
                           <Trash2 size={14} />
                         </button>

@@ -57,9 +57,9 @@ export default function FixedAssetSummary() {
       setRows(res.docs)
       setTotals(res.totals)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load fixed asset register')
+      setError(err instanceof Error ? err.message : t('reports.failedFixedAssets', 'Failed to load fixed asset register'))
     } finally { setLoading(false) }
-  }, [tenantQuery])
+  }, [tenantQuery, t])
 
   useEffect(() => { load() }, [load])
 
@@ -96,7 +96,7 @@ export default function FixedAssetSummary() {
 
   const exportCsv = () => {
     downloadCsv('fixed-asset-summary.csv',
-      ['Code', 'Name', 'Category', 'Location', 'Status', 'Purchase Date', 'Cost', 'Salvage Value', 'Useful Life (Years)', 'Accumulated Depreciation', 'Net Book Value', 'Depreciated %'],
+      [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.category', 'Category'), t('reports.location', 'Location'), t('reports.status', 'Status'), t('reports.purchaseDate', 'Purchase Date'), t('reports.cost', 'Cost'), t('reports.salvageValue', 'Salvage Value'), t('reports.usefulLifeYears', 'Useful Life (Years)'), t('reports.accumulatedDepreciation', 'Accumulated Depreciation'), t('reports.netBookValue', 'Net Book Value'), t('reports.depreciatedPct', 'Depreciated %')],
       filteredRows.map((r) => [
         r.code, r.name, r.category, r.location, r.status, r.purchaseDate,
         r.purchaseCost.toFixed(2), r.salvageValue.toFixed(2), r.usefulLifeYears,
@@ -110,15 +110,15 @@ export default function FixedAssetSummary() {
       filename: 'fixed-asset-summary.pdf',
       title: t('reports.fixedAssetSummary', 'Fixed Asset Summary'),
       subtitle: t('reports.fixedAssetSummaryDesc', 'All fixed assets with cost, depreciation, and net book value'),
-      meta: [['Generated', new Date().toLocaleString()]],
+      meta: [[t('reports.generated', 'Generated'), new Date().toLocaleString()]],
       tables: [{
-        columns: ['Code', 'Name', 'Category', 'Location', 'Status', 'Cost', 'Accumulated Depn', 'Net Book Value', 'Depreciated %'],
+        columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.category', 'Category'), t('reports.location', 'Location'), t('reports.status', 'Status'), t('reports.cost', 'Cost'), t('reports.accumulatedDepn', 'Accumulated Depn'), t('reports.netBookValue', 'Net Book Value'), t('reports.depreciatedPct', 'Depreciated %')],
         rows: filteredRows.map((r) => [
           r.code, r.name, r.category, r.location, r.status,
           r.purchaseCost.toFixed(2), r.accumulatedDepreciation.toFixed(2),
           r.netBookValue.toFixed(2), r.depreciatedPct + '%',
         ]),
-        totals: ['TOTAL', '', '', '', '', computedTotals.cost.toFixed(2), computedTotals.accumulatedDepreciation.toFixed(2), computedTotals.netBookValue.toFixed(2), ''],
+        totals: [t('reports.totalRow', 'TOTAL'), '', '', '', '', computedTotals.cost.toFixed(2), computedTotals.accumulatedDepreciation.toFixed(2), computedTotals.netBookValue.toFixed(2), ''],
       }],
     })
   }
@@ -136,7 +136,7 @@ export default function FixedAssetSummary() {
       onExportCsv={exportCsv}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.fixedAssetSummary', 'Fixed Asset Summary')}
-      pdfMeta={[['Generated', new Date().toLocaleString()]]}
+      pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}
     >
       <div className="mt-4 px-2">
         <ReportFilterBar
@@ -147,13 +147,13 @@ export default function FixedAssetSummary() {
           className="mb-4"
           extraControls={
             <div className="flex flex-wrap items-center gap-2">
-              <SearchBox value={query} onChange={setQuery} placeholder="Search assets…" />
+              <SearchBox value={query} onChange={setQuery} placeholder={t('reports.searchAssets', 'Search assets…')} />
               <select
                 value={categoryFilter}
                 onChange={(e) => setCategoryFilter(e.target.value)}
                 className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-hidden"
               >
-                <option value="all">All Categories</option>
+                <option value="all">{t('reports.allCategories', 'All Categories')}</option>
                 {categories.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
@@ -209,7 +209,7 @@ export default function FixedAssetSummary() {
 
         {!loading && filteredRows.length === 0 && !error && (
           <div className="mt-6 rounded-lg border border-slate-200 bg-white px-6 py-12 text-center">
-            <p className="text-sm text-slate-500">{t('reports.noFixedAssets', 'No fixed assets found matching filter.')}</p>
+            <p className="text-sm text-slate-500">{t('reports.noFixedAssetsFiltered', 'No fixed assets found matching filter.')}</p>
           </div>
         )}
 

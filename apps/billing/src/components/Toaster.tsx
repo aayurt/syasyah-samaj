@@ -6,6 +6,7 @@ import {
   type ToastItem,
   type ToastKind,
 } from '../lib/toast'
+import { useT } from '../lib/i18n'
 
 const ICONS: Record<ToastKind, typeof CheckCircle2> = {
   success: CheckCircle2,
@@ -33,6 +34,7 @@ const ICON_COLORS: Record<ToastKind, string> = {
  * lives in lib/toast and is driven by api.ts / the sync engine.
  */
 export default function Toaster() {
+  const t = useT()
   const [items, setItems] = useState<ToastItem[]>([])
 
   useEffect(() => subscribeToasts(setItems), [])
@@ -41,27 +43,27 @@ export default function Toaster() {
 
   return (
     <div className="pointer-events-none fixed bottom-4 right-4 z-50 flex w-80 flex-col gap-2 print:hidden">
-      {items.map((t) => {
-        const Icon = ICONS[t.kind]
+      {items.map((toast) => {
+        const Icon = ICONS[toast.kind]
         return (
           <div
-            key={t.id}
+            key={toast.id}
             role="status"
-            className={`pointer-events-auto flex items-start gap-2 rounded-lg border px-3 py-2.5 shadow-lg ${STYLES[t.kind]}`}
+            className={`pointer-events-auto flex items-start gap-2 rounded-lg border px-3 py-2.5 shadow-lg ${STYLES[toast.kind]}`}
           >
-            <Icon size={16} className={`mt-0.5 shrink-0 ${ICON_COLORS[t.kind]}`} />
+            <Icon size={16} className={`mt-0.5 shrink-0 ${ICON_COLORS[toast.kind]}`} />
             <div className="min-w-0 flex-1">
-              <div className="text-sm font-medium">{t.title}</div>
-              {t.message && (
-                <div className="mt-0.5 truncate text-xs opacity-80" title={t.message}>
-                  {t.message}
+              <div className="text-sm font-medium">{toast.title}</div>
+              {toast.message && (
+                <div className="mt-0.5 truncate text-xs opacity-80" title={toast.message}>
+                  {toast.message}
                 </div>
               )}
             </div>
             <button
-              onClick={() => dismissToast(t.id)}
+              onClick={() => dismissToast(toast.id)}
               className="shrink-0 opacity-50 hover:opacity-100"
-              aria-label="Dismiss"
+              aria-label={t('common.dismiss', 'Dismiss')}
             >
               <X size={14} />
             </button>

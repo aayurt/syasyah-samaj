@@ -1,12 +1,18 @@
 import { useState } from 'react'
 import { Lightbulb, X, HelpCircle, ChevronRight } from 'lucide-react'
 import { useTooltips } from '../hooks/useTooltips'
+import { useT } from '../lib/i18n'
 
 interface PageGuideProps {
   title: string
   description: string
   tips?: string[]
   badge?: string
+  /** Dictionary namespace for this guide's copy. When set, `title`,
+   *  `description` and each tip are translated through
+   *  `guides.<guideKey>.title|description|tip<N>` with the English props as
+   *  fallbacks, so pages keep passing plain English strings. */
+  guideKey?: string
   storageKey?: string
   /** Start collapsed when the user has no stored preference for this page.
    *  Data-entry screens use this so guidance never pushes the form down. */
@@ -17,11 +23,21 @@ export default function PageGuide({
   title,
   description,
   tips = [],
-  badge = 'Quick Tutorial & Helper',
+  badge,
   storageKey,
   defaultMinimized = false,
+  guideKey,
 }: PageGuideProps) {
+  const t = useT()
   const { enabled } = useTooltips()
+  const resolvedTitle = guideKey ? t(`guides.${guideKey}.title`, title) : title
+  const resolvedDescription = guideKey
+    ? t(`guides.${guideKey}.description`, description)
+    : description
+  const resolvedTips = guideKey
+    ? tips.map((tip, i) => t(`guides.${guideKey}.tip${i + 1}`, tip))
+    : tips
+  const badgeLabel = badge ?? t('guide.badge', 'Quick Tutorial & Helper')
   const [minimized, setMinimized] = useState(() => {
     if (!storageKey) return defaultMinimized
     try {
@@ -52,15 +68,15 @@ export default function PageGuide({
       <div className="mb-4 flex items-center justify-between rounded-lg border border-blue-200 bg-blue-50/60 px-3.5 py-1.5 text-xs text-blue-700 transition-all">
         <div className="flex items-center gap-2">
           <HelpCircle size={14} className="text-blue-600" />
-          <span className="font-medium">{title}</span>
-          <span className="hidden sm:inline text-blue-500">— {description.slice(0, 75)}…</span>
+          <span className="font-medium">{resolvedTitle}</span>
+          <span className="hidden sm:inline text-blue-500">— {resolvedDescription.slice(0, 75)}…</span>
         </div>
         <button
           type="button"
           onClick={handleToggle}
           className="inline-flex items-center gap-1 font-medium text-blue-600 hover:text-blue-800 hover:underline"
         >
-          Show Guide <ChevronRight size={12} />
+          {t('guide.show', 'Show Guide')} <ChevronRight size={12} />
         </button>
       </div>
     )
@@ -75,17 +91,17 @@ export default function PageGuide({
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-semibold text-slate-900">{title}</span>
+              <span className="font-semibold text-slate-900">{resolvedTitle}</span>
               <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-700">
                 {badge}
               </span>
             </div>
             <p className="mt-1 text-xs text-slate-600 leading-relaxed max-w-3xl">
-              {description}
+              {resolvedDescription}
             </p>
             {tips.length > 0 && (
               <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2 text-xs text-slate-600">
-                {tips.map((tip, idx) => (
+                {resolvedTips.map((tip, idx) => (
                   <li key={idx} className="flex items-start gap-1.5">
                     <span className="text-blue-500 font-bold leading-none mt-0.5">•</span>
                     <span>{tip}</span>
@@ -99,7 +115,7 @@ export default function PageGuide({
           type="button"
           onClick={handleToggle}
           className="shrink-0 rounded p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600"
-          title="Minimize guide (toggle from Settings to disable completely)"
+          title={t('guide.minimize', 'Minimize guide (toggle from Settings to disable completely)')}
         >
           <X size={15} />
         </button>

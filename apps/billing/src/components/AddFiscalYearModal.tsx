@@ -222,7 +222,7 @@ export default function AddFiscalYearModal({
                 {t('fy.addYear', 'Add New Fiscal Year')}
               </h2>
               <p className="text-xs text-slate-500">
-                Create an accounting period for your organization
+                {t('fy.modalSubtitle', 'Create an accounting period for your organization')}
               </p>
             </div>
           </div>
@@ -230,7 +230,7 @@ export default function AddFiscalYearModal({
             type="button"
             onClick={onClose}
             className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close"
+            aria-label={t('common.close', 'Close')}
           >
             <X size={18} />
           </button>
@@ -251,18 +251,18 @@ export default function AddFiscalYearModal({
           {/* Label */}
           <div>
             <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600">
-              Fiscal Year Label <span className="text-crimson-600 font-bold ml-0.5">*</span>
+              {t('fy.labelField', 'Fiscal Year Label')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
             </label>
             <input
               type="text"
               required
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="e.g. 2082-83 or 2025-26"
+              placeholder={t('fy.labelPlaceholder', 'e.g. 2082-83 or 2025-26')}
               className="h-10 w-full rounded border border-slate-300 px-3 text-sm outline-none focus:border-crimson-500"
             />
             <span className="mt-1 block text-[11px] text-slate-400">
-              Automatically derived from Bikram Sambat start date or Gregorian year.
+              {t('fy.labelHint', 'Automatically derived from Bikram Sambat start date or Gregorian year.')}
             </span>
           </div>
 
@@ -270,7 +270,7 @@ export default function AddFiscalYearModal({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <NepaliDateInput
-                label="Start Date"
+                label={t('fy.startDate', 'Start Date')}
                 required
                 value={startDate}
                 onChange={handleStartDateChange}
@@ -278,7 +278,7 @@ export default function AddFiscalYearModal({
             </div>
             <div>
               <NepaliDateInput
-                label="End Date"
+                label={t('fy.endDate', 'End Date')}
                 required
                 value={endDate}
                 onChange={setEndDate}
@@ -289,7 +289,7 @@ export default function AddFiscalYearModal({
           {/* Status & Active toggle */}
           <div className="rounded-lg border border-slate-100 bg-slate-50 p-3 space-y-2.5">
             <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Status & Scope <span className="text-crimson-600 font-bold ml-0.5">*</span>
+              {t('fy.statusScope', 'Status & Scope')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
             </span>
             <div className="flex flex-wrap items-center gap-5">
               <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
@@ -300,7 +300,7 @@ export default function AddFiscalYearModal({
                   onChange={() => setStatus('open')}
                   className="text-crimson-600 focus:ring-crimson-500"
                 />
-                Open
+                {t('fy.statusOpen', 'Open')}
               </label>
               <label className="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
                 <input
@@ -313,7 +313,7 @@ export default function AddFiscalYearModal({
                   }}
                   className="text-crimson-600 focus:ring-crimson-500"
                 />
-                Closed (Read-Only)
+                {t('fy.statusClosedReadOnly', 'Closed (Read-Only)')}
               </label>
             </div>
 
@@ -328,7 +328,7 @@ export default function AddFiscalYearModal({
                 }}
                 className="rounded border-slate-300 text-crimson-600 focus:ring-crimson-500"
               />
-              <span>Set as active working year for new transactions</span>
+              <span>{t('fy.setActiveWorkingYear', 'Set as active working year for new transactions')}</span>
             </label>
           </div>
 
@@ -349,7 +349,7 @@ export default function AddFiscalYearModal({
               disabled={saving || !startDate || !endDate}
               className="!bg-crimson-600 hover:!bg-crimson-700 !border-crimson-600"
             >
-              {saving ? t('msg.saving', 'Creating…') : t('fy.createYear', 'Create Fiscal Year')}
+              {saving ? t('fy.creating', 'Creating…') : t('fy.createYear', 'Create Fiscal Year')}
             </LiquidButton>
           </div>
         </form>
@@ -363,6 +363,7 @@ interface FiscalYearInfoSectionProps {
 }
 
 function FiscalYearInfoSection({ years }: FiscalYearInfoSectionProps) {
+  const t = useT()
   const sorted = [...years].sort((a, b) =>
     String(a.startDate || '').localeCompare(String(b.startDate || '')),
   )
@@ -376,13 +377,14 @@ function FiscalYearInfoSection({ years }: FiscalYearInfoSectionProps) {
   return (
     <div className="mb-5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700">
       <div className="font-semibold uppercase tracking-wider text-slate-600 mb-1">
-        Fiscal year order
+        {t('fy.orderTitle', 'Fiscal year order')}
       </div>
       <div className="space-y-1 leading-relaxed">
         <p>
-          Each period should start on the day after the previous one ends. Periods
-          can never touch or overlap, so choose dates that do not intersect any
-          existing period for this tenant.
+          {t(
+            'fy.orderHint',
+            t('fy.periodsNoOverlapNote', 'Each period should start on the day after the previous one ends. Periods can never touch or overlap, so choose dates that do not intersect any existing period for this tenant.'),
+          )}
         </p>
         {sorted.length > 0 && (
           <ul className="list-disc pl-4 space-y-0.5">
@@ -397,16 +399,16 @@ function FiscalYearInfoSection({ years }: FiscalYearInfoSectionProps) {
         )}
         {(latestLabel || latestStart) && (
           <p>
-            Latest year so far:{' '}
+            {t('fy.latestYearSoFar', 'Latest year so far:')}{' '}
             {latestLabel || `FY ${latestStart?.slice(0, 10) || '—'}`}{' '}
             ({latestStart?.slice(0, 10) || '—'} → {latestEnd?.slice(0, 10) || '—'}).
           </p>
         )}
         <p className="pt-1 border-t border-slate-200/60">
-          Newer years are only closed after their own period is complete. You do
-          not need to create the next fiscal year to close an earlier one —
-          create the successor first if the year you are closing needs a successor
-          for year-end carry-forward.
+          {t(
+            'fy.closeOrderHint',
+            'Newer years are only closed after their own period is complete. You do not need to create the next fiscal year to close an earlier one — create the successor first if the year you are closing needs a successor for year-end carry-forward.',
+          )}
         </p>
       </div>
     </div>

@@ -26,6 +26,32 @@ const AD_MONTHS_SHORT = [
 /**
  * Convert an ISO date string or Date to BS { year, month, date, day }
  */
+export const BS_MONTHS_NE = [
+  'बैशाख', 'जेठ', 'असार', 'श्रावण', 'भदौ', 'असोज',
+  'कार्तिक', 'मंसिर', 'पुष', 'माघ', 'फाल्गुन', 'चैत',
+]
+
+export const AD_MONTHS_NE = [
+  'जनवरी', 'फेब्रुअरी', 'मार्च', 'अप्रिल', 'मे', 'जुन',
+  'जुलाई', 'अगस्ट', 'सेप्टेम्बर', 'अक्टोबर', 'नोभेम्बर', 'डिसेम्बर',
+]
+
+/**
+ * UI language for date rendering. The SPA sets this from the language
+ * switch so Nepali sessions see BS month names in Devanagari. Kept as a
+ * module flag because `formatDate` is called from ~20 components and
+ * threading a locale through every call site buys nothing.
+ */
+let dateLocale: 'en' | 'ne' = 'en'
+
+export function setDateLocale(lang: 'en' | 'ne'): void {
+  dateLocale = lang === 'ne' ? 'ne' : 'en'
+}
+
+export function getDateLocale(): 'en' | 'ne' {
+  return dateLocale
+}
+
 export function toBS(date: string | Date): { year: number; month: number; date: number; day: number } {
   // Date-only strings ("2025-07-17") parse as UTC midnight per the ES spec,
   // but NepaliDate reads *local* date parts — east of UTC that lands on the
@@ -104,8 +130,8 @@ export function formatDate(
     const localDate = new Date(yr, mo, dy)
     const bs = toBS(localDate)
     if (bs.year === 0) return '—'
-    const monthNames = BS_MONTHS
-    const monthShort = BS_MONTHS_SHORT
+    const monthNames = dateLocale === 'ne' ? BS_MONTHS_NE : BS_MONTHS
+    const monthShort = dateLocale === 'ne' ? BS_MONTHS_NE : BS_MONTHS_SHORT
     formatted = dateFormat
       .replace('YYYY', String(bs.year))
       .replace('YY', String(bs.year).slice(-2))
@@ -119,8 +145,8 @@ export function formatDate(
     formatted = dateFormat
       .replace('YYYY', String(yr))
       .replace('YY', String(yr).slice(-2))
-      .replace('MMMM', AD_MONTHS[mo])
-      .replace('MMM', AD_MONTHS_SHORT[mo])
+      .replace('MMMM', dateLocale === 'ne' ? AD_MONTHS_NE[mo] : AD_MONTHS[mo])
+      .replace('MMM', dateLocale === 'ne' ? AD_MONTHS_NE[mo] : AD_MONTHS_SHORT[mo])
       .replace('MM', String(mo + 1).padStart(2, '0'))
       .replace('M', String(mo + 1))
       .replace('DD', String(dy).padStart(2, '0'))

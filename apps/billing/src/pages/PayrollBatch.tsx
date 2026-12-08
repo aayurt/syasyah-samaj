@@ -32,13 +32,13 @@ type Stage =
   | 'variance'
   | 'release'
 
-const STAGES: { key: Stage; label: string }[] = [
-  { key: 'setup', label: 'Period & Setup' },
-  { key: 'review', label: 'Review & Exclusion' },
-  { key: 'validate', label: 'Validate' },
-  { key: 'calculate', label: 'Calculate' },
-  { key: 'variance', label: 'Review & Variance' },
-  { key: 'release', label: 'Release & Post' },
+const STAGES: { key: Stage; label: string; labelKey: string }[] = [
+  { key: 'setup', label: 'Period & Setup', labelKey: 'payroll.stageSetup' },
+  { key: 'review', label: 'Review & Exclusion', labelKey: 'payroll.stageReview' },
+  { key: 'validate', label: 'Validate', labelKey: 'payroll.stageValidate' },
+  { key: 'calculate', label: 'Calculate', labelKey: 'payroll.stageCalculate' },
+  { key: 'variance', label: 'Review & Variance', labelKey: 'payroll.stageVariance' },
+  { key: 'release', label: 'Release & Post', labelKey: 'payroll.stageRelease' },
 ]
 
 const STAGE_ICONS: Record<Stage, any> = {
@@ -121,9 +121,9 @@ export default function PayrollBatch() {
       setSelectedRun(doc)
       setRuns((prev) => [doc, ...prev.filter((r) => r.id !== doc.id)])
       next()
-      pushToast('success', 'Draft run generated', doc.period)
+      pushToast('success', t('payroll.draftRunGenerated', 'Draft run generated'), doc.period)
     } catch (err) {
-      pushToast('error', 'Generate failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('payroll.generateFailed', 'Generate failed'), err instanceof Error ? err.message : String(err))
     } finally {
       setRunning(null)
     }
@@ -137,10 +137,10 @@ export default function PayrollBatch() {
         method: 'POST',
         immediate: true,
       })
-      pushToast('success', 'Validation passed')
+      pushToast('success', t('payroll.validationPassed', 'Validation passed'))
       next()
     } catch (err) {
-      pushToast('error', 'Validation failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('payroll.validationFailed', 'Validation failed'), err instanceof Error ? err.message : String(err))
     } finally {
       setRunning(null)
     }
@@ -155,10 +155,10 @@ export default function PayrollBatch() {
         immediate: true,
       })
       setSelectedRun(res.doc)
-      pushToast('success', 'Calculation complete')
+      pushToast('success', t('payroll.calculationComplete', 'Calculation complete'))
       next()
     } catch (err) {
-      pushToast('error', 'Calculation failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('payroll.calculationFailed', 'Calculation failed'), err instanceof Error ? err.message : String(err))
     } finally {
       setRunning(null)
     }
@@ -172,10 +172,10 @@ export default function PayrollBatch() {
         method: 'POST',
         immediate: true,
       })
-      pushToast('success', 'Released for approval')
+      pushToast('success', t('payroll.releasedForApproval', 'Released for approval'))
       next()
     } catch (err) {
-      pushToast('error', 'Release failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('payroll.releaseFailed', 'Release failed'), err instanceof Error ? err.message : String(err))
     } finally {
       setRunning(null)
     }
@@ -189,11 +189,11 @@ export default function PayrollBatch() {
         method: 'POST',
         immediate: true,
       })
-      pushToast('success', 'Payroll posted')
+      pushToast('success', t('payroll.payrollPosted', 'Payroll posted'))
       setSelectedRun(null)
       await loadRuns()
     } catch (err) {
-      pushToast('error', 'Post failed', err instanceof Error ? err.message : String(err))
+      pushToast('error', t('payroll.postFailed', 'Post failed'), err instanceof Error ? err.message : String(err))
     } finally {
       setRunning(null)
     }
@@ -204,9 +204,11 @@ export default function PayrollBatch() {
 
   return (
     <div className="p-4 sm:p-6 w-full">
-      <h1 className="text-lg sm:text-xl font-semibold text-slate-900 mb-2">Payroll Batch</h1>
+      <h1 className="text-lg sm:text-xl font-semibold text-slate-900 mb-2">
+        {t('payroll.batchTitle', 'Payroll Batch')}
+      </h1>
       <p className="text-sm text-slate-500 mb-4">
-        Six-stage payroll batch: generate draft → validate → calculate → release → post.
+        {t('payroll.batchSubtitle', 'Six-stage payroll batch: generate draft → validate → calculate → release → post.')}
       </p>
 
       {/* Progress */}
@@ -216,7 +218,10 @@ export default function PayrollBatch() {
             <div className="bg-crimson-600 h-2 rounded-full" style={{ width: `${progress}%` }} />
           </div>
           <span className="text-xs font-medium text-slate-600">
-            Stage {stageIdx + 1} of {STAGES.length} — {STAGES[stageIdx]?.label}
+            {t('payroll.stageOf', 'Stage {stage} of {total} — {label}')
+              .replace('{stage}', String(stageIdx + 1))
+              .replace('{total}', String(STAGES.length))
+              .replace('{label}', STAGES[stageIdx] ? t(STAGES[stageIdx].labelKey, STAGES[stageIdx].label) : '')}
           </span>
         </div>
         <div className="flex gap-1 overflow-x-auto text-xs px-1">
@@ -231,7 +236,7 @@ export default function PayrollBatch() {
                     : 'bg-slate-100 text-slate-500'
               }`}
             >
-              {s.label}
+              {t(s.labelKey, s.label)}
             </div>
           ))}
         </div>
@@ -240,10 +245,14 @@ export default function PayrollBatch() {
       {/* Stage content */}
       {stage === 'setup' && (
         <section className="mb-4 sm:mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-6">
-          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">1. Period & Setup</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">
+            {t('payroll.stage1Heading', '1. Period & Setup')}
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 items-end">
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">Period (YYYY-MM)</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">
+                {t('payroll.periodYyyyMm', 'Period (YYYY-MM)')}
+              </label>
               <input
                 type="month"
                 value={period}
@@ -252,7 +261,9 @@ export default function PayrollBatch() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1">Pay Date</label>
+              <label className="block text-xs font-medium text-slate-500 mb-1">
+                {t('payroll.payDate', 'Pay Date')}
+              </label>
               <input
                 type="date"
                 value={payDate}
@@ -262,7 +273,8 @@ export default function PayrollBatch() {
             </div>
             <div className="col-span-2 sm:col-span-2">
               <p className="text-sm text-slate-500">
-                Generates a draft payroll run from the active employee roster for {period}.
+                {t('payroll.generateHint', 'Generates a draft payroll run from the active employee roster for')}{' '}
+                {period}.
               </p>
             </div>
             <div>
@@ -271,11 +283,14 @@ export default function PayrollBatch() {
                 disabled={running === 'setup' || selectedRun}
                 className="rounded bg-crimson-600 px-4 py-2 text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
               >
-                {running === 'setup' ? 'Generating…' : 'Generate Draft Run'}
+                {running === 'setup'
+                  ? t('payroll.generating', 'Generating…')
+                  : t('payroll.generateDraftRun', 'Generate Draft Run')}
               </button>
               {selectedRun && (
                 <p className="mt-2 text-xs text-emerald-700">
-                  Draft run {selectedRun.runNumber} ready → proceed to Review.
+                  {t('payroll.draftRunReady', 'Draft run')} {selectedRun.runNumber}{' '}
+                  {t('payroll.draftRunReadySuffix', 'ready → proceed to Review.')}
                 </p>
               )}
             </div>
@@ -285,13 +300,20 @@ export default function PayrollBatch() {
 
       {stage === 'review' && selectedRun && (
         <section className="mb-4 sm:mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-6">
-          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">2. Review & Exclusion</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">
+            {t('payroll.stage2Heading', '2. Review & Exclusion')}
+          </h2>
           <p className="text-sm text-slate-500 mb-3">
-            Review the per-employee lines. Exclude employees who should not be paid this period.
+            {t('payroll.reviewHint', 'Review the per-employee lines. Exclude employees who should not be paid this period.')}
           </p>
           <div className="mb-2 flex items-center justify-between gap-2">
             <span className="text-xs text-slate-500">
-              {visible.length} of {lines.length} line{lines.length === 1 ? '' : 's'}
+              {(lines.length === 1
+                ? t('payroll.linesShownOne', '{shown} of {total} line')
+                : t('payroll.linesShown', '{shown} of {total} lines')
+              )
+                .replace('{shown}', String(visible.length))
+                .replace('{total}', String(lines.length))}
             </span>
             <SearchBox
               value={query}
@@ -303,12 +325,12 @@ export default function PayrollBatch() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase text-slate-500">
-                  <SortableTh label="Code" sortKey="code" sort={sort} onSort={toggleSort} />
-                  <SortableTh label="Employee" sortKey="name" sort={sort} onSort={toggleSort} />
-                  <SortableTh label="Basic" sortKey="basic" sort={sort} onSort={toggleSort} align="right" />
-                  <SortableTh label="Gross" sortKey="gross" sort={sort} onSort={toggleSort} align="right" />
-                  <SortableTh label="Net" sortKey="net" sort={sort} onSort={toggleSort} align="right" />
-                  <th className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">Include</th>
+                  <SortableTh label={t('payroll.colCode', 'Code')} sortKey="code" sort={sort} onSort={toggleSort} />
+                  <SortableTh label={t('payroll.colEmployee', 'Employee')} sortKey="name" sort={sort} onSort={toggleSort} />
+                  <SortableTh label={t('payroll.colBasic', 'Basic')} sortKey="basic" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label={t('payroll.colGross', 'Gross')} sortKey="gross" sort={sort} onSort={toggleSort} align="right" />
+                  <SortableTh label={t('payroll.colNet', 'Net')} sortKey="net" sort={sort} onSort={toggleSort} align="right" />
+                  <th className="px-2 sm:px-3 py-1.5 sm:py-2 text-right">{t('payroll.include', 'Include')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -343,10 +365,10 @@ export default function PayrollBatch() {
           </div>
           <div className="mt-3 sm:mt-4 flex justify-end gap-2 sm:gap-2">
             <button onClick={prev} className="rounded border border-slate-300 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm text-slate-600 hover:bg-slate-50">
-              Back
+              {t('common.back', 'Back')}
             </button>
             <button onClick={next} className="rounded bg-crimson-600 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-crimson-700">
-              Validate
+              {t('payroll.validate', 'Validate')}
             </button>
           </div>
         </section>
@@ -354,17 +376,22 @@ export default function PayrollBatch() {
 
       {stage === 'validate' && (
         <section className="mb-4 sm:mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-6">
-          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">3. Validate</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">
+            {t('payroll.stage3Heading', '3. Validate')}
+          </h2>
           <p className="text-sm text-slate-500 mb-3">
-            Pre-flight checks: roster active, period open, accounts configured.
+            {t('payroll.validateHint', 'Pre-flight checks: roster active, period open, accounts configured.')}
           </p>
           <div className="mb-3 sm:mb-4 p-2 sm:p-3 rounded bg-slate-50 border border-slate-200">
             <p className="text-xs sm:text-sm text-slate-700">
-              <strong className="text-slate-900">Run:</strong> {selectedRun?.runNumber || '—'}
+              <strong className="text-slate-900">{t('payroll.summaryRun', 'Run:')}</strong>{' '}
+              {selectedRun?.runNumber || '—'}
               <br />
-              <strong className="text-slate-900">Period:</strong> {selectedRun?.period || '—'}
+              <strong className="text-slate-900">{t('payroll.summaryPeriod', 'Period:')}</strong>{' '}
+              {selectedRun?.period || '—'}
               <br />
-              <strong className="text-slate-900">Employees:</strong> {(selectedRun?.lines || []).length}
+              <strong className="text-slate-900">{t('payroll.summaryEmployees', 'Employees:')}</strong>{' '}
+              {(selectedRun?.lines || []).length}
             </p>
           </div>
           <div className="flex justify-end gap-2 sm:gap-2">
@@ -376,7 +403,9 @@ export default function PayrollBatch() {
               disabled={running === 'validate' || !selectedRun}
               className="rounded bg-crimson-600 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
             >
-              {running === 'validate' ? 'Validating…' : 'Run Validation'}
+              {running === 'validate'
+                ? t('payroll.validating', 'Validating…')
+                : t('payroll.runValidation', 'Run Validation')}
             </button>
           </div>
         </section>
@@ -384,9 +413,11 @@ export default function PayrollBatch() {
 
       {stage === 'calculate' && (
         <section className="mb-4 sm:mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-6">
-          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">4. Calculate</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">
+            {t('payroll.stage4Heading', '4. Calculate')}
+          </h2>
           <p className="text-sm text-slate-500 mb-3">
-            Recompute totals from lines and apply employer statutory contributions.
+            {t('payroll.calculateHint', 'Recompute totals from lines and apply employer statutory contributions.')}
           </p>
           <div className="flex justify-end gap-2 sm:gap-2">
             <button onClick={prev} className="rounded border border-slate-300 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm text-slate-600 hover:bg-slate-50">
@@ -397,15 +428,17 @@ export default function PayrollBatch() {
               disabled={running === 'calculate' || !selectedRun}
               className="rounded bg-crimson-600 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
             >
-              {running === 'calculate' ? 'Calculating…' : 'Calculate Totals'}
+              {running === 'calculate'
+                ? t('payroll.calculating', 'Calculating…')
+                : t('payroll.calculateTotals', 'Calculate Totals')}
             </button>
           </div>
           {selectedRun && (
             <div className="mt-3 sm:mt-4 p-2 sm:p-3 rounded bg-emerald-50 border border-emerald-200">
               <p className="text-xs sm:text-sm text-emerald-800">
-                Gross: {fmt(selectedRun.grossPay)} &nbsp;|&nbsp;
-                Deductions: {fmt(selectedRun.totalDeductions)} &nbsp;|&nbsp;
-                Net: {fmt(selectedRun.netPay)}
+                {t('payroll.colGross', 'Gross')}: {fmt(selectedRun.grossPay)} &nbsp;|&nbsp;
+                {t('payroll.deductionsLabel', 'Deductions')}: {fmt(selectedRun.totalDeductions)} &nbsp;|&nbsp;
+                {t('payroll.colNet', 'Net')}: {fmt(selectedRun.netPay)}
               </p>
             </div>
           )}
@@ -414,21 +447,23 @@ export default function PayrollBatch() {
 
       {stage === 'variance' && selectedRun && (
         <section className="mb-4 sm:mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-6">
-          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">5. Review & Variance</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">
+            {t('payroll.stage5Heading', '5. Review & Variance')}
+          </h2>
           <p className="text-sm text-slate-500 mb-3">
-            Compare against prior period. Flag large variances before release.
+            {t('payroll.varianceHint', 'Compare against prior period. Flag large variances before release.')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4 mb-3 sm:mb-4">
             <div className="p-2 sm:p-3 rounded bg-white border border-slate-200">
-              <div className="text-xs text-slate-500">Gross Pay</div>
+              <div className="text-xs text-slate-500">{t('payroll.grossPay', 'Gross Pay')}</div>
               <div className="text-lg font-mono text-slate-900">{fmt(selectedRun.grossPay)}</div>
             </div>
             <div className="p-2 sm:p-3 rounded bg-white border border-slate-200">
-              <div className="text-xs text-slate-500">Net Pay</div>
+              <div className="text-xs text-slate-500">{t('payroll.netPay', 'Net Pay')}</div>
               <div className="text-lg font-mono text-slate-900">{fmt(selectedRun.netPay)}</div>
             </div>
             <div className="p-2 sm:p-3 rounded bg-white border border-slate-200">
-              <div className="text-xs text-slate-500">Lines</div>
+              <div className="text-xs text-slate-500">{t('payroll.linesLabel', 'Lines')}</div>
               <div className="text-lg font-mono text-slate-900">{selectedRun.lines?.length}</div>
             </div>
           </div>
@@ -441,7 +476,9 @@ export default function PayrollBatch() {
               disabled={running === 'release' || !selectedRun}
               className="rounded bg-crimson-600 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
             >
-              {running === 'release' ? 'Releasing…' : 'Release for Approval'}
+              {running === 'release'
+                ? t('payroll.releasing', 'Releasing…')
+                : t('payroll.releaseForApproval', 'Release for Approval')}
             </button>
           </div>
         </section>
@@ -449,27 +486,33 @@ export default function PayrollBatch() {
 
       {stage === 'release' && selectedRun && (
         <section className="mb-4 sm:mb-6 rounded-lg border border-slate-200 bg-white p-3 sm:p-6">
-          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">6. Release & Post</h2>
+          <h2 className="text-xs sm:text-sm font-semibold text-slate-800 mb-2 sm:mb-4">
+            {t('payroll.stage6Heading', '6. Release & Post')}
+          </h2>
           <p className="text-sm text-slate-500 mb-3">
-            Release the run for approval, then post the journal entry.
+            {t('payroll.releaseHint', 'Release the run for approval, then post the journal entry.')}
           </p>
           <div className="mb-3 sm:mb-4 p-2 sm:p-3 rounded bg-slate-50 border border-slate-200">
             <p className="text-xs sm:text-sm text-slate-700">
-              <strong className="text-slate-900">Status:</strong> {selectedRun.approvalStatus || 'Draft'}
+              <strong className="text-slate-900">{t('payroll.summaryStatus', 'Status:')}</strong>{' '}
+              {selectedRun.approvalStatus || t('status.draft', 'Draft')}
               <br />
-              <strong className="text-slate-900">Net Pay:</strong> {fmt(selectedRun.netPay)}
+              <strong className="text-slate-900">{t('payroll.netPay', 'Net Pay')}:</strong>{' '}
+              {fmt(selectedRun.netPay)}
             </p>
           </div>
           <div className="flex justify-end gap-2 sm:gap-2">
             <button onClick={prev} className="rounded border border-slate-300 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm text-slate-600 hover:bg-slate-50">
-              Back
+              {t('common.back', 'Back')}
             </button>
             <button
               onClick={handlePost}
               disabled={running === 'release' || !selectedRun}
               className="rounded bg-crimson-600 px-2 sm:px-3 py-1 sm:py-1.5 text-xs sm:text-sm font-medium text-white hover:bg-crimson-700 disabled:opacity-50"
             >
-              {running === 'release' ? 'Posting…' : 'Post Journal Entry'}
+              {running === 'release'
+                ? t('payroll.posting', 'Posting…')
+                : t('payroll.postJournalEntry', 'Post Journal Entry')}
             </button>
           </div>
         </section>
@@ -477,7 +520,7 @@ export default function PayrollBatch() {
 
       {!selectedRun && stage !== 'setup' && (
         <div className="mb-4 sm:mb-6 rounded-lg border border-dashed border-slate-300 bg-white p-3 sm:p-8 text-center text-sm text-slate-500">
-          No draft run selected. Go back to Stage 1 and generate one.
+          {t('payroll.noDraftSelected', 'No draft run selected. Go back to Stage 1 and generate one.')}
         </div>
       )}
     </div>

@@ -72,7 +72,7 @@ export default function Items() {
       setItems(i.docs)
       setLevels(l.docs)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load items')
+      setError(err instanceof Error ? err.message : t('items.loadFailed', 'Failed to load items'))
     } finally {
       setLoading(false)
     }
@@ -192,19 +192,25 @@ export default function Items() {
       setShowForm(false)
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : editing ? 'Failed to update item' : 'Failed to create item')
+      setError(
+        err instanceof Error
+          ? err.message
+          : editing
+            ? t('items.updateFailed', 'Failed to update item')
+            : t('items.createFailed', 'Failed to create item'),
+      )
     }
     setSaving(false)
   }
 
   const remove = async (id: number) => {
-    if (!window.confirm('Delete this item?')) return
+    if (!window.confirm(t('items.deleteConfirm', 'Delete this item?'))) return
     try {
       // Queued to the offline outbox — flushes on reconnect when offline.
       await api(`/items/${id}`, { method: 'DELETE' })
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete item')
+      setError(err instanceof Error ? err.message : t('items.deleteFailed', 'Failed to delete item'))
     }
   }
 
@@ -218,7 +224,9 @@ export default function Items() {
       }>(`/items/${item.id}/ledger`, { query: { ...tenantQuery } })
       setLedger(res)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load stock ledger')
+      setError(
+        err instanceof Error ? err.message : t('items.loadLedgerFailed', 'Failed to load stock ledger'),
+      )
     }
   }
 
@@ -277,7 +285,11 @@ export default function Items() {
             const parsed = await parseImportFile<Record<string, unknown>>(file, 'items')
             setImportData({ collection: parsed.collection, docs: parsed.docs })
           } catch (err) {
-            pushToast('error', 'Parse failed', err instanceof Error ? err.message : String(err))
+            pushToast(
+              'error',
+              t('coa.parseFailed', 'Parse failed'),
+              err instanceof Error ? err.message : String(err),
+            )
           }
           e.target.value = ''
         }}
@@ -294,8 +306,8 @@ export default function Items() {
           <TriangleAlert size={15} />
           <span className="font-medium">{t('items.reorderLevel', 'Reorder needed:')}</span>
           <span>
-            {low.map((l) => l.item.name).join(', ')} — on hand below reorder
-            level.
+            {low.map((l) => l.item.name).join(', ')}{' '}
+            {t('items.belowReorderSuffix', '— on hand below reorder level.')}
           </span>
         </div>
       )}
@@ -304,10 +316,12 @@ export default function Items() {
         isOpen={showForm}
         onClose={() => { setShowForm(false); setEditing(null) }}
         width="wide"
-        title={editing ? 'Edit Item' : 'New Item'}
-        subtitle={editing
-          ? 'Modify item details and stock settings.'
-          : 'Create a new inventory or non-inventory item.'}
+        title={editing ? t('items.editItem', 'Edit Item') : t('items.newItemTitle', 'New Item')}
+        subtitle={
+          editing
+            ? t('items.editSubtitle', 'Modify item details and stock settings.')
+            : t('items.newSubtitle', 'Create a new inventory or non-inventory item.')
+        }
       >
         <form onSubmit={save} className="space-y-4">
           {/* One field per row on phones; the wide drawer fits two columns. */}
@@ -330,12 +344,12 @@ export default function Items() {
               />
             </label>
             <label className="text-sm text-slate-700">
-              Unit
+              {t('items.unit', 'Unit')}
               <input
                 value={form.unit}
                 onChange={(e) => setForm({ ...form, unit: e.target.value })}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder="pc, kg, box…"
+                placeholder={t('items.unitPlaceholder', 'pc, kg, box…')}
               />
             </label>
             <label className="text-sm text-slate-700">
@@ -357,7 +371,7 @@ export default function Items() {
                 value={form.salesAccount}
                 onChange={(e) => setForm({ ...form, salesAccount: e.target.value })}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder="GL account id"
+                placeholder={t('items.glAccountIdPlaceholder', 'GL account id')}
               />
             </label>
             <label className="text-sm text-slate-700">
@@ -368,7 +382,7 @@ export default function Items() {
                 value={form.purchaseAccount}
                 onChange={(e) => setForm({ ...form, purchaseAccount: e.target.value })}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder="GL account id"
+                placeholder={t('items.glAccountIdPlaceholder', 'GL account id')}
               />
             </label>
             <label className="text-sm text-slate-700">
@@ -379,7 +393,7 @@ export default function Items() {
                 value={form.salesTaxCode}
                 onChange={(e) => setForm({ ...form, salesTaxCode: e.target.value })}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder="Tax type id"
+                placeholder={t('items.taxTypeIdPlaceholder', 'Tax type id')}
               />
             </label>
             <label className="text-sm text-slate-700">
@@ -390,7 +404,7 @@ export default function Items() {
                 value={form.purchaseTaxCode}
                 onChange={(e) => setForm({ ...form, purchaseTaxCode: e.target.value })}
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder="Tax type id"
+                placeholder={t('items.taxTypeIdPlaceholder', 'Tax type id')}
               />
             </label>
             <label className="text-sm text-slate-700">
@@ -402,13 +416,17 @@ export default function Items() {
               />
             </label>
             <label className="text-sm text-slate-700">
-              Opening stock
+              {t('items.openingStock', 'Opening stock')}
               <input
                 type="number"
                 min="0"
                 step="any"
                 disabled={stockLocked}
-                title={stockLocked ? 'Stock movements exist — opening stock is locked' : undefined}
+                title={
+                  stockLocked
+                    ? t('items.openingStockLocked', 'Stock movements exist — opening stock is locked')
+                    : undefined
+                }
                 value={form.openingStock}
                 onChange={(e) =>
                   setForm({ ...form, openingStock: e.target.value })
@@ -464,7 +482,11 @@ export default function Items() {
               size="sm"
               className="w-full sm:w-auto"
             >
-              {saving ? 'Saving…' : editing ? 'Update' : 'Save'}
+              {saving
+                ? t('common.saving', 'Saving…')
+                : editing
+                  ? t('items.updateButton', 'Update')
+                  : t('items.saveButton', 'Save')}
             </LiquidButton>
             <LiquidButton
               type="button"
@@ -473,7 +495,7 @@ export default function Items() {
               className="w-full sm:w-auto"
               onClick={() => { setShowForm(false); setEditing(null) }}
             >
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </LiquidButton>
           </div>
         </form>
@@ -490,7 +512,9 @@ export default function Items() {
       <div className="mt-6 rounded-lg border border-slate-200 bg-white">
         <div className="flex items-center justify-between border-b border-slate-100 px-4 py-2">
           <span className="text-xs text-slate-400">
-            {visible.length} of {items.length}
+            {t('coa.countOfTotal', '{shown} of {total}')
+              .replace('{shown}', String(visible.length))
+              .replace('{total}', String(items.length))}
           </span>
           <SearchBox
             value={query}
@@ -503,10 +527,10 @@ export default function Items() {
             <thead>
               <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
                 <SortableTh label={t('items.name', 'Item')} sortKey="name" sort={sort} onSort={toggleSort} />
-                <SortableTh label="Unit" sortKey="unit" sort={sort} onSort={toggleSort} />
-                <SortableTh label="On hand" sortKey="onHand" sort={sort} onSort={toggleSort} align="right" />
-                <SortableTh label="Avg cost" sortKey="avgCost" sort={sort} onSort={toggleSort} align="right" />
-                <SortableTh label="Value" sortKey="value" sort={sort} onSort={toggleSort} align="right" />
+                <SortableTh label={t('items.unit', 'Unit')} sortKey="unit" sort={sort} onSort={toggleSort} />
+                <SortableTh label={t('items.onHand', 'On hand')} sortKey="onHand" sort={sort} onSort={toggleSort} align="right" />
+                <SortableTh label={t('items.avgCost', 'Avg cost')} sortKey="avgCost" sort={sort} onSort={toggleSort} align="right" />
+                <SortableTh label={t('items.value', 'Value')} sortKey="value" sort={sort} onSort={toggleSort} align="right" />
                 <SortableTh label={t('items.salePrice', 'Sale price')} sortKey="salePrice" sort={sort} onSort={toggleSort} align="right" />
                 <th className="px-4 py-2"></th>
               </tr>
@@ -544,7 +568,7 @@ export default function Items() {
                       {lv?.belowReorder && (
                         <span
                           className="ml-1.5 text-amber-600"
-                          title="Below reorder level"
+                          title={t('items.belowReorder', 'Below reorder level')}
                         >
                           ⚠
                         </span>
@@ -595,10 +619,11 @@ export default function Items() {
         <div className="mt-6 rounded-lg border border-slate-200 bg-white">
           <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
             <div className="text-sm font-medium text-slate-700">
-              Stock ledger — {ledgerItem.code ? `${ledgerItem.code} · ` : ''}
+              {t('items.stockLedger', 'Stock ledger')} —{' '}
+              {ledgerItem.code ? `${ledgerItem.code} · ` : ''}
               {ledgerItem.name}
               <span className="ml-2 text-xs font-normal text-slate-400">
-                AVCO · {ledgerItem.unit || 'units'}
+                AVCO · {ledgerItem.unit || t('items.units', 'units')}
               </span>
             </div>
             <button
@@ -610,7 +635,7 @@ export default function Items() {
           </div>
           {ledger === null ? (
             <p className="px-4 py-6 text-center text-sm text-slate-400">
-              Loading…
+              {t('common.loading', 'Loading…')}
             </p>
           ) : ledger.rows.length === 0 ? (
             <p className="px-4 py-6 text-center text-sm text-slate-400">
@@ -623,13 +648,13 @@ export default function Items() {
                   <thead>
                     <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
                       <th className="px-4 py-2">{t('common.date', 'Date')}</th>
-                      <th className="px-4 py-2">Doc</th>
-                      <th className="px-4 py-2 text-right">In</th>
-                      <th className="px-4 py-2 text-right">Out</th>
-                      <th className="px-4 py-2 text-right">Unit cost</th>
-                      <th className="px-4 py-2 text-right">On hand</th>
-                      <th className="px-4 py-2 text-right">Avg cost</th>
-                      <th className="px-4 py-2 text-right">Value</th>
+                      <th className="px-4 py-2">{t('items.doc', 'Doc')}</th>
+                      <th className="px-4 py-2 text-right">{t('items.qtyIn', 'In')}</th>
+                      <th className="px-4 py-2 text-right">{t('items.qtyOut', 'Out')}</th>
+                      <th className="px-4 py-2 text-right">{t('items.unitCost', 'Unit cost')}</th>
+                      <th className="px-4 py-2 text-right">{t('items.onHand', 'On hand')}</th>
+                      <th className="px-4 py-2 text-right">{t('items.avgCost', 'Avg cost')}</th>
+                      <th className="px-4 py-2 text-right">{t('items.value', 'Value')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -640,7 +665,7 @@ export default function Items() {
                       >
                         <td className="px-4 py-2 text-slate-600">
                           {r.date ? formatDate(r.date) : (
-                            <span className="text-slate-400">opening</span>
+                            <span className="text-slate-400">{t('items.openingRow', 'opening')}</span>
                           )}
                         </td>
                         <td className="px-4 py-2 font-mono text-slate-600">
@@ -670,10 +695,10 @@ export default function Items() {
                 </table>
               </div>
               <div className="flex justify-between px-4 py-3 text-sm font-semibold text-slate-800">
-                <span>Closing</span>
+                <span>{t('items.closing', 'Closing')}</span>
                 <span className="flex gap-8">
                   <span className="font-mono">
-                    {fmtQty(ledger.closing.onHand)} on hand
+                    {fmtQty(ledger.closing.onHand)} {t('items.onHandLower', 'on hand')}
                   </span>
                   <span className="font-mono">@ {fmt(ledger.closing.avgCost)}</span>
                   <span className="font-mono w-24 text-right">
@@ -688,8 +713,10 @@ export default function Items() {
 
       {items.length > 0 && (
         <p className="mt-3 text-xs text-slate-400">
-          Tip: click an item to open its stock ledger. Sales invoices and
-          delivery challans issue stock at weighted-average cost.
+          {t(
+            'items.ledgerTip',
+            'Tip: click an item to open its stock ledger. Sales invoices and delivery challans issue stock at weighted-average cost.',
+          )}
         </p>
       )}
 

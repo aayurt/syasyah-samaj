@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { MoreVertical } from 'lucide-react'
+import { useT } from '../lib/i18n'
 
 export interface ActionMenuItem {
   label: string
@@ -14,6 +15,7 @@ export interface ActionMenuItem {
  * page: opens on click, closes on outside click or after an action runs.
  */
 export default function ActionMenu({ items }: { items: ActionMenuItem[] }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
 
   return (
@@ -21,7 +23,7 @@ export default function ActionMenu({ items }: { items: ActionMenuItem[] }) {
       <button
         onClick={() => setOpen((o) => !o)}
         className="rounded border border-slate-200 p-1 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-        aria-label="Actions"
+        aria-label={t('common.actions', 'Actions')}
         aria-expanded={open}
       >
         <MoreVertical size={14} />

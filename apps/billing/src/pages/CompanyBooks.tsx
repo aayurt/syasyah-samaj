@@ -280,7 +280,7 @@ export default function CompanyBooks() {
         <p className="mt-1 text-sm text-slate-500">
           {t(
             'companyBooks.subtitle',
-            'Export a parent company or its child companies as one linked Excel workbook, and import it back into the company each sheet belongs to.',
+            t('companyBooks.exportDesc', 'Export a parent company or its child companies as one linked Excel workbook, and import it back into the company each sheet belongs to.'),
           )}
         </p>
       </div>
@@ -298,7 +298,7 @@ export default function CompanyBooks() {
             <p className="mt-1 text-sm text-slate-500">
               {t(
                 'companyBooks.scopeHint',
-                'Pick one company, or the parent plus its children to get one workbook with a book per company.',
+                t('companyBooks.pickScopeDesc', 'Pick one company, or the parent plus its children to get one workbook with a book per company.'),
               )}
             </p>
           </div>
@@ -446,7 +446,7 @@ export default function CompanyBooks() {
               <p className="mt-2 text-[11px] text-slate-400">
                 {t(
                   'companyBooks.booksHint',
-                  'Referenced books are added automatically so sheet links never break.',
+                  t('companyBooks.referencedBooksNote', 'Referenced books are added automatically so sheet links never break.'),
                 )}
                 {autoAdded > 0 ? ` (${autoAdded} ${t('companyBooks.booksAdded', 'added')})` : ''}
               </p>
@@ -512,7 +512,7 @@ export default function CompanyBooks() {
             <p className="mt-1 text-sm text-slate-500">
               {t(
                 'companyBooks.importHint',
-                'Upload a workbook produced here. Each sheet group is written into its own company, masters before transactions, duplicates skipped.',
+                t('companyBooks.importDesc', 'Upload a workbook produced here. Each sheet group is written into its own company, masters before transactions, duplicates skipped.'),
               )}
             </p>
           </div>

@@ -67,9 +67,9 @@ export default function DepreciationSchedule() {
       scheduleRows.sort((a, b) => a.date.localeCompare(b.date))
       setSchedule(scheduleRows)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load depreciation schedule')
+      setError(err instanceof Error ? err.message : t('reports.failedDepreciationSchedule', 'Failed to load depreciation schedule'))
     } finally { setLoading(false) }
-  }, [tenantQuery])
+  }, [tenantQuery, t])
 
   useEffect(() => { load() }, [load])
 
@@ -85,7 +85,7 @@ export default function DepreciationSchedule() {
 
   const exportCsv = () => {
     downloadCsv('depreciation-schedule.csv',
-      ['Asset Code', 'Asset Name', 'Date', 'Amount', 'Journal Entry'],
+      [t('reports.assetCode', 'Asset Code'), t('reports.assetName', 'Asset Name'), t('common.date', 'Date'), t('reports.amount', 'Amount'), t('reports.journalEntry', 'Journal Entry')],
       filteredSchedule.map((r) => [r.assetCode, r.assetName, r.date, r.amount.toFixed(2), r.journalEntry ?? '']),
     )
   }
@@ -95,11 +95,11 @@ export default function DepreciationSchedule() {
       filename: 'depreciation-schedule.pdf',
       title: t('reports.depreciationSchedule', 'Depreciation Schedule'),
       subtitle: t('reports.depreciationScheduleDesc', 'Monthly depreciation postings per fixed asset'),
-      meta: [['Generated', new Date().toLocaleString()]],
+      meta: [[t('reports.generated', 'Generated'), new Date().toLocaleString()]],
       tables: [{
-        columns: ['Asset Code', 'Asset Name', 'Date', 'Amount', 'Journal Entry'],
+        columns: [t('reports.assetCode', 'Asset Code'), t('reports.assetName', 'Asset Name'), t('common.date', 'Date'), t('reports.amount', 'Amount'), t('reports.journalEntry', 'Journal Entry')],
         rows: filteredSchedule.map((r) => [r.assetCode, r.assetName, r.date, r.amount.toFixed(2), r.journalEntry ?? '']),
-        totals: ['TOTAL', '', '', total.toFixed(2), ''],
+        totals: [t('reports.totalRow', 'TOTAL'), '', '', total.toFixed(2), ''],
       }],
     })
   }
@@ -117,7 +117,7 @@ export default function DepreciationSchedule() {
       onExportCsv={exportCsv}
       onExportPdf={exportPdf}
       pdfTitle={t('reports.depreciationSchedule', 'Depreciation Schedule')}
-      pdfMeta={[['Generated', new Date().toLocaleString()]]}
+      pdfMeta={[[t('reports.generated', 'Generated'), new Date().toLocaleString()]]}
     >
       <div className="mt-4 px-2">
         <ReportFilterBar

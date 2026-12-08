@@ -2,6 +2,7 @@ import React from 'react'
 import { Building2, Loader2, X } from 'lucide-react'
 import type { TenantOption } from '../../../lib/tenant'
 import type { NewParentCompanyFormData } from '../types'
+import { useT } from '../../../lib/i18n'
 
 interface CompanyCreatorModalProps {
   open: boolean
@@ -28,6 +29,7 @@ export const CompanyCreatorModal: React.FC<CompanyCreatorModalProps> = ({
   onSubmit,
   parentCompanies = [],
 }) => {
+  const t = useT()
   if (!open) return null
 
   const isDuplicateName = React.useMemo(() => {
@@ -71,7 +73,7 @@ export const CompanyCreatorModal: React.FC<CompanyCreatorModalProps> = ({
                   type="button"
                   onClick={onClose}
                   className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition"
-                  title="Close"
+                  title={t('setup.close', 'Close')}
                 >
                   <X size={18} />
                 </button>
@@ -110,7 +112,7 @@ export const CompanyCreatorModal: React.FC<CompanyCreatorModalProps> = ({
                     code: prev.code || name.slice(0, 4).toUpperCase().replace(/[^A-Z0-9]/g, ''),
                   }))
                 }}
-                placeholder="e.g. ABC Company or Syasyah Samaj"
+                placeholder={t('setup.companyNamePlaceholder', 'e.g. ABC Company or Syasyah Samaj')}
                 className={`mt-1 h-10 w-full rounded-lg border px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-1 ${
                   isDuplicateName
                     ? 'border-red-400 focus:border-red-500 focus:ring-red-500 bg-red-50/30'
@@ -132,7 +134,7 @@ export const CompanyCreatorModal: React.FC<CompanyCreatorModalProps> = ({
               <input
                 value={formData.code}
                 onChange={(e) => setFormData({ ...formData, code: e.target.value.toUpperCase() })}
-                placeholder="e.g. ABC or SYASYA"
+                placeholder={t('setup.companyCodePlaceholder', 'e.g. ABC or SYASYA')}
                 className={`mt-1 h-10 w-full rounded-lg border px-3 font-mono text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:ring-1 uppercase ${
                   isDuplicateCode
                     ? 'border-red-400 focus:border-red-500 focus:ring-red-500 bg-red-50/30'
@@ -191,7 +193,7 @@ export const CompanyCreatorModal: React.FC<CompanyCreatorModalProps> = ({
               <input
                 value={formData.address}
                 onChange={(e) => setFormData({ ...formData, address: e.target.value })}
-                placeholder="e.g. Kathmandu, Nepal"
+                placeholder={t('setup.addressPlaceholder', 'e.g. Kathmandu, Nepal')}
                 className="mt-1 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500"
               />
             </div>

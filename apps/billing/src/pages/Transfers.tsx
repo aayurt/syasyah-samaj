@@ -432,7 +432,7 @@ export default function Transfers() {
   if (!isCentral) {
     return (
       <div className="py-12 text-center text-sm text-slate-400">
-        {t('transfers.title', 'Cross-Illaka Transfers')}
+        {t('transfers.pageTitle', 'Cross-Illaka Transfers')}
       </div>
     )
   }
@@ -469,7 +469,7 @@ export default function Transfers() {
             variant="outline"
             size="sm"
           >
-            <Download size={14} /> CSV
+            <Download size={14} /> {t('common.csv', 'CSV')}
           </LiquidButton>
         </div>
       </div>

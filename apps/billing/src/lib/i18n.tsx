@@ -1,6 +1,8 @@
-import React, { createContext, useContext, useState, useCallback } from 'react'
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
 import { en } from './i18n/en'
 import { ne } from './i18n/ne'
+import { neExtra } from './i18n/ne-extra'
+import { setDateLocale } from './nepaliDate'
 
 export type Lang = 'en' | 'ne'
 
@@ -29,6 +31,11 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
     }
     return DEFAULT_LANG
   })
+
+  // Keep BS/AD month names in step with the UI language.
+  useEffect(() => {
+    setDateLocale(lang)
+  }, [lang])
 
   const setLang = (next: Lang) => {
     setLangState(next)
@@ -74,6 +81,14 @@ export function useT() {
 
   return useCallback(
     (key: string, fallback?: string): string => {
+      // Gap-filler wins: a `t('ns.key', 'English')` call whose key never made it
+      // into the hand-maintained dictionaries would otherwise render English in
+      // Nepali mode. `ne-extra.ts` exists purely to close those holes.
+      if (lang === 'ne') {
+        const extra = neExtra[key]
+        if (typeof extra === 'string' && extra) return extra
+      }
+
       // Split key into namespace + path (first dot separates them)
       const dotIdx = key.indexOf('.')
       if (dotIdx < 0) {
@@ -131,7 +146,7 @@ export function useT() {
 
       return key
     },
-    [dict],
+    [dict, lang],
   )
 }
 

@@ -231,14 +231,14 @@ export default function BankReconciliation() {
       {/* ── Account selector ───────────────────────────────────── */}
       <div className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
         <label className="text-sm font-medium text-slate-700">
-          {t('bankRec.title', 'Select Bank Account')}
+          {t('bankRec.selectBankAccountTitle', 'Select Bank Account')}
         </label>
         <select
           value={selectedAccount}
           onChange={(e) => setSelectedAccount(e.target.value)}
           className="mt-1 w-full max-w-sm rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500"
         >
-          <option value="">— select bank account —</option>
+          <option value="">{t('bankRec.selectAccount', '— select bank account —')}</option>
           {bankAccounts.map((a) => (
             <option key={a.id} value={a.id}>
               {a.code ? `${a.code} · ` : ''}
@@ -248,7 +248,7 @@ export default function BankReconciliation() {
         </select>
         {bankAccounts.length === 0 && !loading && (
           <p className="mt-2 text-xs text-slate-400">
-            No bank accounts found. Create a GL account with class "bank" first.
+            {t('bankRec.noBankAccounts', 'No bank accounts found. Create a GL account with class "bank" first.')}
           </p>
         )}
       </div>
@@ -260,12 +260,11 @@ export default function BankReconciliation() {
             <div className="flex items-center gap-2 mb-3">
               <Upload size={16} className="text-slate-400" />
               <h3 className="text-sm font-medium text-slate-700">
-                {t('bankRec.import', 'Import Bank Statement')}
+                {t('bankRec.importStatementTitle', 'Import Bank Statement')}
               </h3>
             </div>
             <p className="mb-3 text-xs text-slate-500">
-              Upload a CSV with columns: date, description, amount (signed: +deposit, −withdrawal).
-              Alternatively use credit/debit columns.
+              {t('bankRec.importHint', 'Upload a CSV with columns: date, description, amount (signed: +deposit, −withdrawal). Alternatively use credit/debit columns.')}
             </p>
             <textarea
               rows={6}
@@ -276,7 +275,7 @@ export default function BankReconciliation() {
             />
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <label className="text-xs text-slate-600">
-                Opening Balance
+                {t('bankRec.openingBalance', 'Opening Balance')}
                 <input
                   type="number"
                   step="0.01"
@@ -286,7 +285,7 @@ export default function BankReconciliation() {
                 />
               </label>
               <label className="text-xs text-slate-600">
-                Closing Balance
+                {t('bankRec.closingBalance', 'Closing Balance')}
                 <input
                   type="number"
                   step="0.01"
@@ -296,11 +295,11 @@ export default function BankReconciliation() {
                 />
               </label>
               <label className="text-xs text-slate-600">
-                Period Start
+                {t('bankRec.periodStart', 'Period Start')}
                 <NepaliDateInput compact value={periodStart} onChange={(v) => setPeriodStart(v)} />
               </label>
               <label className="text-xs text-slate-600">
-                Period End
+                {t('bankRec.periodEnd', 'Period End')}
                 <NepaliDateInput compact value={periodEnd} onChange={(v) => setPeriodEnd(v)} />
               </label>
             </div>
@@ -310,11 +309,11 @@ export default function BankReconciliation() {
                 disabled={importing || !csvText.trim()}
                 className="rounded bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-40"
               >
-                {importing ? t('msg.saving', 'Importing…') : t('bankRec.import', 'Import Statement')}
+                {importing ? t('bankRec.importing', 'Importing…') : t('bankRec.importStatementBtn', 'Import Statement')}
               </button>
               {importResult && (
                 <span className="text-sm text-emerald-600">
-                  ✓ Imported {importResult.importedRows} rows
+                  {t('bankRec.importedRows', '✓ Imported')} {importResult.importedRows} {t('bankRec.rowsSuffix', 'rows')}
                 </span>
               )}
             </div>
@@ -323,7 +322,7 @@ export default function BankReconciliation() {
           {/* ── Statements list ────────────────────────────────── */}
           <div className="mt-4 rounded-lg border border-slate-200 bg-white">
             <div className="border-b border-slate-200 px-4 py-3 text-sm font-medium text-slate-700">
-              {t('bankRec.import', 'Imported Statements')} ({statements.length})
+              {t('bankRec.importedStatements', 'Imported Statements')} ({statements.length})
             </div>
             {statements.length === 0 ? (
               <p className="px-4 py-6 text-center text-sm text-slate-400">
@@ -333,11 +332,11 @@ export default function BankReconciliation() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                    <th className="px-4 py-2">Period</th>
-                    <th className="px-4 py-2">Rows</th>
-                    <th className="px-4 py-2 text-right">Opening</th>
-                    <th className="px-4 py-2 text-right">Closing</th>
-                    <th className="px-4 py-2">Imported</th>
+                    <th className="px-4 py-2">{t('bankRec.columnPeriod', 'Period')}</th>
+                    <th className="px-4 py-2">{t('bankRec.columnRows', 'Rows')}</th>
+                    <th className="px-4 py-2 text-right">{t('bankRec.columnOpening', 'Opening')}</th>
+                    <th className="px-4 py-2 text-right">{t('bankRec.columnClosing', 'Closing')}</th>
+                    <th className="px-4 py-2">{t('bankRec.columnImported', 'Imported')}</th>
                     <th className="px-4 py-2"></th>
                   </tr>
                 </thead>
@@ -352,7 +351,7 @@ export default function BankReconciliation() {
                       }}
                     >
                       <td className="px-4 py-2 text-slate-700">
-                        {s.periodStart || '—'} to {s.periodEnd || '—'}
+                        {s.periodStart || '—'} {t('bankRec.rangeSeparator', 'to')} {s.periodEnd || '—'}
                       </td>
                       <td className="px-4 py-2 text-slate-600">
                         {s.rows?.length || 0}
@@ -375,7 +374,7 @@ export default function BankReconciliation() {
                           disabled={reconciling}
                           className="rounded bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-40"
                         >
-                          {reconciling ? t('msg.saving', 'Matching…') : t('bankRec.match', 'Reconcile')}
+                          {reconciling ? t('bankRec.matching', 'Matching…') : t('bankRec.match', 'Reconcile')}
                         </button>
                       </td>
                     </tr>
@@ -391,12 +390,12 @@ export default function BankReconciliation() {
               <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
                 <div>
                   <h3 className="text-sm font-medium text-slate-700">
-                    {t('bankRec.title', 'Statement Detail')}
+                    {t('bankRec.statementDetail', 'Statement Detail')}
                   </h3>
                   <p className="text-xs text-slate-400">
-                    {selectedStatement.periodStart || '—'} to{' '}
+                    {selectedStatement.periodStart || '—'} {t('bankRec.rangeSeparator', 'to')}{' '}
                     {selectedStatement.periodEnd || '—'} ·{' '}
-                    {stmtRows.length} rows
+                    {stmtRows.length} {t('bankRec.rowsSuffix', 'rows')}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -416,7 +415,7 @@ export default function BankReconciliation() {
                     }
                     className="flex items-center gap-1 rounded border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
                   >
-                    <Download size={12} /> CSV
+                    <Download size={12} /> {t('common.csv', 'CSV')}
                   </button>
                 </div>
               </div>
@@ -424,27 +423,27 @@ export default function BankReconciliation() {
               {/* Summary bar */}
               <div className="grid grid-cols-4 gap-px border-b border-slate-200 bg-slate-200">
                 <div className="bg-white px-4 py-3 text-center">
-                  <div className="text-xs text-slate-500">{t('aging.total', 'Total Rows')}</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.totalRows', 'Total Rows')}</div>
                   <div className="font-mono text-sm font-semibold text-slate-800">
                     {stmtRows.length}
                   </div>
                 </div>
                 <div className="bg-white px-4 py-3 text-center">
-                  <div className="text-xs text-slate-500">Matched</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.matched', 'Matched')}</div>
                   <div className="font-mono text-sm font-semibold text-emerald-700">
                     {matchedCount} ({fmt(matchedAmt)})
                   </div>
                 </div>
                 <div className="bg-white px-4 py-3 text-center">
-                  <div className="text-xs text-slate-500">Unmatched</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.unmatchedLabel', 'Unmatched')}</div>
                   <div className="font-mono text-sm font-semibold text-red-600">
                     {unmatchedCount} ({fmt(unmatchedAmt)})
                   </div>
                 </div>
                 <div className="bg-white px-4 py-3 text-center">
-                  <div className="text-xs text-slate-500">Cleared</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.cleared', 'Cleared')}</div>
                   <div className="font-mono text-sm font-semibold text-blue-700">
-                    {reconcileResult?.clearedEntries || 0} entries
+                    {reconcileResult?.clearedEntries || 0} {t('bankRec.entriesSuffix', 'entries')}
                   </div>
                 </div>
               </div>
@@ -456,7 +455,7 @@ export default function BankReconciliation() {
                     <th className="px-4 py-2">{t('common.status', 'Status')}</th>
                     <th className="px-4 py-2">{t('common.date', 'Date')}</th>
                     <th className="px-4 py-2">{t('vouchers.description', 'Description')}</th>
-                    <th className="px-4 py-2">{t('common.memo', 'Reference')}</th>
+                    <th className="px-4 py-2">{t('bankRec.referenceColumn', 'Reference')}</th>
                     <th className="px-4 py-2 text-right">{t('common.amount', 'Amount')}</th>
                   </tr>
                 </thead>
@@ -505,11 +504,11 @@ export default function BankReconciliation() {
           {reconcileResult && (
             <div className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
               <h3 className="text-sm font-medium text-slate-700 mb-3">
-                {t('bankRec.title', 'Reconciliation Result')}
+                {t('bankRec.reconciliationResult', 'Reconciliation Result')}
               </h3>
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <div className="rounded-lg bg-emerald-50 p-3 text-center">
-                  <div className="text-xs text-slate-500">Matched</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.matched', 'Matched')}</div>
                   <div className="font-mono text-lg font-semibold text-emerald-700">
                     {reconcileResult.matchedRows}
                   </div>
@@ -518,7 +517,7 @@ export default function BankReconciliation() {
                   </div>
                 </div>
                 <div className="rounded-lg bg-red-50 p-3 text-center">
-                  <div className="text-xs text-slate-500">Unmatched</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.unmatchedLabel', 'Unmatched')}</div>
                   <div className="font-mono text-lg font-semibold text-red-600">
                     {reconcileResult.unmatchedRows}
                   </div>
@@ -527,13 +526,13 @@ export default function BankReconciliation() {
                   </div>
                 </div>
                 <div className="rounded-lg bg-blue-50 p-3 text-center">
-                  <div className="text-xs text-slate-500">Entries Cleared</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.entriesCleared', 'Entries Cleared')}</div>
                   <div className="font-mono text-lg font-semibold text-blue-700">
                     {reconcileResult.clearedEntries}
                   </div>
                 </div>
                 <div className="rounded-lg bg-slate-50 p-3 text-center">
-                  <div className="text-xs text-slate-500">Difference</div>
+                  <div className="text-xs text-slate-500">{t('bankRec.difference', 'Difference')}</div>
                   <div
                     className={`font-mono text-lg font-semibold ${Math.abs(reconcileResult.matchedAmount - reconcileResult.unmatchedAmount) < 0.01 ? 'text-emerald-700' : 'text-red-600'}`}
                   >
@@ -551,23 +550,23 @@ export default function BankReconciliation() {
                 <div className="mt-4">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="text-xs font-medium text-slate-500">
-                      Unmatched Statement Rows ({reconcileResult.unmatched.length} rows)
+                      {t('bankRec.unmatchedRowsTitle', 'Unmatched Statement Rows')} ({reconcileResult.unmatched.length} {t('bankRec.rowsSuffix', 'rows')})
                     </h4>
                     <button
                       onClick={() => handleCreateVouchers(selectedStatement!.id, reconcileResult.unmatched)}
                       disabled={creatingVouchers}
                       className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-40"
                     >
-                      {creatingVouchers ? t('msg.saving', 'Creating…') : t('bankRec.import', 'Create Voucher(s)')}
+                      {creatingVouchers ? t('bankRec.creatingVouchers', 'Creating…') : t('bankRec.createVouchersBtn', 'Create Voucher(s)')}
                     </button>
                   </div>
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                        <th className="px-3 py-2">Date</th>
-                        <th className="px-3 py-2">Description</th>
-                        <th className="px-3 py-2">Reference</th>
-                        <th className="px-3 py-2 text-right">Amount</th>
+                        <th className="px-3 py-2">{t('common.date', 'Date')}</th>
+                        <th className="px-3 py-2">{t('vouchers.description', 'Description')}</th>
+                        <th className="px-3 py-2">{t('bankRec.columnReference', 'Reference')}</th>
+                        <th className="px-3 py-2 text-right">{t('common.amount', 'Amount')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -597,7 +596,7 @@ export default function BankReconciliation() {
 
               {reconcileResult.unmatched.length === 0 && (
                 <div className="mt-3 rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-                  {t('bankRec.match', '✓ All statement rows matched — reconciliation complete!')}
+                  {t('bankRec.allMatched', '✓ All statement rows matched — reconciliation complete!')}
                 </div>
               )}
             </div>
@@ -607,17 +606,18 @@ export default function BankReconciliation() {
           {voucherResult && (
             <div className="mt-4 rounded-lg border border-slate-200 bg-white p-5">
               <h3 className="text-sm font-medium text-slate-700 mb-3">
-                {t('vouchers.title', 'Vouchers Created')}
+                {t('bankRec.vouchersCreated', 'Vouchers Created')}
               </h3>
               <div className="rounded-lg bg-emerald-50 px-4 py-3 text-sm text-emerald-700 mb-3">
-                ✓ Created {voucherResult.vouchers.length} voucher(s) totaling {fmt(voucherResult.totalAmount)}
+                {t('bankRec.vouchersCreatedSummary', '✓ Created')} {voucherResult.vouchers.length}{' '}
+                {t('bankRec.vouchersSuffix', 'voucher(s) totaling')} {fmt(voucherResult.totalAmount)}
               </div>
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                    <th className="px-3 py-2">Number</th>
-                    <th className="px-3 py-2">Type</th>
-                    <th className="px-3 py-2 text-right">Amount</th>
+                    <th className="px-3 py-2">{t('common.number', 'Number')}</th>
+                    <th className="px-3 py-2">{t('common.type', 'Type')}</th>
+                    <th className="px-3 py-2 text-right">{t('common.amount', 'Amount')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -632,7 +632,7 @@ export default function BankReconciliation() {
                         </button>
                       </td>
                       <td className="px-3 py-2 text-slate-600">
-                        {v.type === 'receipt-voucher' ? 'Receipt' : 'Payment'}
+                        {v.type === 'receipt-voucher' ? t('vouchers.receipt', 'Receipt') : t('vouchers.payment', 'Payment')}
                       </td>
                       <td className="px-3 py-2 text-right font-mono text-slate-800">
                         {fmt(v.amount)}
@@ -646,7 +646,7 @@ export default function BankReconciliation() {
                   onClick={() => navigate('/vouchers')}
                   className="text-sm text-slate-600 hover:text-slate-800 hover:underline"
                 >
-                  → {t('vouchers.title', 'View all vouchers')}
+                  → {t('bankRec.viewAllVouchers', 'View all vouchers')}
                 </button>
               </div>
             </div>

@@ -51,45 +51,45 @@ export default function ConsolidatedTrialBalance() {
     // downloadCsv prepends the header row itself.
     const rows: (string | number)[][] = []
     data.consolidated.mapped.forEach((r) => {
-      rows.push(['Mapped', r.templateAccount.name ?? String(r.templateAccount.id), r.templateAccount.code ?? '', r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit])
+      rows.push([t('reports.mapped', 'Mapped'), r.templateAccount.name ?? String(r.templateAccount.id), r.templateAccount.code ?? '', r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit])
       r.sourceAccounts.forEach((s) => {
-        rows.push(['  Source', s.name ?? String(s.id), s.code ?? '', s.openingDebit ?? 0, s.openingCredit ?? 0, s.periodDebit ?? 0, s.periodCredit ?? 0, s.closingDebit ?? 0, s.closingCredit ?? 0])
+        rows.push(['  ' + t('reports.source', 'Source'), s.name ?? String(s.id), s.code ?? '', s.openingDebit ?? 0, s.openingCredit ?? 0, s.periodDebit ?? 0, s.periodCredit ?? 0, s.closingDebit ?? 0, s.closingCredit ?? 0])
       })
     })
     if (includeUnmapped) {
       data.consolidated.unmapped.forEach((r) => {
-        rows.push(['Unmapped', r.account.name ?? String(r.account.id), r.account.code ?? '', r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit])
+        rows.push([t('reports.unmapped', 'Unmapped'), r.account.name ?? String(r.account.id), r.account.code ?? '', r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit])
       })
     }
     data.consolidated.exceptions.forEach((r) => {
-      rows.push([`Exception (${r.type})`, r.account.name ?? String(r.account.id), r.account.code ?? '', r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit])
+      rows.push([`${t('reports.exception', 'Exception')} (${r.type})`, r.account.name ?? String(r.account.id), r.account.code ?? '', r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit])
     })
-    rows.push(['Total (all)', 'Grand total', '', data.consolidated.totals.all.openingDebit, data.consolidated.totals.all.openingCredit, data.consolidated.totals.all.periodDebit, data.consolidated.totals.all.periodCredit, data.consolidated.totals.all.closingDebit, data.consolidated.totals.all.closingCredit])
+    rows.push([t('reports.totalAll', 'Total (all)'), t('reports.grandTotal', 'Grand total'), '', data.consolidated.totals.all.openingDebit, data.consolidated.totals.all.openingCredit, data.consolidated.totals.all.periodDebit, data.consolidated.totals.all.periodCredit, data.consolidated.totals.all.closingDebit, data.consolidated.totals.all.closingCredit])
     if (data.integrityWarnings.length) {
       rows.push([])
-      rows.push(['Integrity warnings'])
+      rows.push([t('reports.integrityWarnings', 'Integrity warnings')])
       data.integrityWarnings.forEach((w) => rows.push([w]))
     }
     rows.push([])
-    rows.push(['Metadata'])
-    rows.push(['Parent tenant', String(data.metadata.parentTenant)])
-    rows.push(['Selected tenants', data.metadata.selectedTenants.join(', ')])
-    rows.push(['Branch scope', branch || 'All branches'])
-    rows.push(['Fiscal year', String(data.metadata.fiscalYear ?? '')])
-    rows.push(['From', data.metadata.from ?? ''])
-    rows.push(['To', data.metadata.to ?? ''])
-    rows.push(['Balanced', data.consolidated.balanced ? 'yes' : 'no'])
-    rows.push(['Reconciled', data.reconciled ? 'yes' : 'no'])
-    rows.push(['Generated at', data.metadata.generatedAt])
-    downloadCsv('consolidated-trial-balance.csv', ['Section', 'Account', 'Code', 'Opening Dr', 'Opening Cr', 'Period Dr', 'Period Cr', 'Closing Dr', 'Closing Cr'], rows)
+    rows.push([t('reports.metadata', 'Metadata')])
+    rows.push([t('reports.parentTenant', 'Parent tenant'), String(data.metadata.parentTenant)])
+    rows.push([t('reports.selectedTenants', 'Selected tenants'), data.metadata.selectedTenants.join(', ')])
+    rows.push([t('reports.branchScope', 'Branch scope'), branch || t('reports.allBranches', 'All branches')])
+    rows.push([t('reports.fiscalYear', 'Fiscal year'), String(data.metadata.fiscalYear ?? '')])
+    rows.push([t('reports.from', 'From'), data.metadata.from ?? ''])
+    rows.push([t('reports.to', 'To'), data.metadata.to ?? ''])
+    rows.push([t('reports.balanced', 'Balanced'), data.consolidated.balanced ? t('reports.yes', 'yes') : t('reports.no', 'no')])
+    rows.push([t('reports.reconciled', 'Reconciled'), data.reconciled ? t('reports.yes', 'yes') : t('reports.no', 'no')])
+    rows.push([t('reports.generatedAt', 'Generated at'), data.metadata.generatedAt])
+    downloadCsv('consolidated-trial-balance.csv', [t('reports.section', 'Section'), t('common.account', 'Account'), t('reports.code', 'Code'), t('reports.openingDr', 'Opening Dr'), t('reports.openingCr', 'Opening Cr'), t('reports.periodDr', 'Period Dr'), t('reports.periodCr', 'Period Cr'), t('reports.closingDr', 'Closing Dr'), t('reports.closingCr', 'Closing Cr')], rows)
   }
 
   const exportPdf = () => {
     if (!data) return
     const tables: { title?: string; columns: string[]; rows: (string | number)[][]; totals?: (string | number)[] }[] = []
     tables.push({
-      title: 'Mapped accounts',
-      columns: ['Account', 'Opening Dr', 'Opening Cr', 'Period Dr', 'Period Cr', 'Closing Dr', 'Closing Cr'],
+      title: t('reports.mappedAccounts', 'Mapped accounts'),
+      columns: [t('common.account', 'Account'), t('reports.openingDr', 'Opening Dr'), t('reports.openingCr', 'Opening Cr'), t('reports.periodDr', 'Period Dr'), t('reports.periodCr', 'Period Cr'), t('reports.closingDr', 'Closing Dr'), t('reports.closingCr', 'Closing Cr')],
       rows: data.consolidated.mapped.flatMap((r) => [
         [r.templateAccount.name ?? r.templateAccount.id, r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit],
         ...r.sourceAccounts.map((s) => [
@@ -97,54 +97,54 @@ export default function ConsolidatedTrialBalance() {
           s.openingDebit ?? 0, s.openingCredit ?? 0, s.periodDebit ?? 0, s.periodCredit ?? 0, s.closingDebit ?? 0, s.closingCredit ?? 0,
         ]),
       ]),
-      totals: ['Mapped subtotal', data.consolidated.totals.mapped.openingDebit, data.consolidated.totals.mapped.openingCredit, data.consolidated.totals.mapped.periodDebit, data.consolidated.totals.mapped.periodCredit, data.consolidated.totals.mapped.closingDebit, data.consolidated.totals.mapped.closingCredit],
+      totals: [t('reports.mappedSubtotal', 'Mapped subtotal'), data.consolidated.totals.mapped.openingDebit, data.consolidated.totals.mapped.openingCredit, data.consolidated.totals.mapped.periodDebit, data.consolidated.totals.mapped.periodCredit, data.consolidated.totals.mapped.closingDebit, data.consolidated.totals.mapped.closingCredit],
     })
     if (includeUnmapped && data.consolidated.unmapped.length) {
       tables.push({
-        title: 'Unmapped accounts',
-        columns: ['Account', 'Opening Dr', 'Opening Cr', 'Period Dr', 'Period Cr', 'Closing Dr', 'Closing Cr'],
+        title: t('reports.unmappedAccounts', 'Unmapped accounts'),
+        columns: [t('common.account', 'Account'), t('reports.openingDr', 'Opening Dr'), t('reports.openingCr', 'Opening Cr'), t('reports.periodDr', 'Period Dr'), t('reports.periodCr', 'Period Cr'), t('reports.closingDr', 'Closing Dr'), t('reports.closingCr', 'Closing Cr')],
         rows: data.consolidated.unmapped.map((r) => [r.account.name ?? r.account.id, r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit]),
-        totals: ['Unmapped subtotal', data.consolidated.totals.unmapped.openingDebit, data.consolidated.totals.unmapped.openingCredit, data.consolidated.totals.unmapped.periodDebit, data.consolidated.totals.unmapped.periodCredit, data.consolidated.totals.unmapped.closingDebit, data.consolidated.totals.unmapped.closingCredit],
+        totals: [t('reports.unmappedSubtotal', 'Unmapped subtotal'), data.consolidated.totals.unmapped.openingDebit, data.consolidated.totals.unmapped.openingCredit, data.consolidated.totals.unmapped.periodDebit, data.consolidated.totals.unmapped.periodCredit, data.consolidated.totals.unmapped.closingDebit, data.consolidated.totals.unmapped.closingCredit],
       })
     }
     if (data.consolidated.exceptions.length) {
       tables.push({
-        title: 'Mapping exceptions',
-        columns: ['Account', 'Opening Dr', 'Opening Cr', 'Period Dr', 'Period Cr', 'Closing Dr', 'Closing Cr'],
+        title: t('reports.mappingExceptions', 'Mapping exceptions'),
+        columns: [t('common.account', 'Account'), t('reports.openingDr', 'Opening Dr'), t('reports.openingCr', 'Opening Cr'), t('reports.periodDr', 'Period Dr'), t('reports.periodCr', 'Period Cr'), t('reports.closingDr', 'Closing Dr'), t('reports.closingCr', 'Closing Cr')],
         rows: data.consolidated.exceptions.map((r) => [r.account.name ?? r.account.id, r.openingDebit, r.openingCredit, r.periodDebit, r.periodCredit, r.closingDebit, r.closingCredit]),
-        totals: ['Exceptions subtotal', data.consolidated.totals.exceptions.openingDebit, data.consolidated.totals.exceptions.openingCredit, data.consolidated.totals.exceptions.periodDebit, data.consolidated.totals.exceptions.periodCredit, data.consolidated.totals.exceptions.closingDebit, data.consolidated.totals.exceptions.closingCredit],
+        totals: [t('reports.exceptionsSubtotal', 'Exceptions subtotal'), data.consolidated.totals.exceptions.openingDebit, data.consolidated.totals.exceptions.openingCredit, data.consolidated.totals.exceptions.periodDebit, data.consolidated.totals.exceptions.periodCredit, data.consolidated.totals.exceptions.closingDebit, data.consolidated.totals.exceptions.closingCredit],
       })
     }
     if (data.integrityWarnings.length) {
       tables.push({
-        title: 'Integrity warnings',
-        columns: ['Warning'],
+        title: t('reports.integrityWarnings', 'Integrity warnings'),
+        columns: [t('reports.warning', 'Warning')],
         rows: data.integrityWarnings.map((w) => [w]),
       })
     }
     exportReportPdf({
       filename: 'consolidated-trial-balance.pdf',
-      title: 'Consolidated Trial Balance',
-      subtitle: data.consolidated.balanced ? 'Debits and credits are in balance' : 'Out of balance — verify your postings',
+      title: t('reports.consolidatedTrialBalance', 'Consolidated Trial Balance'),
+      subtitle: data.consolidated.balanced ? t('reports.debitsCreditsInBalance', 'Debits and credits are in balance') : t('reports.outOfBalanceVerify', 'Out of balance — verify your postings'),
       meta: [
-        ['Parent tenant', String(data.metadata.parentTenant)],
-        ['Selected tenants', data.metadata.selectedTenants.join(', ')],
-        ['Branch scope', branch || 'All branches'],
-        ['Fiscal year', String(data.metadata.fiscalYear ?? '')],
-        ['From', data.metadata.from ?? ''],
-        ['To', data.metadata.to ?? ''],
-        ['Balanced', data.consolidated.balanced ? 'yes' : 'no'],
-        ['Reconciled', data.reconciled ? 'yes' : 'no'],
-        ['Generated', new Date().toLocaleString()],
+        [t('reports.parentTenant', 'Parent tenant'), String(data.metadata.parentTenant)],
+        [t('reports.selectedTenants', 'Selected tenants'), data.metadata.selectedTenants.join(', ')],
+        [t('reports.branchScope', 'Branch scope'), branch || t('reports.allBranches', 'All branches')],
+        [t('reports.fiscalYear', 'Fiscal year'), String(data.metadata.fiscalYear ?? '')],
+        [t('reports.from', 'From'), data.metadata.from ?? ''],
+        [t('reports.to', 'To'), data.metadata.to ?? ''],
+        [t('reports.balanced', 'Balanced'), data.consolidated.balanced ? t('reports.yes', 'yes') : t('reports.no', 'no')],
+        [t('reports.reconciled', 'Reconciled'), data.reconciled ? t('reports.yes', 'yes') : t('reports.no', 'no')],
+        [t('reports.generated', 'Generated'), new Date().toLocaleString()],
       ],
       tables,
       foot: [
-        { label: 'Grand total — Opening Dr', value: data.consolidated.totals.all.openingDebit },
-        { label: 'Grand total — Opening Cr', value: data.consolidated.totals.all.openingCredit },
-        { label: 'Grand total — Period Dr', value: data.consolidated.totals.all.periodDebit },
-        { label: 'Grand total — Period Cr', value: data.consolidated.totals.all.periodCredit },
-        { label: 'Grand total — Closing Dr', value: data.consolidated.totals.all.closingDebit },
-        { label: 'Grand total — Closing Cr', value: data.consolidated.totals.all.closingCredit },
+        { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.openingDr', 'Opening Dr')}`, value: data.consolidated.totals.all.openingDebit },
+        { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.openingCr', 'Opening Cr')}`, value: data.consolidated.totals.all.openingCredit },
+        { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.periodDr', 'Period Dr')}`, value: data.consolidated.totals.all.periodDebit },
+        { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.periodCr', 'Period Cr')}`, value: data.consolidated.totals.all.periodCredit },
+        { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.closingDr', 'Closing Dr')}`, value: data.consolidated.totals.all.closingDebit },
+        { label: `${t('reports.grandTotal', 'Grand total')} — ${t('reports.closingCr', 'Closing Cr')}`, value: data.consolidated.totals.all.closingCredit },
       ],
     })
   }
@@ -152,7 +152,7 @@ export default function ConsolidatedTrialBalance() {
   if (!isCentral) {
     return (
       <div className="grid h-full place-items-center text-sm text-slate-500">
-        Consolidated trial balance is available to central users only.
+        {t('reports.consolidatedCentralOnly', 'Consolidated trial balance is available to central users only.')}
       </div>
     )
   }
@@ -164,20 +164,20 @@ export default function ConsolidatedTrialBalance() {
           <button onClick={() => navigate('/reports')} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
             <ArrowLeft size={18} />
           </button>
-          <h1 className="text-lg font-semibold text-slate-900">Consolidated Trial Balance</h1>
+          <h1 className="text-lg font-semibold text-slate-900">{t('reports.consolidatedTrialBalance', 'Consolidated Trial Balance')}</h1>
         </div>
         <div className="print:hidden flex items-center gap-2">
           <button onClick={exportCsv} disabled={!data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-            <Download size={14} /> CSV
+            <Download size={14} /> {t('common.csv', 'CSV')}
           </button>
           <button onClick={exportPdf} disabled={!data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-            <FileText size={14} /> PDF
+            <FileText size={14} /> {t('common.pdf', 'PDF')}
           </button>
           <button onClick={() => window.print()} disabled={!data} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40">
-            <Printer size={14} /> Print
+            <Printer size={14} /> {t('common.print', 'Print')}
           </button>
           <button onClick={reload} className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50">
-            Reload
+            {t('reports.reload', 'Reload')}
           </button>
         </div>
       </div>
@@ -196,13 +196,13 @@ export default function ConsolidatedTrialBalance() {
         extraControls={
           <>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-slate-500">Branch:</span>
+              <span className="text-xs font-medium text-slate-500">{t('reports.branchLabel', 'Branch:')}</span>
               <select
                 value={branch}
                 onChange={(e) => setBranch(e.target.value)}
                 className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700"
               >
-                <option value="">All branches</option>
+                <option value="">{t('reports.allBranches', 'All branches')}</option>
                 {tenants
                   .filter((t) => t.type === 'illaka')
                   .filter((t) => (tenantId ? String(t.parentId) === String(tenantId) : true))
@@ -220,17 +220,17 @@ export default function ConsolidatedTrialBalance() {
                 checked={includeUnmapped}
                 onChange={(e) => setIncludeUnmapped(e.target.checked)}
               />
-              Include unmapped
+              {t('reports.includeUnmapped', 'Include unmapped')}
             </label>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-medium text-slate-500">View:</span>
+              <span className="text-xs font-medium text-slate-500">{t('reports.viewLabel', 'View:')}</span>
               <select
                 value={viewMode}
                 onChange={(e) => setViewMode(e.target.value as 'consolidated' | 'comparison')}
                 className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700"
               >
-                <option value="consolidated">Consolidated</option>
-                <option value="comparison">Branch comparison</option>
+                <option value="consolidated">{t('reports.consolidatedView', 'Consolidated')}</option>
+                <option value="comparison">{t('reports.branchComparison', 'Branch comparison')}</option>
               </select>
             </div>
           </>
@@ -253,8 +253,8 @@ export default function ConsolidatedTrialBalance() {
             }`}
           >
             {data.consolidated.balanced
-              ? '✓ Debits and credits are in balance.'
-              : `✗ Out of balance — debits ${fmt(data.consolidated.totals.all.periodDebit + data.consolidated.totals.all.openingDebit)} vs credits ${fmt(data.consolidated.totals.all.periodCredit + data.consolidated.totals.all.openingCredit)}.`}
+              ? t('reports.balancedInBalanceBanner', '✓ Debits and credits are in balance.')
+              : `${t('reports.outOfBalanceDebits', '✗ Out of balance — debits')} ${fmt(data.consolidated.totals.all.periodDebit + data.consolidated.totals.all.openingDebit)} ${t('reports.vsCredits', 'vs credits')} ${fmt(data.consolidated.totals.all.periodCredit + data.consolidated.totals.all.openingCredit)}.`}
           </div>
 
           <IntegrityWarningsPanel warnings={data.integrityWarnings} reconciled={data.reconciled} />
@@ -275,13 +275,13 @@ export default function ConsolidatedTrialBalance() {
           )}
 
           <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4 text-xs text-slate-500">
-            <div>Parent tenant: {data.metadata.parentTenant}</div>
-            <div>Selected tenants: {data.metadata.selectedTenants.join(', ')}</div>
-            <div>Fiscal year: {data.metadata.fiscalYear ?? '—'}</div>
+            <div>{t('reports.parentTenant', 'Parent tenant')}: {data.metadata.parentTenant}</div>
+            <div>{t('reports.selectedTenants', 'Selected tenants')}: {data.metadata.selectedTenants.join(', ')}</div>
+            <div>{t('reports.fiscalYear', 'Fiscal year')}: {data.metadata.fiscalYear ?? '—'}</div>
             <div>
-              Period: {data.metadata.from ?? '—'} → {data.metadata.to ?? '—'}
+              {t('reports.period', 'Period')}: {data.metadata.from ?? '—'} → {data.metadata.to ?? '—'}
             </div>
-            <div>Generated: {formatDate(data.metadata.generatedAt)}</div>
+            <div>{t('reports.generated', 'Generated')}: {formatDate(data.metadata.generatedAt)}</div>
           </div>
 
           {ledgerAccount && (

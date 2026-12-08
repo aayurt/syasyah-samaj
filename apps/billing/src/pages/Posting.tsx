@@ -139,7 +139,7 @@ export default function Posting() {
           className="flex items-center gap-1.5 rounded-md bg-amber-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-800 disabled:opacity-40"
         >
           <CheckCheck size={15} />
-          {bulkLoading ? t('posting.post', 'Posting…') : t('posting.post', 'Post')}
+          {bulkLoading ? t('posting.postingBusy', 'Posting…') : t('posting.post', 'Post')}
         </button>
       </div>
       <div className="mt-2"><DataStatus /></div>
@@ -185,7 +185,7 @@ export default function Posting() {
                 <th className="px-3 py-2">{t('journal.columnNarration', 'Narration')}</th>
                 <th className="px-3 py-2 text-right">{t('common.amount', 'Amount')}</th>
                 <th className="px-3 py-2">{t('common.status', 'Status')}</th>
-                <th className="px-3 py-2 text-right">Actions</th>
+                <th className="px-3 py-2 text-right">{t('common.actions', 'Actions')}</th>
               </tr>
             </thead>
             <tbody>
@@ -204,20 +204,24 @@ export default function Posting() {
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1">
                       <button
-                        title="Edit draft"
+                        title={t('vouchers.editDraft', 'Edit draft')}
                         onClick={() => selectDraft(d)}
                         className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                       >
                         <Pencil size={14} />
                       </button>
                       <button
-                        title={d.docType === 'journal-voucher' ? 'Edit in Vouchers' : 'Post now'}
+                        title={
+                          d.docType === 'journal-voucher'
+                            ? t('posting.editInVouchers', 'Edit in Vouchers')
+                            : t('posting.postNow', 'Post now')
+                        }
                         onClick={() => postOne(d.id)}
                         disabled={busy.has(d.id) || bulkLoading}
                         className="flex items-center gap-1 rounded border border-amber-600 px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 disabled:opacity-40"
                       >
                         <FilePenLine size={12} />
-                        {busy.has(d.id) ? t('posting.post', 'Posting…') : t('posting.post', 'Post')}
+                        {busy.has(d.id) ? t('posting.postingBusy', 'Posting…') : t('posting.post', 'Post')}
                       </button>
                     </div>
                   </td>

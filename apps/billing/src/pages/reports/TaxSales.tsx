@@ -78,9 +78,9 @@ export default function TaxSales() {
       }
       setEntries(rows)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load tax sales')
+      setError(err instanceof Error ? err.message : t('reports.failedTaxSales', 'Failed to load tax sales'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -89,15 +89,15 @@ export default function TaxSales() {
     tax: entries.reduce((s, e) => s + e.taxAmount, 0),
   }), [entries])
 
-  const csv = () => downloadCsv('tax-sales.csv', ['Date', 'Invoice', 'Party', 'Tax Type', 'Rate', 'Base', 'Tax'],
+  const csv = () => downloadCsv('tax-sales.csv', [t('common.date', 'Date'), t('reports.invoice', 'Invoice'), t('common.party', 'Party'), t('reports.taxType', 'Tax Type'), t('reports.rate', 'Rate'), t('reports.base', 'Base'), t('reports.tax', 'Tax')],
     entries.map((e) => [formatDate(e.date), e.number || '', e.partyName, e.taxTypeName, e.rate, e.baseAmount, e.taxAmount]))
 
   const pdf = () => exportReportPdf({
-    filename: 'tax-sales.pdf', title: 'Tax Sales Report',
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest']],
-    tables: [{ columns: ['Date', 'Invoice', 'Party', 'Tax', 'Rate %', 'Base', 'Tax Amt'],
+    filename: 'tax-sales.pdf', title: t('reports.taxSalesReport', 'Tax Sales Report'),
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')]],
+    tables: [{ columns: [t('common.date', 'Date'), t('reports.invoice', 'Invoice'), t('common.party', 'Party'), t('reports.tax', 'Tax'), t('reports.ratePercent', 'Rate %'), t('reports.base', 'Base'), t('reports.taxAmt', 'Tax Amt')],
       rows: entries.map((e) => [formatDate(e.date), e.number || '—', e.partyName, e.taxTypeName, e.rate, e.baseAmount, e.taxAmount]),
-      totals: ['Totals', '', '', '', '', totals.base, totals.tax] }],
+      totals: [t('reports.totals', 'Totals'), '', '', '', '', totals.base, totals.tax] }],
   })
 
   return (
@@ -116,7 +116,7 @@ export default function TaxSales() {
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">
         <NepaliDateInput compact value={from} onChange={(v) => setFrom(v)} />
-        <span className="text-xs text-slate-400">to</span>
+        <span className="text-xs text-slate-400">{t('reports.toShort', 'to')}</span>
         <NepaliDateInput compact value={to} onChange={(v) => setTo(v)} />
       </div>
       {error && <p className="mt-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
@@ -124,15 +124,15 @@ export default function TaxSales() {
         <>
           <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Total Entries</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalEntries', 'Total Entries')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-amber-700">{entries.length}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Total Base</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalBaseAmount', 'Total Base')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-amber-700">{fmt(totals.base)}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Total Tax Collected</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalTaxCollected', 'Total Tax Collected')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-emerald-700">{fmt(totals.tax)}</div>
             </div>
           </div>
@@ -140,17 +140,17 @@ export default function TaxSales() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Date</th>
-                  <th className="px-4 py-2">Invoice</th>
-                  <th className="px-4 py-2">Party</th>
-                  <th className="px-4 py-2">Tax</th>
-                  <th className="px-4 py-2 text-right">Rate %</th>
-                  <th className="px-4 py-2 text-right">Base</th>
-                  <th className="px-4 py-2 text-right">Tax</th>
+                  <th className="px-4 py-2">{t('common.date', 'Date')}</th>
+                  <th className="px-4 py-2">{t('reports.invoice', 'Invoice')}</th>
+                  <th className="px-4 py-2">{t('common.party', 'Party')}</th>
+                  <th className="px-4 py-2">{t('reports.tax', 'Tax')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.ratePercent', 'Rate %')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.base', 'Base')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.tax', 'Tax')}</th>
                 </tr>
               </thead>
               <tbody>
-                {entries.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No tax entries found.</td></tr>}
+                {entries.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">{t('reports.noTaxEntries', 'No tax entries found.')}</td></tr>}
                 {entries.map((e, i) => (
                   <tr key={`${e.docId}-${i}`} className="border-b border-slate-50">
                     <td className="px-4 py-2 text-slate-600">{formatDate(e.date)}</td>
@@ -166,7 +166,7 @@ export default function TaxSales() {
               {entries.length > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50">
-                    <td colSpan={5} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">Totals</td>
+                    <td colSpan={5} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">{t('reports.totals', 'Totals')}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmt(totals.base)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmt(totals.tax)}</td>
                   </tr>

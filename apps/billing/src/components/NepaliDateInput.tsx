@@ -189,7 +189,7 @@ export default function NepaliDateInput({
           type="button"
           onClick={() => calMoveMonth(-1)}
           className="rounded p-1 text-slate-500 hover:bg-slate-100"
-          title="Previous month"
+          title={t('cal.previousMonth', 'Previous month')}
         >
           <ChevronLeft size={16} />
         </button>
@@ -200,7 +200,7 @@ export default function NepaliDateInput({
           type="button"
           onClick={() => calMoveMonth(1)}
           className="rounded p-1 text-slate-500 hover:bg-slate-100"
-          title="Next month"
+          title={t('cal.nextMonth', 'Next month')}
         >
           <ChevronRight size={16} />
         </button>
@@ -288,7 +288,7 @@ export default function NepaliDateInput({
             onClick={toggleMode}
             disabled={disabled}
             className="flex h-[42px] shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
-            title={`Currently entering ${inputMode} date. Click to switch.`}
+            title={t('dateInput.modeSwitchTitle', 'Currently entering {mode} date. Click to switch.').replace('{mode}', inputMode)}
           >
             {inputMode}
           </button>
@@ -331,7 +331,7 @@ export default function NepaliDateInput({
           onClick={toggleMode}
           disabled={disabled}
           className="flex h-9 shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 px-2 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
-          title={`Currently entering ${inputMode}. Click to switch.`}
+          title={t('dateInput.modeSwitchTitleShort', 'Currently entering {mode}. Click to switch.').replace('{mode}', inputMode)}
         >
           {inputMode}
         </button>
@@ -394,7 +394,7 @@ export default function NepaliDateInput({
           onClick={toggleMode}
           disabled={disabled}
           className="flex min-h-[40px] shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed"
-          title={`Currently entering ${inputMode} date. Click to switch.`}
+          title={t('dateInput.modeSwitchTitle', 'Currently entering {mode} date. Click to switch.').replace('{mode}', inputMode)}
         >
           {inputMode}
         </button>
@@ -402,9 +402,9 @@ export default function NepaliDateInput({
           type="button"
           onClick={setToday}
           className="flex min-h-[40px] shrink-0 items-center justify-center rounded border border-slate-200 bg-slate-50 px-2.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100"
-          title="Set to today"
+          title={t('cal.setToToday', 'Set to today')}
         >
-          Today
+          {t('cal.today', 'Today')}
         </button>
       </div>
       {!label && value && (

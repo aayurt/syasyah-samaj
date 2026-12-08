@@ -27,6 +27,13 @@ import { ReportBreakdownBar, ReportMetricGauge } from '../../components/ReportCh
 
 const fmtSigned = (n: number) => (n < 0 ? `(${fmt(-n)})` : fmt(n))
 
+const VAT_MODE_KEYS: Record<VatRegisterMode, string> = {
+  sales: 'reports.vatModeSales',
+  purchase: 'reports.vatModePurchase',
+  'sales-return': 'reports.vatModeSalesReturn',
+  'purchase-return': 'reports.vatModePurchaseReturn',
+}
+
 export default function VatRegister() {
   const navigate = useNavigate()
   const { tenantId } = useTenant()
@@ -76,11 +83,11 @@ export default function VatRegister() {
       if (vatOnly) docs = docs.filter(hasVatTax)
       setRows(buildRegisterRows(docs, mode, partyMap))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load register')
+      setError(err instanceof Error ? err.message : t('reports.failedRegister', 'Failed to load register'))
     } finally {
       setLoading(false)
     }
-  }, [from, to, mode, vatOnly, tenantId])
+  }, [from, to, mode, vatOnly, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -102,7 +109,7 @@ export default function VatRegister() {
 
   const csv = () => downloadCsv(
     `vat-${mode}.csv`,
-    ['Date', 'Register No', 'Party', 'PAN', 'Narration', 'Rate %', 'Taxable', 'VAT', 'Total'],
+    [t('common.date', 'Date'), t('reports.registerNo', 'Register No'), t('common.party', 'Party'), t('reports.pan', 'PAN'), t('common.narration', 'Narration'), t('reports.ratePercent', 'Rate %'), t('reports.taxable', 'Taxable'), t('reports.vat', 'VAT'), t('reports.total', 'Total')],
     rows.map((e) => {
       const s = signed(e)
       return [
@@ -115,11 +122,11 @@ export default function VatRegister() {
 
   const pdf = () => exportReportPdf({
     filename: `vat-${mode}.pdf`,
-    title: modeLabel(mode),
+    title: t(VAT_MODE_KEYS[mode], modeLabel(mode)),
     subtitle: from && to ? `${from} → ${to}` : undefined,
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest']],
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')]],
     tables: [{
-      columns: ['Date', 'No', 'Party', 'PAN', 'Taxable', 'VAT', 'Total'],
+      columns: [t('common.date', 'Date'), t('reports.no', 'No'), t('common.party', 'Party'), t('reports.pan', 'PAN'), t('reports.taxable', 'Taxable'), t('reports.vat', 'VAT'), t('reports.total', 'Total')],
       rows: rows.map((e) => {
         const s = signed(e)
         return [
@@ -127,7 +134,7 @@ export default function VatRegister() {
           s.taxable, s.vat, s.total,
         ]
       }),
-      totals: ['Totals', '', '', '', totals.taxable, totals.vat, totals.total],
+      totals: [t('reports.totals', 'Totals'), '', '', '', totals.taxable, totals.vat, totals.total],
     }],
   })
 
@@ -158,7 +165,7 @@ export default function VatRegister() {
                 : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
             }`}
           >
-            {modeLabel(m)}
+            {t(VAT_MODE_KEYS[m], modeLabel(m))}
           </button>
         ))}
       </div>
@@ -178,7 +185,7 @@ export default function VatRegister() {
               onChange={(e) => setVatOnly(e.target.checked)}
               className="h-3.5 w-3.5 rounded border-slate-300 text-crimson-600 focus:ring-crimson-500"
             />
-            <span>VAT only</span>
+            <span>{t('reports.vatOnly', 'VAT only')}</span>
           </label>
         }
       />
@@ -214,19 +221,19 @@ export default function VatRegister() {
 
           <div className="mt-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Entries</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.entries', 'Entries')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-slate-800">{rows.length}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Taxable</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.taxable', 'Taxable')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-slate-800">{fmtSigned(totals.taxable)}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">{isReturnView ? 'VAT (returned)' : 'VAT'}</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{isReturnView ? t('reports.vatReturned', 'VAT (returned)') : t('reports.vat', 'VAT')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-amber-700">{fmtSigned(totals.vat)}</div>
             </div>
             <div className="rounded-lg border border-slate-200 bg-white p-4">
-              <div className="text-xs uppercase tracking-wide text-slate-500">Grand Total</div>
+              <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.grandTotal', 'Grand Total')}</div>
               <div className="mt-1 font-mono text-lg font-semibold text-emerald-700">{fmtSigned(totals.total)}</div>
             </div>
           </div>
@@ -234,19 +241,19 @@ export default function VatRegister() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Date</th>
-                  <th className="px-4 py-2">Register No</th>
-                  <th className="px-4 py-2">Party</th>
-                  <th className="px-4 py-2">PAN</th>
-                  <th className="px-4 py-2">Narration</th>
-                  <th className="px-4 py-2 text-right">Rate %</th>
-                  <th className="px-4 py-2 text-right">Taxable</th>
-                  <th className="px-4 py-2 text-right">VAT</th>
-                  <th className="px-4 py-2 text-right">Total</th>
+                  <th className="px-4 py-2">{t('common.date', 'Date')}</th>
+                  <th className="px-4 py-2">{t('reports.registerNo', 'Register No')}</th>
+                  <th className="px-4 py-2">{t('common.party', 'Party')}</th>
+                  <th className="px-4 py-2">{t('reports.pan', 'PAN')}</th>
+                  <th className="px-4 py-2">{t('common.narration', 'Narration')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.ratePercent', 'Rate %')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.taxable', 'Taxable')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.vat', 'VAT')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.total', 'Total')}</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-slate-400">No entries found in this register.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={9} className="px-4 py-8 text-center text-slate-400">{t('reports.noRegisterEntries', 'No entries found in this register.')}</td></tr>}
                 {rows.map((e, i) => {
                   const s = signed(e)
                   return (
@@ -267,7 +274,7 @@ export default function VatRegister() {
               {rows.length > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50">
-                    <td colSpan={6} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">Totals</td>
+                    <td colSpan={6} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">{t('reports.totals', 'Totals')}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmtSigned(totals.taxable)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmtSigned(totals.vat)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmtSigned(totals.total)}</td>
@@ -277,10 +284,10 @@ export default function VatRegister() {
             </table>
           </div>
           <p className="mt-2 text-xs text-slate-400">
-            {mode === 'sales' && 'Posted sales invoices. Pair with the Sales Return Register for net sales.'}
-            {mode === 'purchase' && 'Posted purchase invoices. Pair with the Purchase Return Register for net purchases.'}
-            {mode === 'sales-return' && 'Credit notes against sales — shown as negative so net sales reconcile.'}
-            {mode === 'purchase-return' && 'Credit notes against purchases — shown as negative so net purchases reconcile.'}
+            {mode === 'sales' && t('reports.vatHintSales', 'Posted sales invoices. Pair with the Sales Return Register for net sales.')}
+            {mode === 'purchase' && t('reports.vatHintPurchase', 'Posted purchase invoices. Pair with the Purchase Return Register for net purchases.')}
+            {mode === 'sales-return' && t('reports.vatHintSalesReturn', 'Credit notes against sales — shown as negative so net sales reconcile.')}
+            {mode === 'purchase-return' && t('reports.vatHintPurchaseReturn', 'Credit notes against purchases — shown as negative so net purchases reconcile.')}
           </p>
         </>
       )}

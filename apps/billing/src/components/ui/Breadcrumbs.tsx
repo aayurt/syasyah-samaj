@@ -41,6 +41,24 @@ const ROUTE_KEYS: Record<string, string> = {
   payroll: 'nav.payroll',
   employees: 'nav.employees',
   registers: 'nav.statutoryRegisters',
+  'balance-sheet': 'nav.balanceSheet',
+  'profit-loss': 'nav.profitLoss',
+  'cash-flow': 'nav.cashFlow',
+  'fixed-assets': 'nav.fixedAssets',
+  'expense-claims': 'nav.expenseClaims',
+  expenses: 'nav.expenses',
+  billing: 'nav.billing',
+  items: 'nav.items',
+  data: 'nav.dataManagement',
+  setup: 'nav.setupWizard',
+  'chart-of-accounts': 'settings.chartOfAccounts',
+  'consolidated-trial-balance': 'nav.consolidatedTrialBalance',
+  'consolidated-balance-sheet': 'nav.consolidatedBalanceSheet',
+  'consolidated-profit-loss': 'nav.consolidatedProfitLoss',
+  'recurring-billing': 'nav.recurringBilling',
+  'bank-reconciliation': 'nav.bankReconciliation',
+  'activity': 'nav.recentActivity',
+  reconciliation: 'nav.bankReconciliation',
 }
 
 export function Breadcrumbs() {
@@ -59,7 +77,7 @@ export function Breadcrumbs() {
   let currentPath = ''
 
   return (
-    <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs">
+    <nav aria-label={t('common.breadcrumbLabel', 'Breadcrumb')} className="flex items-center gap-1.5 text-xs">
       <Link
         to="/"
         className="text-slate-400 hover:text-slate-700 transition-colors"

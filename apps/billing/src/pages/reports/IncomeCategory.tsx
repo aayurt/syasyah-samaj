@@ -58,27 +58,28 @@ export default function IncomeCategory() {
         const amount = Number(row.amount) || 0; grandTotal += amount
         const acc = acctMap.get(Number(row.account.id))
         const groupId = acc?.group ? (typeof acc.group === 'object' ? (acc.group as AccountGroup).id : acc.group) : null
-        const groupName = groupId ? (groupMap.get(groupId)?.name || 'Ungrouped') : 'Ungrouped'
+        const ungrouped = t('reports.ungrouped', 'Ungrouped')
+        const groupName = groupId ? (groupMap.get(groupId)?.name || ungrouped) : ungrouped
         if (!byGroup.has(groupName)) byGroup.set(groupName, { name: groupName, accounts: [] })
         byGroup.get(groupName)!.accounts.push({ name: acc?.code ? `${acc.code} · ${row.account.name}` : row.account.name, amount })
       }
       const cats = Array.from(byGroup.values()).map((g) => ({ ...g, total: g.accounts.reduce((s, a) => s + a.amount, 0) })).sort((a, b) => b.total - a.total)
       setCategories(cats); setTotal(grandTotal)
       setExpanded(new Set(cats.slice(0, 3).map((c) => c.name)))
-    } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to load income categories') } finally { setLoading(false) }
-  }, [from, to, tenantId])
+    } catch (err: unknown) { setError(err instanceof Error ? err.message : t('reports.failedIncomeCategories', 'Failed to load income categories')) } finally { setLoading(false) }
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
   const toggle = (name: string) => setExpanded((prev) => { const next = new Set(prev); next.has(name) ? next.delete(name) : next.add(name); return next })
 
-  const csv = () => downloadCsv('income-category.csv', ['Category', 'Account', 'Amount'],
+  const csv = () => downloadCsv('income-category.csv', [t('reports.category', 'Category'), t('common.account', 'Account'), t('reports.amount', 'Amount')],
     categories.flatMap((c) => c.accounts.map((a) => [c.name, a.name, a.amount])))
   const pdf = () => exportReportPdf({
-    filename: 'income-category.pdf', title: 'Income Categories',
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest'], ['Total Income', fmt(total)]],
-    tables: categories.map((c) => ({ title: `${c.name} (${fmt(c.total)})`, columns: ['Account', 'Amount'], rows: c.accounts.map((a) => [a.name, a.amount]), totals: ['Subtotal', c.total] })),
-    foot: [{ label: 'Total Income', value: total }],
+    filename: 'income-category.pdf', title: t('reports.incomeCategories', 'Income Categories'),
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.totalIncome', 'Total Income'), fmt(total)]],
+    tables: categories.map((c) => ({ title: `${c.name} (${fmt(c.total)})`, columns: [t('common.account', 'Account'), t('reports.amount', 'Amount')], rows: c.accounts.map((a) => [a.name, a.amount]), totals: [t('reports.subtotal', 'Subtotal'), c.total] })),
+    foot: [{ label: t('reports.totalIncome', 'Total Income'), value: total }],
   })
 
   return (
@@ -97,7 +98,7 @@ export default function IncomeCategory() {
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">
         <NepaliDateInput compact value={from} onChange={(v) => setFrom(v)} />
-        <span className="text-xs text-slate-400">to</span>
+        <span className="text-xs text-slate-400">{t('reports.toShort', 'to')}</span>
         <NepaliDateInput compact value={to} onChange={(v) => setTo(v)} />
         <div className="flex gap-1">
           {QUICK_RANGES.map((r) => (<button key={r.label} onClick={() => { setFrom(r.from()); setTo(r.to()) }} className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:bg-slate-50">{t(`reports.${r.label === 'This Month' ? 'thisMonth' : r.label === 'Last Month' ? 'lastMonth' : r.label === 'This FY' ? 'thisFY' : r.label === 'This Week' ? 'thisWeek' : r.label === 'Today' ? 'today' : r.label === 'This Year' ? 'thisYear' : 'allTime'}`, r.label)}</button>))}
@@ -107,7 +108,7 @@ export default function IncomeCategory() {
       {loading && categories.length === 0 ? <ReportSkeleton sections={2} /> : (
         <>
           <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs uppercase tracking-wide text-slate-500">Total Income</div>
+            <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalIncome', 'Total Income')}</div>
             <div className="mt-1 font-mono text-xl font-semibold text-emerald-700">{fmt(total)}</div>
           </div>
           <div className="mt-4 space-y-2">
@@ -131,7 +132,7 @@ export default function IncomeCategory() {
                 )}
               </div>
             ))}
-            {categories.length === 0 && <p className="text-center text-sm text-slate-400">No income categories found.</p>}
+            {categories.length === 0 && <p className="text-center text-sm text-slate-400">{t('reports.noIncomeCategories', 'No income categories found.')}</p>}
           </div>
         </>
       )}

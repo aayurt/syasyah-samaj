@@ -9,6 +9,7 @@ import { useMemo, useState } from 'react'
 import { Search, Filter, X } from 'lucide-react'
 import { CompanyCard } from './CompanyCard'
 import type { Company } from '../types/company.types'
+import { useT } from '../../../lib/i18n'
 
 interface CompanyListInternalProps {
   companies: Company[]
@@ -37,6 +38,7 @@ export function CompanyList({
   emptyMessage = 'No companies found',
   className = '',
 }: CompanyListInternalProps) {
+  const t = useT()
   const [searchQuery, setSearchQuery] = useState('')
   const [filterType, setFilterType] = useState<'all' | 'parent' | 'child'>('all')
 
@@ -102,9 +104,9 @@ export function CompanyList({
                 onChange={(e) => setFilterType(e.target.value as any)}
                 className="px-3 py-2 rounded-lg border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-700 text-slate-900 dark:text-white text-sm focus:border-crimson-500 focus:ring-1 focus:ring-crimson-500"
               >
-                <option value="all">All</option>
-                <option value="parent">Parent Companies</option>
-                <option value="child">Sub-Companies</option>
+                <option value="all">{t('company.filterAll', 'All')}</option>
+                <option value="parent">{t('company.filterParents', 'Parent Companies')}</option>
+                <option value="child">{t('company.filterChildren', 'Sub-Companies')}</option>
               </select>
             </div>
           )}
@@ -115,7 +117,7 @@ export function CompanyList({
               className="flex items-center gap-1.5 px-3 py-2.5 text-sm text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
             >
               <X size={16} />
-              <span>Clear</span>
+              <span>{t('company.clear', 'Clear')}</span>
             </button>
           )}
         </div>

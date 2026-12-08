@@ -293,7 +293,7 @@ export default function TrialBalance() {
                           type="button"
                           onClick={() => openVoucher(l.docId)}
                           className="text-blue-600 hover:underline"
-                          title="Open source transaction"
+                          title={t('common.openSourceTx', 'Open source transaction')}
                         >
                           {l.docNumber}
                         </button>

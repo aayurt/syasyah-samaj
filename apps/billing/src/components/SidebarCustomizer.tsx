@@ -320,7 +320,7 @@ export default function SidebarCustomizer({
           <p>
             {t(
               'sidebar.locked',
-              'Only a company admin can change the sidebar layout for this company.',
+              t('navCustomizer.adminOnlyNote', 'Only a company admin can change the sidebar layout for this company.'),
             )}
           </p>
         </div>
@@ -658,7 +658,7 @@ export default function SidebarCustomizer({
       title={t('sidebar.customizeTitle', 'Sidebar & navigation')}
       subtitle={t(
         'sidebar.customizeSubtitle',
-        'Choose which sections appear, their order, and what is pinned to quick access.',
+        t('navCustomizer.guideDesc', 'Choose which sections appear, their order, and what is pinned to quick access.'),
       )}
       width="xl"
     >

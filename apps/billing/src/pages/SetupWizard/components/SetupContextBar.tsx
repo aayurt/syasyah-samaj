@@ -2,6 +2,7 @@ import React from 'react'
 import { Building2 } from 'lucide-react'
 import type { TenantOption } from '../../../lib/tenant'
 import { isParentCompany } from '../../../lib/tenant'
+import { useT } from '../../../lib/i18n'
 
 interface SetupContextBarProps {
   activeTenant: TenantOption | null
@@ -18,6 +19,7 @@ export const SetupContextBar: React.FC<SetupContextBarProps> = ({
   isSuperAdmin = false,
   onSwitchAll,
 }) => {
+  const t = useT()
   const isParent = !activeTenant || isParentCompany(activeTenant)
 
   return (
@@ -29,7 +31,7 @@ export const SetupContextBar: React.FC<SetupContextBarProps> = ({
         <div>
           <div className="flex items-center gap-2">
             <span className="text-sm font-bold text-slate-900">
-              {activeTenant?.name || companyName || 'Organization Profile'}
+              {activeTenant?.name || companyName || t('setup.organizationProfile', 'Organization Profile')}
             </span>
             {activeTenant?.code && (
               <span className="font-mono text-[11px] text-slate-500 bg-slate-100 px-1.5 py-0.5 rounded">
@@ -43,7 +45,9 @@ export const SetupContextBar: React.FC<SetupContextBarProps> = ({
                   : 'bg-indigo-100 text-indigo-700'
               }`}
             >
-              {isParent ? 'Parent Company' : 'Sub-Company / Branch'}
+              {isParent
+                ? t('setup.parentCompanyTag', 'Parent Company')
+                : t('setup.subCompanyTag', 'Sub-Company / Branch')}
             </span>
           </div>
           {activeTenant?.pan && (
@@ -62,7 +66,7 @@ export const SetupContextBar: React.FC<SetupContextBarProps> = ({
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:border-slate-300 transition shadow-2xs"
           >
             <Building2 size={13} className="text-slate-500" />
-            <span>Switch / All Companies</span>
+            <span>{t('setup.switchAllCompanies', 'Switch / All Companies')}</span>
           </button>
         </div>
       )}

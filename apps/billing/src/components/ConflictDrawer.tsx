@@ -268,7 +268,7 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
               <div className="mt-0.5 text-xs text-slate-500">
                 {t(
                   'sync.drawerSubtitle',
-                  'These changes are saved on this device but the server could not accept them.',
+                  t('conflict.localOnlyNote', 'These changes are saved on this device but the server could not accept them.'),
                 )}
               </div>
             </div>

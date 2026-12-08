@@ -102,6 +102,24 @@ const HEADERS: Record<RegisterKind, string[]> = {
   lwf: ['Employee', 'Name', 'Employee', 'Employer', 'Total'],
 }
 
+/** t() key for each English register column head (headers stay English for CSV). */
+const HEADER_KEYS: Record<string, string> = {
+  'Employee': 'payroll.colEmployee',
+  'Name': 'common.name',
+  'PF wage': 'payroll.colPfWage',
+  'Employee 12%': 'payroll.colEpfEmployee',
+  'EPS 8.33%': 'payroll.colEps',
+  'Employer EPF': 'payroll.colEmployerEpf',
+  'EDLI 0.5%': 'payroll.colEdli',
+  'Admin 0.5%': 'payroll.colAdmin',
+  'Total': 'common.total',
+  'ESI wage': 'payroll.colEsiWage',
+  'Employee 0.75%': 'payroll.colEsiEmployee',
+  'Employer 3.25%': 'payroll.colEsiEmployer',
+  'PT deducted': 'payroll.colPtDeducted',
+  'Employer': 'payroll.colEmployer',
+}
+
 /** CSV export of the visible register (headers + rows + totals). */
 function exportCsv(
   kind: RegisterKind,
@@ -193,8 +211,14 @@ export default function PayrollRegisters() {
   const regNumber =
     kind === 'pf' ? settings.pfNumber : kind === 'esic' ? settings.esiNumber : settings.lwfNumber
 
+  const headerLabel = (h: string) => t(HEADER_KEYS[h] ?? h, h)
+
   if (loading) {
-    return <div className="p-6 text-sm text-slate-500">Loading registers…</div>
+    return (
+      <div className="p-6 text-sm text-slate-500">
+        {t('payroll.loadingRegisters', 'Loading registers…')}
+      </div>
+    )
   }
 
   return (
@@ -202,7 +226,7 @@ export default function PayrollRegisters() {
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900">
           <ClipboardList size={20} className="text-crimson-600" />
-          Statutory Registers
+          {t('nav.statutoryRegisters', 'Statutory Registers')}
         </h1>
         <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
           {(Object.keys(REGISTER_LABELS) as RegisterKind[]).map((k) => (
@@ -213,7 +237,7 @@ export default function PayrollRegisters() {
                 kind === k ? 'bg-white text-slate-900 shadow' : 'text-slate-600'
               }`}
             >
-              {REGISTER_LABELS[k]}
+              {t(`payroll.reg_${k}`, REGISTER_LABELS[k])}
             </button>
           ))}
         </div>
@@ -222,13 +246,15 @@ export default function PayrollRegisters() {
       {/* Period picker + export */}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
         <label className="block text-sm">
-          <span className="text-xs font-medium text-slate-500">Pay period</span>
+          <span className="text-xs font-medium text-slate-500">{t('payroll.payPeriod', 'Pay period')}</span>
           <select
             value={selected ?? ''}
             onChange={(e) => setSelected(Number(e.target.value))}
             className="mt-1 rounded border border-slate-300 px-2 py-1.5 text-sm"
           >
-            {runs.length === 0 && <option value="">— no runs —</option>}
+            {runs.length === 0 && (
+              <option value="">{t('payroll.noRunsOption', '— no runs —')}</option>
+            )}
             {runs.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.period} · {r.runNumber} ({r.status})
@@ -239,7 +265,8 @@ export default function PayrollRegisters() {
         <div className="flex flex-col items-end gap-2 text-right text-xs text-slate-500">
           {regNumber && (
             <div>
-              Reg. no.: <span className="font-mono text-slate-700">{regNumber}</span>
+              {t('payroll.regNo', 'Reg. no.:')}{' '}
+              <span className="font-mono text-slate-700">{regNumber}</span>
             </div>
           )}
           <div className="flex items-center gap-2">
@@ -257,15 +284,17 @@ export default function PayrollRegisters() {
                 } catch (err) {
                   pushToast(
                     'error',
-                    'Export failed',
-                    err instanceof Error ? err.message : 'CSV export failed',
+                    t('payroll.exportFailed', 'Export failed'),
+                    err instanceof Error
+                      ? err.message
+                      : t('payroll.csvExportFailed', 'CSV export failed'),
                   )
                 }
               }}
               className="mt-1 inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
             >
               <Download size={13} />
-              Export CSV
+              {t('payroll.exportCsv', 'Export CSV')}
             </button>
           </div>
         </div>
@@ -274,13 +303,13 @@ export default function PayrollRegisters() {
       {/* Register table */}
       {!run ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          No payroll runs yet — generate a run first, then its statutory
-          registers appear here.
+          {t('payroll.noRunsForRegisters', 'No payroll runs yet — generate a run first, then its statutory registers appear here.')}
         </div>
       ) : rows.length === 0 ? (
         <div className="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
-          No {REGISTER_LABELS[kind]} rows for {run.period} — the scheme was
-          probably not enabled when this run was generated.
+          {t('payroll.noRegisterRows', 'No {label} rows for {period} — the scheme was probably not enabled when this run was generated.')
+            .replace('{label}', t(`payroll.reg_${kind}`, REGISTER_LABELS[kind]))
+            .replace('{period}', run.period)}
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
@@ -290,7 +319,7 @@ export default function PayrollRegisters() {
                 {HEADERS[kind].map((h, j) => (
                   <SortableTh
                     key={`${kind}-${j}`}
-                    label={h}
+                    label={headerLabel(h)}
                     sortKey={j === 0 ? 'code' : j === 1 ? 'name' : `col${j}`}
                     sort={sort}
                     onSort={toggleSort}
@@ -336,7 +365,15 @@ export default function PayrollRegisters() {
                       ? t('payroll.totalFiltered', 'TOTAL ({shown} of {total} employees)')
                           .replace('{shown}', String(visible.length))
                           .replace('{total}', String(rows.length))
-                      : `TOTAL (${rows.length} employee${rows.length === 1 ? '' : 's'})`}
+                      : rows.length === 1
+                        ? t('payroll.totalAllOne', 'TOTAL ({total} employee)').replace(
+                            '{total}',
+                            String(rows.length),
+                          )
+                        : t('payroll.totalAll', 'TOTAL ({total} employees)').replace(
+                            '{total}',
+                            String(rows.length),
+                          )}
                   </td>
                   {totals.map((total, i) => (
                     <td key={i} className="px-3 py-2 text-right font-mono tabular-nums">

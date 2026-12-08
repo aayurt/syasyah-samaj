@@ -36,6 +36,14 @@ const TYPE_LABELS: Record<AccountType, string> = {
   expense: 'Expenses',
 }
 
+const TYPE_I18N_KEYS: Record<AccountType, string> = {
+  asset: 'trialBalance.typeAssets',
+  liability: 'trialBalance.typeLiabilities',
+  equity: 'trialBalance.typeEquity',
+  income: 'trialBalance.typeIncome',
+  expense: 'trialBalance.typeExpenses',
+}
+
 export default function AccountsTable({
   accounts,
   groups,
@@ -164,12 +172,13 @@ export default function AccountsTable({
           <Folder size={28} />
         </div>
         <h3 className="mt-4 text-base font-semibold text-slate-800">
-          No accounts with balances or activity
+          {t('coa.inUseEmptyTitle', 'No accounts with balances or activity')}
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 leading-relaxed">
-          Accounts appear here once they carry a non-zero opening balance or a posted journal
-          entry. The chart structure and every account are still there — they just have no
-          figures yet.
+          {t(
+            'coa.inUseEmptyBody',
+            'Accounts appear here once they carry a non-zero opening balance or a posted journal entry. The chart structure and every account are still there — they just have no figures yet.',
+          )}
         </p>
         {onClearInUseFilter && (
           <div className="mt-6 flex flex-wrap justify-center gap-3">
@@ -178,7 +187,7 @@ export default function AccountsTable({
               onClick={onClearInUseFilter}
               className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
             >
-              Show all accounts
+              {t('coa.showAllAccounts', 'Show all accounts')}
             </button>
           </div>
         )}
@@ -193,10 +202,13 @@ export default function AccountsTable({
           <Folder size={28} />
         </div>
         <h3 className="mt-4 text-base font-semibold text-slate-800">
-          No Chart of Accounts Configured
+          {t('coa.noCoaTitle', 'No Chart of Accounts Configured')}
         </h3>
         <p className="mx-auto mt-2 max-w-md text-sm text-slate-500 leading-relaxed">
-          Chart of Accounts must be configured before recording transactions or setting up Opening Balances. You can initialize the standard accounts structure or create your own custom headings and subheadings.
+          {t(
+            'coa.noCoaBody',
+            t('accounts.coaRequiredFirst', 'Chart of Accounts must be configured before recording transactions or setting up Opening Balances. You can initialize the standard accounts structure or create your own custom headings and subheadings.'),
+          )}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           {onSeedCoa && (
@@ -206,7 +218,10 @@ export default function AccountsTable({
               disabled={seeding}
               className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-emerald-700 transition-colors disabled:opacity-50"
             >
-              <Sparkles size={16} /> {seeding ? 'Initializing…' : 'Seed Recommended Chart'}
+              <Sparkles size={16} />{' '}
+              {seeding
+                ? t('coa.initializing', 'Initializing…')
+                : t('coa.seedRecommendedChart', 'Seed Recommended Chart')}
             </button>
           )}
           {onConfigureCoa && (
@@ -215,14 +230,17 @@ export default function AccountsTable({
               onClick={onConfigureCoa}
               className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50 transition-colors"
             >
-              <Plus size={16} /> Configure Manually
+              <Plus size={16} /> {t('coa.configureManually', 'Configure Manually')}
             </button>
           )}
         </div>
       {pagState.total > 0 && (
         <div className="mt-4 flex items-center justify-between gap-2">
           <span className="text-xs text-slate-500">
-            Page {pagState.page} of {pagState.totalPages} ({pagState.total} accounts)
+            {t('coa.pageOf', 'Page {page} of {pages} ({total} accounts)')
+              .replace('{page}', String(pagState.page))
+              .replace('{pages}', String(pagState.totalPages))
+              .replace('{total}', String(pagState.total))}
           </span>
           <Pagination state={pagState} actions={pagActions} />
         </div>
@@ -236,14 +254,24 @@ export default function AccountsTable({
       {/* Search */}
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs font-medium text-slate-500">
-          {pageRows.length} of {filteredAccounts.length} accounts{inUseOnly ? ' in use' : ''}
+          {t('coa.countOfTotal', '{shown} of {total}')
+            .replace('{shown}', String(pageRows.length))
+            .replace('{total}', String(filteredAccounts.length))}{' '}
+          {t('coa.accountPlural', 'accounts')}
+          {inUseOnly ? ` ${t('coa.inUseSuffix', 'in use')}` : ''}
           {groups.length > 0
-            ? ` · ${groups.length} heading${groups.length === 1 ? '' : 's'}`
-            : ` · ${rootAccountCount} root account${rootAccountCount === 1 ? '' : 's'}`}
+            ? ` · ${groups.length} ${
+                groups.length === 1 ? t('coa.headingSingular', 'heading') : t('coa.headingPlural', 'headings')
+              }`
+            : ` · ${rootAccountCount} ${
+                rootAccountCount === 1
+                  ? t('coa.rootAccountSingular', 'root account')
+                  : t('coa.rootAccountPlural', 'root accounts')
+              }`}
         </span>
         <input
           type="text"
-          placeholder="Search name, code, class…"
+          placeholder={t('coa.searchPlaceholder', 'Search name, code, class…')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="w-64 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-slate-500 shadow-sm"
@@ -253,15 +281,23 @@ export default function AccountsTable({
       {!inUseOnly && groups.length === 0 && accounts.length > 0 && (
         <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3">
           <p className="text-sm font-medium text-sky-900">
-            Account-based chart of accounts
+            {t('coa.accountBasedTitle', 'Account-based chart of accounts')}
           </p>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-sky-800">
-            This company&apos;s {accounts.length} accounts form their own hierarchy
+            {t('coa.accountBasedPrefix', "This company's {n} accounts form their own hierarchy")
+              .replace('{n}', String(accounts.length))}
             {rootAccountCount > 0
-              ? ` (${rootAccountCount} root account${rootAccountCount === 1 ? '' : 's'})`
+              ? ` (${rootAccountCount} ${
+                  rootAccountCount === 1
+                    ? t('coa.rootAccountSingular', 'root account')
+                    : t('coa.rootAccountPlural', 'root accounts')
+                })`
               : ''}
-            . Headings are optional for this structure — balances, postings and opening balances
-            are not affected. Headings are never shared between companies.
+            .{' '}
+            {t(
+              'coa.accountBasedSuffix',
+              'Headings are optional for this structure — balances, postings and opening balances are not affected. Headings are never shared between companies.',
+            )}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {onSeedHeadings && (
@@ -272,7 +308,9 @@ export default function AccountsTable({
                 className="inline-flex items-center gap-1.5 rounded-lg border border-sky-300 bg-white px-3 py-1.5 text-xs font-medium text-sky-900 shadow-sm transition-colors hover:bg-sky-100 disabled:opacity-50"
               >
                 <Sparkles size={13} />
-                {seedingHeadings ? 'Creating headings…' : 'Create standard headings (no accounts)'}
+                {seedingHeadings
+                  ? t('coa.creatingHeadings', 'Creating headings…')
+                  : t('coa.createStandardHeadings', 'Create standard headings (no accounts)')}
               </button>
             )}
             {onConfigureCoa && (
@@ -281,7 +319,7 @@ export default function AccountsTable({
                 onClick={onConfigureCoa}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow-sm transition-colors hover:bg-slate-50"
               >
-                <Plus size={13} /> Structure &amp; Headings
+                <Plus size={13} /> {t('coa.structureAndHeadings', 'Structure & Headings')}
               </button>
             )}
           </div>
@@ -290,12 +328,15 @@ export default function AccountsTable({
 
       {pageRows.length === 0 && filteredAccounts.length > 0 && (
         <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
-          No accounts on this page.
+          {t('coa.noAccountsOnPage', 'No accounts on this page.')}
         </div>
       )}
       {filteredAccounts.length === 0 && (
         <div className="rounded-lg border border-slate-200 bg-white p-8 text-center text-sm text-slate-400">
-          No accounts match &ldquo;{searchQuery}&rdquo;.
+          {t('coa.noAccountsMatchQuery', 'No accounts match “{q}”.').replace(
+            '{q}',
+            searchQuery,
+          )}
         </div>
       )}
 
@@ -307,7 +348,10 @@ export default function AccountsTable({
               {t('accounts.allAccounts', 'All Accounts')}
             </span>
             <span className="text-xs font-normal text-slate-400">
-              {pageRows.length} account{pageRows.length === 1 ? '' : 's'}
+              {pageRows.length}{' '}
+              {pageRows.length === 1
+                ? t('coa.accountSingular', 'account')
+                : t('coa.accountPlural', 'accounts')}
             </span>
           </div>
           <div className="overflow-x-auto overscroll-x-contain">
@@ -346,12 +390,12 @@ export default function AccountsTable({
                       <ActionMenu
                         items={[
                           {
-                            label: 'Edit',
+                            label: t('common.edit', 'Edit'),
                             icon: <Pencil size={13} />,
                             onClick: () => onEdit(a),
                           },
                           {
-                            label: 'Delete',
+                            label: t('common.delete', 'Delete'),
                             icon: <Trash2 size={13} />,
                             danger: true,
                             onClick: () => onDelete(a.id),
@@ -411,7 +455,11 @@ export default function AccountsTable({
                       <button
                         type="button"
                         onClick={() => toggleGroupCollapse(group.id)}
-                        aria-label={`${isCollapsed ? 'Expand' : 'Collapse'} ${group.name}`}
+                        aria-label={`${
+                          isCollapsed
+                            ? t('coa.expandGroup', 'Expand')
+                            : t('coa.collapseGroup', 'Collapse')
+                        } ${group.name}`}
                         aria-expanded={!isCollapsed}
                         className="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-900"
                       >
@@ -428,7 +476,9 @@ export default function AccountsTable({
                       </span>
                     </div>
                   </td>
-                  <td className="px-4 py-2 text-xs text-slate-500 italic">Heading</td>
+                  <td className="px-4 py-2 text-xs text-slate-500 italic">
+                    {t('coa.headingTagCapitalized', 'Heading')}
+                  </td>
                   <td className="px-4 py-2 text-xs text-slate-500">—</td>
                   <td className="px-4 py-2 text-xs text-slate-500">—</td>
                   <td className="px-4 py-2 text-xs text-slate-500">—</td>
@@ -439,12 +489,12 @@ export default function AccountsTable({
                     <ActionMenu
                       items={[
                         {
-                          label: 'Edit',
+                          label: t('common.edit', 'Edit'),
                           icon: <Pencil size={13} />,
                           onClick: () => onEditGroup(group),
                         },
                         {
-                          label: 'Delete',
+                          label: t('common.delete', 'Delete'),
                           icon: <Trash2 size={13} />,
                           danger: true,
                           onClick: () => onDelete(group.id, true),
@@ -460,7 +510,9 @@ export default function AccountsTable({
                     {childGroups.map((childGroup) => renderGroupTree(childGroup, depth + 1))}
 
                     {/* Subheading accounts (roots within group, rendered as collapsible trees) */}
-                    {groupRoots.map((a) => renderTreeRow(a, depth + 1, childrenByParent, openings, onEdit, onDelete, isAccountExpanded, toggleAccountCollapse))}
+                    {groupRoots.map((a) =>
+                      renderTreeRow(a, depth + 1, childrenByParent, openings, onEdit, onDelete, isAccountExpanded, toggleAccountCollapse, t),
+                    )}
                   </>
                 )}
               </React.Fragment>
@@ -473,12 +525,24 @@ export default function AccountsTable({
               <div className="border-b border-slate-200 bg-slate-50/80 px-4 py-3 text-sm font-semibold text-slate-800 flex justify-between items-center">
                 <span className="flex items-center gap-2">
                   <span className="h-2 w-2 rounded-full bg-crimson-600" />
-                  {TYPE_LABELS[type]}
+                  {t(TYPE_I18N_KEYS[type], TYPE_LABELS[type])}
                 </span>
                 <span className="text-xs font-normal text-slate-400">
                   {rootGroups.length > 0
-                    ? `${rootGroups.length} heading${rootGroups.length === 1 ? '' : 's'} · ${typeAccts.length} account${typeAccts.length === 1 ? '' : 's'}`
-                    : `${typeAccts.length} account${typeAccts.length === 1 ? '' : 's'} · account hierarchy`}
+                    ? `${rootGroups.length} ${
+                        rootGroups.length === 1
+                          ? t('coa.headingSingular', 'heading')
+                          : t('coa.headingPlural', 'headings')
+                      } · ${typeAccts.length} ${
+                        typeAccts.length === 1
+                          ? t('coa.accountSingular', 'account')
+                          : t('coa.accountPlural', 'accounts')
+                      }`
+                    : `${typeAccts.length} ${
+                        typeAccts.length === 1
+                          ? t('coa.accountSingular', 'account')
+                          : t('coa.accountPlural', 'accounts')
+                      } · ${t('coa.accountHierarchy', 'account hierarchy')}`}
                 </span>
               </div>
 
@@ -486,13 +550,21 @@ export default function AccountsTable({
                 <table className="w-full text-left text-sm min-w-[850px]">
                   <thead>
                     <tr className="border-b border-slate-100 bg-slate-50/40 text-xs uppercase tracking-wide text-slate-500 font-medium">
-                      <th className="w-24 px-4 py-2">Code</th>
-                      <th className="min-w-[260px] px-4 py-2">Account Heading / Subheading</th>
-                      <th className="w-28 px-4 py-2">Class</th>
+                      <th className="w-24 px-4 py-2">{t('coa.columnCode', 'Code')}</th>
+                      <th className="min-w-[260px] px-4 py-2">
+                        {t('coa.columnHeadingSubheading', 'Account Heading / Subheading')}
+                      </th>
+                      <th className="w-28 px-4 py-2">{t('coa.columnClass', 'Class')}</th>
                       <th className="w-20 px-4 py-2">{t('accounts.currency', 'Currency')}</th>
-                      <th className="min-w-[160px] px-4 py-2">Description</th>
-                      <th className="w-36 px-4 py-2 text-right">Opening (FY)</th>
-                      <th className="w-14 px-4 py-2 text-right">Actions</th>
+                      <th className="min-w-[160px] px-4 py-2">
+                        {t('coa.columnDescription', 'Description')}
+                      </th>
+                      <th className="w-36 px-4 py-2 text-right">
+                        {t('accounts.columnOpening', 'Opening (FY)')}
+                      </th>
+                      <th className="w-14 px-4 py-2 text-right">
+                        {t('settings.actions', 'Actions')}
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -505,7 +577,9 @@ export default function AccountsTable({
                         const gid = typeof a.group === 'object' && a.group !== null ? a.group.id : a.group ? Number(a.group) : null
                         return gid === null && !parentIdOf(a)
                       })
-                      .map((a) => renderTreeRow(a, 0, childrenByParent, openings, onEdit, onDelete, isAccountExpanded, toggleAccountCollapse))}
+                      .map((a) =>
+                        renderTreeRow(a, 0, childrenByParent, openings, onEdit, onDelete, isAccountExpanded, toggleAccountCollapse, t),
+                      )}
                   </tbody>
                 </table>
               </div>
@@ -517,7 +591,10 @@ export default function AccountsTable({
       {pagState.total > 0 && (
         <div className="mt-4 flex items-center justify-between gap-2">
           <span className="text-xs text-slate-500">
-            Page {pagState.page} of {pagState.totalPages} ({pagState.total} accounts)
+            {t('coa.pageOf', 'Page {page} of {pages} ({total} accounts)')
+              .replace('{page}', String(pagState.page))
+              .replace('{pages}', String(pagState.totalPages))
+              .replace('{total}', String(pagState.total))}
           </span>
           <Pagination state={pagState} actions={pagActions} />
         </div>
@@ -536,6 +613,7 @@ function renderTreeRow(
   onDelete: (id: number) => void,
   isExpanded: (id: number) => boolean,
   toggleCollapse: (id: number) => void,
+  t: (key: string, fallback?: string) => string,
 ): React.ReactElement | null {
   const children = childrenByParent.get(account.id) || []
   const expanded = isExpanded(account.id)
@@ -556,7 +634,9 @@ function renderTreeRow(
               <button
                 type="button"
                 onClick={() => toggleCollapse(account.id)}
-                aria-label={`${expanded ? 'Collapse' : 'Expand'} ${account.name}`}
+                aria-label={`${
+                  expanded ? t('coa.collapseGroup', 'Collapse') : t('coa.expandGroup', 'Expand')
+                } ${account.name}`}
                 aria-expanded={expanded}
                 className="inline-flex items-center justify-center w-5 h-5 rounded hover:bg-slate-100 text-slate-400 hover:text-slate-900"
               >
@@ -594,12 +674,12 @@ function renderTreeRow(
           <ActionMenu
             items={[
               {
-                label: 'Edit',
+                label: t('common.edit', 'Edit'),
                 icon: <Pencil size={13} />,
                 onClick: () => onEdit(account),
               },
               {
-                label: 'Delete',
+                label: t('common.delete', 'Delete'),
                 icon: <Trash2 size={13} />,
                 danger: true,
                 onClick: () => onDelete(account.id),
@@ -610,7 +690,19 @@ function renderTreeRow(
       </tr>
       {expanded &&
         hasChildren &&
-        children.map((child) => renderTreeRow(child, depth + 1, childrenByParent, openings, onEdit, onDelete, isExpanded, toggleCollapse))}
+        children.map((child) =>
+          renderTreeRow(
+            child,
+            depth + 1,
+            childrenByParent,
+            openings,
+            onEdit,
+            onDelete,
+            isExpanded,
+            toggleCollapse,
+            t,
+          ),
+        )}
     </React.Fragment>
   )
 }

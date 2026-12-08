@@ -64,12 +64,12 @@ export default function TransactionHealth() {
         setItems(iRes.docs)
         setParties(pRes.docs)
       } catch (err: unknown) {
-        setError(err instanceof Error ? err.message : 'Failed to load data')
+        setError(err instanceof Error ? err.message : t('reports.failedLoadData', 'Failed to load data'))
       } finally {
         setLoading(false)
       }
     })()
-  }, [tenantId])
+  }, [tenantId, t])
 
   // Run health checks when data is loaded
   useEffect(() => {
@@ -261,9 +261,9 @@ export default function TransactionHealth() {
   const infoCount = useMemo(() => issues.filter((i) => i.severity === 'info').reduce((s, i) => s + i.count, 0), [issues])
 
   const exportCsv = () => {
-    const headers = ['Issue', 'Description', 'Count', 'Severity']
+    const headers = [t('health.issue', 'Issue'), t('common.description', 'Description'), t('health.count', 'Count'), t('health.severity', 'Severity')]
     const rows = issues.map((i) => [i.title, i.description, i.count, i.severity.toUpperCase()])
-    rows.push(['TOTAL', '', totalIssues, ''])
+    rows.push([t('health.totalRow', 'TOTAL'), '', totalIssues, ''])
     downloadCsv(`transaction-health-${new Date().toISOString().slice(0, 10)}.csv`, headers, rows)
   }
 
@@ -273,16 +273,16 @@ export default function TransactionHealth() {
       title: t('reports.transactionHealth', 'Transaction Health'),
       subtitle: t('reports.transactionHealthDesc', 'Diagnostic audit of transaction integrity'),
       meta: [
-        ['Generated', new Date().toLocaleString()],
-        ['Total Issues', totalIssues.toString()],
-        ['Errors', errorCount.toString()],
-        ['Warnings', warningCount.toString()],
-        ['Info', infoCount.toString()],
+        [t('reports.generated', 'Generated'), new Date().toLocaleString()],
+        [t('health.totalIssues', 'Total Issues'), totalIssues.toString()],
+        [t('health.errors', 'Errors'), errorCount.toString()],
+        [t('health.warnings', 'Warnings'), warningCount.toString()],
+        [t('health.info', 'Info'), infoCount.toString()],
       ],
       tables: [
         {
-          title: 'Transaction Health Checks',
-          columns: ['Check', 'Description', 'Count', 'Severity'],
+          title: t('health.checksTableTitle', 'Transaction Health Checks'),
+          columns: [t('health.check', 'Check'), t('common.description', 'Description'), t('health.count', 'Count'), t('health.severity', 'Severity')],
           rows: issues.map((i) => [i.title, i.description, i.count, i.severity.toUpperCase()]),
         },
       ],
@@ -303,11 +303,11 @@ export default function TransactionHealth() {
       onExportPdf={exportPdf}
       pdfTitle={t('reports.transactionHealth', 'Transaction Health')}
       pdfMeta={[
-        ['Generated', new Date().toLocaleString()],
-        ['Total Issues', totalIssues.toString()],
-        ['Errors', errorCount.toString()],
-        ['Warnings', warningCount.toString()],
-        ['Info', infoCount.toString()],
+        [t('reports.generated', 'Generated'), new Date().toLocaleString()],
+        [t('health.totalIssues', 'Total Issues'), totalIssues.toString()],
+        [t('health.errors', 'Errors'), errorCount.toString()],
+        [t('health.warnings', 'Warnings'), warningCount.toString()],
+        [t('health.info', 'Info'), infoCount.toString()],
       ]}
     >
       <div className="mt-4">

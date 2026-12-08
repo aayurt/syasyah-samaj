@@ -61,20 +61,21 @@ import { SeedTableStep } from './SetupWizard/components/SeedTableStep'
 import { FiscalYearStep } from './SetupWizard/components/FiscalYearStep'
 import { ChildrenCompanySection } from './SetupWizard/components/ChildrenCompanySection'
 import { SetupFlowChoiceModal } from './SetupWizard/components/SetupFlowChoiceModal'
+import { stepTitle, stepBlurb } from './SetupWizard/components/stepLabels'
 
 const REQUIRED_STEPS: StepDef[] = [
-  { key: 'company', title: 'Company Profile', blurb: 'Enter the org name and contact details shown on invoices.', icon: Building2 },
-  { key: 'seed-account-groups', title: 'Account Types & Groups', blurb: 'Asset, liability, equity, income, expense — common parent structure accounts belong to.', icon: Layers },
-  { key: 'seed-accounts', title: 'Chart of Accounts', blurb: 'Common starter chart — groups, accounts, and default-account mappings.', icon: Database },
-  { key: 'fiscalYear', title: 'Fiscal Year', blurb: 'Define the accounting period that drives voucher numbering.', icon: CalendarDays },
-  { key: 'seed-taxTypes', title: 'Tax Types', blurb: 'VAT @ 13% plus its sales/purchase ledger wiring.', icon: Tag },
+  { key: 'company', title: 'Company Profile', titleKey: 'setup.stepCompanyTitle', blurb: 'Enter the org name and contact details shown on invoices.', blurbKey: 'setup.stepCompanyBlurb', icon: Building2 },
+  { key: 'seed-account-groups', title: 'Account Types & Groups', titleKey: 'setup.stepGroupsTitle', blurb: 'Asset, liability, equity, income, expense — common parent structure accounts belong to.', blurbKey: 'setup.stepGroupsBlurb', icon: Layers },
+  { key: 'seed-accounts', title: 'Chart of Accounts', titleKey: 'setup.stepChartTitle', blurb: 'Common starter chart — groups, accounts, and default-account mappings.', blurbKey: 'setup.stepChartBlurb', icon: Database },
+  { key: 'fiscalYear', title: 'Fiscal Year', titleKey: 'setup.stepFiscalYearTitle', blurb: 'Define the accounting period that drives voucher numbering.', blurbKey: 'setup.stepFiscalYearBlurb', icon: CalendarDays },
+  { key: 'seed-taxTypes', title: 'Tax Types', titleKey: 'setup.stepTaxTitle', blurb: 'VAT @ 13% plus its sales/purchase ledger wiring.', blurbKey: 'setup.stepTaxBlurb', icon: Tag },
 ]
 
 const OPTIONAL_STEPS: StepDef[] = [
-  { key: 'seed-parties', title: 'Parties', blurb: 'Sample customers and vendors (still editable).', icon: UserPlus },
-  { key: 'seed-items', title: 'Items', blurb: 'Sample stock items with rates (still editable).', icon: Package },
-  { key: 'seed-members', title: 'Members', blurb: 'Membership types plus sample members.', icon: Users },
-  { key: 'openings', title: 'Opening Balances', blurb: 'Enter opening balances per account for the year.', icon: Hourglass, optional: true },
+  { key: 'seed-parties', title: 'Parties', titleKey: 'setup.stepPartiesTitle', blurb: 'Sample customers and vendors (still editable).', blurbKey: 'setup.stepPartiesBlurb', icon: UserPlus },
+  { key: 'seed-items', title: 'Items', titleKey: 'setup.stepItemsTitle', blurb: 'Sample stock items with rates (still editable).', blurbKey: 'setup.stepItemsBlurb', icon: Package },
+  { key: 'seed-members', title: 'Members', titleKey: 'setup.stepMembersTitle', blurb: 'Membership types plus sample members.', blurbKey: 'setup.stepMembersBlurb', icon: Users },
+  { key: 'openings', title: 'Opening Balances', titleKey: 'setup.stepOpeningsTitle', blurb: 'Enter opening balances per account for the year.', blurbKey: 'setup.stepOpeningsBlurb', icon: Hourglass, optional: true },
 ]
 
 const STEPS = [...REQUIRED_STEPS, ...OPTIONAL_STEPS]
@@ -497,13 +498,13 @@ export default function SetupWizard() {
   const parentCoaMissingReason = useMemo(() => {
     if (isSubCompany) return ''
     if ((accountGroupsCount ?? 0) === 0 && (chartCount ?? 0) === 0) {
-      return 'Account Types & Groups and Chart of Accounts must be seeded first on this parent company.'
+      return t('setup.parentCoaMissingBoth', 'Account Types & Groups and Chart of Accounts must be seeded first on this parent company.')
     }
     if ((accountGroupsCount ?? 0) === 0) {
-      return 'Account Types & Groups must be seeded first on this parent company.'
+      return t('setup.parentCoaMissingGroups', 'Account Types & Groups must be seeded first on this parent company.')
     }
     if ((chartCount ?? 0) === 0) {
-      return 'Chart of Accounts must be seeded first on this parent company.'
+      return t('setup.parentCoaMissingChart', 'Chart of Accounts must be seeded first on this parent company.')
     }
     return ''
   }, [isSubCompany, accountGroupsCount, chartCount])
@@ -511,18 +512,25 @@ export default function SetupWizard() {
   // Save company profile
   const saveCompany = async () => {
     if (!isAdmin) {
-      pushToast('error', 'Admin permission required', 'Only administrators have permission to update the company profile.')
+      pushToast(
+        'error',
+        t('setup.adminRequired', 'Admin permission required'),
+        t('setup.adminRequiredHint', 'Only administrators have permission to update the company profile.'),
+      )
       return
     }
     const targetName = company.companyName.trim()
     if (!targetName) {
-      setError('Organization name is required.')
+      setError(t('setup.orgNameRequired', 'Organization name is required.'))
       return
     }
     if (isDuplicateParentName) {
-      const msg = `A parent company with the name "${targetName}" already exists. Parent company names must be unique.`
+      const msg = t(
+        'setup.duplicateParentName',
+        'A parent company with the name "{name}" already exists. Parent company names must be unique.',
+      ).replace('{name}', targetName)
       setError(msg)
-      pushToast('error', 'Duplicate company name', msg)
+      pushToast('error', t('setup.duplicateCompanyName', 'Duplicate company name'), msg)
       return
     }
     setBusy('company')
@@ -588,7 +596,7 @@ export default function SetupWizard() {
         setStepIdx((i) => Math.min(i + 1, STEPS.length - 1))
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to save company profile')
+      setError(e instanceof Error ? e.message : t('setup.saveCompanyFailed', 'Failed to save company profile'))
     } finally {
       setBusy('')
     }
@@ -600,7 +608,7 @@ export default function SetupWizard() {
     const trimmedName = newCompany.name.trim()
     const trimmedCode = newCompany.code.trim().toUpperCase()
     if (!trimmedName || !trimmedCode) {
-      setCompanyCreatorError('Company name and code are required.')
+      setCompanyCreatorError(t('setup.companyNameCodeRequired', 'Company name and code are required.'))
       return
     }
 
@@ -714,7 +722,7 @@ export default function SetupWizard() {
       setEditingCompany(null)
       bumpGlobals()
     } catch (err: any) {
-      setCompanyCreatorError(err?.message || 'Failed to save parent company.')
+      setCompanyCreatorError(err?.message || t('setup.saveParentFailed', 'Failed to save parent company.'))
     } finally {
       setCreatingCompany(false)
     }
@@ -729,7 +737,7 @@ export default function SetupWizard() {
       pushToast('success', `Deleted company "${name}"`)
       bumpGlobals()
     } catch (err: any) {
-      pushToast('error', 'Failed to delete company', err?.message)
+      pushToast('error', t('setup.deleteCompanyFailed', 'Failed to delete company'), err?.message)
     }
   }
 
@@ -737,7 +745,10 @@ export default function SetupWizard() {
   const saveSubCompany = async () => {
     if (!editingSubCompany && !parentHasCoa) {
       setSubCompanyError(
-        'Cannot register child companies before the parent company has configured its Account Types and Chart of Accounts. Please complete those setup steps first.',
+        t(
+          'setup.childBlockedNoCoa',
+          t('setup.parentCoaRequired', 'Cannot register child companies before the parent company has configured its Account Types and Chart of Accounts. Please complete those setup steps first.'),
+        ),
       )
       return
     }
@@ -745,7 +756,7 @@ export default function SetupWizard() {
     const trimmedSubName = subCompanyForm.name.trim()
     const trimmedSubCode = subCompanyForm.code.trim().toUpperCase()
     if (!trimmedSubName || !trimmedSubCode) {
-      setSubCompanyError('Sub-company name and code are required.')
+      setSubCompanyError(t('setup.subCompanyNameCodeRequired', 'Sub-company name and code are required.'))
       return
     }
 
@@ -846,7 +857,7 @@ export default function SetupWizard() {
       setSubCompanyForm({ name: '', code: '', type: 'illaka', active: true, slug: '', pan: '' })
       bumpGlobals()
     } catch (e) {
-      setSubCompanyError(e instanceof Error ? e.message : 'Failed to save sub-company')
+      setSubCompanyError(e instanceof Error ? e.message : t('setup.saveSubCompanyFailed', 'Failed to save sub-company'))
     } finally {
       setSubCompanyBusy('')
     }
@@ -871,9 +882,13 @@ export default function SetupWizard() {
     try {
       await api(`/tenants/${id}`, { method: 'DELETE', immediate: true })
       bumpGlobals()
-      pushToast('success', 'Sub-company deleted')
+      pushToast('success', t('setup.subCompanyDeleted', 'Sub-company deleted'))
     } catch (e) {
-      pushToast('error', 'Failed to delete sub-company', e instanceof Error ? e.message : String(e))
+      pushToast(
+        'error',
+        t('setup.deleteSubCompanyFailed', 'Failed to delete sub-company'),
+        e instanceof Error ? e.message : String(e),
+      )
     }
   }
 
@@ -919,18 +934,24 @@ export default function SetupWizard() {
     setError('')
     try {
       if (!fy.startDate || !fy.endDate) {
-        throw new Error('Both start date and end date are required.')
+        throw new Error(t('setup.fyDatesRequired', 'Both start date and end date are required.'))
       }
 
       if (fy.startDate > fy.endDate) {
-        throw new Error('Fiscal year end date must be after the start date.')
+        throw new Error(t('setup.fyEndAfterStart', 'Fiscal year end date must be after the start date.'))
       }
 
       const overlap = findOverlappingFiscalYear(fy.startDate, fy.endDate, years)
       if (overlap) {
         const overlapLabel = overlap.label || `FY ${overlap.startDate}`
         throw new Error(
-          `Fiscal year duration overlaps with existing fiscal year "${overlapLabel}" (${overlap.startDate} to ${overlap.endDate}). Fiscal year durations cannot overlap.`
+          t(
+              'setup.fyOverlap',
+              'Fiscal year duration overlaps with existing fiscal year "{label}" ({start} to {end}). Fiscal year durations cannot overlap.',
+            )
+              .replace('{label}', overlapLabel)
+              .replace('{start}', String(overlap.startDate))
+              .replace('{end}', String(overlap.endDate))
         )
       }
 
@@ -967,7 +988,7 @@ export default function SetupWizard() {
           })
       }
       if (!created) {
-        setError('Failed to create fiscal year')
+        setError(t('setup.fyCreateFailed', 'Failed to create fiscal year'))
         return
       }
       await api('/globals/billing-settings', {
@@ -981,7 +1002,7 @@ export default function SetupWizard() {
       setFyBs({ start: '', end: '' })
       pushToast('success', t('setup.fySaved', 'Fiscal year created & set active'))
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Failed to create fiscal year')
+      setError(e instanceof Error ? e.message : t('setup.fyCreateFailed', 'Failed to create fiscal year'))
     } finally {
       setBusy('')
     }
@@ -1003,10 +1024,14 @@ export default function SetupWizard() {
       })
       bumpGlobals()
       await refreshYears()
-      pushToast('success', 'Active working year updated')
+      pushToast('success', t('setup.fyActiveUpdated', 'Active working year updated'))
     } catch (e) {
       await refreshYears()
-      pushToast('error', 'Failed to set working year', e instanceof Error ? e.message : String(e))
+      pushToast(
+        'error',
+        t('setup.fySetActiveFailed', 'Failed to set working year'),
+        e instanceof Error ? e.message : String(e),
+      )
     }
   }
 
@@ -1021,12 +1046,16 @@ export default function SetupWizard() {
       await refreshYears()
       pushToast('success', 'Fiscal year reopened (status: open)')
     } catch (e) {
-      pushToast('error', 'Failed to reopen fiscal year', e instanceof Error ? e.message : String(e))
+      pushToast(
+        'error',
+        t('setup.fyReopenFailed', 'Failed to reopen fiscal year'),
+        e instanceof Error ? e.message : String(e),
+      )
     }
   }
 
   const fyClose = async (id: string) => {
-    if (!window.confirm('Close this fiscal year? Transactions will be locked.')) return
+    if (!window.confirm(t('setup.fyCloseConfirm', 'Close this fiscal year? Transactions will be locked.'))) return
     try {
       await api(`/fiscal-years/${id}`, {
         method: 'PATCH',
@@ -1035,9 +1064,13 @@ export default function SetupWizard() {
       })
       bumpGlobals()
       await refreshYears()
-      pushToast('success', 'Fiscal year closed')
+      pushToast('success', t('setup.fyClosed', 'Fiscal year closed'))
     } catch (e) {
-      pushToast('error', 'Failed to close fiscal year', e instanceof Error ? e.message : String(e))
+      pushToast(
+        'error',
+        t('setup.fyCloseFailed', 'Failed to close fiscal year'),
+        e instanceof Error ? e.message : String(e),
+      )
     }
   }
 
@@ -1045,13 +1078,19 @@ export default function SetupWizard() {
     try {
       if (draft.startDate && draft.endDate) {
         if (draft.startDate > draft.endDate) {
-          throw new Error('Fiscal year end date must be after the start date.')
+          throw new Error(t('setup.fyEndAfterStart', 'Fiscal year end date must be after the start date.'))
         }
         const overlap = findOverlappingFiscalYear(draft.startDate, draft.endDate, years, id)
         if (overlap) {
           const overlapLabel = overlap.label || `FY ${overlap.startDate}`
           throw new Error(
-            `Fiscal year duration overlaps with existing fiscal year "${overlapLabel}" (${overlap.startDate} to ${overlap.endDate}). Fiscal year durations cannot overlap.`
+            t(
+              'setup.fyOverlap',
+              'Fiscal year duration overlaps with existing fiscal year "{label}" ({start} to {end}). Fiscal year durations cannot overlap.',
+            )
+              .replace('{label}', overlapLabel)
+              .replace('{start}', String(overlap.startDate))
+              .replace('{end}', String(overlap.endDate))
           )
         }
       }
@@ -1068,21 +1107,29 @@ export default function SetupWizard() {
       })
       bumpGlobals()
       await refreshYears()
-      pushToast('success', 'Fiscal year updated')
+      pushToast('success', t('setup.fyUpdated', 'Fiscal year updated'))
     } catch (e) {
-      pushToast('error', 'Failed to update fiscal year', e instanceof Error ? e.message : String(e))
+      pushToast(
+        'error',
+        t('setup.fyUpdateFailed', 'Failed to update fiscal year'),
+        e instanceof Error ? e.message : String(e),
+      )
     }
   }
 
   const fyDelete = async (id: string) => {
-    if (!window.confirm('Delete this fiscal year?')) return
+    if (!window.confirm(t('setup.fyDeleteConfirm', 'Delete this fiscal year?'))) return
     try {
       await api(`/fiscal-years/${id}`, { method: 'DELETE' })
       bumpGlobals()
       await refreshYears()
-      pushToast('success', 'Fiscal year deleted')
+      pushToast('success', t('setup.fyDeleted', 'Fiscal year deleted'))
     } catch (e) {
-      pushToast('error', 'Failed to delete fiscal year', e instanceof Error ? e.message : String(e))
+      pushToast(
+        'error',
+        t('setup.fyDeleteFailed', 'Failed to delete fiscal year'),
+        e instanceof Error ? e.message : String(e),
+      )
     }
   }
 
@@ -1101,7 +1148,9 @@ export default function SetupWizard() {
       const bank = Number(quickCapitalForm.bank) || 0
 
       if (cashOnHand === 0 && pettyCash === 0 && bank === 0) {
-        setQuickCapitalError('Please enter at least one amount (Cash on Hand, Petty Cash, or Bank).')
+        setQuickCapitalError(
+          t('setup.quickCapitalNeedAmount', 'Please enter at least one amount (Cash on Hand, Petty Cash, or Bank).'),
+        )
         return
       }
 
@@ -1109,7 +1158,9 @@ export default function SetupWizard() {
       const fiscalYearId = openingFiscalYearId
 
       if (!fiscalYearId) {
-        setQuickCapitalError('No active fiscal year found. Please set up a fiscal year first.')
+        setQuickCapitalError(
+          t('setup.quickCapitalNoFy', 'No active fiscal year found. Please set up a fiscal year first.'),
+        )
         return
       }
 
@@ -1157,12 +1208,19 @@ export default function SetupWizard() {
       if (totalAssets > 0 && capitalAccount) {
         balances.push({ account: capitalAccount.id, amount: -totalAssets }) // Credit to equity
       } else if (totalAssets > 0 && !capitalAccount) {
-        setQuickCapitalError('Could not find Capital/Equity account (code 4000 or 3001) to auto-balance. Please seed Chart of Accounts first.')
+        setQuickCapitalError(
+          t(
+            'setup.quickCapitalNoCapital',
+            'Could not find Capital/Equity account (code 4000 or 3001) to auto-balance. Please seed Chart of Accounts first.',
+          ),
+        )
         return
       }
 
       if (balances.length === 0) {
-        setQuickCapitalError('No valid accounts found for the entered amounts. Please seed Chart of Accounts first.')
+        setQuickCapitalError(
+          t('setup.quickCapitalNoAccounts', 'No valid accounts found for the entered amounts. Please seed Chart of Accounts first.'),
+        )
         return
       }
 
@@ -1195,8 +1253,8 @@ export default function SetupWizard() {
       )
       bumpGlobals()
     } catch (err: any) {
-      setQuickCapitalError(err?.message || 'Failed to save opening balances')
-      pushToast('error', 'Failed to save', err?.message)
+      setQuickCapitalError(err?.message || t('setup.quickCapitalSaveFailed', 'Failed to save opening balances'))
+      pushToast('error', t('setup.saveFailed', 'Failed to save'), err?.message)
     } finally {
       setQuickCapitalBusy(false)
     }
@@ -1210,14 +1268,14 @@ export default function SetupWizard() {
           <Database size={26} />
         </div>
         <h2 className="mt-4 text-base font-semibold text-slate-800">
-          Syncing & loading setup facts…
+          {t('setup.syncingTitle', 'Syncing & loading setup facts…')}
         </h2>
         <p className="mt-1 max-w-sm text-xs text-slate-400">
-          Fetching the latest organization profile, fiscal periods, and chart of accounts from the server.
+          {t('setup.syncingHint', 'Fetching the latest organization profile, fiscal periods, and chart of accounts from the server.')}
         </p>
         <div className="mt-5 flex items-center gap-2 text-xs font-medium text-slate-500">
           <Loader2 size={14} className="animate-spin text-crimson-600" />
-          <span>Please wait a moment…</span>
+          <span>{t('setup.pleaseWait', 'Please wait a moment…')}</span>
         </div>
       </div>
     )
@@ -1255,11 +1313,11 @@ export default function SetupWizard() {
           <Database size={26} />
         </div>
         <h2 className="mt-4 text-base font-semibold text-slate-800">
-          Syncing & loading setup facts…
+          {t('setup.syncingTitle', 'Syncing & loading setup facts…')}
         </h2>
         <div className="mt-5 flex items-center gap-2 text-xs font-medium text-slate-500">
           <Loader2 size={14} className="animate-spin text-crimson-600" />
-          <span>Please wait a moment…</span>
+          <span>{t('setup.pleaseWait', 'Please wait a moment…')}</span>
         </div>
       </div>
     )
@@ -1273,7 +1331,10 @@ export default function SetupWizard() {
         <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 shadow-2xs">
           <Eye size={16} className="text-amber-600 shrink-0" />
           <span className="font-medium">
-            You are viewing the Setup Wizard in View-Only (Demo) mode. Modifications and seeding are disabled.
+            {t(
+              'setup.viewOnlyBanner',
+              t('setup.viewOnlyModeNote', 'You are viewing the Setup Wizard in View-Only (Demo) mode. Modifications and seeding are disabled.'),
+            )}
           </span>
         </div>
       )}
@@ -1324,12 +1385,12 @@ export default function SetupWizard() {
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-4 pb-3 border-b border-slate-100 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-slate-900">{step.title}</h2>
-            <p className="text-xs text-slate-500">{step.blurb}</p>
+            <h2 className="text-base font-bold text-slate-900">{stepTitle(step, t)}</h2>
+            <p className="text-xs text-slate-500">{stepBlurb(step, t)}</p>
           </div>
           {isRequired && (
             <span className="rounded-full bg-crimson-50 px-2.5 py-0.5 text-[10px] font-bold text-crimson-700">
-              Required
+              {t('setup.requiredBadge', 'Required')}
             </span>
           )}
         </div>
@@ -1348,11 +1409,15 @@ export default function SetupWizard() {
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-bold text-indigo-950">{activeTenant?.name}</span>
                         <span className="rounded bg-indigo-200/70 px-1.5 py-0.2 text-[10px] font-bold text-indigo-800">
-                          Sub-Company
+                          {t('setup.subCompanyChip', 'Sub-Company')}
                         </span>
                       </div>
                       <p className="text-xs text-indigo-800/80">
-                        Operating branch under {parentOfActiveTenant?.name || 'Parent Organization'}.
+                        {t('setup.operatingBranchUnder', 'Operating branch under {parent}.').replace(
+                          '{parent}',
+                          parentOfActiveTenant?.name ||
+                            t('setup.parentOrganization', 'Parent Organization'),
+                        )}
                       </p>
                     </div>
                   </div>
@@ -1363,7 +1428,12 @@ export default function SetupWizard() {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-2xs hover:bg-indigo-50 transition"
                     >
                       <Building2 size={13} />
-                      <span>Switch to Parent ({parentOfActiveTenant.name})</span>
+                      <span>
+                        {t('setup.switchToParent', 'Switch to Parent ({name})').replace(
+                          '{name}',
+                          parentOfActiveTenant.name,
+                        )}
+                      </span>
                     </button>
                   )}
                 </div>
@@ -1374,18 +1444,26 @@ export default function SetupWizard() {
                 <div className="mb-4 pb-3 border-b border-slate-100 flex items-center justify-between gap-3">
                   <div>
                     <h3 className="text-sm font-bold text-slate-900">
-                      {isSubCompany ? 'Branch Profile Overview' : 'Company Profile Overview'}
+                      {isSubCompany
+                        ? t('setup.branchProfileOverview', 'Branch Profile Overview')
+                        : t('setup.companyProfileOverview', 'Company Profile Overview')}
                     </h3>
                     <p className="text-xs text-slate-500">
                       {isSubCompany
-                        ? 'Registered details for this branch shown on branch vouchers and receipts.'
-                        : 'Primary organization details shown on invoices, ledgers, and reports.'}
+                        ? t(
+                            'setup.branchProfileHint',
+                            t('setup.branchDetailsDesc', 'Registered details for this branch shown on branch vouchers and receipts.'),
+                          )
+                        : t(
+                            'setup.companyProfileHint',
+                            t('setup.orgDetailsDesc', 'Primary organization details shown on invoices, ledgers, and reports.'),
+                          )}
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
                     {activeTenant?.code && (
                       <span className="font-mono text-xs font-semibold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md">
-                        Code: {activeTenant.code}
+                        {t('setup.codePrefix', 'Code:')} {activeTenant.code}
                       </span>
                     )}
                     {isAdmin && (
@@ -1410,7 +1488,7 @@ export default function SetupWizard() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 hover:text-crimson-600 transition shadow-2xs"
                       >
                         <Edit2 size={12} />
-                        <span>Edit Profile</span>
+                        <span>{t('setup.editProfile', 'Edit Profile')}</span>
                       </button>
                     )}
                   </div>
@@ -1419,7 +1497,7 @@ export default function SetupWizard() {
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-3">
                     <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                      Organization Name
+                      {t('setup.organizationName', 'Organization Name')}
                     </span>
                     <span className="text-sm font-bold text-slate-900 mt-1 block truncate">
                       {activeTenant?.name || company.companyName || '—'}
@@ -1428,7 +1506,7 @@ export default function SetupWizard() {
 
                   <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-3">
                     <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                      PAN / Tax ID
+                      {t('setup.panTaxId', 'PAN / Tax ID')}
                     </span>
                     <span className="text-sm font-mono font-semibold text-slate-800 mt-1 block">
                       {activeTenant?.pan || company.companyPan || '—'}
@@ -1437,7 +1515,7 @@ export default function SetupWizard() {
 
                   <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-3">
                     <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                      Contact & Email
+                      {t('setup.contactEmail', 'Contact & Email')}
                     </span>
                     <div className="mt-1 space-y-0.5 text-xs text-slate-700">
                       <div className="flex items-center gap-1.5 truncate">
@@ -1453,7 +1531,7 @@ export default function SetupWizard() {
 
                   <div className="rounded-lg bg-slate-50/70 border border-slate-100 p-3">
                     <span className="text-[11px] font-medium text-slate-500 uppercase tracking-wider block">
-                      Registered Address
+                      {t('setup.registeredAddress', 'Registered Address')}
                     </span>
                     <div className="mt-1 flex items-start gap-1.5 text-xs text-slate-700">
                       <MapPin size={12} className="text-slate-400 shrink-0 mt-0.5" />
@@ -1527,23 +1605,32 @@ export default function SetupWizard() {
           {step.key === 'seed-account-groups' && (
             <SeedTableStep
               collection="account-groups"
-              title="Account Types & Groups"
+              title={t('setup.seedGroupsTitle', 'Account Types & Groups')}
               subtitle={
                 isSubCompany
-                  ? `Shared Account Types & Groups inherited from ${parentOfActiveTenant?.name || 'Parent Company'}.`
-                  : 'Parent groups — Asset, Liability, Equity, Income, Expense. Seed first, then accounts.'
+                  ? t(
+                      'setup.seedGroupsInherited',
+                      'Shared Account Types & Groups inherited from {parent}.',
+                    ).replace(
+                      '{parent}',
+                      parentOfActiveTenant?.name || t('setup.parentCompany', 'Parent Company'),
+                    )
+                  : t(
+                      'setup.seedGroupsSubtitle',
+                      'Parent groups — Asset, Liability, Equity, Income, Expense. Seed first, then accounts.',
+                    )
               }
               seedKey="accountGroups"
               stepKey={step.key}
-              seedLabel="Seed types & groups"
+              seedLabel={t('setup.seedGroupsButton', 'Seed types & groups')}
               icon={<Layers size={18} className="text-slate-600" />}
               aiModel="account-groups"
-              aiLabel="Import Account Types & Groups with AI"
+              aiLabel={t('setup.aiImportGroups', 'Import Account Types & Groups with AI')}
               columns={[
-                { key: 'code', label: 'Code', type: 'readonly' },
-                { key: 'name', label: 'Group', type: 'text' },
-                { key: 'type', label: 'Type', type: 'select', options: ['asset', 'liability', 'equity', 'income', 'expense'] },
-                { key: 'description', label: 'Description', type: 'text' },
+                { key: 'code', label: t('setup.colCode', 'Code'), type: 'readonly' },
+                { key: 'name', label: t('setup.colGroup', 'Group'), type: 'text' },
+                { key: 'type', label: t('setup.colType', 'Type'), type: 'select', options: ['asset', 'liability', 'equity', 'income', 'expense'] },
+                { key: 'description', label: t('setup.colDescription', 'Description'), type: 'text' },
               ]}
               tenantId={isSubCompany && parentOfActiveTenant ? parentOfActiveTenant.id : tenantId}
               tenantQuery={subTenantQuery}
@@ -1560,25 +1647,34 @@ export default function SetupWizard() {
           {step.key === 'seed-accounts' && (
             <SeedTableStep
               collection="gl-accounts"
-              title="Chart of Accounts"
+              title={t('setup.seedChartTitle', 'Chart of Accounts')}
               subtitle={
                 isSubCompany
-                  ? `Shared Chart of Accounts inherited from ${parentOfActiveTenant?.name || 'Parent Company'}.`
-                  : 'Starter chart — seed then edit inline. Edits persist to the ledger.'
+                  ? t(
+                      'setup.seedChartInherited',
+                      'Shared Chart of Accounts inherited from {parent}.',
+                    ).replace(
+                      '{parent}',
+                      parentOfActiveTenant?.name || t('setup.parentCompany', 'Parent Company'),
+                    )
+                  : t(
+                      'setup.seedChartSubtitle',
+                      'Starter chart — seed then edit inline. Edits persist to the ledger.',
+                    )
               }
               seedKey="accounts"
               stepKey={step.key}
-              seedLabel="Seed chart"
+              seedLabel={t('setup.seedChartButton', 'Seed chart')}
               icon={<Database size={18} className="text-slate-600" />}
               columns={[
-                { key: 'code', label: 'Code', type: 'readonly' },
-                { key: 'name', label: 'Account', type: 'text' },
-                { key: 'type', label: 'Type', type: 'select', options: ['asset', 'liability', 'equity', 'income', 'expense'] },
-                { key: 'active', label: 'Active', type: 'boolean' },
-                { key: 'parent', label: 'Parent', type: 'readonly' },
+                { key: 'code', label: t('setup.colCode', 'Code'), type: 'readonly' },
+                { key: 'name', label: t('setup.colAccount', 'Account'), type: 'text' },
+                { key: 'type', label: t('setup.colType', 'Type'), type: 'select', options: ['asset', 'liability', 'equity', 'income', 'expense'] },
+                { key: 'active', label: t('setup.colActive', 'Active'), type: 'boolean' },
+                { key: 'parent', label: t('setup.colParent', 'Parent'), type: 'readonly' },
               ]}
               aiModel="gl-accounts"
-              aiLabel="Import Chart of Accounts with AI"
+              aiLabel={t('setup.aiImportChart', 'Import Chart of Accounts with AI')}
               depth={1}
               tenantId={isSubCompany && parentOfActiveTenant ? parentOfActiveTenant.id : tenantId}
               tenantQuery={subTenantQuery}
@@ -1595,17 +1691,17 @@ export default function SetupWizard() {
           {step.key === 'seed-taxTypes' && (
             <SeedTableStep
               collection="tax-types"
-              title="Tax Types"
-              subtitle="VAT @ 13% plus sales/purchase ledger wiring."
+              title={t('setup.seedTaxTitle', 'Tax Types')}
+              subtitle={t('setup.seedTaxSubtitle', 'VAT @ 13% plus sales/purchase ledger wiring.')}
               seedKey="taxTypes"
               stepKey={step.key}
-              seedLabel="Seed tax types"
+              seedLabel={t('setup.seedTaxButton', 'Seed tax types')}
               icon={<Tag size={18} className="text-slate-600" />}
               columns={[
-                { key: 'code', label: 'Code', type: 'readonly' },
-                { key: 'name', label: 'Tax', type: 'text' },
-                { key: 'rate', label: 'Rate %', type: 'number' },
-                { key: 'active', label: 'Active', type: 'boolean' },
+                { key: 'code', label: t('setup.colCode', 'Code'), type: 'readonly' },
+                { key: 'name', label: t('setup.colTax', 'Tax'), type: 'text' },
+                { key: 'rate', label: t('setup.colRate', 'Rate %'), type: 'number' },
+                { key: 'active', label: t('setup.colActive', 'Active'), type: 'boolean' },
               ]}
               seedRows={[
                 { code: 'VAT', name: 'Value Added Tax', nature: 'additive', rate: 13, active: true },
@@ -1614,7 +1710,7 @@ export default function SetupWizard() {
                 { code: 'LUX', name: 'Luxury Tax', nature: 'additive', rate: 40, active: true },
               ]}
               aiModel="tax-types"
-              aiLabel="Import Tax Types with AI"
+              aiLabel={t('setup.aiImportTax', 'Import Tax Types with AI')}
               tenantId={tenantId}
               tenantQuery={tenantQuery}
               setSeedDone={setSeedDone}
@@ -1628,18 +1724,18 @@ export default function SetupWizard() {
           {step.key === 'seed-parties' && (
             <SeedTableStep
               collection="parties"
-              title="Parties"
-              subtitle="Customers and vendors — still editable after setup."
+              title={t('setup.seedPartiesTitle', 'Parties')}
+              subtitle={t('setup.seedPartiesSubtitle', 'Customers and vendors — still editable after setup.')}
               seedKey="parties"
-              seedLabel="Seed parties"
+              seedLabel={t('setup.seedPartiesButton', 'Seed parties')}
               icon={<UserPlus size={18} className="text-slate-600" />}
               aiModel="parties"
-              aiLabel="Import Parties with AI"
+              aiLabel={t('setup.aiImportParties', 'Import Parties with AI')}
               columns={[
-                { key: 'name', label: 'Party', type: 'text' },
-                { key: 'type', label: 'Type', type: 'select', options: ['customer', 'vendor', 'both'] },
-                { key: 'email', label: 'Email', type: 'text' },
-                { key: 'phone', label: 'Phone', type: 'text' },
+                { key: 'name', label: t('setup.colParty', 'Party'), type: 'text' },
+                { key: 'type', label: t('setup.colType', 'Type'), type: 'select', options: ['customer', 'vendor', 'both'] },
+                { key: 'email', label: t('setup.colEmail', 'Email'), type: 'text' },
+                { key: 'phone', label: t('setup.colPhone', 'Phone'), type: 'text' },
               ]}
               tenantId={tenantId}
               tenantQuery={tenantQuery}
@@ -1654,18 +1750,18 @@ export default function SetupWizard() {
           {step.key === 'seed-items' && (
             <SeedTableStep
               collection="items"
-              title="Items"
-              subtitle="Stock items with rates — still editable after setup."
+              title={t('setup.seedItemsTitle', 'Items')}
+              subtitle={t('setup.seedItemsSubtitle', 'Stock items with rates — still editable after setup.')}
               seedKey="items"
-              seedLabel="Seed items"
+              seedLabel={t('setup.seedItemsButton', 'Seed items')}
               icon={<Package size={18} className="text-slate-600" />}
               aiModel="items"
-              aiLabel="Import Items with AI"
+              aiLabel={t('setup.aiImportItems', 'Import Items with AI')}
               columns={[
-                { key: 'code', label: 'Code', type: 'readonly' },
-                { key: 'name', label: 'Item', type: 'text' },
-                { key: 'unit', label: 'Unit', type: 'text' },
-                { key: 'salePrice', label: 'Sale Price', type: 'number' },
+                { key: 'code', label: t('setup.colCode', 'Code'), type: 'readonly' },
+                { key: 'name', label: t('setup.colItem', 'Item'), type: 'text' },
+                { key: 'unit', label: t('setup.colUnit', 'Unit'), type: 'text' },
+                { key: 'salePrice', label: t('setup.colSalePrice', 'Sale Price'), type: 'number' },
               ]}
               tenantId={tenantId}
               tenantQuery={tenantQuery}
@@ -1680,18 +1776,18 @@ export default function SetupWizard() {
           {step.key === 'seed-members' && (
             <SeedTableStep
               collection="members"
-              title="Members"
-              subtitle="Membership types plus sample members."
+              title={t('setup.seedMembersTitle', 'Members')}
+              subtitle={t('setup.seedMembersSubtitle', 'Membership types plus sample members.')}
               seedKey="members"
-              seedLabel="Seed members"
+              seedLabel={t('setup.seedMembersButton', 'Seed members')}
               icon={<Users size={18} className="text-slate-600" />}
               aiModel="members"
-              aiLabel="Import Members with AI"
+              aiLabel={t('setup.aiImportMembers', 'Import Members with AI')}
               columns={[
-                { key: 'fullName', label: 'Member', type: 'text' },
-                { key: 'email', label: 'Email', type: 'text' },
-                { key: 'role', label: 'Role', type: 'text' },
-                { key: 'status', label: 'Status', type: 'select', options: ['active', 'inactive'] },
+                { key: 'fullName', label: t('setup.colMember', 'Member'), type: 'text' },
+                { key: 'email', label: t('setup.colEmail', 'Email'), type: 'text' },
+                { key: 'role', label: t('setup.colRole', 'Role'), type: 'text' },
+                { key: 'status', label: t('setup.colStatus', 'Status'), type: 'select', options: ['active', 'inactive'] },
               ]}
               tenantId={tenantId}
               tenantQuery={tenantQuery}
@@ -1707,10 +1803,10 @@ export default function SetupWizard() {
             <div className="space-y-6">
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-6">
                 <h3 className="text-sm font-semibold text-slate-900">
-                  How would you like to set up opening balances?
+                  {t('setup.openingsHow', 'How would you like to set up opening balances?')}
                 </h3>
                 <p className="mt-1 text-xs text-slate-500">
-                  Choose a quick-starter pathway or open the full trial balance grid.
+                  {t('setup.openingsChoose', 'Choose a quick-starter pathway or open the full trial balance grid.')}
                 </p>
               </div>
 
@@ -1721,13 +1817,17 @@ export default function SetupWizard() {
                     <p className="text-xs font-semibold text-amber-900">
                       {t(
                         'setup.openingBalancesPending',
-                        'Opening balances are saved but not posted yet.',
+                        t('setup.openingSavedNotPosted', 'Opening balances are saved but not posted yet.'),
                       )}
                     </p>
                     <p className="mt-0.5 text-[11px] text-amber-800/80">
-                      {openingCount} {openingCount === 1 ? 'row' : 'rows'} saved as draft
-                      {openingUnpostedCount ? ` (${openingUnpostedCount} unposted)` : ''}. Post them
-                      to update the ledgers.
+                      {openingCount}{' '}
+                      {openingCount === 1 ? t('setup.rowOne', 'row') : t('setup.rowMany', 'rows')}{' '}
+                      {t('setup.savedAsDraft', 'saved as draft')}
+                      {openingUnpostedCount
+                        ? ` (${openingUnpostedCount} ${t('setup.unposted', 'unposted')})`
+                        : ''}
+                      . {t('setup.postToUpdateLedgers', 'Post them to update the ledgers.')}
                     </p>
                   </div>
                   <button
@@ -1749,8 +1849,11 @@ export default function SetupWizard() {
                     if (!openingSkipKey) {
                       pushToast(
                         'error',
-                        'Fiscal year required',
-                        'Select a fiscal year before skipping opening balances.',
+                        t('setup.fyRequiredTitle', 'Fiscal year required'),
+                        t(
+                          'setup.fyRequiredHint',
+                          t('setup.selectFyBeforeSkip', 'Select a fiscal year before skipping opening balances.'),
+                        ),
                       )
                       return
                     }
@@ -1768,12 +1871,14 @@ export default function SetupWizard() {
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-slate-100 group-hover:bg-crimson-50 transition">
                     <Hourglass size={20} className="text-slate-500 group-hover:text-crimson-600 transition" />
                   </div>
-                  <h4 className="mt-3 font-semibold text-slate-900">Start Fresh (0)</h4>
+                  <h4 className="mt-3 font-semibold text-slate-900">
+                    {t('setup.startFresh', 'Start Fresh (0)')}
+                  </h4>
                   <p className="mt-1 text-xs text-slate-500">
-                    Skip opening balances for now. All accounts open at zero.
+                    {t('setup.startFreshHint', 'Skip opening balances for now. All accounts open at zero.')}
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-crimson-600 group-hover:underline">
-                    Mark complete
+                    {t('setup.markComplete', 'Mark complete')}
                     <ArrowRight size={12} />
                   </span>
                 </button>
@@ -1788,12 +1893,17 @@ export default function SetupWizard() {
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-amber-50 group-hover:bg-amber-100 transition">
                     <Wand2 size={20} className="text-amber-600" />
                   </div>
-                  <h4 className="mt-3 font-semibold text-slate-900">Quick Starting Capital</h4>
+                  <h4 className="mt-3 font-semibold text-slate-900">
+                    {t('setup.quickCapital', 'Quick Starting Capital')}
+                  </h4>
                   <p className="mt-1 text-xs text-slate-500">
-                    Enter cash & bank; we auto-balance the difference to Capital.
+                    {t(
+                      'setup.quickCapitalHint',
+                      'Enter cash & bank; we auto-balance the difference to Capital.',
+                    )}
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-amber-600 group-hover:underline">
-                    Open modal
+                    {t('setup.openModal', 'Open modal')}
                     <ArrowRight size={12} />
                   </span>
                 </button>
@@ -1808,12 +1918,17 @@ export default function SetupWizard() {
                   <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-emerald-50 group-hover:bg-emerald-100 transition">
                     <Database size={20} className="text-emerald-600" />
                   </div>
-                  <h4 className="mt-3 font-semibold text-slate-900">Full Trial Balance / Import</h4>
+                  <h4 className="mt-3 font-semibold text-slate-900">
+                    {t('setup.fullTrialBalance', 'Full Trial Balance / Import')}
+                  </h4>
                   <p className="mt-1 text-xs text-slate-500">
-                    Open the full grid to enter any account, or import via AI.
+                    {t(
+                      'setup.fullTrialBalanceHint',
+                      t('setup.openGridHint', 'Open the full grid to enter any account, or import via AI.'),
+                    )}
                   </p>
                   <span className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-emerald-600 group-hover:underline">
-                    Open page
+                    {t('setup.openPage', 'Open page')}
                     <ArrowRight size={12} />
                   </span>
                 </button>
@@ -1877,7 +1992,7 @@ export default function SetupWizard() {
                 onClick={() => setStepIdx((i) => Math.min(i + 1, STEPS.length - 1))}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-700 transition shadow-2xs"
               >
-                <span>Continue to Account Types & Groups</span>
+                <span>{t('setup.continueToGroups', 'Continue to Account Types & Groups')}</span>
                 <ArrowRight size={14} />
               </button>
             )}
@@ -1943,10 +2058,13 @@ export default function SetupWizard() {
             </div>
             <div>
               <p className="text-sm font-bold text-emerald-900">
-                Your books are ready — the required setup is complete.
+                {t('setup.booksReady', 'Your books are ready — the required setup is complete.')}
               </p>
               <p className="text-xs text-emerald-700 mt-0.5">
-                All essential configurations have been applied. You can now post vouchers, manage inventory, and invite team members.
+                {t(
+                  'setup.booksReadyHint',
+                  t('setup.allConfigured', 'All essential configurations have been applied. You can now post vouchers, manage inventory, and invite team members.'),
+                )}
               </p>
             </div>
           </div>
@@ -1955,7 +2073,7 @@ export default function SetupWizard() {
             onClick={finish}
             className="inline-flex items-center gap-1.5 shrink-0 rounded-lg bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 transition shadow-2xs"
           >
-            <span>Start using Billing</span>
+            <span>{t('setup.startUsingBilling', 'Start using Billing')}</span>
             <ArrowRight size={14} />
           </button>
         </div>
@@ -2038,7 +2156,9 @@ export default function SetupWizard() {
               <div className="flex size-8 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
                 <Wand2 size={18} />
               </div>
-              <h3 className="text-base font-bold text-slate-900">Quick Starting Capital</h3>
+              <h3 className="text-base font-bold text-slate-900">
+                {t('setup.quickCapital', 'Quick Starting Capital')}
+              </h3>
             </div>
             <button
               type="button"
@@ -2059,7 +2179,7 @@ export default function SetupWizard() {
 
             <div>
               <label htmlFor="cashOnHand" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Cash on Hand
+                {t('setup.cashOnHand', 'Cash on Hand')}
               </label>
               <input
                 id="cashOnHand"
@@ -2076,7 +2196,7 @@ export default function SetupWizard() {
 
             <div>
               <label htmlFor="pettyCash" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Petty Cash
+                {t('setup.pettyCash', 'Petty Cash')}
               </label>
               <input
                 id="pettyCash"
@@ -2093,7 +2213,7 @@ export default function SetupWizard() {
 
             <div>
               <label htmlFor="bank" className="block text-xs font-medium text-slate-700 mb-1.5">
-                Bank Balance
+                {t('setup.bankBalance', 'Bank Balance')}
               </label>
               <input
                 id="bank"
@@ -2110,7 +2230,16 @@ export default function SetupWizard() {
 
             <div className="rounded-lg bg-amber-50 border border-amber-100 p-3">
               <p className="text-xs text-amber-900">
-                <span className="font-semibold">Auto-balance:</span> The difference between total assets (Cash + Petty Cash + Bank) and zero will be posted to <strong>Owner's Capital / Opening Accumulated Fund</strong> (account 4000 or 3001) as the equity balancing entry.
+                <span className="font-semibold">{t('setup.autoBalanceLabel', 'Auto-balance:')}</span>{' '}
+                {t(
+                  'setup.autoBalanceText',
+                  'The difference between total assets (Cash + Petty Cash + Bank) and zero will be posted to',
+                )}{' '}
+                <strong>{t('setup.ownerCapital', "Owner's Capital / Opening Accumulated Fund")}</strong>{' '}
+                {t(
+                  'setup.autoBalanceTextEnd',
+                  '(account 4000 or 3001) as the equity balancing entry.',
+                )}
               </p>
             </div>
 
@@ -2125,7 +2254,7 @@ export default function SetupWizard() {
                 disabled={quickCapitalBusy}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition disabled:opacity-50"
               >
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </button>
               <button
                 type="submit"
@@ -2135,12 +2264,12 @@ export default function SetupWizard() {
                 {quickCapitalBusy ? (
                   <>
                     <Loader2 size={14} className="animate-spin" />
-                    <span>Saving…</span>
+                    <span>{t('common.saving', 'Saving…')}</span>
                   </>
                 ) : (
                   <>
                     <Wand2 size={14} />
-                    <span>Save & Auto-Balance</span>
+                    <span>{t('setup.saveAutoBalance', 'Save & Auto-Balance')}</span>
                   </>
                 )}
               </button>

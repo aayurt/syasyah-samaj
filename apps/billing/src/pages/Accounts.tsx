@@ -242,22 +242,33 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
   // neither accounts, postings, nor opening balances are touched.
   const seedStandardHeadings = async () => {
     if (!tenantId) {
-      pushToast('error', 'No company selected', 'Select a company before creating account headings.')
+      pushToast(
+        'error',
+        t('coa.noCompanySelected', 'No company selected'),
+        t('coa.selectCompanyForHeadings', 'Select a company before creating account headings.'),
+      )
       return
     }
     setSeedingHeadings(true)
     try {
       const res = await runSeedSelective(String(tenantId), ['accountGroups'])
-      if (!res.ok) throw new Error(res.error || 'Heading setup failed')
+      if (!res.ok) throw new Error(res.error || t('coa.headingSetupFailed', 'Heading setup failed'))
       pushToast(
         'success',
-        'Account headings created',
-        'Standard headings were added for this company. Existing accounts and balances were not changed.',
+        t('coa.headingsCreated', 'Account headings created'),
+        t(
+          'coa.headingsCreatedDetail',
+          t('accounts.headingsAddedNotice', 'Standard headings were added for this company. Existing accounts and balances were not changed.'),
+        ),
       )
       await invalidateChartCache()
       await load()
     } catch (err) {
-      pushToast('error', 'Heading setup failed', err instanceof Error ? err.message : String(err))
+      pushToast(
+        'error',
+        t('coa.headingSetupFailed', 'Heading setup failed'),
+        err instanceof Error ? err.message : String(err),
+      )
     } finally {
       setSeedingHeadings(false)
     }
@@ -267,16 +278,27 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
     setSeedingCoa(true)
     try {
       const target = tenantId ? String(tenantId) : ''
-      if (!target) throw new Error('Select a company before seeding the chart of accounts.')
+      if (!target) throw new Error(t('coa.selectCompanyForSeeding', 'Select a company before seeding the chart of accounts.'))
       const res = await runSeedSelective(target, [
         'accountGroups', 'accounts', 'taxTypes', 'parties', 'items', 'vouchers', 'fiscalYears',
       ])
-      if (!res.ok) throw new Error(res.error || 'Initialization failed')
-      pushToast('success', 'Demo Data Initialized', 'Groups, accounts, tax types, parties, items, fiscal year, and draft vouchers loaded.')
+      if (!res.ok) throw new Error(res.error || t('coa.initializationFailed', 'Initialization failed'))
+      pushToast(
+        'success',
+        t('coa.demoDataInitialized', 'Demo Data Initialized'),
+        t(
+          'coa.demoDataInitializedDetail',
+          t('accounts.demoLoadedNotice', 'Groups, accounts, tax types, parties, items, fiscal year, and draft vouchers loaded.'),
+        ),
+      )
       await invalidateChartCache()
       await load()
     } catch (err) {
-      pushToast('error', 'Initialization failed', err instanceof Error ? err.message : String(err))
+      pushToast(
+        'error',
+        t('coa.initializationFailed', 'Initialization failed'),
+        err instanceof Error ? err.message : String(err),
+      )
     } finally {
       setSeedingCoa(false)
     }
@@ -304,7 +326,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       }
       setOpenings(map)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load accounts')
+      setError(err instanceof Error ? err.message : t('coa.loadAccountsFailed', 'Failed to load accounts'))
     } finally {
       setLoading(false)
     }
@@ -355,7 +377,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       .catch((err: unknown) => {
         pushToast(
           'error',
-          'Could not load account activity',
+          t('coa.loadActivityFailed', 'Could not load account activity'),
           err instanceof Error ? err.message : String(err),
         )
         persistInUseOnly(false)
@@ -484,13 +506,19 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       setAccountFormModal(null)
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : editing ? 'Failed to update account' : 'Failed to create account')
+      setError(
+        err instanceof Error
+          ? err.message
+          : editing
+            ? t('coa.updateAccountFailed', 'Failed to update account')
+            : t('coa.createAccountFailed', 'Failed to create account'),
+      )
     }
     setSaving(false)
   }
 
   const remove = async (id: number, isGroup = false) => {
-    if (!window.confirm('Delete this account?')) return
+    if (!window.confirm(t('confirm.deleteAccount', 'Delete this account?'))) return
     try {
       // The server owns these protections: it rejects deletions of accounts that
       // have children, journal activity, opening balances, document references
@@ -499,7 +527,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       await api(isGroup ? `/account-groups/${id}` : `/gl-accounts/${id}`, { method: 'DELETE' })
       await load()
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to delete account')
+      setError(err instanceof Error ? err.message : t('coa.deleteAccountFailed', 'Failed to delete account'))
     }
   }
 
@@ -622,7 +650,14 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
   const handleAccountFormSuccess = useCallback(async (data: Account) => {
     await load()
     setAccountFormModal(null)
-    pushToast('success', 'Account ' + data.name + ' ' + (accountFormModal?.mode === 'create' ? 'created' : 'updated'))
+    pushToast(
+      'success',
+      `${data.name} ${
+        accountFormModal?.mode === 'create'
+          ? t('coa.accountCreatedWord', 'created')
+          : t('coa.accountUpdatedWord', 'updated')
+      }`,
+    )
   }, [load, accountFormModal?.mode])
 
   return (
@@ -656,9 +691,9 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
             onClick={() => setShowCoaSetup(true)}
             variant="outline"
             size="sm"
-            title="Configure account headings, custom categories, or apply standard structure"
+            title={t('accounts.structureBtnTitle', 'Configure account headings, custom categories, or apply standard structure')}
           >
-            <FolderTree size={14} /> Structure & Headings
+            <FolderTree size={14} /> {t('accounts.structureHeadings', 'Structure & Headings')}
           </LiquidButton>
           <LiquidButton
             onClick={openNew}
@@ -666,7 +701,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
             size="sm"
           >
             <Plus size={14} />
-            New account
+            {t('coa.newAccount', 'New account')}
           </LiquidButton>
         </div>
       </div>
@@ -674,13 +709,28 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       <div className="mt-3">
         <PageGuide
           storageKey="accounts-page"
-          title="Chart of Accounts Guide"
-          description="The Chart of Accounts organizes your financial records into 5 standard classes: Assets, Liabilities, Equity, Income, and Expenses. Groups define broad headings, while accounts track double-entry transaction balances."
+          title={t('coa.guideTitle', 'Chart of Accounts Guide')}
+          description={t(
+            'coa.guideDescription',
+            'The Chart of Accounts organizes your financial records into 5 standard classes: Assets, Liabilities, Equity, Income, and Expenses. Groups define broad headings, while accounts track double-entry transaction balances.',
+          )}
           tips={[
-            "Use Structure & Headings to apply the standard chart structure; sample/demo data is seeded from the Setup wizard or Data Management.",
-            "Switch between Tree and Table view to inspect hierarchical account structures.",
-            "Assign default accounts in Settings to enable automated posting for Sales, Purchases, and Receipts.",
-            "Use Excel Import/Export to manage or backup your chart of accounts."
+            t(
+              'coa.guideTip1',
+              'Use Structure & Headings to apply the standard chart structure; sample/demo data is seeded from the Setup wizard or Data Management.',
+            ),
+            t(
+              'coa.guideTip2',
+              t('accounts.guideTip1', 'Switch between Tree and Table view to inspect hierarchical account structures.'),
+            ),
+            t(
+              'coa.guideTip3',
+              t('accounts.guideTip2', 'Assign default accounts in Settings to enable automated posting for Sales, Purchases, and Receipts.'),
+            ),
+            t(
+              'coa.guideTip4',
+              t('accounts.guideTip3', 'Use Excel Import/Export to manage or backup your chart of accounts.'),
+            ),
           ]}
         />
       </div>
@@ -713,7 +763,10 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
         </div>
         <label
           className="ml-1 inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 font-medium text-slate-600 shadow-sm"
-          title="Show only accounts that have an opening balance or posted journal activity. Display-only — no account is hidden or changed in the database."
+          title={t(
+            'coa.inUseOnlyHint',
+            'Show only accounts that have an opening balance or posted journal activity. Display-only — no account is hidden or changed in the database.',
+          )}
         >
           <input
             type="checkbox"
@@ -739,7 +792,11 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
             const { errors: rowErrors } = validateImportRows(parsed.docs, parsed.collection)
             setImportData({ collection: parsed.collection, docs: parsed.docs, rowErrors })
           } catch (err) {
-            pushToast('error', 'Parse failed', err instanceof Error ? err.message : String(err))
+            pushToast(
+              'error',
+              t('coa.parseFailed', 'Parse failed'),
+              err instanceof Error ? err.message : String(err),
+            )
           }
           e.target.value = ''
         }}
@@ -756,7 +813,9 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
       </div>
 
       {loading ? (
-        <div className="h-64 flex items-center justify-center text-slate-400 text-sm">Loading accounts…</div>
+        <div className="h-64 flex items-center justify-center text-slate-400 text-sm">
+          {t('coa.loadingAccounts', 'Loading accounts…')}
+        </div>
       ) : (
         <div className="overflow-x-auto">
           <AccountsTable
@@ -789,7 +848,7 @@ const selectedGroupId = formCategory ? Number(formCategory) : null
         onSuccess={() => {
           load()
           setGroupToEdit(undefined)
-          pushToast('success', 'Chart of Accounts configured successfully')
+          pushToast('success', t('coa.coaConfigured', 'Chart of Accounts configured successfully'))
         }}
       />
 

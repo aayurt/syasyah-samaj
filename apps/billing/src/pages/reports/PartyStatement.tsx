@@ -94,12 +94,12 @@ export default function PartyStatement() {
         })),
       )
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load party statement')
+      setError(err instanceof Error ? err.message : t('reports.failedPartyStatement', 'Failed to load party statement'))
       setDocs([])
     } finally {
       setLoading(false)
     }
-  }, [selectedParty, tenantId, parties])
+  }, [selectedParty, tenantId, parties, t])
 
   useEffect(() => {
     loadDocs()
@@ -207,7 +207,7 @@ export default function PartyStatement() {
   const csv = () =>
     downloadCsv(
       `${party?.name || 'party'}-statement.csv`,
-      ['Date', 'Type', 'Number', 'Narration', 'Debit', 'Credit', 'Running Balance'],
+      [t('common.date', 'Date'), t('reports.typeLabel', 'Type'), t('reports.number', 'Number'), t('common.narration', 'Narration'), t('common.debit', 'Debit'), t('common.credit', 'Credit'), t('reports.runningBalance', 'Running Balance')],
       filtered.map((d) => [
         formatDate(d.date),
         DOC_TYPE_LABELS[d.docType] || d.docType,
@@ -222,22 +222,22 @@ export default function PartyStatement() {
   const pdf = () =>
     exportReportPdf({
       filename: `${party?.name || 'party'}-statement.pdf`,
-      title: `Party Statement — ${party?.name || ''} (${party?.type ? party.type.toUpperCase() : 'PARTY'})`,
+      title: `${t('reports.partyStatement', 'Party Statement')} — ${party?.name || ''} (${party?.type ? party.type.toUpperCase() : 'PARTY'})`,
       meta: [
-        ['Party Type', (party?.type || 'Customer').toUpperCase()],
-        ['From', from || 'Earliest'],
-        ['To', to || 'Latest'],
-        ['Opening Balance', fmt(openingBalance)],
-        ['Total Debit', fmt(totalDebit)],
-        ['Total Credit', fmt(totalCredit)],
-        ['Closing Balance', fmt(closingBalance)],
+        [t('reports.partyType', 'Party Type'), (party?.type || 'Customer').toUpperCase()],
+        [t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')],
+        [t('reports.to', 'To'), to || t('reports.latest', 'Latest')],
+        [t('reports.openingBalance', 'Opening Balance'), fmt(openingBalance)],
+        [t('reports.totalDebit', 'Total Debit'), fmt(totalDebit)],
+        [t('reports.totalCredit', 'Total Credit'), fmt(totalCredit)],
+        [t('reports.closingBalance', 'Closing Balance'), fmt(closingBalance)],
       ],
       tables: [
         {
-          columns: ['Date', 'Type', 'Number', 'Narration', 'Debit', 'Credit', 'Balance'],
+          columns: [t('common.date', 'Date'), t('reports.typeLabel', 'Type'), t('reports.number', 'Number'), t('common.narration', 'Narration'), t('common.debit', 'Debit'), t('common.credit', 'Credit'), t('reports.balance', 'Balance')],
           rows: [
             ...(from && openingBalance !== 0
-              ? [[formatDate(from), 'Opening', '—', 'Balance Brought Forward', '—', '—', fmt(openingBalance)]]
+              ? [[formatDate(from), t('reports.opening', 'Opening'), '—', t('reports.balanceBroughtForward', 'Balance Brought Forward'), '—', '—', fmt(openingBalance)]]
               : []),
             ...filtered.map((d) => [
               formatDate(d.date),
@@ -249,7 +249,7 @@ export default function PartyStatement() {
               fmt(d.runningBalance ?? 0),
             ]),
           ],
-          totals: ['Totals', '', '', '', fmt(totalDebit), fmt(totalCredit), fmt(closingBalance)],
+          totals: [t('reports.totals', 'Totals'), '', '', '', fmt(totalDebit), fmt(totalCredit), fmt(closingBalance)],
         },
       ],
     })
@@ -262,7 +262,7 @@ export default function PartyStatement() {
           <button
             onClick={() => navigate('/reports')}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            title="Back to Reports"
+            title={t('reports.backToReports', 'Back to Reports')}
           >
             <ArrowLeft size={18} />
           </button>
@@ -318,7 +318,7 @@ export default function PartyStatement() {
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5">
               <label htmlFor="party-select" className="text-xs font-medium text-slate-600">
-                Party:
+                {t('reports.partyLabel', 'Party:')}
               </label>
               <select
                 id="party-select"
@@ -329,7 +329,7 @@ export default function PartyStatement() {
                 }}
                 className="h-8 min-w-[200px] rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-hidden"
               >
-                <option value="">— select party —</option>
+                <option value="">{t('reports.selectPartyPlaceholder', '— select party —')}</option>
                 {parties.map((p) => (
                   <option key={p.id} value={p.id}>
                     {p.name} ({p.type})
@@ -341,12 +341,12 @@ export default function PartyStatement() {
             {loading && (
               <span className="flex items-center gap-1.5 text-xs font-medium text-blue-600">
                 <Loader2 size={14} className="animate-spin text-blue-600" />
-                <span>Loading…</span>
+                <span>{t('reports.loadingShort', 'Loading…')}</span>
               </span>
             )}
 
             {selectedParty && (
-              <SearchBox value={query} onChange={setQuery} placeholder="Filter transactions…" />
+              <SearchBox value={query} onChange={setQuery} placeholder={t('reports.filterTransactions', 'Filter transactions…')} />
             )}
           </div>
         }
@@ -366,7 +366,7 @@ export default function PartyStatement() {
             {t('reports.loadingPartyStatement', 'Loading party statement…')}
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            {party?.name ? `Fetching transactions for ${party.name}` : 'Please wait…'}
+            {party?.name ? `${t('reports.fetchingTransactionsFor', 'Fetching transactions for')} ${party.name}` : t('reports.pleaseWait', 'Please wait…')}
           </p>
         </div>
       ) : selectedParty ? (
@@ -375,16 +375,16 @@ export default function PartyStatement() {
           {(totalDebit > 0 || totalCredit > 0) && (
             <div className="mt-4">
               <ReportBreakdownBar
-                title={`${party?.name || 'Party'} — Activity Turnover`}
-                totalLabel="Total Period Volume"
+                title={`${party?.name || t('reports.party', 'Party')} — ${t('reports.activityTurnover', 'Activity Turnover')}`}
+                totalLabel={t('reports.totalPeriodVolume', 'Total Period Volume')}
                 segments={[
                   {
-                    label: isVendor ? 'Payments Made (Debit)' : 'Billed Invoices (Debit)',
+                    label: isVendor ? t('reports.paymentsMadeDebit', 'Payments Made (Debit)') : t('reports.billedInvoicesDebit', 'Billed Invoices (Debit)'),
                     value: totalDebit,
                     color: 'bg-blue-500',
                   },
                   {
-                    label: isVendor ? 'Vendor Bills (Credit)' : 'Receipts Collected (Credit)',
+                    label: isVendor ? t('reports.vendorBillsCredit', 'Vendor Bills (Credit)') : t('reports.receiptsCollectedCredit', 'Receipts Collected (Credit)'),
                     value: totalCredit,
                     color: 'bg-emerald-500',
                   },
@@ -397,28 +397,28 @@ export default function PartyStatement() {
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <div className="text-xs uppercase tracking-wide text-slate-500">
-                {isVendor ? 'Total Paid / Debits' : 'Total Billed / Debits'}
+                {isVendor ? t('reports.totalPaidDebits', 'Total Paid / Debits') : t('reports.totalBilledDebits', 'Total Billed / Debits')}
               </div>
               <div className="mt-1 font-mono text-xl font-semibold text-slate-800">
                 {fmt(totalDebit)}
               </div>
-              <div className="mt-0.5 text-[10px] text-slate-400">{fmt(totalDebitBase)} base</div>
+              <div className="mt-0.5 text-[10px] text-slate-400">{fmt(totalDebitBase)} {t('reports.baseSuffix', 'base')}</div>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <div className="text-xs uppercase tracking-wide text-slate-500">
-                {isVendor ? 'Total Invoiced / Credits' : 'Total Received / Credits'}
+                {isVendor ? t('reports.totalInvoicedCredits', 'Total Invoiced / Credits') : t('reports.totalReceivedCredits', 'Total Received / Credits')}
               </div>
               <div className="mt-1 font-mono text-xl font-semibold text-slate-800">
                 {fmt(totalCredit)}
               </div>
-              <div className="mt-0.5 text-[10px] text-slate-400">{fmt(totalCreditBase)} base</div>
+              <div className="mt-0.5 text-[10px] text-slate-400">{fmt(totalCreditBase)} {t('reports.baseSuffix', 'base')}</div>
             </div>
 
             <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
               <div className="flex items-center justify-between">
                 <span className="text-xs uppercase tracking-wide text-slate-500">
-                  {isVendor ? 'Closing Payable' : 'Closing Receivable'}
+                  {isVendor ? t('reports.closingPayable', 'Closing Payable') : t('reports.closingReceivable', 'Closing Receivable')}
                 </span>
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
@@ -433,13 +433,13 @@ export default function PartyStatement() {
                 >
                   {closingBalance > 0
                     ? isVendor
-                      ? 'Payable to Vendor'
-                      : 'Receivable from Customer'
+                      ? t('reports.payableToVendor', 'Payable to Vendor')
+                      : t('reports.receivableFromCustomer', 'Receivable from Customer')
                     : closingBalance < 0
                       ? isVendor
-                        ? 'Advance Paid'
-                        : 'Advance Received'
-                      : 'Settled'}
+                        ? t('reports.advancePaid', 'Advance Paid')
+                        : t('reports.advanceReceived', 'Advance Received')
+                      : t('reports.settled', 'Settled')}
                 </span>
               </div>
               <div
@@ -456,7 +456,7 @@ export default function PartyStatement() {
                 {fmt(Math.abs(closingBalance))}
               </div>
               <div className="mt-0.5 text-[10px] text-slate-400">
-                {from ? `As of ${formatDate(to || new Date().toISOString().slice(0, 10))}` : 'Net outstanding balance'}
+                {from ? `${t('reports.asOfShort', 'As of')} ${formatDate(to || new Date().toISOString().slice(0, 10))}` : t('reports.netOutstandingBalance', 'Net outstanding balance')}
               </div>
             </div>
           </div>
@@ -467,13 +467,13 @@ export default function PartyStatement() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-100 bg-slate-50/70 text-xs uppercase tracking-wide text-slate-500">
-                    <th className="px-4 py-2.5">Date</th>
-                    <th className="px-4 py-2.5">Type</th>
-                    <th className="px-4 py-2.5">Number</th>
-                    <th className="px-4 py-2.5">Narration</th>
-                    <th className="px-4 py-2.5 text-right">Debit</th>
-                    <th className="px-4 py-2.5 text-right">Credit</th>
-                    <th className="px-4 py-2.5 text-right">Running Balance</th>
+                    <th className="px-4 py-2.5">{t('common.date', 'Date')}</th>
+                    <th className="px-4 py-2.5">{t('reports.typeLabel', 'Type')}</th>
+                    <th className="px-4 py-2.5">{t('reports.number', 'Number')}</th>
+                    <th className="px-4 py-2.5">{t('common.narration', 'Narration')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('common.debit', 'Debit')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('common.credit', 'Credit')}</th>
+                    <th className="px-4 py-2.5 text-right">{t('reports.runningBalance', 'Running Balance')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -482,12 +482,12 @@ export default function PartyStatement() {
                       <td className="px-4 py-2.5">{formatDate(from)}</td>
                       <td className="px-4 py-2.5">
                         <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700">
-                          Opening
+                          {t('reports.opening', 'Opening')}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 font-mono text-slate-400">—</td>
                       <td className="px-4 py-2.5 italic text-slate-600">
-                        Opening Balance Brought Forward
+                        {t('reports.openingBalanceBroughtForward', 'Opening Balance Brought Forward')}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono text-slate-400">—</td>
                       <td className="px-4 py-2.5 text-right font-mono text-slate-400">—</td>
@@ -500,7 +500,7 @@ export default function PartyStatement() {
                   {filtered.length === 0 ? (
                     <tr>
                       <td colSpan={7} className="px-4 py-12 text-center text-sm text-slate-400">
-                        No transactions for this party.
+                        {t('reports.noPartyTransactions', 'No transactions for this party.')}
                       </td>
                     </tr>
                   ) : (
@@ -539,8 +539,8 @@ export default function PartyStatement() {
         </>
       ) : (
         <div className="mt-8 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 py-16 text-center">
-          <p className="text-sm font-medium text-slate-600">Select a party to view its transaction statement.</p>
-          <p className="mt-1 text-xs text-slate-400">Choose a customer or vendor from the dropdown above.</p>
+          <p className="text-sm font-medium text-slate-600">{t('reports.selectPartyPrompt', 'Select a party to view its transaction statement.')}</p>
+          <p className="mt-1 text-xs text-slate-400">{t('reports.choosePartyPrompt', 'Choose a customer or vendor from the dropdown above.')}</p>
         </div>
       )}
     </div>

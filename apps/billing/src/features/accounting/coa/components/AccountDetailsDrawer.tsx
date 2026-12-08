@@ -3,6 +3,7 @@ import Drawer from '../../../../components/Drawer'
 import { api } from '../../../../lib/api'
 import type { AccountIntegrity, CoaAccount, CoaTaxonomy } from '../lib/types'
 import AccountStatusBadge from './AccountStatusBadge'
+import { useT } from '../../../../lib/i18n'
 
 type Tab = 'overview' | 'balance' | 'activity' | 'mapping' | 'dependencies'
 
@@ -22,12 +23,12 @@ interface Props {
   tenantId?: string | number | null
 }
 
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'overview', label: 'Overview' },
-  { key: 'balance', label: 'Balance' },
-  { key: 'activity', label: 'Activity' },
-  { key: 'mapping', label: 'Mapping' },
-  { key: 'dependencies', label: 'Dependencies' },
+const TABS: { key: Tab; label: string; i18nKey: string }[] = [
+  { key: 'overview', label: 'Overview', i18nKey: 'coa.tabOverview' },
+  { key: 'balance', label: 'Balance', i18nKey: 'coa.tabBalance' },
+  { key: 'activity', label: 'Activity', i18nKey: 'coa.tabActivity' },
+  { key: 'mapping', label: 'Mapping', i18nKey: 'coa.tabMapping' },
+  { key: 'dependencies', label: 'Dependencies', i18nKey: 'coa.tabDependencies' },
 ]
 
 const money = (value?: number | null) =>
@@ -46,6 +47,7 @@ export default function AccountDetailsDrawer({
   taxonomy,
   tenantId,
 }: Props) {
+  const t = useT()
   const [tab, setTab] = useState<Tab>('overview')
   const [balance, setBalance] = useState<number | null>(null)
   const [ledger, setLedger] = useState<LedgerRow[]>([])
@@ -90,7 +92,11 @@ export default function AccountDetailsDrawer({
         }
       } catch (err: unknown) {
         if (!cancelled)
-          setError(err instanceof Error ? err.message : 'Could not load account details.')
+          setError(
+            err instanceof Error
+              ? err.message
+              : t('coa.loadDetailsFailed', 'Could not load account details.'),
+          )
       }
     }
     void load()
@@ -101,8 +107,14 @@ export default function AccountDetailsDrawer({
 
   if (!account) {
     return (
-      <Drawer isOpen={isOpen} onClose={onClose} title="Account details">
-        <p className="text-sm text-slate-500">Select an account to see its details.</p>
+      <Drawer
+        isOpen={isOpen}
+        onClose={onClose}
+        title={t('coa.detailsTitle', 'Account details')}
+      >
+        <p className="text-sm text-slate-500">
+          {t('coa.selectAccountHint', 'Select an account to see its details.')}
+        </p>
       </Drawer>
     )
   }
@@ -121,9 +133,9 @@ export default function AccountDetailsDrawer({
       <div
         className="mb-3 flex flex-wrap gap-1"
         role="tablist"
-        aria-label="Account detail sections"
+        aria-label={t('coa.detailSections', 'Account detail sections')}
       >
-        {TABS.map(({ key, label }) => (
+        {TABS.map(({ key, label, i18nKey }) => (
           <button
             key={key}
             role="tab"
@@ -136,7 +148,7 @@ export default function AccountDetailsDrawer({
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
           >
-            {label}
+            {t(i18nKey, label)}
           </button>
         ))}
       </div>
@@ -146,12 +158,12 @@ export default function AccountDetailsDrawer({
       {tab === 'overview' && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
           {[
-            ['Type', account.type],
-            ['Class', account.class || '—'],
-            ['Section', section],
-            ['Normal balance', account.normalBalance || '—'],
-            ['Closing role', account.closingRole || 'none'],
-            ['Currency', account.currencyCode || '—'],
+            [t('coa.fieldType', 'Type'), account.type],
+            [t('coa.fieldClass', 'Class'), account.class || '—'],
+            [t('coa.fieldSection', 'Section'), section],
+            [t('coa.fieldNormalBalance', 'Normal balance'), account.normalBalance || '—'],
+            [t('coa.fieldClosingRole', 'Closing role'), account.closingRole || 'none'],
+            [t('coa.fieldCurrency', 'Currency'), account.currencyCode || '—'],
           ].map(([label, value]) => (
             <div key={label}>
               <dt className="text-xs uppercase tracking-wide text-slate-400">{label}</dt>
@@ -159,15 +171,21 @@ export default function AccountDetailsDrawer({
             </div>
           ))}
           <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">Status</dt>
+            <dt className="text-xs uppercase tracking-wide text-slate-400">
+              {t('coa.fieldStatus', 'Status')}
+            </dt>
             <dd>
               <AccountStatusBadge status={account.status} active={account.active} />
             </dd>
           </div>
           <div>
-            <dt className="text-xs uppercase tracking-wide text-slate-400">Posting</dt>
+            <dt className="text-xs uppercase tracking-wide text-slate-400">
+              {t('coa.fieldPosting', 'Posting')}
+            </dt>
             <dd className="text-slate-700">
-              {account.postingAllowed === false ? 'Blocked by mappings' : 'Allowed'}
+              {account.postingAllowed === false
+                ? t('coa.postingBlockedByMappings', 'Blocked by mappings')
+                : t('coa.postingAllowed', 'Allowed')}
             </dd>
           </div>
         </dl>
@@ -175,14 +193,16 @@ export default function AccountDetailsDrawer({
 
       {tab === 'balance' && (
         <p className="text-2xl font-semibold text-slate-800">
-          {balance == null ? 'Loading…' : money(balance)}
+          {balance == null ? t('common.loading', 'Loading…') : money(balance)}
         </p>
       )}
 
       {tab === 'activity' && (
         <div className="space-y-1 text-sm">
           {ledger.length === 0 ? (
-            <p className="text-slate-500">No ledger activity for this account.</p>
+            <p className="text-slate-500">
+              {t('coa.noLedgerActivity', 'No ledger activity for this account.')}
+            </p>
           ) : (
             ledger.slice(0, 50).map((row, index) => (
               <div key={index} className="flex justify-between border-b border-slate-100 py-1">
@@ -199,18 +219,22 @@ export default function AccountDetailsDrawer({
       {(tab === 'mapping' || tab === 'dependencies') && (
         <div className="space-y-3 text-sm">
           {!integrity ? (
-            <p className="text-slate-500">Loading…</p>
+            <p className="text-slate-500">{t('common.loading', 'Loading…')}</p>
           ) : tab === 'mapping' ? (
             integrity.mappings.length === 0 ? (
-              <p className="text-slate-500">This account is not mapped to a parent template.</p>
+              <p className="text-slate-500">
+                {t('coa.notMappedToTemplate', 'This account is not mapped to a parent template.')}
+              </p>
             ) : (
               integrity.mappings.map((mapping) => (
                 <div key={mapping.id} className="rounded border border-slate-200 p-2">
                   <p className="font-medium text-slate-700">
-                    {mapping.templateCode ?? mapping.id} · {mapping.templateName ?? 'Template'}
+                    {mapping.templateCode ?? mapping.id} ·{' '}
+                    {mapping.templateName ?? t('coa.templateFallback', 'Template')}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {mapping.status ?? 'unknown'} · {mapping.scope ?? 'scope?'}
+                    {mapping.status ?? t('coa.unknown', 'unknown')} ·{' '}
+                    {mapping.scope ?? t('coa.scopeUnknown', 'scope?')}
                   </p>
                 </div>
               ))
@@ -218,8 +242,10 @@ export default function AccountDetailsDrawer({
           ) : (
             <>
               <p className="text-slate-600">
-                {integrity.hasActivity ? 'Used in postings.' : 'No posting activity.'}{' '}
-                {integrity.isSystem ? 'System account.' : ''}
+                {integrity.hasActivity
+                  ? t('coa.usedInPostings', 'Used in postings.')
+                  : t('coa.noPostingActivity', 'No posting activity.')}{' '}
+                {integrity.isSystem ? t('coa.systemAccount', 'System account.') : ''}
               </p>
               {integrity.references.map((ref) => (
                 <p key={ref.collection} className="text-xs text-slate-500">

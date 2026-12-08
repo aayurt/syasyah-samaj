@@ -7,6 +7,7 @@
 
 import { Building2, MapPin, Check, ChevronRight } from 'lucide-react'
 import type { Company } from '../types/company.types'
+import { useT } from '../../../lib/i18n'
 
 interface CompanyCardProps {
   company: Company
@@ -39,6 +40,7 @@ export function CompanyCard({
   className = '',
   disabled = false,
 }: CompanyCardProps) {
+  const t = useT()
   const Icon = isParent ? Building2 : MapPin
   const iconColor = isParent ? 'text-blue-600 dark:text-blue-400' : 'text-green-600 dark:text-green-400'
   const bgColor = isParent ? 'bg-blue-100 dark:bg-blue-900/30' : 'bg-green-100 dark:bg-green-900/30'
@@ -89,7 +91,7 @@ export function CompanyCard({
           {!isParent && company.parentId && (
             <>
               <span>•</span>
-              <span>Sub-company</span>
+              <span>{t('company.subCompany', 'Sub-company')}</span>
             </>
           )}
         </div>

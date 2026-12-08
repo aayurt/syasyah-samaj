@@ -61,7 +61,8 @@ export default function ExpenseCategory() {
         grandTotal += amount
         const acc = acctMap.get(Number(row.account.id))
         const groupId = acc?.group ? (typeof acc.group === 'object' ? (acc.group as AccountGroup).id : acc.group) : null
-        const groupName = groupId ? (groupMap.get(groupId)?.name || 'Ungrouped') : 'Ungrouped'
+        const ungrouped = t('reports.ungrouped', 'Ungrouped')
+        const groupName = groupId ? (groupMap.get(groupId)?.name || ungrouped) : ungrouped
         if (!byGroup.has(groupName)) byGroup.set(groupName, { name: groupName, accounts: [] })
         byGroup.get(groupName)!.accounts.push({
           name: acc?.code ? `${acc.code} · ${row.account.name}` : row.account.name,
@@ -79,27 +80,27 @@ export default function ExpenseCategory() {
       // Auto-expand top 3 categories
       setExpanded(new Set(cats.slice(0, 3).map((c) => c.name)))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load expense categories')
+      setError(err instanceof Error ? err.message : t('reports.failedExpenseCategories', 'Failed to load expense categories'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
   const toggle = (name: string) => setExpanded((prev) => { const next = new Set(prev); next.has(name) ? next.delete(name) : next.add(name); return next })
 
-  const csv = () => downloadCsv('expense-category.csv', ['Category', 'Account', 'Amount'],
+  const csv = () => downloadCsv('expense-category.csv', [t('reports.category', 'Category'), t('common.account', 'Account'), t('reports.amount', 'Amount')],
     categories.flatMap((c) => c.accounts.map((a) => [c.name, a.name, a.amount])))
 
   const pdf = () => exportReportPdf({
-    filename: 'expense-category.pdf', title: 'Expense Categories',
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest'], ['Total Expenses', fmt(total)]],
+    filename: 'expense-category.pdf', title: t('reports.expenseCategories', 'Expense Categories'),
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.totalExpenses', 'Total Expenses'), fmt(total)]],
     tables: categories.map((c) => ({
       title: `${c.name} (${fmt(c.total)})`,
-      columns: ['Account', 'Amount'],
+      columns: [t('common.account', 'Account'), t('reports.amount', 'Amount')],
       rows: c.accounts.map((a) => [a.name, a.amount]),
-      totals: ['Subtotal', c.total],
+      totals: [t('reports.subtotal', 'Subtotal'), c.total],
     })),
-    foot: [{ label: 'Total Expenses', value: total }],
+    foot: [{ label: t('reports.totalExpenses', 'Total Expenses'), value: total }],
   })
 
   return (
@@ -118,7 +119,7 @@ export default function ExpenseCategory() {
       <div className="mt-2"><DataStatus /></div>
       <div className="mt-4 flex items-center gap-3">
         <NepaliDateInput compact value={from} onChange={(v) => setFrom(v)} />
-        <span className="text-xs text-slate-400">to</span>
+        <span className="text-xs text-slate-400">{t('reports.toShort', 'to')}</span>
         <NepaliDateInput compact value={to} onChange={(v) => setTo(v)} />
         <div className="flex gap-1">
           {QUICK_RANGES.map((r) => (<button key={r.label} onClick={() => { setFrom(r.from()); setTo(r.to()) }} className="rounded border border-slate-200 px-2 py-1 text-xs text-slate-500 hover:bg-slate-50">{t(`reports.${r.label === 'This Month' ? 'thisMonth' : r.label === 'Last Month' ? 'lastMonth' : r.label === 'This FY' ? 'thisFY' : r.label === 'This Week' ? 'thisWeek' : r.label === 'Today' ? 'today' : r.label === 'This Year' ? 'thisYear' : 'allTime'}`, r.label)}</button>))}
@@ -128,7 +129,7 @@ export default function ExpenseCategory() {
       {loading && categories.length === 0 ? <ReportSkeleton sections={2} /> : (
         <>
           <div className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-            <div className="text-xs uppercase tracking-wide text-slate-500">Total Expenses</div>
+            <div className="text-xs uppercase tracking-wide text-slate-500">{t('reports.totalExpenses', 'Total Expenses')}</div>
             <div className="mt-1 font-mono text-xl font-semibold text-red-600">{fmt(total)}</div>
           </div>
           <div className="mt-4 space-y-2">
@@ -152,7 +153,7 @@ export default function ExpenseCategory() {
                 )}
               </div>
             ))}
-            {categories.length === 0 && <p className="text-center text-sm text-slate-400">No expense categories found.</p>}
+            {categories.length === 0 && <p className="text-center text-sm text-slate-400">{t('reports.noExpenseCategories', 'No expense categories found.')}</p>}
           </div>
         </>
       )}

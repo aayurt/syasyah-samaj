@@ -514,7 +514,7 @@ function Section({
             type="button"
             onClick={() => navigate('/settings')}
             className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-            title="Back to Settings"
+            title={t('settings.backToSettings', 'Back to Settings')}
           >
             <ArrowLeft size={18} />
           </button>
@@ -1643,7 +1643,7 @@ export default function Settings() {
         .catch((err: unknown) => {
           pushToast(
             'error',
-            'Company profile saved locally, but the company record did not update',
+            t('settings.profileLocalOnly', 'Company profile saved locally, but the company record did not update'),
             err instanceof Error ? err.message : String(err),
           )
         })
@@ -1770,8 +1770,8 @@ export default function Settings() {
         if (serverId == null) {
           pushToast(
             'error',
-            'Sub-company not synced yet',
-            'It has not reached the server yet. Wait a moment and try deleting it again.',
+            t('settings.subCompanyNotSynced', 'Sub-company not synced yet'),
+            t('settings.subCompanyNotSyncedBody', 'It has not reached the server yet. Wait a moment and try deleting it again.'),
           )
           return
         }
@@ -1790,8 +1790,8 @@ export default function Settings() {
       if (result && result.ok === false) {
         pushToast(
           'error',
-          'Sub-company not fully deleted',
-          'Some of its data could not be removed. Retry the delete to finish the cleanup.',
+          t('settings.subCompanyPartlyDeleted', 'Sub-company not fully deleted'),
+          t('settings.subCompanyPartlyDeletedBody', 'Some of its data could not be removed. Retry the delete to finish the cleanup.'),
         )
       } else {
         // Drop the deleted tenant from the offline cache under both ids so
@@ -1809,7 +1809,7 @@ export default function Settings() {
     } catch (err) {
       pushToast(
         'error',
-        'Delete failed',
+        t('settings.deleteFailed', 'Delete failed'),
         err instanceof Error ? err.message : 'The sub-company could not be deleted.',
       )
     } finally {
@@ -1844,7 +1844,7 @@ export default function Settings() {
     if (year.status === 'closed') {
       pushToast(
         'error',
-        'Cannot set working year',
+        t('settings.cannotSetWorkingYear', 'Cannot set working year'),
         `${year.label} is closed. Only an open fiscal year can be the working year — reopen it first.`,
       )
       return
@@ -2353,14 +2353,18 @@ export default function Settings() {
       id: 'coa',
       group: 'accounting' as const,
       title: t('settings.chartOfAccounts', 'Chart of Accounts'),
-      subtitle: `${coaAccounts.length} accounts · ${coaGroups.length} groups`,
+      subtitle: t('settings.coaSummary', '{a} accounts · {g} groups')
+        .replace('{a}', String(coaAccounts.length))
+        .replace('{g}', String(coaGroups.length)),
       icon: FolderTree,
     },
     {
       id: 'sequences',
       group: 'accounting' as const,
       title: t('settings.numberSeries', 'Number Series'),
-      subtitle: sequences.length ? `${sequences.length} series` : t('settings.noSeriesYet', 'No series yet'),
+      subtitle: sequences.length
+        ? t('settings.seriesCount', '{n} series').replace('{n}', String(sequences.length))
+        : t('settings.noSeriesYet', 'No series yet'),
       icon: Hash,
     },
     {
@@ -2475,7 +2479,7 @@ export default function Settings() {
           title={t('settings.featuresModules', 'Features & Modules')}
           subtitle={t(
             'settings.featuresModulesSubtitle',
-            'Turn modules on or off for this company. Dependencies are enforced automatically.',
+            t('settings.modulesDesc', 'Turn modules on or off for this company. Dependencies are enforced automatically.'),
           )}
           icon={SlidersHorizontal}
         >
@@ -2489,7 +2493,7 @@ export default function Settings() {
                   <p className="text-xs text-slate-500">
                     {t(
                       'settings.companyModulesHint',
-                      'Core accounting always stays on. Disabling a parent module disables the modules that depend on it.',
+                      t('settings.modulesCoreNote', 'Core accounting always stays on. Disabling a parent module disables the modules that depend on it.'),
                     )}
                   </p>
                 </div>
@@ -2559,7 +2563,7 @@ export default function Settings() {
                   <p className="text-xs text-slate-500">
                     {t(
                       'settings.globalPreferencesHint',
-                      'These apply to the whole organisation, not just this company.',
+                      t('settings.orgWideNote', 'These apply to the whole organisation, not just this company.'),
                     )}
                   </p>
                 </div>
@@ -2680,7 +2684,7 @@ export default function Settings() {
           title={t('settings.sidebar', 'Sidebar & Navigation')}
           subtitle={t(
             'settings.sidebarSubtitle',
-            'Reorder sections and pages, hide what this company does not use',
+            t('settings.navLayoutDesc', 'Reorder sections and pages, hide what this company does not use'),
           )}
           icon={SlidersHorizontal}
         >
@@ -2694,7 +2698,7 @@ export default function Settings() {
           title={t('settings.transactionTypes', 'Transaction Types')}
           subtitle={t(
             'settings.transactionTypesSubtitle',
-            'Choose which vouchers and documents this company can create. Core vouchers stay enabled.',
+            t('settings.docTypesDesc', 'Choose which vouchers and documents this company can create. Core vouchers stay enabled.'),
           )}
           icon={Receipt}
           hasChanges={transactionDirty}
@@ -2756,7 +2760,7 @@ export default function Settings() {
           title={t('settings.accountingConfiguration', 'Accounting Configuration')}
           subtitle={t(
             'settings.accountingConfigurationSubtitle',
-            'Chart of accounts, default posting accounts and document numbering.',
+            t('settings.accountingDesc', 'Chart of accounts, default posting accounts and document numbering.'),
           )}
           icon={FolderTree}
         >
@@ -2770,7 +2774,9 @@ export default function Settings() {
               {
                 to: '/settings/coa',
                 title: t('settings.chartOfAccounts', 'Chart of Accounts'),
-                subtitle: `${coaAccounts.length} accounts · ${coaGroups.length} groups`,
+                subtitle: t('settings.coaSummary', '{a} accounts · {g} groups')
+                  .replace('{a}', String(coaAccounts.length))
+                  .replace('{g}', String(coaGroups.length)),
               },
               {
                 to: '/settings/sequences',
@@ -2811,7 +2817,7 @@ export default function Settings() {
           title={t('settings.taxBilling', 'Tax & Billing')}
           subtitle={t(
             'settings.taxBillingSubtitle',
-            'VAT registration, tax types and invoice behaviour.',
+            t('settings.taxDesc', 'VAT registration, tax types and invoice behaviour.'),
           )}
           icon={Landmark}
         >
@@ -2856,7 +2862,7 @@ export default function Settings() {
           title={t('settings.inventorySettings', 'Inventory')}
           subtitle={t(
             'settings.inventorySettingsSubtitle',
-            'Items, stock movements and valuation for this company.',
+            t('settings.inventoryDesc', 'Items, stock movements and valuation for this company.'),
           )}
           icon={Boxes}
         >
@@ -2892,7 +2898,7 @@ export default function Settings() {
           title={t('settings.fixedAssetsSettings', 'Fixed Assets')}
           subtitle={t(
             'settings.fixedAssetsSettingsSubtitle',
-            'Asset register, depreciation and disposal.',
+            t('settings.fixedAssetsDesc', 'Asset register, depreciation and disposal.'),
           )}
           icon={Building2}
         >
@@ -2940,7 +2946,7 @@ export default function Settings() {
           title={t('settings.rolesPermissions', 'Roles & Permissions')}
           subtitle={t(
             'settings.rolesPermissionsSubtitle',
-            'Granular, company-specific access control. Company Administrators can configure their own company.',
+            t('settings.permissionsDesc', 'Granular, company-specific access control. Company Administrators can configure their own company.'),
           )}
           icon={ShieldCheck}
           hasChanges={false}
@@ -2990,7 +2996,7 @@ export default function Settings() {
                 <p className="text-xs text-slate-500">
                   {t(
                     'settings.permissionHint',
-                    'Allowed actions are enforced on the server for this company, regardless of what the UI shows.',
+                    t('settings.permissionsServerNote', 'Allowed actions are enforced on the server for this company, regardless of what the UI shows.'),
                   )}
                 </p>
               </div>
@@ -3049,7 +3055,7 @@ export default function Settings() {
           title={t('settings.approvalWorkflows', 'Approval Workflows')}
           subtitle={t(
             'settings.approvalWorkflowsSubtitle',
-            'Only rules with a real workflow are configurable here. Expense claims are the current approval workflow.',
+            t('settings.approvalsDesc', 'Only rules with a real workflow are configurable here. Expense claims are the current approval workflow.'),
           )}
           icon={GitBranch}
           hasChanges={approvalDirty}
@@ -3078,7 +3084,7 @@ export default function Settings() {
                 <span className="block text-xs text-slate-500">
                   {t(
                     'settings.expenseApprovalHint',
-                    'Submitted claims must be approved before they can be reimbursed or posted.',
+                    t('settings.approvalsNote', 'Submitted claims must be approved before they can be reimbursed or posted.'),
                   )}
                 </span>
               </span>
@@ -3231,7 +3237,7 @@ export default function Settings() {
                       <strong>{activeTenantName || 'this branch'}</strong>.{' '}
                       {t(
                         'settings.parentProfileNote',
-                        'The profile below belongs to the parent organisation and applies to every sub-company.',
+                        t('settings.parentProfileNote', 'The profile below belongs to the parent organisation and applies to every sub-company.'),
                       )}
                     </p>
                   </div>
@@ -3324,7 +3330,7 @@ export default function Settings() {
                     <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
                     <img
                       src={profileDisplay.logo}
-                      alt="Logo"
+                      alt={t('settings.logoAlt', 'Logo')}
                       className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
                       onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                     />
@@ -3357,7 +3363,7 @@ export default function Settings() {
                       className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
                     >
                       <Plus size={13} />
-                      <span>Add Sub-Company</span>
+                      <span>{t('settings.addSubCompany', 'Add Sub-Company')}</span>
                     </button>
                   )}
                   {isSuperAdmin && multiCompanyEnabled && (
@@ -3367,7 +3373,7 @@ export default function Settings() {
                       className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-crimson-700"
                     >
                       <Plus size={14} />
-                      <span>Add Parent Company</span>
+                      <span>{t('settings.addParentCompany', 'Add Parent Company')}</span>
                     </button>
                   )}
                 </div>
@@ -3376,7 +3382,7 @@ export default function Settings() {
               {!multiCompanyEnabled && !hasMultipleCompanies ? (
                 <div className="mt-4 rounded-lg border border-dashed border-slate-200 bg-slate-50/40 p-6 text-center">
                   <Building2 size={24} className="mx-auto mb-2 text-slate-400" />
-                  <p className="text-sm font-medium text-slate-700">Single-Company Mode Active</p>
+                  <p className="text-sm font-medium text-slate-700">{t('settings.singleCompanyActive', 'Single-Company Mode Active')}</p>
                   <p className="mx-auto mt-1 max-w-md text-xs text-slate-500">
                     The system is currently operating in single-company mode for{' '}
                     <strong>{companyName || 'Syasyah Samaj'}</strong>.
@@ -3408,7 +3414,7 @@ export default function Settings() {
                           className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-amber-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-amber-700 disabled:opacity-50 sm:self-center"
                         >
                           <Unlock size={12} />
-                          <span>Enable Multi-Company</span>
+                          <span>{t('settings.enableMultiCompany', 'Enable Multi-Company')}</span>
                         </button>
                       )}
                     </div>
@@ -3431,12 +3437,12 @@ export default function Settings() {
                       <table className="w-full text-left text-xs">
                         <thead className="border-b border-slate-100 bg-slate-50/50 text-[11px] font-semibold uppercase text-slate-500">
                           <tr>
-                            <th className="px-3 py-2">Code</th>
-                            <th className="px-3 py-2">Sub-Company Name</th>
-                            <th className="px-3 py-2">PAN</th>
-                            <th className="px-3 py-2">Contact</th>
-                            <th className="px-3 py-2">Status</th>
-                            <th className="px-3 py-2 text-right">Actions</th>
+                            <th className="px-3 py-2">{t('settings.thCode', 'Code')}</th>
+                            <th className="px-3 py-2">{t('settings.thSubCompanyName', 'Sub-Company Name')}</th>
+                            <th className="px-3 py-2">{t('settings.thPan', 'PAN')}</th>
+                            <th className="px-3 py-2">{t('settings.thContact', 'Contact')}</th>
+                            <th className="px-3 py-2">{t('settings.thStatus', 'Status')}</th>
+                            <th className="px-3 py-2 text-right">{t('settings.thActions', 'Actions')}</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -3485,7 +3491,7 @@ export default function Settings() {
                                     type="button"
                                     onClick={() => handleSwitchCompany(String(sub.id))}
                                     className="mr-1 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
-                                    title="Switch to this sub-company"
+                                    title={t('settings.switchSubCompany', 'Switch to this sub-company')}
                                   >
                                     Switch
                                   </button>
@@ -3495,7 +3501,7 @@ export default function Settings() {
                                     type="button"
                                     onClick={() => openEditTenant(sub)}
                                     className="rounded p-1 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
-                                    title="Edit Sub-Company"
+                                    title={t('settings.editSubCompany', 'Edit Sub-Company')}
                                   >
                                     <Pencil size={13} />
                                   </button>
@@ -3541,7 +3547,10 @@ export default function Settings() {
                     <p className="max-w-xl text-xs text-slate-500">
                       {t(
                         'settings.multiCompanyDesc',
-                        'Enable multiple sub-companies, branches, and multi-tenant accounting under Syasyah Samaj. When disabled, the system operates in single-company mode for Syasyah Samaj (default).',
+                        t(
+                          'settings.multiCompanyDesc',
+                          'Enable multiple sub-companies, branches, and multi-tenant accounting under Syasyah Samaj. When disabled, the system operates in single-company mode for Syasyah Samaj (default).',
+                        ),
                       )}
                     </p>
                   </div>
@@ -3598,7 +3607,7 @@ export default function Settings() {
                     <p className="mt-0.5 text-xs text-slate-500">
                       {t(
                         'settings.editOrganisationHint',
-                        'Profile details for this organisation, plus its internal company record.',
+                        t('settings.profileDesc', 'Profile details for this organisation, plus its internal company record.'),
                       )}
                     </p>
                   </div>
@@ -3620,7 +3629,7 @@ export default function Settings() {
                       type="text"
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="e.g. Syasyah Samaj"
+                      placeholder={t('settings.namePlaceholder', 'e.g. Syasyah Samaj')}
                       className={inputCls}
                       autoFocus
                     />
@@ -3683,7 +3692,7 @@ export default function Settings() {
                       value={companyAddress}
                       onChange={(e) => setCompanyAddress(e.target.value)}
                       rows={2}
-                      placeholder="Registered address"
+                      placeholder={t('settings.addressPlaceholder', 'Registered address')}
                       className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
                     />
                   </div>
@@ -3715,7 +3724,7 @@ export default function Settings() {
                     <span className="text-xs text-slate-400">{t('cal.preview')}:</span>
                     <img
                       src={companyLogo}
-                      alt="Logo"
+                      alt={t('settings.logoAlt', 'Logo')}
                       className="h-10 w-auto rounded border border-slate-200 bg-white object-contain p-1"
                       onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
                     />
@@ -3749,7 +3758,7 @@ export default function Settings() {
                         type="text"
                         value={companySlug}
                         onChange={(e) => setCompanySlug(e.target.value)}
-                        placeholder="e.g. syasyah-samaj"
+                        placeholder={t('settings.slugPlaceholder', 'e.g. syasyah-samaj')}
                         className={`${inputCls} font-mono`}
                       />
                       <p className="mt-1 text-[11px] text-slate-400">
@@ -3849,7 +3858,9 @@ export default function Settings() {
               <div className="py-6 text-center text-sm text-slate-400">{t('hint.loadingFiscal')}</div>
             ) : fiscalYears.length === 0 ? (
               <div className="rounded border border-dashed border-slate-300 py-6 text-center text-sm text-slate-400">
-                No fiscal years defined. Click <span className="font-medium">Add Year</span> to create the first period.
+                {t('settings.noFiscalYearsPrefix', 'No fiscal years defined. Click')}{' '}
+                <span className="font-medium">{t('settings.addYearLabel', 'Add Year')}</span>{' '}
+                {t('settings.noFiscalYearsSuffix', 'to create the first period.')}
               </div>
             ) : (
               <div className="overflow-x-auto rounded border border-slate-200">
@@ -4126,11 +4137,11 @@ export default function Settings() {
         const title =
           action === 'close' ? 'Close Fiscal Year' :
             action === 'open' ? 'Open Fiscal Year' :
-              'Set as Working Year'
+              t('settings.setAsWorkingYear', 'Set as Working Year')
         const confirmLabel =
           action === 'close' ? 'Close Year' :
             action === 'open' ? 'Open Year' :
-              'Set as Working Year'
+              t('settings.setAsWorkingYear', 'Set as Working Year')
         const swapNote = swap
           ? `Only one fiscal year can be active at a time. ${action === 'open' ? `Opening ${year.label}` : `Setting ${year.label} as the working year`} will close ${swap.label}${swapIsWorking ? ' — the current working year' : ''}.`
           : null
@@ -4265,7 +4276,9 @@ export default function Settings() {
               <p className="font-medium text-slate-700">
                 {coaLoading
                   ? 'Loading…'
-                  : `${coaAccounts.length} accounts · ${coaGroups.length} headings`}
+                  : t('settings.coaSummaryHeadings', '{a} accounts · {g} headings')
+                      .replace('{a}', String(coaAccounts.length))
+                      .replace('{g}', String(coaGroups.length))}
               </p>
               <p className="mt-1 text-xs text-slate-500">
                 Accounts, headings, templates and consolidation mappings are managed in one place.
@@ -4305,7 +4318,9 @@ export default function Settings() {
       {activeSection === 'sequences' && (
         <Section
           title={t('settings.numberSeries', 'Number series')}
-          subtitle={sequences.length ? `${sequences.length} series` : t('settings.noSeriesYet', 'No series yet — add one below')}
+          subtitle={sequences.length
+            ? t('settings.seriesCount', '{n} series').replace('{n}', String(sequences.length))
+            : t('settings.noSeriesYet', 'No series yet — add one below')}
           icon={Hash}
         >
           {/* Add button */}
@@ -4336,15 +4351,15 @@ export default function Settings() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
-                    <th className="px-3 py-2">Name</th>
-                    <th className="px-3 py-2">Doc Type</th>
-                    <th className="px-3 py-2">Prefix</th>
+                    <th className="px-3 py-2">{t('settings.thName', 'Name')}</th>
+                    <th className="px-3 py-2">{t('settings.thDocType', 'Doc Type')}</th>
+                    <th className="px-3 py-2">{t('settings.thPrefix', 'Prefix')}</th>
                     <th className="px-3 py-2 text-right">{t('settings.seriesNumber', 'Series #')}</th>
                     <th className="px-3 py-2">{t('settings.columnStatus', 'Status')}</th>
                     <th className="px-3 py-2">FY</th>
                     <th className="px-3 py-2 text-right">Last #</th>
                     <th className="px-3 py-2 text-right">Next #</th>
-                    <th className="px-3 py-2 text-right">Actions</th>
+                    <th className="px-3 py-2 text-right">{t('settings.thActions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -4399,7 +4414,7 @@ export default function Settings() {
                               {s.fiscalYearLabel || `FY ${s.fiscalYearId}`}
                             </span>
                           ) : (
-                            <span className="text-xs text-slate-400">Global</span>
+                            <span className="text-xs text-slate-400">{t('settings.globalBadge', 'Global')}</span>
                           )}
                         </td>
                         <td className="px-3 py-2 text-right font-mono text-slate-800">{s.lastNumber}</td>
@@ -4409,7 +4424,7 @@ export default function Settings() {
                             <button
                               type="button"
                               onClick={() => openSeriesEdit(s)}
-                              title="Edit series"
+                              title={t('settings.editSeries', 'Edit series')}
                               className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                             >
                               <Pencil size={14} />
@@ -4521,7 +4536,7 @@ export default function Settings() {
 
               {/* Prefix */}
               <div>
-                <label className="mb-1.5 block text-sm text-slate-600">Prefix</label>
+                <label className="mb-1.5 block text-sm text-slate-600">{t('settings.prefixLabel', 'Prefix')}</label>
                 <input
                   type="text"
                   value={seriesForm.prefix}
@@ -4649,7 +4664,7 @@ export default function Settings() {
       {/* ── 8. Account ───────────────────────────────────────── */}
       {activeSection === 'account' && (
         <Section
-          title="Account"
+          title={t('settings.accountTitle', 'Account')}
           subtitle={t('settings.tutorialAndSignOut', 'Tutorial & sign out')}
           icon={HelpCircle}
         >
@@ -4751,7 +4766,7 @@ export default function Settings() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Entity Level</label>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">{t('settings.entityLevel', 'Entity Level')}</label>
                   <select
                     value={tenantType}
                     onChange={(e) => {
@@ -4761,12 +4776,12 @@ export default function Settings() {
                     }}
                     className={inputCls}
                   >
-                    <option value="central">Parent Company</option>
-                    <option value="illaka">Sub-Company / Branch</option>
+                    <option value="central">{t('settings.entityParent', 'Parent Company')}</option>
+                    <option value="illaka">{t('settings.entityBranch', 'Sub-Company / Branch')}</option>
                   </select>
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Code</label>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">{t('settings.codeLabel', 'Code')}</label>
                   <input
                     type="text"
                     value={tenantCode}
@@ -4815,7 +4830,7 @@ export default function Settings() {
               </div>
 
               <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">PAN / Tax ID</label>
+                <label className="mb-1 block text-sm font-medium text-slate-700">{t('settings.panLabel', 'PAN / Tax ID')}</label>
                 <input
                   type="text"
                   value={tenantPan}
@@ -4827,7 +4842,7 @@ export default function Settings() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Phone</label>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">{t('settings.phoneLabel', 'Phone')}</label>
                   <input
                     type="tel"
                     value={tenantPhone}
@@ -4837,7 +4852,7 @@ export default function Settings() {
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">Email</label>
+                  <label className="mb-1 block text-sm font-medium text-slate-700">{t('settings.emailLabel', 'Email')}</label>
                   <input
                     type="email"
                     value={tenantEmail}

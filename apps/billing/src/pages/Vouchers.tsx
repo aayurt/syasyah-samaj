@@ -770,7 +770,7 @@ export default function Vouchers() {
   }
 
   const deleteDoc = async (id: number) => {
-    if (!window.confirm('Delete this draft? It has not been posted and will be removed permanently.')) return
+    if (!window.confirm(t('vouchers.confirmDeleteDraft', 'Delete this draft? It has not been posted and will be removed permanently.'))) return
     try {
       await api(`/documents/${id}`, { method: 'DELETE' })
       await load()
@@ -1080,7 +1080,7 @@ export default function Vouchers() {
           errors.find((e) => e.severity === 'error')?.message ||
             t(
               'vouchers.importEmpty',
-              'No usable rows found. The file needs at least a Date (YYYY-MM-DD) and a Transaction Type column.',
+              t('vouchers.importNoUsableRows', 'No usable rows found. The file needs at least a Date (YYYY-MM-DD) and a Transaction Type column.'),
             ),
         )
         return
@@ -1114,7 +1114,7 @@ export default function Vouchers() {
             isClosedYear
               ? t(
                   'vouchers.closedYearCannotCreate',
-                  'Cannot create transactions in a closed fiscal year. Switch to an active year in the header or reopen it in Settings.',
+                  t('vouchers.importClosedYear', 'Cannot create transactions in a closed fiscal year. Switch to an active year in the header or reopen it in Settings.'),
                 )
               : undefined
           }
@@ -1128,7 +1128,8 @@ export default function Vouchers() {
       <div className="mt-3">
         <PageGuide
           storageKey="vouchers-page"
-          title="All Transactions Guide"
+          guideKey="vouchers"
+          title={t('vouchers.guideTitleAttr', 'All Transactions Guide')}
           description="Browse and manage every financial voucher including Sales Invoices, Purchase Bills, Receipts, Payments, Contra, and Journal entries. Posted vouchers immediately update the General Ledger, VAT Register, and Stock Ledgers."
           tips={[
             "Click 'New transaction' to pick a voucher type and record an entry.",
@@ -1141,9 +1142,10 @@ export default function Vouchers() {
 
       {selectedYear?.status === 'closed' && (
         <p className="mt-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-700">
-          The fiscal year <span className="font-medium">{selectedYear.label || 'selected'}</span> is{' '}
-          <span className="font-medium">closed</span> — transactions in this period are read-only. Switch to an
-          active year in the header to create or edit entries.
+          {t('vouchers.closedYearNoticeLead', 'The fiscal year')}{' '}
+          <span className="font-medium">{selectedYear.label || t('vouchers.selectedYearFallback', 'selected')}</span>{' '}
+          <span className="font-medium">{t('vouchers.closedYearNoticeClosed', 'is closed')}</span>{' '}
+          {t('vouchers.closedYearNoticeTail', '— transactions in this period are read-only. Switch to an active year in the header to create or edit entries.')}
         </p>
       )}
 
@@ -1177,11 +1179,13 @@ export default function Vouchers() {
                     key={dt}
                     type="button"
                     onClick={() => openNewType(dt as DocType)}
-                    aria-label={meta.shortLabel}
+                    aria-label={t(meta.shortLabelKey, meta.shortLabel)}
                     className="flex w-28 flex-col items-center gap-1.5 rounded border border-slate-200 px-3 py-2.5 text-sm transition-colors hover:border-slate-300 hover:bg-slate-50"
                   >
                     {meta.icon}
-                    <span className={`text-xs font-medium leading-tight ${meta.textClasses}`}>{meta.shortLabel}</span>
+                    <span className={`text-xs font-medium leading-tight ${meta.textClasses}`}>
+                      {t(meta.shortLabelKey, meta.shortLabel)}
+                    </span>
                   </button>
                 )
               })}
@@ -1199,7 +1203,7 @@ export default function Vouchers() {
             {/* Filter toolbar — single row: status pills · search · type/date dropdowns */}
             <div data-tour="voucher-filters" className="mt-4 flex flex-wrap items-center gap-2">
               {/* Status pills */}
-              <div className="flex items-center rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label="Filter by status">
+              <div className="flex items-center rounded-lg border border-slate-300 bg-white p-0.5" role="group" aria-label={t('vouchers.filterByStatus', 'Filter by status')}>
                 {[
                   { v: '', label: t('vouchers.filterAll', 'All') },
                   { v: 'draft', label: t('vouchers.filterDraft', 'Draft') },
@@ -1236,12 +1240,12 @@ export default function Vouchers() {
                 <select
                   value={typeFilter}
                   onChange={(e) => updateFilter('type', e.target.value)}
-                  aria-label="Filter by transaction type"
+                  aria-label={t('vouchers.filterByType', 'Filter by transaction type')}
                   className="h-[34px] rounded-lg border border-slate-300 bg-white pl-2.5 pr-8 text-xs text-slate-700 outline-none focus:border-slate-500"
                 >
                   <option value="">{t('vouchers.typeAll', 'Type: All')}</option>
                   {enabledDocTypes.map((dt) => (
-                    <option key={dt.value} value={dt.value}>Type: {docTypeLabel(dt.value, t, dt.label)}</option>
+                    <option key={dt.value} value={dt.value}>{t('vouchers.typePrefix', 'Type:')} {docTypeLabel(dt.value, t, dt.label)}</option>
                   ))}
                 </select>
 
@@ -1259,7 +1263,7 @@ export default function Vouchers() {
                     <CalendarDays size={13} />
                     {dateFrom || dateTo
                       ? `${dateFrom || '…'} → ${dateTo || '…'}`
-                      : 'Date'}
+                      : t('common.date', 'Date')}
                     <ChevronDown size={12} className={`transition-transform ${dateOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {dateOpen && (
@@ -1269,11 +1273,11 @@ export default function Vouchers() {
                         <div className="text-xs font-medium uppercase tracking-wide text-slate-500">{t('vouchers.dateRange', 'Date range')}</div>
                         <div className="mt-2 space-y-2">
                           <label className="block text-xs text-slate-600">
-                            From
+                            {t('vouchers.from', 'From')}
                             <div className="mt-1"><NepaliDateInput compact value={dateFrom} onChange={(v) => updateFilter('from', v)} /></div>
                           </label>
                           <label className="block text-xs text-slate-600">
-                            To
+                            {t('vouchers.to', 'To')}
                             <div className="mt-1"><NepaliDateInput compact value={dateTo} onChange={(v) => updateFilter('to', v)} /></div>
                           </label>
                         </div>
@@ -1284,14 +1288,14 @@ export default function Vouchers() {
                             className="text-xs font-medium text-crimson-600 hover:bg-crimson-50 rounded px-2 py-1"
                             disabled={!dateFrom && !dateTo}
                           >
-                            Clear
+                            {t('common.clear', 'Clear')}
                           </button>
                           <button
                             type="button"
                             onClick={() => setDateOpen(false)}
                             className="rounded bg-slate-800 px-3 py-1 text-xs font-medium text-white hover:bg-slate-700"
                           >
-                            Done
+                            {t('common.done', 'Done')}
                           </button>
                         </div>
                       </div>
@@ -1306,7 +1310,7 @@ export default function Vouchers() {
                   disabled={visible.length === 0}
                   title={t(
                     'vouchers.exportCsvHint',
-                    'Download the filtered transactions as CSV',
+                    t('vouchers.downloadCsvTitle', 'Download the filtered transactions as CSV'),
                   )}
                   className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                 >
@@ -1328,7 +1332,7 @@ export default function Vouchers() {
                   onClick={() => setAiImportOpen(true)}
                   title={t(
                     'vouchers.aiImportHint',
-                    'Generate an AI prompt, then paste the JSON or CSV response back to import transactions',
+                    t('vouchers.aiImportTitle', 'Generate an AI prompt, then paste the JSON or CSV response back to import transactions'),
                   )}
                   className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
                 >
@@ -1377,7 +1381,7 @@ export default function Vouchers() {
                 </span>
                 {isClosedYear ? (
                   <span className="inline-flex items-center gap-1.5 text-xs text-amber-800 font-medium bg-amber-100/70 border border-amber-300 rounded px-2.5 py-1">
-                    <Lock size={12} /> Closed Fiscal Year — batch operations disabled
+                    <Lock size={12} /> {t('vouchers.closedYearBatchOff', 'Closed Fiscal Year — batch operations disabled')}
                   </span>
                 ) : (
                   <>
@@ -1387,7 +1391,9 @@ export default function Vouchers() {
                         disabled={bulkLoading}
                         className="rounded bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-40"
                       >
-                        {bulkLoading ? 'Posting…' : `Post ${visible.filter((d) => selected.has(d.id) && d.status === 'draft').length} Draft(s)`}
+                        {bulkLoading
+                          ? t('vouchers.posting', 'Posting…')
+                          : `${t('vouchers.post', 'Post')} ${visible.filter((d) => selected.has(d.id) && d.status === 'draft').length} ${t('vouchers.drafts', 'Draft(s)')}`}
                       </button>
                     )}
                     {visible.some((d) => selected.has(d.id) && d.status === 'posted') && (
@@ -1396,7 +1402,9 @@ export default function Vouchers() {
                         disabled={bulkLoading}
                         className="rounded border border-red-300 px-3 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-40"
                       >
-                        {bulkLoading ? 'Voiding…' : `Void ${visible.filter((d) => selected.has(d.id) && d.status === 'posted').length} Posted`}
+                        {bulkLoading
+                          ? t('vouchers.voiding', 'Voiding…')
+                          : `${t('vouchers.void', 'Void')} ${visible.filter((d) => selected.has(d.id) && d.status === 'posted').length} ${t('status.posted', 'Posted')}`}
                       </button>
                     )}
                   </>
@@ -1494,11 +1502,11 @@ export default function Vouchers() {
                       <td className="px-4 py-2 font-mono text-slate-700">
                         {d.number || (
                           String(d.id ?? '').startsWith('local-') ? (
-                            <span className="text-sky-600" title="Temporary local number — replaced by the official voucher number once synced">
+                            <span className="text-sky-600" title={t('vouchers.localNumberHint', 'Temporary local number — replaced by the official voucher number once synced')}>
                               #LOCAL-{String(d.id).slice(6)}
                             </span>
                           ) : (
-                            <span className="text-slate-400">— draft —</span>
+                            <span className="text-slate-400">{t('vouchers.draft', '— draft —')}</span>
                           )
                         )}
                       </td>
@@ -1513,7 +1521,7 @@ export default function Vouchers() {
                         <span className="inline-flex items-center gap-1.5">
                           {String(d.id ?? '').startsWith('local-') && (
                             <span
-                              title="Saved on this device — posted officially as soon as the device syncs"
+                              title={t('vouchers.savedLocallyHint', 'Saved on this device — posted officially as soon as the device syncs')}
                               className="inline-flex items-center gap-0.5 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-medium text-sky-700"
                             >
                               {t('status.queuedForPosting', '⏳ Queued for posting')}
@@ -1521,9 +1529,9 @@ export default function Vouchers() {
                           )}
                           <StatusPill status={orderStatusOf(d) ?? d.status} />
                           {'_pendingSync' in d && (d as { _pendingSync?: boolean })._pendingSync && (
-                            <span title="Pending sync to server" className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
+                            <span title={t('vouchers.pendingSyncHint', 'Pending sync to server')} className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
                               <RefreshCw size={10} className="animate-spin" />
-                              sync
+                              {t('vouchers.syncShort', 'sync')}
                             </span>
                           )}
                         </span>
@@ -1536,7 +1544,7 @@ export default function Vouchers() {
                                 ps.status === 'partial' ? 'bg-amber-100 text-amber-700' :
                                   'bg-slate-100 text-slate-500'
                               }`}>
-                              {ps.status === 'paid' ? 'Paid' : ps.status === 'partial' ? `Partial (${Math.round((ps.paid / (effectiveAmount(d) || 1)) * 100)}%)` : 'Unpaid'}
+                              {ps.status === 'paid' ? t('vouchers.paid', 'Paid') : ps.status === 'partial' ? `${t('vouchers.partialPaid', 'Partial')} (${Math.round((ps.paid / (effectiveAmount(d) || 1)) * 100)}%)` : t('vouchers.unpaid', 'Unpaid')}
                             </span>
                           )
                         })() : '—'}
@@ -1544,11 +1552,11 @@ export default function Vouchers() {
                       <td className="px-4 py-2 text-center">
                         {d.voidedItems && d.voidedItems.length > 0 ? (
                           <span className="inline-block rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                            {d.voidedItems.length} item{d.voidedItems.length > 1 ? 's' : ''} voided
+                            {d.voidedItems.length} {d.voidedItems.length > 1 ? t('vouchers.itemsVoidedPlural', 'items voided') : t('vouchers.itemsVoidedSingular', 'item voided')}
                           </span>
                         ) : d.status === 'void' ? (
                           <span className="inline-block rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700">
-                            Full void
+                            {t('vouchers.fullVoid', 'Full Void')}
                           </span>
                         ) : null}
                       </td>
@@ -1562,7 +1570,7 @@ export default function Vouchers() {
                               setMenuFor(d.id)
                             }}
                             className="rounded border border-slate-200 p-1 text-slate-500 hover:bg-slate-50 hover:text-slate-800"
-                            aria-label="Actions"
+                            aria-label={t('common.actions', 'Actions')}
                             aria-expanded={menuFor === d.id}
                           >
                             <MoreVertical size={14} />
@@ -1586,7 +1594,7 @@ export default function Vouchers() {
                                 </button>
                                 {isClosedYear && (
                                   <div className="border-t border-slate-100 bg-amber-50/60 px-3 py-1.5 text-xs text-amber-800 font-medium italic">
-                                    Closed Period (Read-Only)
+                                    {t('vouchers.closedPeriodReadOnly', 'Closed Period (Read-Only)')}
                                   </div>
                                 )}
                                 {!isClosedYear && d.status === 'draft' && (
@@ -1631,23 +1639,23 @@ export default function Vouchers() {
                                       }}
                                       className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-red-600 hover:bg-red-50"
                                     >
-                                      Void
+                                      {t('vouchers.void', 'Void')}
                                     </button>
                                     <button
                                       onClick={async () => {
                                         setMenuFor(null)
-                                        if (!window.confirm('Reopen (unpost) this transaction? This will delete the journal entry and clear the transaction number. You can then edit and re-post it.')) return
+                                        if (!window.confirm(t('vouchers.confirmReopen', 'Reopen (unpost) this transaction? This will delete the journal entry and clear the transaction number. You can then edit and re-post it.'))) return
                                         try {
                                           await api(`/documents/${d.id}/reopen`, { method: 'POST' })
-                                          pushToast('success', 'Transaction reopened — edit and re-post when ready')
+                                          pushToast('success', t('vouchers.reopened', 'Transaction reopened — edit and re-post when ready'))
                                           navigate(`/vouchers/edit/${d.id}`)
                                         } catch (err) {
-                                          pushToast('error', 'Reopen failed', err instanceof Error ? err.message : String(err))
+                                          pushToast('error', t('vouchers.reopenFailed', 'Reopen failed'), err instanceof Error ? err.message : String(err))
                                         }
                                       }}
                                       className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-amber-600 hover:bg-amber-50"
                                     >
-                                      Reopen
+                                      {t('vouchers.reopen', 'Reopen')}
                                     </button>
                                   </>
                                 )}
@@ -1746,7 +1754,7 @@ export default function Vouchers() {
                     {docTypeLabel(viewDoc.docType, t)}
                   </h2>
                   <div className="mt-0.5 font-mono text-sm text-slate-500">
-                    {viewDoc.number || '— draft —'}
+                    {viewDoc.number || t('vouchers.draft', '— draft —')}
                   </div>
                 </div>
                 <div className="text-right">
@@ -1784,9 +1792,9 @@ export default function Vouchers() {
                       <tr className="border-b-2 border-slate-300 text-left text-xs uppercase tracking-wide text-slate-500">
                         <th className="w-8 py-2.5">#</th>
                         <th className="py-2.5">{t('vouchers.description', 'Description')}</th>
-                        <th className="w-16 py-2.5 text-right">Qty</th>
-                        <th className="w-24 py-2.5 text-right">Rate</th>
-                        <th className="w-28 py-2.5 text-right">Amount</th>
+                        <th className="w-16 py-2.5 text-right">{t('vouchers.qty', 'Qty')}</th>
+                        <th className="w-24 py-2.5 text-right">{t('vouchers.rate', 'Rate')}</th>
+                        <th className="w-28 py-2.5 text-right">{t('common.amount', 'Amount')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1811,7 +1819,7 @@ export default function Vouchers() {
                     {simplifiedInv.enabled && grandTotal > 0 && grandTotal < simplifiedInv.threshold ? (
                       /* ── Simplified: VAT Inclusive ────────── */
                       <div className="text-center">
-                        <div className="text-sm text-slate-500">Total Amount (VAT Inclusive)</div>
+                        <div className="text-sm text-slate-500">{t('vouchers.totalAmountVatInclusive', 'Total Amount (VAT Inclusive)')}</div>
                         <div className="mt-1 font-mono text-2xl font-bold text-slate-900">Rs. {fmt(grandTotal)}</div>
                         <p className="mt-2 text-sm font-medium text-slate-600">
                           {t('vouchers.inWords', 'In words:')} {numWords(grandTotal)}
@@ -1839,7 +1847,7 @@ export default function Vouchers() {
                         )}
                         {totalAdditiveTax > 0 && (
                           <div className="flex justify-between">
-                            <span className="text-slate-500">Tax</span>
+                            <span className="text-slate-500">{t('vouchers.tax', 'Tax')}</span>
                             <span className="font-mono text-slate-700">+{fmt(totalAdditiveTax)}</span>
                           </div>
                         )}
@@ -1854,7 +1862,7 @@ export default function Vouchers() {
                           <span className="font-mono font-bold text-slate-900">Rs. {fmt(grandTotal)}</span>
                         </div>
                         <p className="pt-1 text-sm font-medium text-slate-600">
-                          In words: {numWords(grandTotal)}
+                          {t('vouchers.inWords', 'In words:')} {numWords(grandTotal)}
                         </p>
                       </div>
                     )}
@@ -1865,10 +1873,10 @@ export default function Vouchers() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b-2 border-slate-300 text-left text-xs uppercase tracking-wide text-slate-500">
-                        <th className="py-2.5">Account</th>
-                        <th className="w-28 py-2.5 text-right">Debit</th>
-                        <th className="w-28 py-2.5 text-right">Credit</th>
-                        <th className="py-2.5">Memo</th>
+                        <th className="py-2.5">{t('common.account', 'Account')}</th>
+                        <th className="w-28 py-2.5 text-right">{t('common.debit', 'Debit')}</th>
+                        <th className="w-28 py-2.5 text-right">{t('common.credit', 'Credit')}</th>
+                        <th className="py-2.5">{t('common.memo', 'Memo')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1892,11 +1900,11 @@ export default function Vouchers() {
                       return (
                         <tfoot>
                           <tr className="border-t-2 border-slate-300">
-                            <td className="py-2.5 text-xs font-medium uppercase tracking-wide text-slate-500">Totals</td>
+                            <td className="py-2.5 text-xs font-medium uppercase tracking-wide text-slate-500">{t('vouchers.totals', 'Totals')}</td>
                             <td className="py-2.5 text-right font-mono font-medium text-slate-800">{fmt(db)}</td>
                             <td className="py-2.5 text-right font-mono font-medium text-slate-800">{fmt(cr)}</td>
                             <td className={`py-2.5 text-xs font-medium ${balanced ? 'text-emerald-600' : 'text-red-600'}`}>
-                              {balanced ? '✓ balanced' : `diff ${fmt(db - cr)}`}
+                              {balanced ? t('vouchers.balanced', '✓ balanced') : `${t('vouchers.diffLabel', 'diff')} ${fmt(db - cr)}`}
                             </td>
                           </tr>
                         </tfoot>
@@ -1959,23 +1967,23 @@ export default function Vouchers() {
                           }}
                           className="flex items-center gap-1 rounded bg-crimson-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-crimson-700"
                         >
-                          <span>+ Create Receipt</span>
+                          <span>{t('vouchers.createReceipt', '+ Create Receipt')}</span>
                         </button>
                       </div>
 
                       {allReceipts.length === 0 ? (
-                        <p className="text-sm text-slate-400">No receipts recorded yet.</p>
+                        <p className="text-sm text-slate-400">{t('vouchers.noReceipts', 'No receipts recorded yet.')}</p>
                       ) : (
                         <>
                           <table className="w-full text-sm">
                             <thead>
                               <tr className="border-b border-slate-200 text-left text-xs uppercase tracking-wide text-slate-500">
                                 <th className="py-2 cursor-pointer select-none hover:text-slate-700" onClick={() => setReceiptSortAsc(!receiptSortAsc)}>
-                                  Date {receiptSortAsc ? '↑' : '↓'}
+                                  {t('common.date', 'Date')} {receiptSortAsc ? '↑' : '↓'}
                                 </th>
-                                <th className="py-2">Transaction No.</th>
-                                <th className="py-2 text-right">Amount</th>
-                                <th className="py-2 text-center">Type</th>
+                                <th className="py-2">{t('vouchers.columnNumber', 'Transaction No.')}</th>
+                                <th className="py-2 text-right">{t('common.amount', 'Amount')}</th>
+                                <th className="py-2 text-center">{t('common.type', 'Type')}</th>
                               </tr>
                             </thead>
                             <tbody>
@@ -1991,7 +1999,7 @@ export default function Vouchers() {
                                     <td className="py-2 text-center">
                                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${isLinked ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-500'
                                         }`}>
-                                        {isLinked ? 'Linked' : 'General'}
+                                        {isLinked ? t('vouchers.linked', 'Linked') : t('vouchers.general', 'General')}
                                       </span>
                                     </td>
                                   </tr>
@@ -2000,7 +2008,7 @@ export default function Vouchers() {
                             </tbody>
                             <tfoot>
                               <tr className="border-t-2 border-slate-300 font-medium">
-                                <td colSpan={2} className="py-2 text-xs uppercase text-slate-500">Total Paid</td>
+                                <td colSpan={2} className="py-2 text-xs uppercase text-slate-500">{t('vouchers.totalPaid', 'Total Paid')}</td>
                                 <td className="py-2 text-right font-mono text-slate-800">Rs. {fmt(totalPaid)}</td>
                                 <td />
                               </tr>
@@ -2011,10 +2019,10 @@ export default function Vouchers() {
                                 ps.status === 'partial' ? 'bg-amber-100 text-amber-700' :
                                   'bg-slate-100 text-slate-500'
                               }`}>
-                              {ps.status === 'paid' ? 'Fully Paid' : ps.status === 'partial' ? `Partial (${Math.round((ps.paid / (effectiveAmount(viewDoc) || 1)) * 100)}%)` : 'Unpaid'}
+                              {ps.status === 'paid' ? t('vouchers.fullyPaid', 'Fully Paid') : ps.status === 'partial' ? `${t('vouchers.partialPaid', 'Partial')} (${Math.round((ps.paid / (effectiveAmount(viewDoc) || 1)) * 100)}%)` : t('vouchers.unpaid', 'Unpaid')}
                             </span>
                             <span className="text-slate-500">
-                              Outstanding: Rs. {fmt(ps.outstanding)} of Rs. {fmt(effectiveAmount(viewDoc))}
+                              {t('vouchers.outstanding', 'Outstanding:')} Rs. {fmt(ps.outstanding)} {t('vouchers.ofAmount', 'of')} Rs. {fmt(effectiveAmount(viewDoc))}
                             </span>
                           </div>
                         </>
@@ -2028,17 +2036,17 @@ export default function Vouchers() {
               {viewDoc.voidedItems && viewDoc.voidedItems.length > 0 && (
                 <div className="border-t border-slate-200 px-8 py-4 bg-red-50/50">
                   <h3 className="text-sm font-semibold text-red-700 mb-3">
-                    Voided Items ({viewDoc.voidedItems.length})
+                    {t('vouchers.voidedItemsTitle', 'Voided Items')} ({viewDoc.voidedItems.length})
                   </h3>
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-red-200 text-left text-xs uppercase tracking-wide text-red-600">
                         <th className="py-2">#</th>
-                        <th className="py-2">Item</th>
-                        <th className="py-2 text-right">Qty to void</th>
-                        <th className="py-2 text-right">Amount</th>
-                        <th className="py-2">Reason</th>
-                        <th className="py-2">Credit/Debit Note</th>
+                        <th className="py-2">{t('vouchers.item', 'Item')}</th>
+                        <th className="py-2 text-right">{t('vouchers.qtyToVoid', 'Qty to void')}</th>
+                        <th className="py-2 text-right">{t('common.amount', 'Amount')}</th>
+                        <th className="py-2">{t('vouchers.reason', 'Reason')}</th>
+                        <th className="py-2">{t('vouchers.creditDebitNote', 'Credit/Debit Note')}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -2069,7 +2077,7 @@ export default function Vouchers() {
                     </tbody>
                     <tfoot>
                       <tr className="border-t-2 border-red-300 font-medium">
-                        <td colSpan={3} className="py-2 text-xs uppercase text-red-600">Total Void Amount</td>
+                        <td colSpan={3} className="py-2 text-xs uppercase text-red-600">{t('vouchers.totalVoidAmountLabel', 'Total Void Amount')}</td>
                         <td className="py-2 text-right font-mono text-red-700">Rs. {fmt(viewDoc.voidedAmount || 0)}</td>
                         <td colSpan={2} />
                       </tr>
@@ -2083,14 +2091,14 @@ export default function Vouchers() {
                 <div>
                   {isClosedYear ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800">
-                      <Lock size={12} /> Closed Fiscal Year · Read-Only
+                      <Lock size={12} /> {t('vouchers.closedReadOnly', 'Closed Fiscal Year · Read-Only')}
                     </span>
                   ) : (
                     viewDoc.status === 'draft' && (
                       <div className="flex gap-2">
                         <button onClick={() => { setViewDoc(null); deleteDoc(viewDoc.id) }}
                           className="rounded border border-red-200 px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50">
-                          Delete
+                          {t('common.delete', 'Delete')}
                         </button>
                         <button onClick={() => editDraft(viewDoc)}
                           className="rounded border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50">
@@ -2110,19 +2118,19 @@ export default function Vouchers() {
                       {!isClosedYear && (
                         <button
                           onClick={async () => {
-                            if (!window.confirm('Reopen (unpost) this transaction? This will delete the journal entry and clear the transaction number. You can then edit and re-post it.')) return
+                            if (!window.confirm(t('vouchers.confirmReopen', 'Reopen (unpost) this transaction? This will delete the journal entry and clear the transaction number. You can then edit and re-post it.'))) return
                             try {
                               await api(`/documents/${viewDoc.id}/reopen`, { method: 'POST' })
-                              pushToast('success', 'Transaction reopened — edit and re-post when ready')
+                              pushToast('success', t('vouchers.reopened', 'Transaction reopened — edit and re-post when ready'))
                               setViewDoc(null)
                               navigate(`/vouchers/edit/${viewDoc.id}`)
                             } catch (err) {
-                              pushToast('error', 'Reopen failed', err instanceof Error ? err.message : String(err))
+                              pushToast('error', t('vouchers.reopenFailed', 'Reopen failed'), err instanceof Error ? err.message : String(err))
                             }
                           }}
                           className="flex items-center gap-1.5 rounded border border-amber-300 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-50"
                         >
-                          Reopen
+                          {t('vouchers.reopen', 'Reopen')}
                         </button>
                       )}
                     </>
@@ -2135,16 +2143,20 @@ export default function Vouchers() {
                             `/documents/${viewDoc.id}/copy-to-invoice`,
                             { method: 'POST', immediate: true }, // server-side copy; needs the created id back
                           )
-                          pushToast('success', 'Invoice created from quote', `Draft sales invoice #${res.invoiceId} — review and post it.`)
+                          pushToast(
+                            'success',
+                            t('vouchers.invoiceFromQuote', 'Invoice created from quote'),
+                            `${t('vouchers.draftInvoiceBody', 'Draft sales invoice')} #${res.invoiceId} — ${t('vouchers.draftInvoiceHint', 'review and post it.')}`,
+                          )
                           setViewDoc(null)
                           navigate(`/vouchers/edit/${res.invoiceId}`)
                         } catch (err) {
-                          pushToast('error', 'Copy failed', err instanceof Error ? err.message : String(err))
+                          pushToast('error', t('vouchers.copyFailed', 'Copy failed'), err instanceof Error ? err.message : String(err))
                         }
                       }}
                       className="flex items-center gap-1.5 rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
                     >
-                      <FileText size={14} /> Copy to Invoice
+                      <FileText size={14} /> {t('vouchers.copyToInvoice', 'Copy to Invoice')}
                     </button>
                   )}
                   <button onClick={() => setViewDoc(null)}
@@ -2166,7 +2178,7 @@ export default function Vouchers() {
               <div>
                 <h2 className="text-lg font-semibold text-slate-900">{t('vouchers.voidItems', 'Void Items')}</h2>
                 <p className="text-sm text-slate-500">
-                  {voidDialogDoc.number || 'Draft'} — {voidDialogDoc.docType}
+                  {voidDialogDoc.number || t('status.draft', 'Draft')} — {voidDialogDoc.docType}
                 </p>
               </div>
               <button onClick={() => { setVoidDialogDoc(null); setVoidItems([]) }}
@@ -2183,11 +2195,11 @@ export default function Vouchers() {
                 <thead>
                   <tr className="border-b border-slate-200 text-left text-xs font-medium text-slate-500">
                     <th className="w-10 py-2"></th>
-                    <th className="py-2">Item</th>
-                    <th className="w-20 py-2 text-right">Qty</th>
-                    <th className="w-24 py-2 text-right">Amount</th>
-                    <th className="w-24 py-2 text-right">Qty to void</th>
-                    <th className="w-40 py-2">Reason</th>
+                    <th className="py-2">{t('vouchers.item', 'Item')}</th>
+                    <th className="w-20 py-2 text-right">{t('vouchers.qty', 'Qty')}</th>
+                    <th className="w-24 py-2 text-right">{t('common.amount', 'Amount')}</th>
+                    <th className="w-24 py-2 text-right">{t('vouchers.qtyToVoid', 'Qty to void')}</th>
+                    <th className="w-40 py-2">{t('vouchers.reason', 'Reason')}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -2214,7 +2226,7 @@ export default function Vouchers() {
                             className="h-4 w-4 rounded border-slate-300"
                           />
                         </td>
-                        <td className="py-2 text-slate-700">{line.description || 'Item ' + (idx + 1)}</td>
+                        <td className="py-2 text-slate-700">{line.description || t('vouchers.itemN', 'Item ') + (idx + 1)}</td>
                         <td className="py-2 text-right text-slate-600">{line.qty || 1}</td>
                         <td className="py-2 text-right text-slate-700">Rs. {fmt(Number(line.amount) || 0)}</td>
                         <td className="py-2 text-right">
@@ -2244,7 +2256,7 @@ export default function Vouchers() {
                                   vi.itemIndex === idx ? { ...vi, reason: e.target.value } : vi
                                 ))
                               }}
-                              placeholder="{t('vouchers.reasonForVoid', 'Reason for void')}"
+                              placeholder={t('vouchers.reasonForVoid', 'Reason for void')}
                               className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
                             />
                           )}
@@ -2267,7 +2279,7 @@ export default function Vouchers() {
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-amber-700">
-                    A {voidItems.length === (voidDialogDoc.lines || []).length ? 'full void' : 'credit/debit note'} will be created for this amount.
+                    A {voidItems.length === (voidDialogDoc.lines || []).length ? t('vouchers.fullVoidNote', 'full void') : t('vouchers.creditDebitNote', 'credit/debit note')} {t('vouchers.voidAmountNote', 'will be created for this amount.')}
                   </p>
                 </div>
               )}
@@ -2276,7 +2288,7 @@ export default function Vouchers() {
             <div className="flex items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">
               <button onClick={() => { setVoidDialogDoc(null); setVoidItems([]) }}
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                Cancel
+                {t('common.cancel', 'Cancel')}
               </button>
               <button
                 onClick={submitPartialVoid}

@@ -72,6 +72,22 @@ const STATUS_CLASS: Record<Mapping['status'], string> = {
   unmapped: 'border-slate-200 bg-slate-100 text-slate-500',
 }
 
+const STATUS_I18N_KEYS: Record<Mapping['status'], string> = {
+  active: 'accountMappings.statusActive',
+  inactive: 'accountMappings.statusInactive',
+  'pending-review': 'accountMappings.statusPendingReview',
+  rejected: 'accountMappings.statusRejected',
+  unmapped: 'accountMappings.statusUnmapped',
+}
+
+const STATUS_FALLBACKS: Record<Mapping['status'], string> = {
+  active: 'Active',
+  inactive: 'Inactive',
+  'pending-review': 'Pending review',
+  rejected: 'Rejected',
+  unmapped: 'Unmapped',
+}
+
 const idOf = (v: unknown): number | undefined => {
   if (typeof v === 'object' && v !== null && 'id' in v) return Number((v as { id: number }).id)
   return v == null ? undefined : Number(v)
@@ -327,7 +343,7 @@ export default function AccountMappings() {
           <p className="mt-1 text-sm text-slate-500">
             {t(
               'accountMappings.noCompanyBody',
-              'Mappings belong to a company. Pick one from the company switcher in the header to see and manage its mappings.',
+              t('accountMappings.noCompany', 'Mappings belong to a company. Pick one from the company switcher in the header to see and manage its mappings.'),
             )}
           </p>
         </div>
@@ -393,11 +409,11 @@ export default function AccountMappings() {
           {scope === 'branch'
             ? t(
                 'accountMappings.createHintBranch',
-                'Map a posting account of this branch to a template account owned by its parent company.',
+                t('accountMappings.branchDesc', 'Map a posting account of this branch to a template account owned by its parent company.'),
               )
             : t(
                 'accountMappings.createHintParent',
-                'Map a posting account of this company to one of its template accounts.',
+                t('accountMappings.companyDesc', 'Map a posting account of this company to one of its template accounts.'),
               )}
         </p>
 
@@ -456,7 +472,7 @@ export default function AccountMappings() {
           <p className="mt-2 text-xs text-slate-500">
             {t(
               'accountMappings.allMappedHint',
-              'No unmapped posting accounts left for this company. Deactivate a mapping below to re-map its account.',
+              t('accountMappings.allMapped', 'No unmapped posting accounts left for this company. Deactivate a mapping below to re-map its account.'),
             )}
           </p>
         )}
@@ -470,7 +486,10 @@ export default function AccountMappings() {
             <h2 className="text-sm font-semibold text-slate-800">
               {t('accountMappings.mappingsTitle', 'Mappings')}{' '}
               <span className="font-normal text-slate-400">
-                ({visibleMappings.length} {visibleMappings.length === 1 ? 'row' : 'rows'})
+                ({visibleMappings.length}{' '}
+                {visibleMappings.length === 1
+                  ? t('accountMappings.rowSingular', 'row')
+                  : t('accountMappings.rowPlural', 'rows')})
               </span>
             </h2>
             <SearchBox
@@ -522,7 +541,10 @@ export default function AccountMappings() {
                             STATUS_CLASS[m.status] || STATUS_CLASS.unmapped
                           }`}
                         >
-                          {m.status}
+                          {t(
+                            STATUS_I18N_KEYS[m.status] ?? 'accountMappings.statusUnmapped',
+                            STATUS_FALLBACKS[m.status] ?? m.status,
+                          )}
                         </span>
                       </td>
                       <td className="px-4 py-2">

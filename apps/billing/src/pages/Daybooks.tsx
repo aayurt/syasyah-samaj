@@ -187,7 +187,7 @@ export default function Daybooks() {
             className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
           >
             <Download size={14} />
-            CSV
+            {t('common.csv', 'CSV')}
           </button>
           <button
             onClick={pdf}
@@ -195,7 +195,7 @@ export default function Daybooks() {
             className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
           >
             <FileText size={14} />
-            PDF
+            {t('common.pdf', 'PDF')}
           </button>
           <button
             onClick={() => window.print()}
@@ -203,7 +203,7 @@ export default function Daybooks() {
             className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
           >
             <Printer size={14} />
-            Print
+            {t('common.print', 'Print')}
           </button>
         </div>
       </div>
@@ -259,7 +259,7 @@ export default function Daybooks() {
           <thead>
             <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
               <SortableTh label={t('common.date', 'Date')} sortKey="date" sort={sort} onSort={toggleSort} />
-              <SortableTh label={t('vouchers.columnType', 'Transaction')} sortKey="docNumber" sort={sort} onSort={toggleSort} />
+              <SortableTh label={t('daybooks.columnTypeShort', 'Transaction')} sortKey="docNumber" sort={sort} onSort={toggleSort} />
               <SortableTh label={t('journal.columnNarration', 'Narration')} sortKey="narration" sort={sort} onSort={toggleSort} />
               <SortableTh label={t('common.account', 'Account')} sortKey="account" sort={sort} onSort={toggleSort} />
               <SortableTh label={t('journal.columnDebit', 'Debit')} sortKey="debit" sort={sort} onSort={toggleSort} align="right" />
@@ -355,11 +355,11 @@ export default function Daybooks() {
         {type === 'all' &&
           t('daybooks.tallyDesc', 'Every posted transaction line, in date order (Tally Day Book). Click a transaction number to open the source entry.')}
         {type === 'cash' &&
-          'All postings touching cash or bank accounts, with a running balance. Click a transaction number to open the source entry.'}
+          t('daybooks.cashDesc', 'All postings touching cash or bank accounts, with a running balance. Click a transaction number to open the source entry.')}
         {type === 'petty-cash' &&
-          'Postings to the petty cash account configured in Settings.'}
-        {type === 'sales' && 'Postings to income accounts (sales revenue).'}
-        {type === 'purchase' && 'Postings to expense accounts (purchases).'}
+          t('daybooks.pettyCashDesc', 'Postings to the petty cash account configured in Settings.')}
+        {type === 'sales' && t('daybooks.salesDesc', 'Postings to income accounts (sales revenue).')}
+        {type === 'purchase' && t('daybooks.purchaseDesc', 'Postings to expense accounts (purchases).')}
         {type === 'journal' &&
           t('daybooks.journalProperDesc', 'The Journal Proper register: free-form journal and journal-voucher entries.')}
       </p>

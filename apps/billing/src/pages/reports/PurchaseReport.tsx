@@ -112,9 +112,9 @@ export default function PurchaseReport() {
       setParties(p.docs)
       setBase(baseCurrencyOf(s))
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load purchase report')
+      setError(err instanceof Error ? err.message : t('reports.failedPurchaseReport', 'Failed to load purchase report'))
     } finally { setLoading(false) }
-  }, [from, to, tenantId])
+  }, [from, to, tenantId, t])
 
   useEffect(() => { load() }, [load])
 
@@ -148,22 +148,24 @@ export default function PurchaseReport() {
 
   const drillTo = (type: string) => `/vouchers?type=${type}${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}`
   const kpis = [
-    { label: 'Total Entries', value: String(invoices.length), sub: `${debitNotes.length} return${debitNotes.length !== 1 ? 's' : ''}`, href: drillTo('purchase-invoice') },
-    { label: 'Total Purchases', value: fmt(totalPurchases), href: drillTo('purchase-invoice') },
-    { label: 'Paid', value: fmt(totalPaid), href: `/vouchers?type=payment-voucher${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}` },
-    { label: 'Unpaid', value: fmt(totalUnpaid), alert: totalUnpaid > 0 },
+    { label: t('reports.totalEntries', 'Total Entries'), value: String(invoices.length), sub: debitNotes.length !== 1
+      ? t('reports.returnsCountPlural', '{n} returns').replace('{n}', String(debitNotes.length))
+      : t('reports.returnsCountSingular', '{n} return').replace('{n}', String(debitNotes.length)), href: drillTo('purchase-invoice') },
+    { label: t('reports.totalPurchases', 'Total Purchases'), value: fmt(totalPurchases), href: drillTo('purchase-invoice') },
+    { label: t('reports.paidStatus', 'Paid'), value: fmt(totalPaid), href: `/vouchers?type=payment-voucher${from ? `&from=${from}` : ''}${to ? `&to=${to}` : ''}` },
+    { label: t('reports.unpaid', 'Unpaid'), value: fmt(totalUnpaid), alert: totalUnpaid > 0 },
   ]
 
   const csv = () => downloadCsv('purchase-report.csv',
-    ['Date', 'Invoice No', 'Party', 'Status', 'Type', 'Amount', 'Paid', 'Balance'],
-    rows.map((r) => [formatDate(r.doc.date), r.doc.number || '', r.partyName, r.doc.status, r.type === 'return' ? 'Return' : 'Purchase', r.amount, r.paid, r.balance]))
+    [t('common.date', 'Date'), t('reports.invoiceNo', 'Invoice No'), t('common.party', 'Party'), t('common.status', 'Status'), t('reports.typeLabel', 'Type'), t('common.amount', 'Amount'), t('reports.paidStatus', 'Paid'), t('reports.balance', 'Balance')],
+    rows.map((r) => [formatDate(r.doc.date), r.doc.number || '', r.partyName, r.doc.status, r.type === 'return' ? t('reports.return', 'Return') : t('reports.purchase', 'Purchase'), r.amount, r.paid, r.balance]))
 
   const pdf = () => exportReportPdf({
-    filename: 'purchase-report.pdf', title: 'Purchase Report',
-    meta: [['From', from || 'Earliest'], ['To', to || 'Latest'], ['Generated', formatDate(new Date().toISOString())]],
-    tables: [{ columns: ['Date', 'Invoice', 'Party', 'Status', 'Amount', 'Paid', 'Balance'],
+    filename: 'purchase-report.pdf', title: t('reports.purchaseReport', 'Purchase Report'),
+    meta: [[t('reports.from', 'From'), from || t('reports.earliest', 'Earliest')], [t('reports.to', 'To'), to || t('reports.latest', 'Latest')], [t('reports.generated', 'Generated'), formatDate(new Date().toISOString())]],
+    tables: [{ columns: [t('common.date', 'Date'), t('reports.invoice', 'Invoice'), t('common.party', 'Party'), t('common.status', 'Status'), t('common.amount', 'Amount'), t('reports.paidStatus', 'Paid'), t('reports.balance', 'Balance')],
       rows: rows.map((r) => [formatDate(r.doc.date), r.doc.number || '—', r.partyName, r.doc.status, r.amount, r.paid, r.balance]),
-      totals: ['Total', '', '', '', totalPurchases, totalPaid, totalUnpaid] }],
+      totals: [t('common.total', 'Total'), '', '', '', totalPurchases, totalPaid, totalUnpaid] }],
   })
 
   return (
@@ -189,16 +191,16 @@ export default function PurchaseReport() {
         className="mt-4"
         extraControls={
           <div className="flex flex-wrap items-center gap-2">
-            <SearchBox value={query} onChange={setQuery} placeholder="Search purchases…" />
+            <SearchBox value={query} onChange={setQuery} placeholder={t('reports.searchPurchases', 'Search purchases…')} />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
               className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-2.5 text-xs text-slate-700 hover:border-slate-300 focus:border-blue-500 focus:bg-white focus:outline-hidden"
             >
-              <option value="all">All Status</option>
-              <option value="posted">Posted</option>
-              <option value="draft">Draft</option>
-              <option value="void">Void</option>
+              <option value="all">{t('reports.allStatus', 'All Status')}</option>
+              <option value="posted">{t('status.posted', 'Posted')}</option>
+              <option value="draft">{t('status.draft', 'Draft')}</option>
+              <option value="void">{t('status.void', 'Void')}</option>
             </select>
           </div>
         }
@@ -216,7 +218,7 @@ export default function PurchaseReport() {
                   title={t('reports.payablesStatus', 'Disbursement & Payables Status')}
                   totalLabel={t('reports.grossPurchased', 'Total Gross Purchases')}
                   segments={[
-                    { label: t('reports.paid', 'Paid to Vendors'), value: totalPaid, color: 'bg-emerald-500' },
+                    { label: t('reports.paidToVendors', 'Paid to Vendors'), value: totalPaid, color: 'bg-emerald-500' },
                     { label: t('reports.payable', 'Accounts Payable'), value: totalUnpaid, color: 'bg-amber-500' },
                     { label: t('reports.purchaseReturns', 'Debit Returns'), value: totalReturns, color: 'bg-rose-400' },
                   ]}
@@ -240,7 +242,7 @@ export default function PurchaseReport() {
               <button key={k.label} onClick={() => navigate(k.href!)} className="rounded-lg border border-slate-200 bg-white p-4 text-left transition-colors hover:border-crimson-200 hover:bg-crimson-50/30">
                 <div className="text-xs uppercase tracking-wide text-slate-500">{k.label}</div>
                 <div className={`mt-1 font-mono text-lg font-semibold ${k.alert ? 'text-red-600' : 'text-amber-700'}`}>{k.value}</div>
-                <div className="mt-0.5 text-[10px] text-crimson-500">Click to view →</div>
+                <div className="mt-0.5 text-[10px] text-crimson-500">{t('reports.clickToView', 'Click to view →')}</div>
               </button>
             ) : (
               <div key={k.label} className="rounded-lg border border-slate-200 bg-white p-4">
@@ -253,17 +255,17 @@ export default function PurchaseReport() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Date</th>
-                  <th className="px-4 py-2">Invoice No</th>
-                  <th className="px-4 py-2">Party</th>
-                  <th className="px-4 py-2">Status</th>
-                  <th className="px-4 py-2 text-right">Amount</th>
-                  <th className="px-4 py-2 text-right">Paid</th>
-                  <th className="px-4 py-2 text-right">Balance</th>
+                  <th className="px-4 py-2">{t('common.date', 'Date')}</th>
+                  <th className="px-4 py-2">{t('reports.invoiceNo', 'Invoice No')}</th>
+                  <th className="px-4 py-2">{t('common.party', 'Party')}</th>
+                  <th className="px-4 py-2">{t('common.status', 'Status')}</th>
+                  <th className="px-4 py-2 text-right">{t('common.amount', 'Amount')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.paidStatus', 'Paid')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.balance', 'Balance')}</th>
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">No purchase entries found.</td></tr>}
+                {rows.length === 0 && <tr><td colSpan={7} className="px-4 py-8 text-center text-slate-400">{t('reports.noPurchaseEntries', 'No purchase entries found.')}</td></tr>}
                 {rows.map((r) => (
                   <tr key={r.doc.id} className="border-b border-slate-50">
                     <td className="px-4 py-2 text-slate-600">{formatDate(r.doc.date)}</td>
@@ -272,7 +274,7 @@ export default function PurchaseReport() {
                     <td className="px-4 py-2">
                       <div className="flex items-center gap-2">
                         <StatusPill status={r.doc.status} />
-                        {r.type === 'return' && <span className="text-xs font-medium text-amber-600">Return</span>}
+                        {r.type === 'return' && <span className="text-xs font-medium text-amber-600">{t('reports.return', 'Return')}</span>}
                       </div>
                     </td>
                     <td className="px-4 py-2 text-right font-mono text-slate-800">{fmt(r.amount)}</td>
@@ -286,7 +288,7 @@ export default function PurchaseReport() {
               {rows.length > 0 && (
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50">
-                    <td colSpan={4} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">Totals</td>
+                    <td colSpan={4} className="px-4 py-2 text-xs font-semibold uppercase text-slate-600">{t('reports.totals', 'Totals')}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-slate-900">{fmt(totalPurchases)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-emerald-700">{fmt(totalPaid)}</td>
                     <td className="px-4 py-2 text-right font-mono font-semibold text-red-600">{fmt(totalUnpaid)}</td>

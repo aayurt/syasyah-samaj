@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import type { TenantOption } from '../../../lib/tenant'
+import { useT } from '../../../lib/i18n'
 
 interface ChildrenCompanySectionProps {
   enabled: boolean
@@ -39,6 +40,7 @@ export function ChildrenCompanySection({
   subCompanyBusy,
   subCompanyError,
 }: ChildrenCompanySectionProps) {
+  const t = useT()
   const [showCollapseWarning, setShowCollapseWarning] = useState(false)
 
   const handleToggleClick = (targetChecked: boolean) => {
@@ -66,7 +68,7 @@ export function ChildrenCompanySection({
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-bold text-slate-900">Children Companies</h3>
+              <h3 className="text-sm font-bold text-slate-900">{t('setup.childrenCompanies', 'Children Companies')}</h3>
               {subCompanies.length > 0 && (
                 <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-800">
                   {subCompanies.length} {subCompanies.length === 1 ? 'branch' : 'branches'}
@@ -84,13 +86,13 @@ export function ChildrenCompanySection({
         <div className="flex items-center gap-3 shrink-0 self-end sm:self-center">
           <span className="text-xs font-medium text-slate-600">
             {enabled ? (
-              <span className="text-indigo-600 font-semibold">Enabled</span>
+              <span className="text-indigo-600 font-semibold">{t('setup.enabled', 'Enabled')}</span>
             ) : (
-              <span className="text-slate-400">Disabled</span>
+              <span className="text-slate-400">{t('setup.disabled', 'Disabled')}</span>
             )}
           </span>
           <label
-            aria-label="Toggle Children Companies"
+            aria-label={t('setup.toggleChildrenAria', 'Toggle Children Companies')}
             className={`relative inline-flex items-center cursor-pointer ${
               !isSuperAdmin ? 'opacity-50 cursor-not-allowed' : ''
             }`}
@@ -156,7 +158,7 @@ export function ChildrenCompanySection({
                   }`}
                 >
                   <Plus size={14} />
-                  <span>Add Child Company</span>
+                  <span>{t('setup.addChildCompany', 'Add Child Company')}</span>
                 </button>
               </div>
             )}
@@ -186,7 +188,7 @@ export function ChildrenCompanySection({
           {subCompanies.length === 0 ? (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center space-y-2">
               <GitBranch className="mx-auto size-8 text-slate-400" />
-              <h5 className="text-xs font-semibold text-slate-700">No child companies added yet</h5>
+              <h5 className="text-xs font-semibold text-slate-700">{t('setup.noChildCompanies', 'No child companies added yet')}</h5>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
                 Click <strong>"Add Child Company"</strong> above to register branches or illakas for {companyName || 'this company'}.
               </p>
@@ -196,11 +198,11 @@ export function ChildrenCompanySection({
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 border-b border-slate-200 font-semibold">
                   <tr>
-                    <th className="py-2.5 px-3">Name & Code</th>
-                    <th className="py-2.5 px-3">PAN</th>
-                    <th className="py-2.5 px-3">Contact</th>
-                    <th className="py-2.5 px-3 text-center">Status</th>
-                    <th className="py-2.5 px-3 text-right">Actions</th>
+                    <th className="py-2.5 px-3">{t('setup.colNameCode', 'Name & Code')}</th>
+                    <th className="py-2.5 px-3">{t('setup.panShort', 'PAN')}</th>
+                    <th className="py-2.5 px-3">{t('setup.colContact', 'Contact')}</th>
+                    <th className="py-2.5 px-3 text-center">{t('setup.statusColumn', 'Status')}</th>
+                    <th className="py-2.5 px-3 text-right">{t('common.actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 bg-white">
@@ -245,7 +247,7 @@ export function ChildrenCompanySection({
                                 onClick={() => onDeleteClick(sc.id, sc.name)}
                                 disabled={subCompanyBusy === sc.id}
                                 className="rounded p-1 text-slate-400 hover:text-crimson-600 hover:bg-crimson-50 transition"
-                                title="Delete Child Company"
+                                title={t('setup.deleteChildCompany', 'Delete Child Company')}
                               >
                                 {subCompanyBusy === sc.id ? (
                                   <Loader2 size={13} className="animate-spin text-crimson-600" />
@@ -255,7 +257,7 @@ export function ChildrenCompanySection({
                               </button>
                             </>
                           ) : (
-                            <span className="text-[11px] text-slate-400 italic">View only</span>
+                            <span className="text-[11px] text-slate-400 italic">{t('setup.viewOnly', 'View only')}</span>
                           )}
                         </div>
                       </td>

@@ -69,7 +69,7 @@ export const CompanyDirectory: React.FC<CompanyDirectoryProps> = ({
                 className="inline-flex items-center gap-2 rounded-xl bg-crimson-600 px-5 py-2.5 text-xs font-semibold text-white shadow-sm hover:bg-crimson-700 transition"
               >
                 <Plus size={16} />
-                <span>Create Company & Continue</span>
+                <span>{t('setup.createCompanyContinue', 'Create Company & Continue')}</span>
               </button>
             </div>
           )}
@@ -97,7 +97,7 @@ export const CompanyDirectory: React.FC<CompanyDirectoryProps> = ({
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-crimson-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm hover:bg-crimson-700 transition"
           >
             <Plus size={14} />
-            <span>Add Parent Company</span>
+            <span>{t('setup.addParentCompany', 'Add Parent Company')}</span>
           </button>
         )}
       </div>
@@ -109,7 +109,7 @@ export const CompanyDirectory: React.FC<CompanyDirectoryProps> = ({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search organizations by name, code, or PAN…"
+            placeholder={t('setup.searchOrgsPlaceholder', 'Search organizations by name, code, or PAN…')}
             className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-4 text-xs outline-none focus:border-crimson-500 shadow-2xs"
           />
         </div>
@@ -189,7 +189,7 @@ export const CompanyDirectory: React.FC<CompanyDirectoryProps> = ({
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[11px] text-slate-400 italic">No sub-companies yet.</p>
+                    <p className="text-[11px] text-slate-400 italic">{t('setup.noSubCompanies', 'No sub-companies yet.')}</p>
                   )}
                 </div>
               </div>
@@ -202,7 +202,7 @@ export const CompanyDirectory: React.FC<CompanyDirectoryProps> = ({
                     className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson-700 transition shadow-2xs"
                     title={`Select ${parent.name} and continue to next setup step`}
                   >
-                    <span>Select & Continue</span>
+                    <span>{t('setup.selectAndContinue', 'Select & Continue')}</span>
                     <ArrowRight size={13} />
                   </button>
                   <button

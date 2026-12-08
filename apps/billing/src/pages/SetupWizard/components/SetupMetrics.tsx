@@ -42,10 +42,10 @@ export const SetupMetrics: React.FC<SetupMetricsProps> = ({
           </div>
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Branch Status
+              {t('setup.branchStatus', 'Branch Status')}
             </div>
             <div className="text-xs font-bold text-slate-800">
-              Active Branch
+              {t('setup.activeBranch', 'Active Branch')}
             </div>
           </div>
         </div>
@@ -85,7 +85,7 @@ export const SetupMetrics: React.FC<SetupMetricsProps> = ({
         </div>
         <div>
           <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Tax Types
+            {t('setup.taxTypes', 'Tax Types')}
           </div>
           <div className="font-mono text-lg font-bold text-slate-800">
             {taxTypesCount ?? '–'}

@@ -102,7 +102,7 @@ export default function Login() {
             <button
               type="button"
               onClick={useDemo}
-              title="Fill the sign-in form with the demo credentials"
+              title={t('login.demoFillTitle', 'Fill the sign-in form with the demo credentials')}
               className="rounded border border-crimson-200 dark:border-crimson-800 bg-white dark:bg-slate-700 px-2 py-0.5 text-[11px] font-medium text-crimson-700 dark:text-crimson-300 hover:bg-crimson-100 dark:hover:bg-crimson-900/30"
             >
               {t('login.demoUse', 'Use demo')}

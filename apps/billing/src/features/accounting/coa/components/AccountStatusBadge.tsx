@@ -1,3 +1,4 @@
+import { useT } from '../../../../lib/i18n'
 import type { CoaAccountStatus } from '../lib/types'
 
 const STYLES: Record<string, string> = {
@@ -5,6 +6,13 @@ const STYLES: Record<string, string> = {
   inactive: 'border-slate-200 bg-slate-100 text-slate-600',
   blocked: 'border-red-200 bg-red-50 text-red-700',
   archived: 'border-amber-200 bg-amber-50 text-amber-700',
+}
+
+const STATUS_KEYS: Record<string, string> = {
+  active: 'coa.statusActive',
+  inactive: 'coa.statusInactive',
+  blocked: 'coa.statusBlocked',
+  archived: 'coa.statusArchived',
 }
 
 interface Props {
@@ -23,9 +31,13 @@ export function effectiveStatus(
   return 'active'
 }
 
+const labelFor = (status: CoaAccountStatus): string =>
+  status.charAt(0).toUpperCase() + status.slice(1)
+
 export default function AccountStatusBadge({ status, active, className = '' }: Props) {
+  const t = useT()
   const effective = effectiveStatus(status, active)
-  const label = effective.charAt(0).toUpperCase() + effective.slice(1)
+  const label = t(STATUS_KEYS[effective] ?? 'coa.statusActive', labelFor(effective))
   return (
     <span
       className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[11px] font-medium ${STYLES[effective]} ${className}`}

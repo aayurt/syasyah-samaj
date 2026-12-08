@@ -4,6 +4,7 @@ import { DOC_TYPE_LABELS } from '../lib/types'
 import { useT } from '../lib/i18n'
 import { api, getEngine } from '../lib/api'
 import { numberToNepaliWords } from '../lib/nepaliNumbers'
+import { getDateLocale } from '../lib/nepaliDate'
 
 /* ── Amount in words (Nepali/Indian numbering) ──────────────────── */
 
@@ -96,7 +97,9 @@ export default function PrintVoucher({ doc, accounts, partyName, orgName, orgAdd
       .catch(() => {})
     return () => { alive = false }
   }, [])
-  const amountInWords = nepaliWords ? numberToNepaliWords(grandTotal) : numToWords(grandTotal)
+  // Nepali when the company opts in, or whenever the UI language is Nepali.
+  const useNepaliWords = nepaliWords || getDateLocale() === 'ne'
+  const amountInWords = useNepaliWords ? numberToNepaliWords(grandTotal) : numToWords(grandTotal)
 
   // ── Offline (temporary receipt) support ──────────────────────────
   // A doc created offline carries a `local-xxx` id until the outbox flush
@@ -159,7 +162,7 @@ export default function PrintVoucher({ doc, accounts, partyName, orgName, orgAdd
         {orgLogo && (
           <img
             src={orgLogo}
-            alt="Company logo"
+            alt={t('common.companyLogo', 'Company logo')}
             className="mx-auto mb-2 h-12 w-auto object-contain"
             onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }}
           />

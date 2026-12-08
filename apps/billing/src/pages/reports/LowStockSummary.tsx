@@ -33,19 +33,19 @@ export default function LowStockSummary() {
       }).map((it) => ({ ...it, stock: stockMap.get(it.id) }))
       setItems(lowStock)
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Failed to load low stock summary')
+      setError(err instanceof Error ? err.message : t('reports.failedLowStock', 'Failed to load low stock summary'))
     } finally { setLoading(false) }
-  }, [tenantId])
+  }, [tenantId, t])
 
   useEffect(() => { load() }, [load])
 
-  const csv = () => downloadCsv('low-stock.csv', ['Code', 'Name', 'Current Qty', 'Reorder Level', 'Shortage'],
+  const csv = () => downloadCsv('low-stock.csv', [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.currentQty', 'Current Qty'), t('reports.reorderLevel', 'Reorder Level'), t('reports.shortage', 'Shortage')],
     items.map((it) => [it.code || '', it.name, it.stock?.onHand || 0, it.reorderLevel || 0, (it.reorderLevel || 0) - (it.stock?.onHand || 0)]))
 
   const pdf = () => exportReportPdf({
-    filename: 'low-stock.pdf', title: 'Low Stock Summary',
-    meta: [['Items below reorder level', String(items.length)]],
-    tables: [{ columns: ['Code', 'Name', 'Current Qty', 'Reorder Level', 'Shortage'],
+    filename: 'low-stock.pdf', title: t('reports.lowStockSummary', 'Low Stock Summary'),
+    meta: [[t('reports.itemsBelowReorder', 'Items below reorder level'), String(items.length)]],
+    tables: [{ columns: [t('reports.code', 'Code'), t('reports.name', 'Name'), t('reports.currentQty', 'Current Qty'), t('reports.reorderLevel', 'Reorder Level'), t('reports.shortage', 'Shortage')],
       rows: items.map((it) => [it.code || '—', it.name, it.stock?.onHand || 0, it.reorderLevel || 0, (it.reorderLevel || 0) - (it.stock?.onHand || 0)]) }],
   })
 
@@ -69,23 +69,23 @@ export default function LowStockSummary() {
           {items.length > 0 && (
             <div className="mt-4 flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
               <TriangleAlert size={16} />
-              {items.length} item{items.length !== 1 ? 's' : ''} below reorder level — consider restocking.
+              {items.length} {items.length !== 1 ? t('reports.itemsPlural', 'items') : t('reports.itemSingular', 'item')} {t('reports.belowReorderLevel', 'below reorder level — consider restocking.')}
             </div>
           )}
           <div className="mt-4 rounded-lg border border-slate-200 bg-white">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                  <th className="px-4 py-2">Code</th>
-                  <th className="px-4 py-2">Name</th>
-                  <th className="px-4 py-2 text-right">Current Qty</th>
-                  <th className="px-4 py-2 text-right">Reorder Level</th>
-                  <th className="px-4 py-2 text-right">Shortage</th>
+                  <th className="px-4 py-2">{t('reports.code', 'Code')}</th>
+                  <th className="px-4 py-2">{t('reports.name', 'Name')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.currentQty', 'Current Qty')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.reorderLevel', 'Reorder Level')}</th>
+                  <th className="px-4 py-2 text-right">{t('reports.shortage', 'Shortage')}</th>
                 </tr>
               </thead>
               <tbody>
                 {items.length === 0 && (
-                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">All items are above reorder levels.</td></tr>
+                  <tr><td colSpan={5} className="px-4 py-8 text-center text-slate-400">{t('reports.allAboveReorder', 'All items are above reorder levels.')}</td></tr>
                 )}
                 {items.map((it) => {
                   const qty = it.stock?.onHand || 0
@@ -104,7 +104,7 @@ export default function LowStockSummary() {
             </table>
           </div>
           {items.length === 0 && !error && (
-            <p className="mt-8 text-center text-sm text-slate-400">All items are above reorder levels. Nothing to restock.</p>
+            <p className="mt-8 text-center text-sm text-slate-400">{t('reports.allAboveReorderRestock', 'All items are above reorder levels. Nothing to restock.')}</p>
           )}
         </>
       )}

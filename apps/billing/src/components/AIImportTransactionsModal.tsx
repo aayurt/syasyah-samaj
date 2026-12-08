@@ -499,7 +499,7 @@ export default function AIImportTransactionsModal({
             <p className="mt-0.5 text-xs text-slate-500">
               {t(
                 'vouchers.aiImportSubtitle',
-                'Generate a prompt, paste the AI response, review and save.',
+                t('aiImport.intro', 'Generate a prompt, paste the AI response, review and save.'),
               )}
             </p>
           </div>
@@ -520,19 +520,19 @@ export default function AIImportTransactionsModal({
                 <li>
                   {t(
                     'vouchers.aiImportStep1',
-                    'Copy the prompt below and paste it into your AI assistant with the source data.',
+                    t('aiImport.promptDesc', 'Copy the prompt below and paste it into your AI assistant with the source data.'),
                   )}
                 </li>
                 <li>
                   {t(
                     'vouchers.aiImportStep2',
-                    'Paste the JSON or CSV it returns in the next step.',
+                    t('aiImport.pasteDesc', 'Paste the JSON or CSV it returns in the next step.'),
                   )}
                 </li>
                 <li>
                   {t(
                     'vouchers.aiImportStep3',
-                    'Review every row, then save as drafts or submit them.',
+                    t('aiImport.reviewDesc', 'Review every row, then save as drafts or submit them.'),
                   )}
                 </li>
               </ol>
@@ -726,7 +726,7 @@ export default function AIImportTransactionsModal({
                               blocked
                                 ? t(
                                     'vouchers.aiImportRowBlocked',
-                                    'Rows with errors cannot be saved.',
+                                    t('aiImport.rowsWithErrors', 'Rows with errors cannot be saved.'),
                                   )
                                 : undefined
                             }
@@ -924,7 +924,7 @@ export default function AIImportTransactionsModal({
                     isClosedYear
                       ? t(
                           'vouchers.aiImportClosedYearHint',
-                          'Cannot save transactions in a closed fiscal year.',
+                          t('aiImport.closedFiscalYear', 'Cannot save transactions in a closed fiscal year.'),
                         )
                       : undefined
                   }

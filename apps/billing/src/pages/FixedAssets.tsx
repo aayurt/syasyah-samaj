@@ -118,11 +118,11 @@ export function monthlyDepreciation(
 
 type Tab = 'register' | 'depreciation' | 'disposal' | 'reports'
 
-const TABS: { key: Tab; label: string; icon: React.ElementType }[] = [
-  { key: 'register', label: 'Register', icon: Building2 },
-  { key: 'depreciation', label: 'Depreciation Run', icon: TrendingDown },
-  { key: 'disposal', label: 'Disposals', icon: Trash2 },
-  { key: 'reports', label: 'Reports', icon: Calendar },
+const TABS: { key: Tab; labelKey: string; label: string; icon: React.ElementType }[] = [
+  { key: 'register', labelKey: 'fixedAssets.tabRegister', label: 'Register', icon: Building2 },
+  { key: 'depreciation', labelKey: 'fixedAssets.tabDepreciation', label: 'Depreciation Run', icon: TrendingDown },
+  { key: 'disposal', labelKey: 'fixedAssets.tabDisposals', label: 'Disposals', icon: Trash2 },
+  { key: 'reports', labelKey: 'fixedAssets.tabReports', label: 'Reports', icon: Calendar },
 ]
 
 function TabButton({ tabKey, label, icon: Icon, active, onClick }: { tabKey: Tab; label: string; icon: React.ElementType; active: boolean; onClick: (k: Tab) => void }) {
@@ -349,18 +349,18 @@ export default function FixedAssetsPage() {
     downloadCsv(
       'fixed-assets.csv',
       [
-        'Code',
-        'Name',
-        'Category',
-        'Location',
-        'Status',
-        'Purchase Date',
-        'Purchase Cost',
-        'Salvage Value',
-        'Useful Life (Years)',
-        'Accumulated Depreciation',
-        'Net Book Value',
-        'Depreciated %',
+        t('fixedAssets.colCode', 'Code'),
+        t('fixedAssets.colName', 'Name'),
+        t('fixedAssets.colCategory', 'Category'),
+        t('fixedAssets.colLocation', 'Location'),
+        t('fixedAssets.colStatus', 'Status'),
+        t('fixedAssets.colPurchaseDate', 'Purchase Date'),
+        t('fixedAssets.colPurchaseCost', 'Purchase Cost'),
+        t('fixedAssets.colSalvageValue', 'Salvage Value'),
+        t('fixedAssets.colUsefulLife', 'Useful Life (Years)'),
+        t('fixedAssets.colAccumulatedDep', 'Accumulated Depreciation'),
+        t('fixedAssets.colNetBookValue', 'Net Book Value'),
+        t('fixedAssets.colDepreciatedPct', 'Depreciated %'),
       ],
       visible.map((r) => [
         r.code || '',
@@ -1102,7 +1102,7 @@ export default function FixedAssetsPage() {
             {t('common.refresh', 'Refresh')}
           </LiquidButton>
           <LiquidButton onClick={exportCsv} variant="outline" size="sm" disabled={visible.length === 0 && activeTab === 'register'}>
-            <Download size={14} /> CSV
+            <Download size={14} /> {t('common.csv', 'CSV')}
           </LiquidButton>
           <LiquidButton
             onClick={() => setAiImportOpen(true)}
@@ -1142,7 +1142,7 @@ export default function FixedAssetsPage() {
           <TabButton
             key={tab.key}
             tabKey={tab.key}
-            label={tab.label}
+            label={t(tab.labelKey, tab.label)}
             icon={tab.icon}
             active={activeTab === tab.key}
             onClick={setActiveTab}
