@@ -74,18 +74,38 @@ fi
 # Resolve database connection for local Next.js SSG build.
 # When Docker is used locally, .env.local may specify 'db:5432' which does not
 # resolve on macOS host. Map it to localhost:5433 (if exposed) or fallback to .env.
+# Any 5432 reference is suspect on this host: a native Homebrew Postgres squats
+# on 5432 while the project's Docker Postgres is published on 5433. Pointing the
+# SSG build at 5432 silently builds against the wrong database and fails with
+# "column ... does not exist" once migrations differ. So remap '@db:5432' AND
+# any '@127.0.0.1:5432' / '@localhost:5432' to the Docker port when it is open.
+NEEDS_DOCKER_PG=0
+if [ -f "$LOCAL_PATH/.env.local" ] && grep -Eq "@(db|localhost|127\.0\.0\.1):5432" "$LOCAL_PATH/.env.local"; then
+  NEEDS_DOCKER_PG=1
+fi
+
 BUILD_DATABASE_URI="${DATABASE_URI:-}"
-if [ -z "$BUILD_DATABASE_URI" ] && [ -f "$LOCAL_PATH/.env.local" ]; then
-  if grep -q "@db:5432" "$LOCAL_PATH/.env.local"; then
-    if nc -z localhost 5433 2>/dev/null; then
-      info "Detected Docker Postgres in .env.local; routing build to localhost:5433 on host..."
-      BUILD_DATABASE_URI="postgresql://postgres:postgres@localhost:5433/syasyah"
-    elif [ -f "$LOCAL_PATH/.env" ] && grep -q "^DATABASE_URI=" "$LOCAL_PATH/.env"; then
-      info "Host cannot reach 'db'; using DATABASE_URI from .env for SSG..."
-      BUILD_DATABASE_URI="$(grep '^DATABASE_URI=' "$LOCAL_PATH/.env" | cut -d '=' -f2-)"
-    fi
+if [ "$NEEDS_DOCKER_PG" -eq 1 ] && [ -z "${DATABASE_URI:-}" ]; then
+  if nc -z localhost 5433 2>/dev/null; then
+    info "Detected Docker Postgres (5433); routing the build there instead of 5432..."
+    BUILD_DATABASE_URI="postgresql://postgres:postgres@localhost:5433/syasyah"
+  elif [ -f "$LOCAL_PATH/.env" ] && grep -q "^DATABASE_URI=" "$LOCAL_PATH/.env"; then
+    info "Host cannot reach the Docker Postgres; using DATABASE_URI from .env for SSG..."
+    BUILD_DATABASE_URI="$(grep '^DATABASE_URI=' "$LOCAL_PATH/.env" | cut -d '=' -f2-)"
   fi
 fi
+
+# Same remap for an explicitly supplied URI, so
+#   DATABASE_URI=postgresql://...@localhost:5432/syasyah ./LocalSyncDeployer.sh
+# cannot quietly hit the wrong server.
+case "${DATABASE_URI:-}" in
+  *@localhost:5432/*|*@127.0.0.1:5432/*)
+    if nc -z localhost 5433 2>/dev/null; then
+      BUILD_DATABASE_URI="${DATABASE_URI/:5432\//:5433/}"
+      warn "DATABASE_URI pointed at 5432; using 5433 (Docker Postgres) for the build."
+    fi
+    ;;
+esac
 
 if [ "$SKIP_BUILD" -eq 1 ]; then
   warn "Skipping local build (--skip-build)."
