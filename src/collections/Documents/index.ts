@@ -21,7 +21,11 @@ import { currentAvco } from '@/utilities/stockValuation'
 import { assignTenant } from '@/utilities/tenantScope'
 import { resolveAccountingEntityId } from '@/utilities/accountingEntity'
 import { resolveTransactionFiscalYear, resolveReportPeriod } from '@/utilities/fiscalPeriod'
-import { assertAccountsBelongToTenant } from '@/utilities/tenantIntegrity'
+import {
+  assertAccountsBelongToTenant,
+  assertCentralCompanyReceipt,
+  CentralCompanyReceiptError,
+} from '@/utilities/tenantIntegrity'
 import { assertCompanyAccess } from '@/utilities/companyConfiguration'
 import {
   planDonationPosting,
@@ -3116,6 +3120,33 @@ export const Documents: CollectionConfig = {
               },
             ],
           })
+        }
+        return data
+      },
+      // Company topology: donations and membership fees are central-company
+      // books. A branch (illaka) company must record them in the central
+      // company instead — the policy configuration is global and its accounts
+      // are company-scoped, so a branch receipt would fail on account integrity
+      // or, worse, land in the wrong ledger.
+      async ({ data, operation, originalDoc, req }) => {
+        if (operation !== 'create') return data
+        const d = data as any
+        const docType = String(d?.docType ?? '')
+        if (!['donation-receipt', 'membership-receipt'].includes(docType)) return data
+        try {
+          await assertCentralCompanyReceipt(
+            req.payload,
+            d.tenant ?? (originalDoc as any)?.tenant,
+            docType,
+          )
+        } catch (error) {
+          if (error instanceof CentralCompanyReceiptError) {
+            throw new ValidationError({
+              collection: 'documents',
+              errors: [{ message: error.message, path: 'tenant' }],
+            })
+          }
+          throw error
         }
         return data
       },

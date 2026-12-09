@@ -1,6 +1,8 @@
 import { isAdmin } from '@/access/admin'
 import { isSuperAdmin } from '@/access/isSuperAdmin'
+import { CentralCompanyPolicyAccountError, assertCentralCompanyPolicyAccounts } from '@/utilities/tenantIntegrity'
 import type { GlobalConfig } from 'payload'
+import { ValidationError } from 'payload'
 
 /**
  * Singleton settings for the billing module.
@@ -36,6 +38,49 @@ export const BillingSettings: GlobalConfig = {
         ) {
           if (!isSuperAdmin(req.user)) {
             data.multiCompanyEnabled = originalDoc.multiCompanyEnabled
+          }
+        }
+
+        // Donation/membership receipts are posted in the central company's
+        // books, so policy account mappings may only reference central-company
+        // accounts. Branch accounts here would break every central receipt.
+        const policyRefs: Array<{ field: string; id: unknown }> = []
+        for (const [group, fields] of [
+          [
+            'donationPolicy',
+            [
+              'unrestrictedIncomeAccount',
+              'restrictedIncomeAccount',
+              'deferredLiabilityAccount',
+              'refundableAdvanceAccount',
+              'inKindAssetCostAccount',
+              'inKindExpenseAccount',
+            ],
+          ],
+          [
+            'membershipPolicy',
+            [
+              'deferredMembershipIncomeAccount',
+              'membershipFeeIncomeAccount',
+              'membershipDiscountAccount',
+            ],
+          ],
+        ] as const) {
+          for (const field of fields) {
+            const id = (data as any)?.[group]?.[field]
+            if (id != null && id !== '') policyRefs.push({ field: `${group}.${field}`, id })
+          }
+        }
+        if (policyRefs.length > 0) {
+          try {
+            await assertCentralCompanyPolicyAccounts(req.payload, policyRefs)
+          } catch (error) {
+            if (error instanceof CentralCompanyPolicyAccountError) {
+              throw new ValidationError({
+                errors: [{ message: error.message, path: error.field }],
+              })
+            }
+            throw error
           }
         }
         return data

@@ -4475,8 +4475,11 @@ export default function Settings() {
           onSave={persistPolicy}
           onCancel={cancelPolicy}
         >
-          <p className="mb-5 rounded border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <p className="mb-3 rounded border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-800">
             {t('settings.policyRequiredHint', 'These mappings are required before posting deferred / restricted / in-kind cases; they are set by the accountant.')}
+          </p>
+          <p className="mb-5 rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            {t('settings.centralCompanyOnlyHint', 'Donation and membership receipts are recorded in the central company\'s books only. Branch (illaka) companies cannot post these receipts — switch to the central company before recording.')}
           </p>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">

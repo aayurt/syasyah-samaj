@@ -83,3 +83,105 @@ export async function assertAccountsBelongToTenant(
     )
   }
 }
+
+/**
+ * Donation and membership receipts are recorded in the central company's books.
+ *
+ * The policy configuration is a single global row while GL accounts are
+ * company-scoped, so branch (illaka) companies cannot own these postings:
+ * recording a receipt there would either use the wrong ledger or fail late
+ * with a cross-company account error. Enforce the company topology at write
+ * time and return an actionable message instead.
+ */
+export class CentralCompanyReceiptError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'CentralCompanyReceiptError'
+  }
+}
+
+export async function assertCentralCompanyReceipt(
+  payload: Payload,
+  tenant: unknown,
+  docType: string,
+): Promise<void> {
+  const id = refId(tenant)
+  if (!id) throw new Error(TENANT_REQUIRED_MESSAGE)
+
+  const label = docType === 'donation-receipt' ? 'Donation receipts' : 'Membership receipts'
+  const tenantDoc = (await payload.findByID({
+    collection: 'tenants',
+    id: whereId(id),
+    depth: 0,
+    overrideAccess: true,
+  })) as { type?: string; code?: string; name?: string } | null
+
+  if (!tenantDoc) {
+    throw new Error(`${label} cannot be recorded: company #${id} no longer exists.`)
+  }
+  if (tenantDoc.type === 'central') return
+
+  const company = tenantDoc.code ?? tenantDoc.name ?? `#${id}`
+  throw new CentralCompanyReceiptError(
+    `${label} are recorded in the central company's books only. Company ${company} is a branch (illaka) — switch to the central company before recording this receipt.`,
+  )
+}
+
+/**
+ * Donation/membership policy accounts must belong to the central company:
+ * the policy is a single global configuration and the receipts it governs are
+ * posted only in the central company's books. A branch account mapped here
+ * would make every central receipt fail the cross-company account check.
+ */
+export class CentralCompanyPolicyAccountError extends Error {
+  constructor(
+    public readonly field: string,
+    public readonly company: string,
+    message: string,
+  ) {
+    super(message)
+    this.name = 'CentralCompanyPolicyAccountError'
+  }
+}
+
+export async function assertCentralCompanyPolicyAccounts(
+  payload: Payload,
+  refs: Array<{ field: string; id: unknown }>,
+): Promise<void> {
+  for (const { field, id } of refs) {
+    const accountId = refId(id)
+    if (!accountId) continue
+
+    const account = (await payload.findByID({
+      collection: 'gl-accounts',
+      id: whereId(accountId),
+      depth: 0,
+      overrideAccess: true,
+    })) as { code?: string; name?: string; tenant?: unknown } | null
+    if (!account) {
+      throw new CentralCompanyPolicyAccountError(
+        field,
+        `#${accountId}`,
+        `Policy account #${accountId} no longer exists — pick the central company account again.`,
+      )
+    }
+
+    const accountTenantId = refId(account.tenant)
+    if (!accountTenantId) continue
+    const tenant = (await payload.findByID({
+      collection: 'tenants',
+      id: whereId(accountTenantId),
+      depth: 0,
+      overrideAccess: true,
+    })) as { type?: string; code?: string } | null
+    if (tenant?.type === 'central') continue
+
+    const company = tenant?.code ?? `#${accountTenantId}`
+    const label = account.code ? `${account.code} — ${account.name}` : `#${accountId}`
+    throw new CentralCompanyPolicyAccountError(
+      field,
+      company,
+      `Policy account ${label} belongs to branch company ${company}; donation and membership policy accounts must belong to the central company.`,
+    )
+  }
+}

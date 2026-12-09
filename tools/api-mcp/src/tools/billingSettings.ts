@@ -205,26 +205,26 @@ export function registerBillingSettingsTools(server: ToolRegister): void {
             inKindConsumablePolicy: z.enum(['inventory', 'expense']).optional(),
             donationApprovalEnabled: z.boolean().optional(),
             allowFundOverdraw: z.boolean().optional(),
-            unrestrictedIncomeAccount: z.string().optional(),
-            restrictedIncomeAccount: z.string().optional(),
-            deferredLiabilityAccount: z.string().optional(),
-            refundableAdvanceAccount: z.string().optional(),
-            inKindAssetCostAccount: z.string().optional(),
-            inKindExpenseAccount: z.string().optional(),
+            unrestrictedIncomeAccount: z.string().nullable().optional(),
+            restrictedIncomeAccount: z.string().nullable().optional(),
+            deferredLiabilityAccount: z.string().nullable().optional(),
+            refundableAdvanceAccount: z.string().nullable().optional(),
+            inKindAssetCostAccount: z.string().nullable().optional(),
+            inKindExpenseAccount: z.string().nullable().optional(),
           })
           .optional()
-          .describe('Donation posting policy; account-valued keys take account codes'),
+          .describe('Donation posting policy; account-valued keys take account codes, or null to clear the mapping'),
         membershipPolicy: z
           .object({
             deferralPolicy: z.enum(['recognise-immediately', 'defer']).optional(),
             membershipApprovalEnabled: z.boolean().optional(),
             prorateRefunds: z.boolean().optional(),
-            deferredMembershipIncomeAccount: z.string().optional(),
-            membershipFeeIncomeAccount: z.string().optional(),
-            membershipDiscountAccount: z.string().optional(),
+            deferredMembershipIncomeAccount: z.string().nullable().optional(),
+            membershipFeeIncomeAccount: z.string().nullable().optional(),
+            membershipDiscountAccount: z.string().nullable().optional(),
           })
           .optional()
-          .describe('Membership fee recognition policy; account-valued keys take account codes'),
+          .describe('Membership fee recognition policy; account-valued keys take account codes, or null to clear the mapping'),
         freezeDate: z.string().nullable().optional().describe('YYYY-MM-DD, or null to clear'),
         activeFiscalYearId: z.union([z.string(), z.number()]).nullable().optional(),
       },

@@ -54,12 +54,24 @@ function transformTenant(doc: any): Company {
   }
 }
 
-/** Fetch all companies from server */
+/** Fetch all companies from server (paginated — a single 200-row page can be
+ * outgrown by test/throwaway organisations, which then hides the real company
+ * from the chooser). */
 export async function fetchCompanies(): Promise<CompanyList> {
-  const res = await api<{ docs: any[] }>(TENANTS_ENDPOINT, {
-    query: { limit: 200, depth: 1 },
-  })
-  return res.docs.map(transformTenant)
+  const companies: Company[] = []
+  const limit = 200
+  let page = 1
+  // Hard stop: 50 pages (10k companies) — far beyond any real deployment.
+  while (page <= 50) {
+    const res = await api<{ docs: any[]; totalPages?: number }>(TENANTS_ENDPOINT, {
+      query: { limit, depth: 1, page },
+    })
+    companies.push(...res.docs.map(transformTenant))
+    const totalPages = res.totalPages ?? 1
+    if (res.docs.length < limit || page >= totalPages) break
+    page += 1
+  }
+  return companies
 }
 
 /** Fetch a single company by ID */

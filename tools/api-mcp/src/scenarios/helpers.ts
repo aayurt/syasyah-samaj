@@ -155,10 +155,31 @@ export async function withBillingSettings<T>(
     }
   }>('get_billing_settings')
   const snapshot = current.snapshot
+  // Test organizations are central companies, so policy account mappings from
+  // the global settings would otherwise leak into them and fail account
+  // integrity. Clear every account-valued policy field unless the scenario
+  // supplies its own mapping (partial maps are merged onto the cleared state).
+  const clearedPolicies = {
+    donationPolicy: {
+      unrestrictedIncomeAccount: null,
+      restrictedIncomeAccount: null,
+      deferredLiabilityAccount: null,
+      refundableAdvanceAccount: null,
+      inKindAssetCostAccount: null,
+      inKindExpenseAccount: null,
+      ...(policies?.donationPolicy ?? {}),
+    },
+    membershipPolicy: {
+      deferredMembershipIncomeAccount: null,
+      membershipFeeIncomeAccount: null,
+      membershipDiscountAccount: null,
+      ...(policies?.membershipPolicy ?? {}),
+    },
+  }
   await ctx.data('configure_billing_settings', {
     tenantId,
     accounts,
-    ...(policies ? { ...policies } : {}),
+    ...clearedPolicies,
   })
   try {
     return await fn()

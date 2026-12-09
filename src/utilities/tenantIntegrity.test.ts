@@ -3,7 +3,7 @@
  * that belong to the same legal entity.
  */
 
-import { assertAccountsBelongToTenant } from './tenantIntegrity'
+import { assertAccountsBelongToTenant, assertCentralCompanyReceipt } from './tenantIntegrity'
 import { TENANT_REQUIRED_MESSAGE } from './tenantScope'
 
 const fakePayload = (docs: any[]) =>
@@ -73,5 +73,36 @@ describe('assertAccountsBelongToTenant', () => {
     expect(payload.find).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: { in: [1] } } }),
     )
+  })
+})
+
+
+describe('assertCentralCompanyReceipt', () => {
+  const fakeTenantPayload = (tenant: any) =>
+    ({ findByID: jest.fn().mockResolvedValue(tenant) }) as any
+
+  it('accepts a central company', async () => {
+    const payload = fakeTenantPayload({ id: 10, type: 'central', code: 'C00' })
+    await expect(
+      assertCentralCompanyReceipt(payload, 10, 'donation-receipt'),
+    ).resolves.toBeUndefined()
+    expect(payload.findByID).toHaveBeenCalledWith(
+      expect.objectContaining({ collection: 'tenants', id: 10, overrideAccess: true }),
+    )
+  })
+
+  it('rejects a branch company with an actionable message', async () => {
+    const payload = fakeTenantPayload({ id: 20, type: 'illaka', code: 'SYAS-01' })
+    await expect(
+      assertCentralCompanyReceipt(payload, 20, 'membership-receipt'),
+    ).rejects.toThrow(/central company's books only.*SYAS-01/i)
+  })
+
+  it('requires company context', async () => {
+    const payload = fakeTenantPayload({ id: 10, type: 'central' })
+    await expect(
+      assertCentralCompanyReceipt(payload, null, 'donation-receipt'),
+    ).rejects.toThrow(TENANT_REQUIRED_MESSAGE)
+    expect(payload.findByID).not.toHaveBeenCalled()
   })
 })

@@ -179,7 +179,16 @@ async function doFetch<T>(path: string, options: ApiOptions): Promise<T> {
       let msg = `${res.status} ${res.statusText}`
       try {
         const b = await res.json()
-        msg = b?.errors?.[0]?.message || b?.message || b?.error || msg
+        // Payload wraps hook-thrown ValidationError details one level down
+        // (`data.errors[0].message`); prefer that actionable message over the
+        // generic "The following field is invalid: <field>" wrapper.
+        const first = b?.errors?.[0]
+        msg =
+          first?.data?.errors?.[0]?.message ||
+          first?.message ||
+          b?.message ||
+          b?.error ||
+          msg
       } catch {
         // non-JSON error body
       }

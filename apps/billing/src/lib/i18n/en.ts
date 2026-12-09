@@ -505,6 +505,7 @@ export const en = {
     deferredMembershipIncomeAccountHint: 'Used when membership income is deferred.',
     policyRequiredHint: 'These mappings are required before posting deferred / restricted / in-kind cases; they are set by the accountant.',
     policyUnmappedHint: '{n} account mappings are still unset \u2014 the accountant must map them before deferred, restricted or in-kind cases can be posted.',
+    centralCompanyOnlyHint: "Donation and membership receipts are recorded in the central company's books only. Branch (illaka) companies cannot post these receipts \u2014 switch to the central company before recording.",
   },
 
   // ── Language card ──

@@ -423,3 +423,36 @@ The client approved applying the recommended configuration while the environment
 | `npx tsc --noEmit` | exit 0 |
 
 The `sales-and-payment` `MULTITAX-POSTING` check needs its own ticket, but it is a harness problem rather than a posting problem: a direct REST posting of a multi-tax `sales-invoice` (`taxLines: [{name: VAT13, rate: 13, nature: additive, taxType}]`) succeeded on the same build and wrote a balanced journal entry (tenant 761, `SI-2083-84-0001` → JE `1667`). The scenario's `post_document` tool path returns no `journalEntry` for the freshly-seeded test company even though the posting itself works, so the check is failing in the toolkit's response handling / tax-type lookup, not in `buildPostingLines`. Nothing in the donation/membership change set modifies tax computation or `taxLines`. Triage belongs to the toolkit/accounting workstream; the migration `20261213_120000_documents_tax_lines_tax_type` is applied (`documents_tax_lines.tax_type_id` exists).
+
+## 14. Central-company-only enforcement (user decision, 2026-12-09)
+
+**User decision:** *"Central Company only. Keep the current architecture simple and proceed with multi-company go-live."* No per-company policy settings model. Donation and membership receipts are therefore posted only in the central company's books (761 / `SYASYAJ`); the multi-company deployment proceeds with every branch company using the central posting company for these receipts.
+
+### 14.1 What was implemented
+
+| Area | Change | File |
+| --- | --- | --- |
+| Receipt write guard | `assertCentralCompanyReceipt()` rejects `donation-receipt` / `membership-receipt` creation in a non-central tenant with an actionable message (Payload-free error class → `ValidationError({ path: 'tenant' })`), so the API returns 400 and the SPA shows the reason instead of a generic field error | `src/utilities/tenantIntegrity.ts`, `src/collections/Documents/index.ts` |
+| Policy-account guard | `BillingSettings.beforeChange` rejects any mapped donation/membership policy account that does not belong to a **central** tenant | `src/globals/BillingSettings.ts`, `src/utilities/tenantIntegrity.ts` |
+| Policy mappings | Production mappings applied to the singleton settings (all central-company accounts): unrestricted 5808, restricted 5804, deferred 2505, refundable advance 2100, in-kind asset 1500, in-kind expense 8909, membership income 5801, deferred membership 2505, discount unset. Table in `POLICY_DECISIONS.md` §1.1 | `/api/globals/billing-settings` |
+| UI note | Settings → Donation & Membership states that receipts post in the central company only; new `settings.centralCompanyOnlyHint` key in English and Nepali | `apps/billing/src/pages/Settings.tsx`, `apps/billing/src/lib/i18n/{en,ne}.ts` |
+| API error surfacing | The SPA now prefers Payload's nested `errors[0].data.errors[0].message` (hook-thrown `ValidationError`) over the generic "The following field is invalid" wrapper, so users see the actionable message. Applies to all validation messages, including the closed-fiscal-year rejection | `apps/billing/src/lib/api.ts` |
+| QA testkit isolation | `withBillingSettings` clears every account-valued policy field before pointing the singleton settings at a throwaway central test organisation (scenario mappings merged on top) and restores the snapshot afterwards, so the production mappings no longer leak into test companies | `tools/api-mcp/src/scenarios/helpers.ts`, `tools/api-mcp/src/tools/billingSettings.ts` (policy account fields now accept `null` to clear) |
+| Company list pagination | The picker and company service previously fetched a single 100/200-row page; with test organisations accumulating, the real central company fell off the page and the Playwright auth setup could not find it. Both now paginate through all pages | `apps/billing/src/lib/tenant.tsx`, `apps/billing/src/features/company/services/companyService.ts` |
+
+### 14.2 Evidence
+
+| Check | Result |
+| --- | --- |
+| Unit tests `src/utilities/tenantIntegrity.test.ts` (`npx jest`) | **10/10 passed** — central accepted, illaka rejected with the central-company message, missing tenant rejected, plus the pre-existing account-integrity cases |
+| Live API guard — `POST /api/documents` with `tenant: 762` (`SYAS-01`), `docType: donation-receipt` | **HTTP 400**, `errors[0].data.errors[0].message` = *"Donation receipts are recorded in the central company's books only. Company SYAS-01 is a branch (illaka) — switch to the central company before recording this receipt."* (path `tenant`) |
+| Live API — same request with `tenant: 761` | Reaches the receipt validation (rejected only for the deliberately missing donor), i.e. central-company creation is **not** blocked by the guard |
+| `donation-membership` MCP suite with the guard and the applied mappings — `run_mxfnkw39_1` | **10/10 scenarios · 104/104 checks · 0 severity** |
+| Full accounting suite with the guard and the applied mappings — `run_mxfnv7tg_1` | **4/5 scenarios**, 391 checks / 373 passed; `non-profit-org` passed with the central mappings active. Only failure is the pre-existing `sales-and-payment` → `MULTITAX-POSTING` harness issue documented in §13.3; `INDEPENDENT-*` heuristic checks remain low/noise as before |
+| Billing unit tests (`pnpm vitest run`) | 135 files / 1270 tests passed (before the pagination change; pagination re-verified by typecheck + e2e) |
+| `npx tsc --noEmit` (root) and billing `tsc --noEmit` | exit 0 |
+| Playwright `e2e-real/specs/donation-membership.spec.ts` | **5/5 passed** (auth setup + 4 journeys) after the company-list pagination fix — see §14.3 |
+
+### 14.3 Playwright status
+
+The spec initially could not reach the app: the auth setup walks the company chooser looking for the central company, and the chooser's single-page tenant fetch (100 rows) no longer included it because ~200 `MCP-TEST` organisations now exist in this shared environment. This is test-data pollution, not a product regression — the chooser and the company service were fixed to paginate through every page. Final run: **5/5 passed** (`auth` + donation register/receipt form/in-kind selectors, membership register/fee form/fee schedules/payments, funds register/fund ledger). Cleaning up the accumulated `MCP-TEST` organisations remains a separate test-hygiene task (the API-MCP toolkit's `cleanup execute` tool exists but is intentionally per-tenant and capped, so bulk deletion was not attempted here).

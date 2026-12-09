@@ -161,9 +161,23 @@ export function TenantProvider({ children }: { children: React.ReactNode }) {
   }
 
   const refreshTenants = () => {
-    api<{ docs: any[] }>('/tenants', { query: { limit: 100, depth: 0 } })
-      .then((res) => {
-        const opts = res.docs.map((t) => {
+    // Paginate: a single limited page can be outgrown by test/throwaway
+    // organisations and would hide the real company from the picker.
+    const loadAllTenants = async () => {
+      const docs: any[] = []
+      const limit = 200
+      for (let page = 1; page <= 50; page += 1) {
+        const res = await api<{ docs: any[]; totalPages?: number }>('/tenants', {
+          query: { limit, depth: 0, page },
+        })
+        docs.push(...res.docs)
+        if (res.docs.length < limit || page >= (res.totalPages ?? 1)) break
+      }
+      return docs
+    }
+    loadAllTenants()
+      .then((tenantDocs) => {
+        const opts = tenantDocs.map((t) => {
           const parentId = t.parent
             ? typeof t.parent === 'object'
               ? String(t.parent.id)
