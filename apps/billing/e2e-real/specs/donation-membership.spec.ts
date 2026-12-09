@@ -171,7 +171,13 @@ test.describe('membership journey', () => {
     await expect(page.getByRole('heading', { name: /Membership payments/i }).first()).toBeVisible()
 
     // Member profile is a parameterised route: only assert it when a member exists.
-    const response = await page.request.get('/api/members?limit=1&depth=0')
+    // Scope the lookup to the signed-in company so the profile we open is one the
+    // UI can actually read (an unscoped list returns another tenant's member).
+    const activeTenant = await page.evaluate(() => localStorage.getItem('billing.tenant') || '')
+    const memberQuery = activeTenant
+      ? `/api/members?limit=1&depth=0&where[tenant][equals]=${encodeURIComponent(activeTenant)}`
+      : '/api/members?limit=1&depth=0'
+    const response = await page.request.get(memberQuery)
     if (response.ok()) {
       const json = (await response.json()) as { totalDocs?: number; docs?: Array<{ id: string | number }> }
       const total = json.totalDocs ?? json.docs?.length ?? 0

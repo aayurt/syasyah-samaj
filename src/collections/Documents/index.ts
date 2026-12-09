@@ -1655,6 +1655,10 @@ export async function voidPostedDocument(
           narration: `Void reversal of ${doc.number || doc.id} — ${reason}`,
           status: 'posted',
           tenant: doc.tenant,
+          // Link the reversal back to the voided document so the audit trail
+          // can be followed from the journal entry alone (pre-existing
+          // entries only carried the link on documents.voidedItems).
+          referenceDoc: doc.id,
           lines: reversalLines,
         } as any,
         req: { transactionID } as any,

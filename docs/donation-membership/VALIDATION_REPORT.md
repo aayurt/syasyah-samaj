@@ -391,3 +391,35 @@ QA handed off with D2/D3/D4 open. All four reported defects (D1 already fixed du
 - The member-profile UI step uses a company-unscoped `GET /api/members?limit=1` query; if it returns another company's member the page shows "Member not found". Recorded as a UI/API ergonomics observation (the API itself enforces tenant scoping on the returned rows' access, and the route handles the not-found state).
 - The full `accounting` MCP suite beyond `non-profit-org` was not re-run (unchanged scope/risk decision from §10).
 - Production policy values remain the pending decisions in §7 / [`POLICY_DECISIONS.md`](./POLICY_DECISIONS.md) — QA's temporary account mappings were never written to production tenants and the settings snapshot/restore was proven by a post-run DB read.
+
+---
+
+## 13. Follow-up round: policy application and full accounting regression (2026-12-09)
+
+The client approved applying the recommended configuration while the environment is still test data. Scope: confirm the recommended behavioural defaults, attempt the account mappings, fix the two residual code observations and run the wider accounting suite as a regression.
+
+### 13.1 Configuration
+
+- Behavioural defaults re-confirmed via `GET /api/globals/billing-settings` (tenant header 761): `restrictedHandling=income`, `donatedServicesPolicy=memo-only`, `inKindAssetPolicy=capitalise`, `inKindConsumablePolicy=expense`, both approval gates off, `deferralPolicy=recognise-immediately`, `prorateRefunds=false`, `allowFundOverdraw=false`. These match `POLICY_DECISIONS.md` §1 and are now recorded as applied.
+- Dedicated GL accounts were added to tenant 761 (`1500`, `2505`, `5808`) and a smoke posting was made to prove the mappings: unrestricted donation → `Dr 1010 / Cr 5808`, restricted donation → `Dr 1010 / Cr 5804`, in-kind fixed asset → `Dr 1500 / Cr 5808` **plus** a fixed-asset register row (`medical-equipment` normalised to `equipment`), membership fee → `Dr 1010 / Cr 5801`.
+- The account mappings had to be reverted to `null`: `billing-settings` is a singleton global, so pointing it at tenant 761's accounts made every other company's posting fail the "GL accounts belong to their own company" rule (reproduced on the `non-profit-org` scenario). See `POLICY_DECISIONS.md` §1.1. Behavioural flags were kept; account references are `null` again.
+- This is a genuine product constraint, not a test artefact: multi-company deployments need per-company policy settings (or a single accounting company for these receipts).
+
+### 13.2 Code changes in this round
+
+| Change | Files |
+| --- | --- |
+| Void/reversal journal entries now set `referenceDoc`, so the audit trail is followable from the journal entry alone (previously only `documents.voidedItems[].reversalEntryId`) | `src/collections/Documents/index.ts` |
+| Playwright member-profile lookup scoped to the signed-in company (`where[tenant][equals]`), removing the "first member may belong to another tenant" ambiguity | `apps/billing/e2e-real/specs/donation-membership.spec.ts` |
+
+### 13.3 Re-verification
+
+| Check | Result |
+| --- | --- |
+| `donation-membership` MCP suite after the round's changes — `run_mxfm8ka8_1` | **10/10 scenarios · 104/104 checks · 0 severity** |
+| Full accounting suite, first attempt with tenant-761 mappings — `run_mxfly2f8_1` | 3/5 scenarios; `non-profit-org` failed with the cross-company account rejection above (proves the constraint, see §13.1) |
+| Full accounting suite after reverting the mappings — `run_mxfm3fjq_1` | **4/5 scenarios** (391 checks, 373 passed); `non-profit-org` passed again. Remaining failure is `sales-and-payment`: `MULTITAX-POSTING` (critical) plus known `INDEPENDENT-*` heuristic classification checks. These are pre-existing and outside the donation/membership surface (multi-tax `taxLines` voucher posting; no code path in this module touches tax lines — earlier accounting runs `run_mxanyzzr_1`/`run_mxanksxs_1` already carried 4 `INDEPENDENT-*` low failures per scenario). Flagged for separate triage, not caused by this module. |
+| Root Jest | unchanged baseline (30 failed suites / 116 failed tests, pre-existing ESM transform issue) |
+| `npx tsc --noEmit` | exit 0 |
+
+The `sales-and-payment` `MULTITAX-POSTING` check needs its own ticket, but it is a harness problem rather than a posting problem: a direct REST posting of a multi-tax `sales-invoice` (`taxLines: [{name: VAT13, rate: 13, nature: additive, taxType}]`) succeeded on the same build and wrote a balanced journal entry (tenant 761, `SI-2083-84-0001` → JE `1667`). The scenario's `post_document` tool path returns no `journalEntry` for the freshly-seeded test company even though the posting itself works, so the check is failing in the toolkit's response handling / tax-type lookup, not in `buildPostingLines`. Nothing in the donation/membership change set modifies tax computation or `taxLines`. Triage belongs to the toolkit/accounting workstream; the migration `20261213_120000_documents_tax_lines_tax_type` is applied (`documents_tax_lines.tax_type_id` exists).

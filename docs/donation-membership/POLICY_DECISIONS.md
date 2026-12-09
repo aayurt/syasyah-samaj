@@ -18,7 +18,20 @@
 | `membershipPolicy.membershipFeeIncomeAccount` | unset | Falls back to `Membership Fees` 14017. |
 | `membershipPolicy.deferredMembershipIncomeAccount`, `membershipDiscountAccount` | **unset** | Required only for deferred recognition / discount posting. |
 
-Production values were read through the API on 2026-12-08; `donationPolicy` accounts for restricted/deferred/refundable/in-kind, and the membership deferral/discount accounts, are still `null`.
+The behavioural flags in this table were confirmed through the API again on **2026-12-09**; they are the recommended conservative defaults and need no further engineering change. The policy **account** references remain `null` — see §1.1 for why they must stay unset until the settings model or the deployment topology is chosen.
+
+### 1.1 Why the policy account mappings stay unset (validated constraint)
+
+`billing-settings` is a **singleton global** (one row, no `tenant` column) while GL accounts are **company-scoped**. Mapping the policy accounts to tenant 761's accounts therefore breaks every other company: attempting this on 2026-12-09 made the `non-profit-org` accounting scenario fail with
+
+```
+POST /documents/317/post → HTTP 400: A journal entry can only use GL accounts that belong to its own company.
+5808 — Donation Income (#18425) belongs to company 761.
+```
+
+The mappings were reverted to `null` immediately and the accounting suite recovered (`non-profit-org` passed again). Consequence: until the deployment either (a) records all donations/membership receipts in one accounting company or (b) gets per-company policy settings, the global policy accounts can only be pointed at the accounts of the single company that posts these documents. Unrestricted/restricted monetary donations already fall back to the legacy `Donation account` mapping; in-kind capitalisation and deferred recognition need explicit accounts and will correctly refuse to post while unmapped.
+
+Test artefacts from this exercise (all in tenant 761, flagged as test data): GL accounts `1500 Donated Fixed Assets at Cost`, `2505 Deferred Income`, `5808 Donation Income`, and document numbers `DON-2083-84-0007/0008/0009`, `MR-2083-84-0004`. They have no effect on other companies' postings.
 
 ## 2. Decisions needed
 
