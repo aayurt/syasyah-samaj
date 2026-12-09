@@ -2965,8 +2965,8 @@
     "semantic_hash": ""
   },
   "src/collections/Documents/index.ts": {
-    "mtime": 1796759523.826494,
-    "ast_hash": "f29e2b30280ca29cd29a474dccb9eb3c",
+    "mtime": 1796789351.1026316,
+    "ast_hash": "da3977a6ee0adbefbfe4e315acf5f8b5",
     "semantic_hash": ""
   },
   "src/collections/Elders.ts": {
@@ -7180,8 +7180,8 @@
     "semantic_hash": ""
   },
   "tools/api-mcp/.state/registry.json": {
-    "mtime": 1796760075.5182858,
-    "ast_hash": "af2ec0ab41b084aa5742946d36e8da9f",
+    "mtime": 1796790156.5333877,
+    "ast_hash": "7266b2087c17a7eed6850a58667a162d",
     "semantic_hash": ""
   },
   "tools/api-mcp/logs/cleanup-20261204200929.json": {
@@ -9170,8 +9170,8 @@
     "semantic_hash": ""
   },
   "apps/billing/e2e-real/specs/donation-membership.spec.ts": {
-    "mtime": 1796759262.7644935,
-    "ast_hash": "d91df1d2eed5e068fbb64adba29e0d9e",
+    "mtime": 1796789351.1029356,
+    "ast_hash": "8975f28d05c4a2b7bacacddec3aa0cb7",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/memberValidation.test.ts": {
@@ -9190,8 +9190,8 @@
     "semantic_hash": ""
   },
   "docs/donation-membership/POLICY_DECISIONS.md": {
-    "mtime": 1796753661.2689993,
-    "ast_hash": "b5cdbfc66da7e040250b4bb7a3187fae",
+    "mtime": 1796790170.4624102,
+    "ast_hash": "7e5d3e9c81d5ced9a5c6270f1eba5936",
     "semantic_hash": ""
   },
   "tools/api-mcp/reports/run_mxf0wv3h_1/report.json": {
@@ -9310,8 +9310,8 @@
     "semantic_hash": ""
   },
   "docs/donation-membership/VALIDATION_REPORT.md": {
-    "mtime": 1796760050.7402432,
-    "ast_hash": "1e4333469d4e70d5865140ed031be642",
+    "mtime": 1796790436.9195633,
+    "ast_hash": "90a932a0ab15cc53fa8637a054e24e01",
     "semantic_hash": ""
   },
   "tools/api-mcp/reports/run_mxf0wv3h_1/report.md": {
@@ -9427,6 +9427,41 @@
   "tools/api-mcp/reports/run_mxf4akkd_1/report.md": {
     "mtime": 1796760017.2127109,
     "ast_hash": "acdbf607228a2a3d34000999c4372bd3",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxfly2f8_1/report.json": {
+    "mtime": 1796789459.9696255,
+    "ast_hash": "0ae10774e867ae1ef17ddc9c9e71124d",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxfm3fjq_1/report.json": {
+    "mtime": 1796789711.3777812,
+    "ast_hash": "8d4156d680fff94eb5e687633d0d559e",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxfm8ka8_1/report.json": {
+    "mtime": 1796790156.6590905,
+    "ast_hash": "269bf2f2c5b9c7de91b7ff1c94c6355a",
+    "semantic_hash": ""
+  },
+  "memory/2026-12-09.md": {
+    "mtime": 1796760443.974448,
+    "ast_hash": "b743a4791a55ccb59de5e10e93975381",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxfly2f8_1/report.md": {
+    "mtime": 1796789459.9704669,
+    "ast_hash": "9c3a0c7f16b2d23a1b1917f97ce2942a",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxfm3fjq_1/report.md": {
+    "mtime": 1796789711.3785474,
+    "ast_hash": "30b560f836aa73a6b957c776da578e73",
+    "semantic_hash": ""
+  },
+  "tools/api-mcp/reports/run_mxfm8ka8_1/report.md": {
+    "mtime": 1796790156.6597943,
+    "ast_hash": "06418573827007b653ca240aaec5a058",
     "semantic_hash": ""
   }
 }
