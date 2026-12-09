@@ -1275,13 +1275,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/MemberViewModal.test.tsx": {
-    "mtime": 1793534198.217457,
-    "ast_hash": "028d471d631e2d3cb349f79008054839",
+    "mtime": 1796839415.186818,
+    "ast_hash": "290a4e7408172721a033fe8222ad5c40",
     "semantic_hash": ""
   },
   "apps/billing/src/components/MemberViewModal.tsx": {
-    "mtime": 1796717551.9642782,
-    "ast_hash": "01f238dcdde8208ac377d638160fc754",
+    "mtime": 1796839328.2968752,
+    "ast_hash": "ded9509ba7dc0451d81489a53cf0b60b",
     "semantic_hash": ""
   },
   "apps/billing/src/components/NepaliDateInput.test.tsx": {
@@ -1915,8 +1915,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Members.tsx": {
-    "mtime": 1796753121.3677351,
-    "ast_hash": "088e632f6c85683dc6f46c0bcc9d88b1",
+    "mtime": 1796839328.297788,
+    "ast_hash": "87f20a2df3362a8eb09c2a5398253862",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/MembershipTypes.tsx": {
@@ -9445,8 +9445,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-09.md": {
-    "mtime": 1796793550.225,
-    "ast_hash": "20893be11f86e7028d979376ca610f79",
+    "mtime": 1796840051.3929937,
+    "ast_hash": "5ed97f139f4724afa452a3636e71d68e",
     "semantic_hash": ""
   },
   "tools/api-mcp/reports/run_mxfly2f8_1/report.md": {
@@ -9502,6 +9502,16 @@
   "tools/api-mcp/reports/run_mxfnv7tg_1/report.md": {
     "mtime": 1796792667.4597545,
     "ast_hash": "94c1daac9d18bd4d22f5a36302587c9a",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/memberFormLabels.test.ts": {
+    "mtime": 1796839225.3610947,
+    "ast_hash": "6032d076b3e12791bf25c73b97890119",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/lib/memberFormLabels.ts": {
+    "mtime": 1796839225.35742,
+    "ast_hash": "874fff46ac27cd2d7e7e116def1b84cd",
     "semantic_hash": ""
   }
 }

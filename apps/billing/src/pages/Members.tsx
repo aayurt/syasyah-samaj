@@ -11,7 +11,7 @@ import { pushToast } from '../lib/toast'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
-import { useT } from '../lib/i18n'
+import { useT, useLang } from '../lib/i18n'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import { usePagination } from '../lib/usePagination'
 import SearchBox from '../components/SearchBox'
@@ -24,6 +24,7 @@ import {
   type MemberApplicationField,
 } from '../lib/memberValidation'
 import MemberViewModal from '../components/MemberViewModal'
+import { MEMBER_FORM_LABELS } from '../lib/memberFormLabels'
 import { parseImportFile } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
 import AIImportEntitiesModal from '../components/AIImportEntitiesModal'
@@ -266,6 +267,8 @@ function PhotoUpload({
   onUpload: (id: number, url: string) => void
 }) {
   const t = useT()
+  const { lang } = useLang()
+  const L = MEMBER_FORM_LABELS[lang]
   const [uploading, setUploading] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -298,7 +301,7 @@ function PhotoUpload({
 
   return (
     <div className="flex flex-col items-center gap-2">
-      {/* फोटो frame */}
+      {/* Photo frame */}
       <div
         className="flex h-[150px] w-[120px] cursor-pointer items-center justify-center rounded border-2 border-dashed border-slate-400 bg-slate-50 overflow-hidden"
         onClick={() => inputRef.current?.click()}
@@ -315,11 +318,11 @@ function PhotoUpload({
         ) : (
           <div className="flex flex-col items-center gap-1 text-slate-400">
             <Image size={24} />
-            <span className="text-xs">फोटो</span>
+            <span className="text-xs">{L.photo}</span>
           </div>
         )}
       </div>
-      <span className="text-[11px] font-medium text-slate-500">फोटो</span>
+      <span className="text-[11px] font-medium text-slate-500">{L.photo}</span>
       <input
         ref={inputRef}
         type="file"
@@ -461,6 +464,8 @@ const PRINT_CSS = `
 
 function PrintableForm({ data, photoUrl }: { data: FormState; photoUrl: string }) {
   const t = useT()
+  const { lang } = useLang()
+  const L = MEMBER_FORM_LABELS[lang]
   const fld = (label: string, value: string) => (
     <span className="pf-field">
       <span className="pf-label">{label}</span>
@@ -481,96 +486,96 @@ function PrintableForm({ data, photoUrl }: { data: FormState; photoUrl: string }
         {/* Photo box */}
         <div className="pf-photo-box">
           {photoUrl ? (
-            <img src={photoUrl} alt="फोटो" className="pf-photo-img" />
+            <img src={photoUrl} alt={L.photo} className="pf-photo-img" />
           ) : null}
-          <span className="pf-photo-label">फोटो</span>
+          <span className="pf-photo-label">{L.photo}</span>
         </div>
       </div>
 
       {/* ── Red title ─────────────────────────────────── */}
       <div className="pf-title">
-        साधारण/स्थायी/आजीवन दुज़: (सदस्य) आवेदन फाराम
+        {L.title}
       </div>
 
       {/* ── Section A: Identity ──────────────────────── */}
       <div className="pf-section">
-        <div className="pf-section-title">पहिचान</div>
+        <div className="pf-section-title">{L.identity}</div>
         <div className="pf-grid">
-          {fld('ना (नाम)', data.fullName)}
-          {fld('नागरिकता ल्या: (नं.)', data.citizenshipNo)}
-          {fld('नागरिकता का.मु दि (मिति)', data.citizenshipIssuedDateBs)}
-          {fld('नागरिकता का.मु जिल्ला', data.citizenshipDistrict)}
+          {fld(L.fullName, data.fullName)}
+          {fld(L.citizenshipNo, data.citizenshipNo)}
+          {fld(L.citizenshipIssuedDate, data.citizenshipIssuedDateBs)}
+          {fld(L.citizenshipDistrict, data.citizenshipDistrict)}
         </div>
       </div>
 
       {/* ── Section B: Address ──────────────────────── */}
       <div className="pf-section">
-        <div className="pf-section-title">ठेगाना</div>
+        <div className="pf-section-title">{L.address}</div>
         <div className="pf-block">
-          {fld('स्थायी ठेगाना', data.addressPermanent)}
+          {fld(L.permanentAddress, data.addressPermanent)}
         </div>
         <div className="pf-block">
-          {fld('अस्थाई ठेगाना', data.addressTemporary)}
+          {fld(L.temporaryAddress, data.addressTemporary)}
         </div>
         <div className="pf-grid">
-          {fld('इमेल ठेगाना', data.email)}
-          {fld('फोन ल्या:', data.phoneNumber)}
-          {fld('मोबाइल ल्या:', data.mobile)}
+          {fld(L.email, data.email)}
+          {fld(L.phone, data.phoneNumber)}
+          {fld(L.mobile, data.mobile)}
         </div>
       </div>
 
       {/* ── Section C: Personal ──────────────────────── */}
       <div className="pf-section">
-        <div className="pf-section-title">व्यक्तिगत</div>
+        <div className="pf-section-title">{L.personal}</div>
         <div className="pf-grid">
-          {fld('रक्ता', data.bloodGroup)}
-          {fld('विशिष्टता', data.specialQualification)}
-          {fld('पेशा', data.occupation)}
-          {fld('कार्यालयको नाम', data.officeName)}
+          {fld(L.bloodGroup, data.bloodGroup)}
+          {fld(L.qualification, data.specialQualification)}
+          {fld(L.occupation, data.occupation)}
+          {fld(L.officeName, data.officeName)}
         </div>
       </div>
 
       {/* ── Section D: Family ────────────────────────── */}
       <div className="pf-section">
-        <div className="pf-section-title">पारिवारिक</div>
+        <div className="pf-section-title">{L.family}</div>
         <div className="pf-grid">
-          {fld('बाजेको नाम', data.grandfatherName)}
-          {fld('बाबुको नाम', data.fatherName)}
-          {fld('ससुराको नाम', data.fatherInLawName)}
-          {fld('पति/पत्नीको नाम', data.spouseName)}
-          {fld('छोराको नाम', data.sonName)}
-          {fld('छोरीको नाम', data.daughterName)}
+          {fld(L.grandfather, data.grandfatherName)}
+          {fld(L.father, data.fatherName)}
+          {fld(L.fatherInLaw, data.fatherInLawName)}
+          {fld(L.spouse, data.spouseName)}
+          {fld(L.son, data.sonName)}
+          {fld(L.daughter, data.daughterName)}
         </div>
       </div>
 
       {/* ── Section E: Membership ────────────────────── */}
       <div className="pf-section">
-        <div className="pf-section-title">दुज़ तथा शुल्क</div>
+        <div className="pf-section-title">{L.membership}</div>
         <div className="pf-grid">
-          {fld('दुज़', data.membershipTypeId)}
-          {fld('आवेदन मिति (बि.सं.)', data.appliedDateBs)}
+          {fld(L.membershipType, data.membershipTypeId)}
+          {fld(L.appliedDate, data.appliedDateBs)}
         </div>
       </div>
 
-      {/* ── Signature / रसिद / मिति block ────────────── */}
+      {/* ── Signature / Receipt / Date block ────────────── */}
       <div className="pf-sig-block">
         <div className="pf-sig-item">
           <div className="pf-sig-line" />
-          <div className="pf-sig-label">दस्तखत</div>
+          <div className="pf-sig-label">{L.signature}</div>
         </div>
         <div className="pf-sig-item">
           <div className="pf-sig-line" />
-          <div className="pf-sig-label">रसिद नं.</div>
+          <div className="pf-sig-label">{L.receiptNo}</div>
         </div>
         <div className="pf-sig-item">
           <div className="pf-sig-line" />
-          <div className="pf-sig-label">मिति</div>
+          <div className="pf-sig-label">{L.date}</div>
         </div>
       </div>
 
       {/* ── Footer note ─────────────────────────────── */}
       <div className="pf-footer">
-        दस्तखत: नागरिकताका फोटो कापि संलग्न यानादिस ।
+        {L.footer}
       </div>
     </div>
   )
@@ -596,6 +601,8 @@ function ApplicationForm({
   onSaved: () => void
 }) {
   const t = useT()
+  const { lang } = useLang()
+  const L = MEMBER_FORM_LABELS[lang]
   const { tenantId } = useTenant()
   const [editingMemberId, setEditingMemberId] = useState<number | null>(null)
   const [form, setForm] = useState<FormState>({ ...blankForm })
@@ -787,7 +794,7 @@ function ApplicationForm({
         {/* ── Red title ─────────────────────────────────── */}
         <div className="mb-5 text-center">
           <h2 className="text-base font-bold text-red-700 underline decoration-red-600 decoration-2 underline-offset-4">
-            साधारण/स्थायी/आजीवन दुज़: (सदस्य) आवेदन फाराम
+            {L.title}
           </h2>
         </div>
 
@@ -865,10 +872,10 @@ function ApplicationForm({
 
         <form onSubmit={handleSave} className="space-y-6">
           {/* ── Section A: Identity ──────────────────────── */}
-          <Section title="पहिचान">
+          <Section title={L.identity}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <FieldLabel label="नाम" />
+                <FieldLabel label={L.fullName} />
                 <TextInput
                   value={form.fullName}
                   onChange={(v) => set('fullName', v)}
@@ -878,7 +885,7 @@ function ApplicationForm({
                 />
               </div>
               <div>
-                <FieldLabel label="नागरिकता ल्या:" />
+                <FieldLabel label={L.citizenshipNo} />
                 <TextInput
                   value={form.citizenshipNo}
                   onChange={(v) => set('citizenshipNo', v)}
@@ -901,7 +908,7 @@ function ApplicationForm({
                 />
               </div>
               <div>
-                <FieldLabel label="जिल्ला" />
+                <FieldLabel label={L.district} />
                 <Select
                   value={form.citizenshipDistrict}
                   onChange={(v) => set('citizenshipDistrict', v)}
@@ -913,18 +920,18 @@ function ApplicationForm({
           </Section>
 
           {/* ── Section B: Address & Contact ─────────────── */}
-          <Section title="ठेगाना">
+          <Section title={L.address}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="sm:col-span-2">
-                <FieldLabel label="स्थायी ठेगाना" />
+                <FieldLabel label={L.permanentAddress} />
                 <TextArea value={form.addressPermanent} onChange={(v) => set('addressPermanent', v)} placeholder={t('members.addressPermanentPlaceholder', 'Ward, VDC/Municipality, District')} />
               </div>
               <div className="sm:col-span-2">
-                <FieldLabel label="अस्थाई ठेगाना" />
+                <FieldLabel label={L.temporaryAddress} />
                 <TextArea value={form.addressTemporary} onChange={(v) => set('addressTemporary', v)} placeholder={t('members.addressTemporaryPlaceholder', 'Current residence address')} />
               </div>
               <div>
-                <FieldLabel label="इमेल" />
+                <FieldLabel label={L.email} />
                 <TextInput
                   value={form.email}
                   onChange={(v) => set('email', v)}
@@ -934,7 +941,7 @@ function ApplicationForm({
                 />
               </div>
               <div>
-                <FieldLabel label="फोन" />
+                <FieldLabel label={L.phone} />
                 <TextInput
                   value={form.phoneNumber}
                   onChange={(v) => set('phoneNumber', v)}
@@ -944,7 +951,7 @@ function ApplicationForm({
                 />
               </div>
               <div>
-                <FieldLabel label="मोबाइल" />
+                <FieldLabel label={L.mobile} />
                 <TextInput
                   value={form.mobile}
                   onChange={(v) => set('mobile', v)}
@@ -957,10 +964,10 @@ function ApplicationForm({
           </Section>
 
           {/* ── Section C: Personal ──────────────────────── */}
-          <Section title="व्यक्तिगत">
+          <Section title={L.personal}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <FieldLabel label="रक्ता" />
+                <FieldLabel label={L.bloodGroup} />
                 <Select
                   value={form.bloodGroup}
                   onChange={(v) => set('bloodGroup', v)}
@@ -969,55 +976,55 @@ function ApplicationForm({
                 />
               </div>
               <div>
-                <FieldLabel label="विशिष्टता" />
+                <FieldLabel label={L.qualification} />
                 <TextInput value={form.specialQualification} onChange={(v) => set('specialQualification', v)} placeholder={t('members.placeholderQualification', 'e.g. MBA, PhD')} />
               </div>
               <div>
-                <FieldLabel label="पेशा" />
+                <FieldLabel label={L.occupation} />
                 <TextInput value={form.occupation} onChange={(v) => set('occupation', v)} placeholder={t('members.placeholderOccupation', 'e.g. Engineer')} />
               </div>
               <div>
-                <FieldLabel label="कार्यालयको नाम" />
+                <FieldLabel label={L.officeName} />
                 <TextInput value={form.officeName} onChange={(v) => set('officeName', v)} placeholder={t('members.placeholderOffice', 'e.g. Nepal Telecom')} />
               </div>
             </div>
           </Section>
 
           {/* ── Section D: Family ────────────────────────── */}
-          <Section title="पारिवारिक">
+          <Section title={L.family}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <FieldLabel label="बाजेको नाम" />
+                <FieldLabel label={L.grandfather} />
                 <TextInput value={form.grandfatherName} onChange={(v) => set('grandfatherName', v)} />
               </div>
               <div>
-                <FieldLabel label="बाबुको नाम" />
+                <FieldLabel label={L.father} />
                 <TextInput value={form.fatherName} onChange={(v) => set('fatherName', v)} />
               </div>
               <div>
-                <FieldLabel label="ससुराको नाम" />
+                <FieldLabel label={L.fatherInLaw} />
                 <TextInput value={form.fatherInLawName} onChange={(v) => set('fatherInLawName', v)} />
               </div>
               <div>
-                <FieldLabel label="पति/पत्नीको नाम" />
+                <FieldLabel label={L.spouse} />
                 <TextInput value={form.spouseName} onChange={(v) => set('spouseName', v)} />
               </div>
               <div>
-                <FieldLabel label="छोराको नाम" />
+                <FieldLabel label={L.son} />
                 <TextInput value={form.sonName} onChange={(v) => set('sonName', v)} />
               </div>
               <div>
-                <FieldLabel label="छोरीको नाम" />
+                <FieldLabel label={L.daughter} />
                 <TextInput value={form.daughterName} onChange={(v) => set('daughterName', v)} />
               </div>
             </div>
           </Section>
 
           {/* ── Section E: Membership & Fee ──────────────── */}
-          <Section title="दुज़ तथा शुल्क">
+          <Section title={L.membership}>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <FieldLabel label="दुज़" />
+                <FieldLabel label={L.membershipType} />
                 <SearchSelect
                   value={form.membershipTypeId}
                   onChange={(v) => set('membershipTypeId', v)}
@@ -1047,7 +1054,7 @@ function ApplicationForm({
 
           {/* ── Footer note ─────────────────────────────── */}
           <div className="rounded border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-xs text-slate-500">
-            दस्तखत: नागरिकताका फोटो कापि संलग्न यानादिस ।
+            {L.footer}
           </div>
 
           {/* ── Save + Print ──────────────────────────── */}

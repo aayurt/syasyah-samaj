@@ -48,10 +48,10 @@ describe('MemberViewModal', () => {
     expect(screen.getAllByText('Hari Gurung').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('shows the photo placeholder when there is no profile image', () => {
+  it('shows the localized photo placeholder when there is no profile image', () => {
     renderEn(<MemberViewModal member={member} onClose={onClose} onEdit={onEdit} />)
-    // Two replicas (screen + print) both show the placeholder
-    expect(screen.getAllByText('फोटो').length).toBeGreaterThanOrEqual(1)
+    // Two replicas (screen + print) both show the placeholder, in the UI language.
+    expect(screen.getAllByText('Photo').length).toBeGreaterThanOrEqual(1)
     expect(screen.queryByAltText('Photo')).not.toBeInTheDocument()
   })
 

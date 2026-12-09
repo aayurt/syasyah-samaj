@@ -1,5 +1,6 @@
 import { Printer, X } from 'lucide-react'
-import { useT } from '../lib/i18n'
+import { useT, useLang } from '../lib/i18n'
+import { MEMBER_FORM_LABELS } from '../lib/memberFormLabels'
 
 /* ─────────────────────────────────────────────────────────────
    Types
@@ -75,6 +76,8 @@ export default function MemberViewModal({
   onEdit: (m: Member) => void
 }) {
   const t = useT()
+  const { lang } = useLang()
+  const L = MEMBER_FORM_LABELS[lang]
   const img = member.profileImage
   const photoUrl =
     img && typeof img === 'object' && 'url' in img
@@ -137,7 +140,7 @@ export default function MemberViewModal({
                 {photoUrl ? (
                   <img src={photoUrl} alt={t('members.photoAlt', 'Photo')} className="h-full w-full object-cover" />
                 ) : (
-                  <span className="text-xs text-slate-400">फोटो</span>
+                  <span className="text-xs text-slate-400">{L.photo}</span>
                 )}
               </div>
             </div>
@@ -145,59 +148,59 @@ export default function MemberViewModal({
             {/* Red title */}
             <div className="mb-5 text-center">
               <h3 className="text-sm font-bold text-red-700 underline decoration-red-600 decoration-2 underline-offset-4">
-                साधारण/स्थायी/आजीवन दुज़: (सदस्य) आवेदन फाराम
+                {L.title}
               </h3>
             </div>
 
             <div className="space-y-5">
               {/* Identity */}
-              <Section title="पहिचान">
+              <Section title={L.identity}>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Field label="नाम" value={member.fullName} />
-                  <Field label="नागरिकता ल्या:" value={a.citizenshipNo} />
-                  <Field label="नागरिकता मिति" value={a.citizenshipIssuedDateBs} />
-                  <Field label="जिल्ला" value={a.citizenshipDistrict} />
+                  <Field label={L.fullName} value={member.fullName} />
+                  <Field label={L.citizenshipNo} value={a.citizenshipNo} />
+                  <Field label={L.citizenshipDate} value={a.citizenshipIssuedDateBs} />
+                  <Field label={L.district} value={a.citizenshipDistrict} />
                 </div>
               </Section>
 
               {/* Address & Contact */}
-              <Section title="ठेगाना">
-                <Field label="स्थायी ठेगाना" value={a.addressPermanent} />
-                <Field label="अस्थाई ठेगाना" value={a.addressTemporary} />
+              <Section title={L.address}>
+                <Field label={L.permanentAddress} value={a.addressPermanent} />
+                <Field label={L.temporaryAddress} value={a.addressTemporary} />
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <Field label="इमेल" value={member.email} />
-                  <Field label="फोन" value={member.phoneNumber} />
-                  <Field label="मोबाइल" value={a.mobile} />
+                  <Field label={L.email} value={member.email} />
+                  <Field label={L.phone} value={member.phoneNumber} />
+                  <Field label={L.mobile} value={a.mobile} />
                 </div>
               </Section>
 
               {/* Personal */}
-              <Section title="व्यक्तिगत">
+              <Section title={L.personal}>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Field label="रक्ता" value={member.idCardDetails?.bloodGroup} />
-                  <Field label="विशिष्टता" value={a.specialQualification} />
-                  <Field label="पेशा" value={a.occupation} />
-                  <Field label="कार्यालय" value={a.officeName} />
+                  <Field label={L.bloodGroup} value={member.idCardDetails?.bloodGroup} />
+                  <Field label={L.qualification} value={a.specialQualification} />
+                  <Field label={L.occupation} value={a.occupation} />
+                  <Field label={L.officeName} value={a.officeName} />
                 </div>
               </Section>
 
               {/* Family */}
-              <Section title="पारिवारिक">
+              <Section title={L.family}>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Field label="बाजेको नाम" value={a.grandfatherName} />
-                  <Field label="बाबुको नाम" value={a.fatherName} />
-                  <Field label="ससुराको नाम" value={a.fatherInLawName} />
-                  <Field label="पत्नीको नाम" value={a.spouseName} />
-                  <Field label="छोराको नाम" value={a.sonName} />
-                  <Field label="छोरीको नाम" value={a.daughterName} />
+                  <Field label={L.grandfather} value={a.grandfatherName} />
+                  <Field label={L.father} value={a.fatherName} />
+                  <Field label={L.fatherInLaw} value={a.fatherInLawName} />
+                  <Field label={L.spouse} value={a.spouseName} />
+                  <Field label={L.son} value={a.sonName} />
+                  <Field label={L.daughter} value={a.daughterName} />
                 </div>
               </Section>
 
               {/* Membership */}
-              <Section title="दुज़ तथा शुल्क">
+              <Section title={L.membership}>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  <Field label="दुज़" value={member.membershipType?.name} />
-                  <Field label="आवेदन मिति" value={a.appliedDateBs} />
+                  <Field label={L.membershipType} value={member.membershipType?.name} />
+                  <Field label={L.appliedDate} value={a.appliedDateBs} />
                   <Field label={t('memberView.paymentStatus', 'Payment Status')} value={member.paymentStatus} />
                   <Field label={t('memberView.renewalDate', 'Renewal Date')} value={member.renewalDate || undefined} />
                 </div>
@@ -206,7 +209,7 @@ export default function MemberViewModal({
 
             {/* Footer note */}
             <div className="mt-5 rounded border border-dashed border-slate-300 bg-slate-50 p-3 text-center text-xs text-slate-500">
-              दस्तखत: नागरिकताका फोटो कापि संलग्न गर्नादिस् ।
+              {L.footer}
             </div>
           </div>
         </div>
@@ -229,52 +232,52 @@ export default function MemberViewModal({
           </div>
           <div className="flex h-[100px] w-[80px] flex-col items-center justify-center border border-black">
             {photoUrl && <img src={photoUrl} alt="" className="h-full w-full object-cover" />}
-            <span className="text-[9pt]">फोटो</span>
+            <span className="text-[9pt]">{L.photo}</span>
           </div>
         </div>
         <div className="mb-4 text-center text-[13pt] font-bold text-red-700 underline">
-          साधारण/स्थायी/आजीवन दुज़: (सदस्य) आवेदन फाराम
+          {L.title}
         </div>
         <div className="space-y-3 text-[10pt]">
           <div className="grid grid-cols-2 gap-x-5">
-            <div><b>नाम:</b> {member.fullName}</div>
-            <div><b>नागरिकता:</b> {a.citizenshipNo}</div>
-            <div><b>मिति:</b> {a.citizenshipIssuedDateBs}</div>
-            <div><b>जिल्ला:</b> {a.citizenshipDistrict}</div>
+            <div><b>{L.fullName}:</b> {member.fullName}</div>
+            <div><b>{L.citizenshipNo}</b> {a.citizenshipNo}</div>
+            <div><b>{L.citizenshipDate}:</b> {a.citizenshipIssuedDateBs}</div>
+            <div><b>{L.district}:</b> {a.citizenshipDistrict}</div>
           </div>
-          <div><b>स्थायी ठेगाना:</b> {a.addressPermanent}</div>
-          <div><b>अस्थाई ठेगाना:</b> {a.addressTemporary}</div>
+          <div><b>{L.permanentAddress}:</b> {a.addressPermanent}</div>
+          <div><b>{L.temporaryAddress}:</b> {a.addressTemporary}</div>
           <div className="grid grid-cols-3 gap-x-5">
-            <div><b>इमेल:</b> {member.email}</div>
-            <div><b>फोन:</b> {member.phoneNumber}</div>
-            <div><b>मोबाइल:</b> {a.mobile}</div>
+            <div><b>{L.email}:</b> {member.email}</div>
+            <div><b>{L.phone}:</b> {member.phoneNumber}</div>
+            <div><b>{L.mobile}:</b> {a.mobile}</div>
           </div>
           <div className="grid grid-cols-2 gap-x-5">
-            <div><b>रक्ता:</b> {member.idCardDetails?.bloodGroup}</div>
-            <div><b>विशिष्टता:</b> {a.specialQualification}</div>
-            <div><b>पेशा:</b> {a.occupation}</div>
-            <div><b>कार्यालय:</b> {a.officeName}</div>
+            <div><b>{L.bloodGroup}:</b> {member.idCardDetails?.bloodGroup}</div>
+            <div><b>{L.qualification}:</b> {a.specialQualification}</div>
+            <div><b>{L.occupation}:</b> {a.occupation}</div>
+            <div><b>{L.officeName}:</b> {a.officeName}</div>
           </div>
           <div className="grid grid-cols-2 gap-x-5">
-            <div><b>बाजेको नाम:</b> {a.grandfatherName}</div>
-            <div><b>बाबुको नाम:</b> {a.fatherName}</div>
-            <div><b>ससुराको नाम:</b> {a.fatherInLawName}</div>
-            <div><b>पत्नीको नाम:</b> {a.spouseName}</div>
-            <div><b>छोराको नाम:</b> {a.sonName}</div>
-            <div><b>छोरीको नाम:</b> {a.daughterName}</div>
+            <div><b>{L.grandfather}:</b> {a.grandfatherName}</div>
+            <div><b>{L.father}:</b> {a.fatherName}</div>
+            <div><b>{L.fatherInLaw}:</b> {a.fatherInLawName}</div>
+            <div><b>{L.spouse}:</b> {a.spouseName}</div>
+            <div><b>{L.son}:</b> {a.sonName}</div>
+            <div><b>{L.daughter}:</b> {a.daughterName}</div>
           </div>
           <div className="grid grid-cols-2 gap-x-5">
-            <div><b>दुज़:</b> {member.membershipType?.name}</div>
-            <div><b>आवेदन मिति:</b> {a.appliedDateBs}</div>
+            <div><b>{L.membershipType}:</b> {member.membershipType?.name}</div>
+            <div><b>{L.appliedDate}:</b> {a.appliedDateBs}</div>
           </div>
         </div>
         <div className="mt-6 flex justify-between text-[9pt]">
-          <div className="w-1/3"><div className="border-t border-black pt-1">दस्तखत</div></div>
-          <div className="w-1/3"><div className="border-t border-black pt-1">रसिद नं.</div></div>
-          <div className="w-1/3"><div className="border-t border-black pt-1">मिति</div></div>
+          <div className="w-1/3"><div className="border-t border-black pt-1">{L.signature}</div></div>
+          <div className="w-1/3"><div className="border-t border-black pt-1">{L.receiptNo}</div></div>
+          <div className="w-1/3"><div className="border-t border-black pt-1">{L.date}</div></div>
         </div>
         <div className="mt-4 border border-black p-2 text-center text-[9pt]">
-          दस्तखत: नागरिकताका फोटो कापि संलग्न गर्नादिस् ।
+          {L.footer}
         </div>
       </div>
     </>
