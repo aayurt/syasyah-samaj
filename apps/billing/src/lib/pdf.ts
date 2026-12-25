@@ -222,6 +222,18 @@ export interface PdfReportTable {
   rows: (string | number | null | undefined)[][]
   /** Bold summary row shown under the table with a rule above it. */
   totals?: (string | number | null | undefined)[]
+  /**
+   * Optional column widths in points. When provided with `wrap`, labels are
+   * wrapped inside their column instead of running into the next one. The
+   * widths should add up to `PAGE_W - M * 2` (499pt).
+   */
+  colWidths?: number[]
+  /** Explicit per-column alignment; defaults to right for numbers + last col. */
+  aligns?: ('left' | 'right')[]
+  /** Wrap long cell text and grow rows; used by the annual statement. */
+  wrap?: boolean
+  /** Base font size for wrapped tables (default 8.5). */
+  fontSize?: number
 }
 
 /** Alias with the same shape — `reportExcel.ts` renders these tables to .xlsx,
@@ -247,6 +259,8 @@ export interface ReportPdfOptions {
   /** Optional code ↔ name listing. Written to a `_Reference` sheet by the
    *  Excel exporter and ignored by the PDF one. */
   refs?: ReportRef[]
+  /** Organisation shown in the PDF header; defaults to the app's org name. */
+  org?: string
 }
 
 /** Renders a report to an A4 PDF: header, meta, tables with page breaks and
@@ -275,7 +289,7 @@ export function exportReportPdf(opts: ReportPdfOptions) {
   pdf.setFont('helvetica', 'bold')
   pdf.setFontSize(16)
   pdf.setTextColor(20)
-  pdf.text(ORG, M, y)
+  pdf.text(opts.org || ORG, M, y)
   y += 24
   pdf.setFontSize(13)
   pdf.text(opts.title, M, y)
@@ -312,6 +326,89 @@ export function exportReportPdf(opts: ReportPdfOptions) {
       pdf.text(table.title, M, y)
       y += 14
     }
+    if (table.wrap) {
+      // Wrapped layout: explicit widths, soft-wrapped labels, per-row heights.
+      // The legacy path below is untouched so existing reports keep their
+      // exact pagination.
+      const fs = table.fontSize ?? 8.5
+      const lineH = fs + 2.5
+      const widths =
+        table.colWidths && table.colWidths.length === n
+          ? table.colWidths
+          : Array.from({ length: n }, () => (PAGE_W - M * 2) / n)
+      const xAt = (i: number) => M + widths.slice(0, i).reduce((sum, w) => sum + w, 0)
+      const textOf = (v: unknown) =>
+        v == null || v === '' ? '' : typeof v === 'number' ? fmt(v) : String(v)
+      const alignOf = (v: unknown, i: number): 'left' | 'right' =>
+        table.aligns?.[i] ?? (typeof v === 'number' || i === n - 1 ? 'right' : 'left')
+      const wrapCell = (text: string, i: number) =>
+        text ? (pdf.splitTextToSize(text, Math.max(8, widths[i] - 4)) as string[]) : ['']
+
+      const headers = () => {
+        pdf.setFont('helvetica', 'bold')
+        pdf.setFontSize(7.5)
+        pdf.setTextColor(90)
+        const lines = table.columns.map((c, i) => wrapCell(c, i))
+        const h = Math.max(1, ...lines.map((l) => l.length)) * 9 + 6
+        if (y + h > MAX_Y) nextPage()
+        lines.forEach((cellLines, i) => {
+          const right = table.aligns?.[i] === 'right'
+          const x = right ? xAt(i) + widths[i] - 2 : xAt(i)
+          cellLines.forEach((ln, li) => {
+            pdf.text(ln, x, y + 7 + li * 9, { align: right ? 'right' : 'left' })
+          })
+        })
+        y += h
+        pdf.setDrawColor(220)
+        pdf.setLineWidth(0.5)
+        pdf.line(M, y, PAGE_W - M, y)
+        y += 8
+      }
+
+      const drawRow = (
+        cells: (string | number | null | undefined)[],
+        bold = false,
+        rule = false,
+      ) => {
+        pdf.setFont('helvetica', bold ? 'bold' : 'normal')
+        pdf.setFontSize(fs)
+        pdf.setTextColor(bold ? 20 : 40)
+        const lines = cells.map((v, i) => wrapCell(textOf(v), i))
+        const h = Math.max(1, ...lines.map((l) => l.length)) * lineH + 4
+        if (y + h > MAX_Y) {
+          nextPage()
+          headers()
+          pdf.setFont('helvetica', bold ? 'bold' : 'normal')
+          pdf.setFontSize(fs)
+          pdf.setTextColor(bold ? 20 : 40)
+        }
+        if (rule) {
+          pdf.setDrawColor(200)
+          pdf.setLineWidth(0.6)
+          pdf.line(M, y - 2, PAGE_W - M, y - 2)
+        }
+        lines.forEach((cellLines, i) => {
+          const right = alignOf(cells[i], i) === 'right'
+          const x = right ? xAt(i) + widths[i] - 2 : xAt(i)
+          cellLines.forEach((ln, li) => {
+            pdf.text(ln, x, y + fs + li * lineH, { align: right ? 'right' : 'left' })
+          })
+        })
+        y += h
+        if (!rule) {
+          pdf.setDrawColor(238)
+          pdf.setLineWidth(0.3)
+          pdf.line(M, y - 1, PAGE_W - M, y - 1)
+        }
+      }
+
+      headers()
+      table.rows.forEach((row) => drawRow(row))
+      if (table.totals) drawRow(table.totals, true, true)
+      y += 10
+      continue
+    }
+
     const headers = () => {
       if (y + 22 > MAX_Y) nextPage()
       pdf.setFont('helvetica', 'bold')

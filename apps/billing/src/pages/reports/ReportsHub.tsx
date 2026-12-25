@@ -29,6 +29,8 @@ import SearchBox from '../../components/SearchBox'
 import DataStatus from '../../components/DataStatus'
 import { useT } from '../../lib/i18n'
 import { useCompanyConfiguration } from '../../lib/companyConfiguration'
+import { useTenant } from '../../lib/tenant'
+import type { PermissionAction } from '@shared/permissions'
 
 interface ReportCard {
   title: string
@@ -39,6 +41,10 @@ interface ReportCard {
   to: string
   /** Capability module that must be enabled for the card (and its route) to exist. */
   module?: 'donations' | 'membership'
+  /** Only shown to the central/parent office. */
+  centralOnly?: boolean
+  /** Additional permission requirement (the endpoint enforces the same). */
+  permission?: { resource: string; action: PermissionAction }
 }
 
 const CATEGORIES = [
@@ -89,6 +95,7 @@ const REPORTS: Record<Category, ReportCard[]> = {
   ],
   'Business Status': [
     { title: 'Balance Sheet', titleKey: 'reports.balanceSheet', desc: 'Assets, liabilities & equity snapshot', descKey: 'reports.balanceSheetDesc', icon: Scale, to: '/reports/balance-sheet' },
+    { title: 'Annual Financial Statement', titleKey: 'nav.annualFinancialStatement', desc: 'Balance sheet, income & expenditure and schedules with reconciliation checks', descKey: 'reports.annualStatementDescription', icon: FileText, to: '/reports/annual-financial-statement', centralOnly: true, permission: { resource: 'reports', action: 'view' } },
     { title: 'Consolidated Trial Balance', titleKey: 'nav.consolidatedTrialBalance', desc: 'Consolidated view across parent and branch tenants', descKey: 'reports.consolidatedTrialBalanceDesc', icon: Scale, to: '/reports/consolidated-trial-balance' },
     { title: 'Consolidated Balance Sheet', titleKey: 'nav.consolidatedBalanceSheet', desc: 'Consolidated assets, liabilities & equity across parent and branches', descKey: 'reports.consolidatedBalanceSheetDesc', icon: Scale, to: '/reports/consolidated-balance-sheet' },
     { title: 'Consolidated Profit & Loss', titleKey: 'nav.consolidatedProfitLoss', desc: 'Consolidated income and expenses across parent and branches', descKey: 'reports.consolidatedProfitLossDesc', icon: BarChart3, to: '/reports/consolidated-profit-loss' },
@@ -122,10 +129,16 @@ export default function ReportsHub() {
   const [cat, setCat] = useState<Category>('All Reports')
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
-  const { isModuleEnabled } = useCompanyConfiguration()
+  const { isModuleEnabled, can } = useCompanyConfiguration()
+  const { isCentral } = useTenant()
+
+  const cardAllowed = (c: ReportCard) =>
+    (!c.module || isModuleEnabled(c.module)) &&
+    (!c.centralOnly || isCentral) &&
+    (!c.permission || can(c.permission.resource, c.permission.action))
 
   const cards = REPORTS[cat]
-    .filter((c) => !c.module || isModuleEnabled(c.module))
+    .filter(cardAllowed)
     .filter(
       (c) =>
         !query ||
@@ -166,7 +179,7 @@ export default function ReportsHub() {
         Object.entries(REPORTS)
           .filter(([k]) => k !== 'All Reports')
           .map(([category, categoryCards]) => {
-            const filtered = categoryCards.filter(
+            const filtered = categoryCards.filter(cardAllowed).filter(
               (c) =>
                 !query ||
                 c.title.toLowerCase().includes(query.toLowerCase()) ||

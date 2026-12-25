@@ -11,6 +11,7 @@ import {
   Eye,
   GitBranch,
   Hourglass,
+  Landmark,
   Layers,
   Loader2,
   Mail,
@@ -62,6 +63,7 @@ import { FiscalYearStep } from './SetupWizard/components/FiscalYearStep'
 import { ChildrenCompanySection } from './SetupWizard/components/ChildrenCompanySection'
 import { SetupFlowChoiceModal } from './SetupWizard/components/SetupFlowChoiceModal'
 import { stepTitle, stepBlurb } from './SetupWizard/components/stepLabels'
+import { AccountingPolicyStep } from './SetupWizard/components/AccountingPolicyStep'
 
 const REQUIRED_STEPS: StepDef[] = [
   { key: 'company', title: 'Company Profile', titleKey: 'setup.stepCompanyTitle', blurb: 'Enter the org name and contact details shown on invoices.', blurbKey: 'setup.stepCompanyBlurb', icon: Building2 },
@@ -75,6 +77,15 @@ const OPTIONAL_STEPS: StepDef[] = [
   { key: 'seed-parties', title: 'Parties', titleKey: 'setup.stepPartiesTitle', blurb: 'Sample customers and vendors (still editable).', blurbKey: 'setup.stepPartiesBlurb', icon: UserPlus },
   { key: 'seed-items', title: 'Items', titleKey: 'setup.stepItemsTitle', blurb: 'Sample stock items with rates (still editable).', blurbKey: 'setup.stepItemsBlurb', icon: Package },
   { key: 'seed-members', title: 'Members', titleKey: 'setup.stepMembersTitle', blurb: 'Membership types plus sample members.', blurbKey: 'setup.stepMembersBlurb', icon: Users },
+  {
+    key: 'accounting-policy',
+    title: 'Accounting Policy',
+    titleKey: 'setup.stepPolicyTitle',
+    blurb: 'Reporting framework, depreciation defaults and asset categories — optional, changeable later.',
+    blurbKey: 'setup.stepPolicyBlurb',
+    icon: Landmark,
+    optional: true,
+  },
   { key: 'openings', title: 'Opening Balances', titleKey: 'setup.stepOpeningsTitle', blurb: 'Enter opening balances per account for the year.', blurbKey: 'setup.stepOpeningsBlurb', icon: Hourglass, optional: true },
 ]
 
@@ -461,6 +472,9 @@ export default function SetupWizard() {
     // or by an explicit persisted "Start Fresh (0)" skip for this
     // tenant + fiscal year. Never from in-session seedDone.
     openings: Boolean(openingSkipped) || (openingCount ?? 0) > 0,
+    // Optional and non-blocking: only flips once the policy has been saved or
+    // the standard categories seeded from the wizard step itself.
+    'accounting-policy': Boolean(seedDone['accounting-policy']),
   }
 
   const bumpGlobals = () => {
@@ -1952,6 +1966,14 @@ export default function SetupWizard() {
           )}
         </div>
 
+          {/* Step 9: Accounting framework & fixed-asset policy (optional) */}
+          {step.key === 'accounting-policy' && (
+            <AccountingPolicyStep
+              tenantId={tenantId}
+              onDone={() => setSeedDone((prev) => ({ ...prev, 'accounting-policy': true }))}
+            />
+          )}
+
         {error && (
           <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
             {error}
@@ -2031,6 +2053,18 @@ export default function SetupWizard() {
                     ? t('setup.nextStep', 'Next Step')
                     : t('setup.skipOrNext', 'Skip / Next')}
                 </span>
+                <ArrowRight size={14} />
+              </button>
+            )}
+
+            {step.key === 'accounting-policy' && (
+              <button
+                type="button"
+                onClick={() => setStepIdx((i) => Math.min(i + 1, STEPS.length - 1))}
+                data-testid="setup-policy-next"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-crimson-600 px-4 py-2 text-xs font-semibold text-white hover:bg-crimson-700 transition shadow-2xs"
+              >
+                <span>{t('setup.next', 'Next Step')}</span>
                 <ArrowRight size={14} />
               </button>
             )}

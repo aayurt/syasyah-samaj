@@ -63,6 +63,8 @@ import { Funds } from './collections/Funds'
 import { FundLedgerEntries } from './collections/FundLedgerEntries'
 import { BankStatements } from './collections/BankStatements'
 import { FixedAssets } from './collections/FixedAssets'
+import { AssetCategories } from './collections/AssetCategories'
+import { DepreciationRuns } from './collections/DepreciationRuns'
 import { AuditLogs } from './collections/AuditLogs'
 import { RecurringSchedules } from './collections/RecurringSchedules'
 import { ExpenseClaims } from './collections/ExpenseClaims'
@@ -141,7 +143,7 @@ export default buildConfig({
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
   db: postgresAdapter({
-    push: process.env.NODE_ENV === 'development',
+    push: process.env.NODE_ENV === 'development' && process.env.PAYLOAD_PUSH !== 'false',
     pool: {
       connectionString: process.env.DATABASE_URI || '',
       // 4 connections was too few for the SPA's polling plus cleanup traffic;
@@ -196,6 +198,8 @@ export default buildConfig({
     FundLedgerEntries,
     BankStatements,
     FixedAssets,
+    AssetCategories,
+    DepreciationRuns,
     AuditLogs,
     RecurringSchedules,
     ExpenseClaims,

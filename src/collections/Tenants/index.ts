@@ -402,6 +402,227 @@ export const Tenants: CollectionConfig = {
           },
         },
         {
+          name: 'accountingPolicy',
+          type: 'group',
+          label: 'Accounting framework & fixed-asset policy',
+          admin: {
+            description:
+              'Company-scoped accounting framework and depreciation policy. Reporting under this ' +
+              'policy is versioned with the company configuration; changing it never rewrites posted ' +
+              'history. Financial depreciation and Nepal income-tax depreciation are separate books.',
+          },
+          fields: [
+            {
+              name: 'framework',
+                dbName: 'fw',
+              type: 'select',
+              defaultValue: 'nfrs-smes',
+              options: [
+                { label: 'Full NFRS (2024)', value: 'full-nfrs-2024' },
+                { label: 'NFRS for SMEs', value: 'nfrs-smes' },
+                { label: 'Nepal Accounting Standards for NPOs', value: 'nas-npo' },
+                { label: 'Other GAAP (configurable)', value: 'other-gaap' },
+              ],
+              admin: { description: 'Drives goodwill treatment and the framework wording on reports.' },
+            },
+            {
+              name: 'frameworkVersion',
+              type: 'text',
+              defaultValue: '2024',
+              admin: { description: 'Edition/year of the framework applied.' },
+            },
+            {
+              name: 'frameworkName',
+              type: 'text',
+              admin: {
+                condition: (_: any, sibling: any) => sibling?.framework === 'other-gaap',
+                description: 'Name of the other framework (required when Other GAAP is selected).',
+              },
+            },
+            {
+              name: 'defaultMethod',
+                dbName: 'def_method',
+              type: 'select',
+              defaultValue: 'straight-line',
+              options: [
+                { label: 'Straight-line (SLM)', value: 'straight-line' },
+                { label: 'Declining balance (WDV)', value: 'declining-balance' },
+                { label: 'Double declining balance', value: 'double-declining-balance' },
+                { label: 'Units of production', value: 'units-of-production' },
+                { label: 'No depreciation', value: 'none' },
+              ],
+            },
+            {
+              name: 'defaultFrequency',
+                dbName: 'def_freq',
+              type: 'select',
+              defaultValue: 'annual',
+              options: [
+                { label: 'Monthly', value: 'monthly' },
+                { label: 'Quarterly', value: 'quarterly' },
+                { label: 'Annual', value: 'annual' },
+              ],
+            },
+            {
+              name: 'defaultConvention',
+                dbName: 'def_conv',
+              type: 'select',
+              defaultValue: 'next-month',
+              options: [
+                { label: 'Next month', value: 'next-month' },
+                { label: 'Full month of acquisition', value: 'full-month' },
+                { label: 'Pro-rata by days', value: 'pro-rata-days' },
+              ],
+            },
+            {
+              name: 'defaultUsefulLifeYears',
+              type: 'number',
+              defaultValue: 5,
+              min: 0,
+              max: 100,
+            },
+            {
+              name: 'defaultResidualPercent',
+              type: 'number',
+              defaultValue: 0,
+              min: 0,
+              max: 100,
+            },
+            {
+              name: 'goodwillTreatment',
+                dbName: 'gw_treat',
+              type: 'select',
+              defaultValue: 'amortise',
+              options: [
+                { label: 'Amortise over useful life', value: 'amortise' },
+                { label: 'No amortisation — impairment only', value: 'impairment-only' },
+              ],
+              admin: {
+                description:
+                  'Usually derived from the framework. Full NFRS is always impairment-only; changes require an explicit override reason.',
+              },
+            },
+            {
+              name: 'goodwillUsefulLifeYears',
+              type: 'number',
+              defaultValue: 10,
+              min: 0,
+              max: 100,
+              admin: {
+                condition: (_: any, sibling: any) => sibling?.goodwillTreatment === 'amortise',
+              },
+            },
+            {
+              name: 'goodwillTreatmentOverride',
+              type: 'checkbox',
+              defaultValue: false,
+              admin: { description: 'Record an explicit override of the framework treatment.' },
+            },
+            {
+              name: 'goodwillOverrideReason',
+              type: 'textarea',
+              admin: {
+                condition: (_: any, sibling: any) => sibling?.goodwillTreatmentOverride === true,
+              },
+            },
+            {
+              name: 'taxDepreciation',
+              type: 'group',
+              label: 'Nepal income-tax depreciation (separate book)',
+              fields: [
+                {
+                  name: 'enabled',
+                  type: 'checkbox',
+                  defaultValue: true,
+                  admin: {
+                    description:
+                      'Maintain a tax WDV book alongside financial depreciation. Tax depreciation never posts to the general ledger.',
+                  },
+                },
+                {
+                  name: 'method',
+                    dbName: 'tax_method',
+                  type: 'select',
+                  defaultValue: 'declining-balance',
+                  options: [
+                    { label: 'Declining balance (WDV)', value: 'declining-balance' },
+                    { label: 'Straight-line', value: 'straight-line' },
+                  ],
+                },
+                {
+                  name: 'classes',
+                  type: 'array',
+                  dbName: 'tax_dep_classes',
+                  fields: [
+                    { name: 'code', type: 'text', required: true },
+                    { name: 'name', type: 'text', required: true },
+                    { name: 'ratePercent', type: 'number', required: true, min: 0, max: 100 },
+                    {
+                      name: 'basis',
+                        dbName: 'tax_basis',
+                      type: 'select',
+                      defaultValue: 'declining-balance',
+                      options: [
+                        { label: 'Declining balance', value: 'declining-balance' },
+                        { label: 'Straight-line', value: 'straight-line' },
+                      ],
+                    },
+                    { name: 'notes', type: 'text' },
+                  ],
+                },
+              ],
+            },
+            {
+              name: 'assetAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Optional company default: cost / asset account.' },
+            },
+            {
+              name: 'accumulatedDepreciationAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Optional company default: accumulated depreciation/amortisation.' },
+            },
+            {
+              name: 'depreciationExpenseAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+              admin: { description: 'Optional company default: depreciation/amortisation expense.' },
+            },
+            {
+              name: 'goodwillCostAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+            },
+            {
+              name: 'accumulatedAmortisationAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+            },
+            {
+              name: 'amortisationExpenseAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+            },
+            {
+              name: 'impairmentLossAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+            },
+            {
+              name: 'revaluationSurplusAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+            },
+            {
+              name: 'disposalGainLossAccount',
+              type: 'relationship',
+              relationTo: 'gl-accounts',
+            },
+          ],
+        },
+        {
           name: 'configPreset',
           type: 'text',
           admin: { description: 'Last preset applied (organisation type or custom).' },

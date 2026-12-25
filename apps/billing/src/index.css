@@ -206,3 +206,49 @@ select {
 .animate-balance-snap {
   animation: balance-snap 250ms ease-out;
 }
+
+/* Annual Financial Statement — print layout.
+   The report is a formal document, so print uses the report's own cover and
+   hides app chrome. Wide area matrices get a landscape page when the browser
+   supports named pages, and shrink to a fixed layout as a fallback. */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  @page annual-landscape {
+    size: A4 landscape;
+    margin: 10mm;
+  }
+  #schedule-6,
+  #schedule-7 {
+    page: annual-landscape;
+    break-before: page;
+  }
+  .annual-matrix {
+    max-height: none !important;
+    overflow: visible !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  .annual-matrix table {
+    table-layout: fixed;
+    width: 100% !important;
+    min-width: 0 !important;
+    font-size: 6.5pt !important;
+  }
+  .annual-matrix thead th,
+  .annual-matrix tbody td {
+    position: static !important;
+    padding: 2px 3px !important;
+    font-size: 6.5pt !important;
+    white-space: normal !important;
+  }
+  .annual-matrix thead th:nth-child(1),
+  .annual-matrix tbody td:nth-child(1) {
+    width: 7mm;
+  }
+  .annual-matrix thead th:nth-child(2),
+  .annual-matrix tbody td:nth-child(2) {
+    width: 34mm;
+  }
+}

@@ -8,6 +8,7 @@ import {
   validateCompanyConfiguration,
   type CompanyConfiguration,
 } from '@/lib/capabilities'
+import { ACCOUNTING_FRAMEWORKS, validateAccountingPolicy } from '@/lib/accountingFrameworks'
 import {
   COMPANY_ROLE_PRESETS,
   GLOBAL_ROLE_PRESETS,
@@ -44,6 +45,9 @@ function serialiseConfiguration(config: CompanyConfiguration) {
     // Feeds GET, PATCH and the audit before/after snapshot; the customizer
     // needs the stored layout back to render the current arrangement.
     navigation: config.navigation,
+    // Company-scoped fixed-asset / intangible / goodwill policy. Persisted so
+    // the setup wizard and Settings read exactly what the engine uses.
+    accountingPolicy: config.accountingPolicy,
   }
 }
 
@@ -128,11 +132,41 @@ export const updateCompanyConfigurationEndpoint: Endpoint = {
     }
 
     const before = await getCompanyConfiguration(req.payload, tenantId)
+    // Reject an unknown framework before normalisation would silently repair
+    // it to the previous/default policy.
+    const rawPolicy = (body?.configuration ?? body)?.accountingPolicy
+    if (
+      rawPolicy &&
+      typeof rawPolicy === 'object' &&
+      rawPolicy.framework != null &&
+      !ACCOUNTING_FRAMEWORKS.some((framework) => framework.key === rawPolicy.framework)
+    ) {
+      return Response.json(
+        {
+          error: 'Invalid accounting framework.',
+          code: 'INVALID_CONFIGURATION',
+          errors: [
+            {
+              code: 'INVALID_ACCOUNTING_POLICY',
+              message: `Unknown accounting framework "${String(rawPolicy.framework)}".`,
+            },
+          ],
+        },
+        { status: 400 },
+      )
+    }
     const candidate = normaliseCompanyConfiguration(
       body?.configuration ?? body,
       before.capabilities.configuration,
     )
     const validation = validateCompanyConfiguration(candidate)
+    const policyErrors = validateAccountingPolicy(candidate.accountingPolicy)
+    if (policyErrors.length > 0) {
+      validation.ok = false
+      validation.errors.push(
+        ...policyErrors.map((message) => ({ code: 'INVALID_ACCOUNTING_POLICY', message })),
+      )
+    }
     if (!validation.ok) {
       return Response.json(
         {

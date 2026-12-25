@@ -515,6 +515,36 @@ export const BillingSettings: GlobalConfig = {
           relationTo: 'gl-accounts',
           admin: { description: 'Gain/Loss on Disposal account (balancing figure on disposal).' },
         },
+        {
+          name: 'goodwillCostAccount',
+          type: 'relationship',
+          relationTo: 'gl-accounts',
+          admin: { description: 'Goodwill at cost control account (intangible register).' },
+        },
+        {
+          name: 'accumulatedAmortisationAccount',
+          type: 'relationship',
+          relationTo: 'gl-accounts',
+          admin: { description: 'Accumulated amortisation / impairment of goodwill (contra-asset).' },
+        },
+        {
+          name: 'amortisationExpenseAccount',
+          type: 'relationship',
+          relationTo: 'gl-accounts',
+          admin: { description: 'Amortisation of intangibles / goodwill expense.' },
+        },
+        {
+          name: 'impairmentLossAccount',
+          type: 'relationship',
+          relationTo: 'gl-accounts',
+          admin: { description: 'Impairment loss expense for fixed assets, intangibles and goodwill.' },
+        },
+        {
+          name: 'revaluationSurplusAccount',
+          type: 'relationship',
+          relationTo: 'gl-accounts',
+          admin: { description: 'Revaluation surplus (equity) for the revaluation model.' },
+        },
       ],
     },
     {

@@ -312,10 +312,16 @@ export async function assertPermission(
 export async function assertCompanyAccess(
   payload: Payload,
   req: any,
-  opts: { module?: ModuleKey; resource?: string; action?: PermissionAction },
+  opts: {
+    module?: ModuleKey
+    resource?: string
+    action?: PermissionAction
+    /** Explicit company, for endpoints that resolve it from the body/id. */
+    tenant?: string | number | null
+  },
 ): Promise<void> {
   if (!req?.user || process.env.SEED_LOCAL === 'true') return
-  const tenantId = requestTenantId(req, req?.data?.tenant ?? null)
+  const tenantId = requestTenantId(req, opts.tenant ?? req?.data?.tenant ?? null)
   if (opts.module) await assertModuleEnabled(payload, tenantId, opts.module)
   if (opts.resource && opts.action) {
     await assertPermission(payload, req.user, tenantId, opts.resource, opts.action)
@@ -362,6 +368,7 @@ export async function saveCompanyConfiguration(
         rolePermissions: configuration.rolePermissions,
         approvalRules: configuration.approvalRules,
         navigation: configuration.navigation,
+        accountingPolicy: configuration.accountingPolicy,
         configPreset: meta?.preset ?? configuration.organisationType,
         configVersion: Math.max(1, Number(meta?.version) || 1),
         configUpdatedAt: new Date().toISOString(),

@@ -23,7 +23,7 @@ import VoucherForm from './pages/VoucherForm'
 import Parties from './pages/Parties'
 import Aging from './pages/Aging'
 import Items from './pages/Items'
-import { ReportsHub, SalesReport, PurchaseReport, PartyStatement, LowStockSummary, TaxSales, TaxPurchase, VatRegister, CashStatement, BankStatement, ExpenseCategory, IncomeCategory, StockQuantity, InventoryValuation, BalanceSheet, ProfitLoss, GeneralLedger, CashFlowStatement, Receivables, Payables, TransactionHealth, TaxSummary, TaxReconciliation, TaxableSalesPerCustomer, TaxablePurchasesPerSupplier, FixedAssetSummary, DepreciationSchedule, MembershipFeeCollection, DonationSummary } from './pages/reports'
+import { ReportsHub, SalesReport, PurchaseReport, PartyStatement, LowStockSummary, TaxSales, TaxPurchase, VatRegister, CashStatement, BankStatement, ExpenseCategory, IncomeCategory, StockQuantity, InventoryValuation, BalanceSheet, ProfitLoss, GeneralLedger, CashFlowStatement, Receivables, Payables, TransactionHealth, TaxSummary, TaxReconciliation, TaxableSalesPerCustomer, TaxablePurchasesPerSupplier, FixedAssetSummary, DepreciationSchedule, MembershipFeeCollection, DonationSummary, AnnualFinancialStatement } from './pages/reports'
 import ConsolidatedTrialBalance from './pages/reports/ConsolidatedTrialBalance'
 import ConsolidatedBalanceSheet from './pages/reports/ConsolidatedBalanceSheet'
 import ConsolidatedProfitLoss from './pages/reports/ConsolidatedProfitLoss'
@@ -699,6 +699,7 @@ function Shell({ email }: { email: string }) {
             <Route path="/reports/stock-quantity" element={<ErrorBoundary><StockQuantity /></ErrorBoundary>} />
             <Route path="/reports/inventory-valuation" element={<ErrorBoundary><InventoryValuation /></ErrorBoundary>} />
             <Route path="/reports/balance-sheet" element={<ErrorBoundary><BalanceSheet /></ErrorBoundary>} />
+            <Route path="/reports/annual-financial-statement" element={<ErrorBoundary><AnnualFinancialStatement /></ErrorBoundary>} />
             <Route path="/reports/consolidated-trial-balance" element={<ErrorBoundary><ConsolidatedTrialBalance /></ErrorBoundary>} />
             <Route path="/reports/consolidated-balance-sheet" element={<ErrorBoundary><ConsolidatedBalanceSheet /></ErrorBoundary>} />
             <Route path="/reports/consolidated-profit-loss" element={<ErrorBoundary><ConsolidatedProfitLoss /></ErrorBoundary>} />

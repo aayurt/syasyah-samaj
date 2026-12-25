@@ -18,6 +18,12 @@ import {
   type NavigationLayout,
 } from './navigation'
 
+import {
+  DEFAULT_ACCOUNTING_POLICY,
+  normaliseAccountingPolicy,
+  type AccountingPolicy,
+} from './accountingFrameworks'
+
 /* ── Organisation types ─────────────────────────────────────────── */
 
 export const ORGANISATION_TYPES = [
@@ -475,6 +481,12 @@ export interface CompanyConfiguration {
    * item by entitlement, so a layout can hide a page but never reveal one.
    */
   navigation: NavigationLayout
+  /**
+   * Company-scoped fixed-asset / intangible / goodwill accounting policy.
+   * Kept on the company configuration so two companies can report under
+   * different frameworks and a config version records what was used.
+   */
+  accountingPolicy: AccountingPolicy
 }
 
 export type ConfigurationSource = 'company' | 'legacy' | 'defaults'
@@ -537,6 +549,7 @@ export function defaultCompanyConfiguration(): CompanyConfiguration {
     rolePermissions: {},
     approvalRules: { ...DEFAULT_APPROVAL_RULES },
     navigation: defaultNavigationLayout(),
+    accountingPolicy: normaliseAccountingPolicy(DEFAULT_ACCOUNTING_POLICY),
   }
 }
 
@@ -596,6 +609,7 @@ export function applyPreset(type: OrganisationType): CompanyConfiguration {
     rolePermissions: {},
     approvalRules: { ...DEFAULT_APPROVAL_RULES },
     navigation: defaultNavigationLayout(),
+    accountingPolicy: normaliseAccountingPolicy(DEFAULT_ACCOUNTING_POLICY),
   }
 }
 
@@ -665,6 +679,7 @@ export function normaliseCompanyConfiguration(
         // Re-normalising the fallback gives us a deep copy (sections, items,
         // pins) that no caller can mutate behind the resolver's back.
         navigation: normaliseNavigationLayout(fallback.navigation),
+        accountingPolicy: normaliseAccountingPolicy(fallback.accountingPolicy),
       }
     : defaultCompanyConfiguration()
   if (!isRecord(raw)) return base
@@ -720,6 +735,7 @@ export function normaliseCompanyConfiguration(
     rolePermissions,
     approvalRules,
     navigation: normaliseNavigationLayout(raw.navigation, base.navigation),
+    accountingPolicy: normaliseAccountingPolicy(raw.accountingPolicy, base.accountingPolicy),
   }
 }
 

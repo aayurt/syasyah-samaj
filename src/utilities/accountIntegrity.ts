@@ -159,6 +159,11 @@ const DEFAULT_ACCOUNT_FIELDS = [
   'accumulatedDepreciationAccount',
   'fixedAssetCostAccount',
   'disposalGainLossAccount',
+  'goodwillCostAccount',
+  'accumulatedAmortisationAccount',
+  'amortisationExpenseAccount',
+  'impairmentLossAccount',
+  'revaluationSurplusAccount',
 ] as const
 
 function humanizeKey(key: string): string {

@@ -10,6 +10,11 @@ services:
     command: sh -c "corepack enable && pnpm install --frozen-lockfile && pnpm dev"
     env_file:
       - .env.local
+    environment:
+      # The local database is kept in sync by real migrations; Payload's
+      # interactive schema push would block startup on long identifier diffs.
+      PAYLOAD_PUSH: "false"
+      DATABASE_URI: "postgresql://postgres:postgres@db:5432/syasyah"
     expose:
       - "3000"
     depends_on:

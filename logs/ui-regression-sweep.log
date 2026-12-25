@@ -86,3 +86,179 @@
 🛠 Fix touch targets:
    Add min-h-11 (44px) or h-11 to all interactive elements.
    Ensure buttons on cards meet the 44px minimum touch target.
+═══ Weekly UI Regression Sweep ═══
+
+✗ motion.div usage detected (4):
+   framer-motion@11 + @types/react@19 drops className on motion.div.
+   Switch to typed MotionDiv alias (import { MotionDiv } from "framer-motion").
+
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:230
+     <motion.div
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:352
+     <motion.div
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:532
+     <motion.div
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:639
+     <motion.div
+
+✗ Touch target issues below 44px threshold (914):
+   Mobile-first card actions must have touch targets ≥ 44px.
+
+   apps/billing/src/App.tsx:140 — interactive element without explicit ≥44px touch target
+     onClick={() => authClient.signOut()}
+   apps/billing/src/App.tsx:566 — interactive element without explicit ≥44px touch target
+     onClick={() => setMobileSidebarOpen(false)}
+   apps/billing/src/App.tsx:578 — interactive element without explicit ≥44px touch target
+     onClick={() => setMobileSidebarOpen((o) => !o)}
+   apps/billing/src/App.tsx:599 — interactive element without explicit ≥44px touch target
+     onClick={() => setPaletteOpen(true)}
+   apps/billing/src/pages/AI.tsx:307 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AI.tsx:344 — interactive element without explicit ≥44px touch target
+     onClick={() => setAiImportOpen(true)}
+   apps/billing/src/pages/AI.tsx:370 — interactive element without explicit ≥44px touch target
+     onClick={copyPrompt}
+   apps/billing/src/pages/AI.tsx:377 — interactive element without explicit ≥44px touch target
+     onClick={() => navigate(-1)}
+   apps/billing/src/pages/AI.tsx:410 — interactive element without explicit ≥44px touch target
+     <button onClick={clearThread} className="text-xs text-slate-400 hover:text-crimson-600">{t('ai.clearThread', 'Clear')}</button>
+   apps/billing/src/pages/AI.tsx:433 — interactive element without explicit ≥44px touch target
+     <button onClick={sendThreadMessage} className="px-3 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50" disabled={!threadDraft.trim()}>
+   apps/billing/src/pages/AI.tsx:444 — interactive element without explicit ≥44px touch target
+     <button onClick={copyPrompt} className="flex items-center gap-1 text-xs text-crimson-600 hover:text-crimson-800">
+   apps/billing/src/pages/AI.tsx:454 — interactive element without explicit ≥44px touch target
+     onClick={() => setStep('paste')}
+   apps/billing/src/pages/AI.tsx:472 — interactive element without explicit ≥44px touch target
+     onClick={() => setRawJson(exampleJson(model))}
+   apps/billing/src/pages/AI.tsx:488 — interactive element without explicit ≥44px touch target
+     <button onClick={() => setStep('prompt')} className="px-4 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50">
+   apps/billing/src/pages/AI.tsx:492 — interactive element without explicit ≥44px touch target
+     onClick={handleParse}
+   apps/billing/src/pages/AI.tsx:533 — interactive element without explicit ≥44px touch target
+     <button onClick={() => setStep('paste')} className="px-4 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50">
+   apps/billing/src/pages/AI.tsx:536 — interactive element without explicit ≥44px touch target
+     <button onClick={toPreview} className="px-5 py-2 rounded-lg bg-crimson-600 text-white font-medium hover:bg-crimson-700 shadow-md">
+   apps/billing/src/pages/AI.tsx:596 — interactive element without explicit ≥44px touch target
+     onClick={() => removeRow(i)}
+   apps/billing/src/pages/AI.tsx:611 — interactive element without explicit ≥44px touch target
+     onClick={addRow}
+   apps/billing/src/pages/AI.tsx:616 — interactive element without explicit ≥44px touch target
+     <button onClick={() => setStep('validate')} className="px-4 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50">
+   apps/billing/src/pages/AI.tsx:620 — interactive element without explicit ≥44px touch target
+     onClick={handleExecute}
+   apps/billing/src/pages/AI.tsx:667 — interactive element without explicit ≥44px touch target
+     onClick={() => setStep('preview')}
+   apps/billing/src/pages/AI.tsx:673 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AccountMappings.tsx:366 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AccountMappings.tsx:385 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AccountMappings.tsx:460 — interactive element without explicit ≥44px touch target
+     onClick={create}
+   apps/billing/src/pages/AccountMappings.tsx:567 — interactive element without explicit ≥44px touch target
+     <LiquidButton onClick={() => toggleStatus(m)} variant="ghost" size="xs">
+   apps/billing/src/pages/AccountMappings.tsx:573 — interactive element without explicit ≥44px touch target
+     onClick={() => remove(m)}
+   apps/billing/src/pages/AccountMappings.tsx:617 — interactive element without explicit ≥44px touch target
+     onClick={() => startMapping(a)}
+   apps/billing/src/pages/Accounts.tsx:669 — interactive element without explicit ≥44px touch target
+     onClick={() => fileInputRef.current?.click()}
+   …and 884 more
+
+═══ Total findings: 918 ═══
+
+🛠 Fix motion.div:
+   import { MotionDiv } from "framer-motion"
+   Replace <motion.div> with <MotionDiv> for proper className support.
+🛠 Fix touch targets:
+   Add min-h-11 (44px) or h-11 to all interactive elements.
+   Ensure buttons on cards meet the 44px minimum touch target.
+═══ Weekly UI Regression Sweep ═══
+
+✗ motion.div usage detected (4):
+   framer-motion@11 + @types/react@19 drops className on motion.div.
+   Switch to typed MotionDiv alias (import { MotionDiv } from "framer-motion").
+
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:230
+     <motion.div
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:352
+     <motion.div
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:532
+     <motion.div
+   apps/billing/src/components/ui/AnimatedSidebar.tsx:639
+     <motion.div
+
+✗ Touch target issues below 44px threshold (914):
+   Mobile-first card actions must have touch targets ≥ 44px.
+
+   apps/billing/src/App.tsx:140 — interactive element without explicit ≥44px touch target
+     onClick={() => authClient.signOut()}
+   apps/billing/src/App.tsx:566 — interactive element without explicit ≥44px touch target
+     onClick={() => setMobileSidebarOpen(false)}
+   apps/billing/src/App.tsx:578 — interactive element without explicit ≥44px touch target
+     onClick={() => setMobileSidebarOpen((o) => !o)}
+   apps/billing/src/App.tsx:599 — interactive element without explicit ≥44px touch target
+     onClick={() => setPaletteOpen(true)}
+   apps/billing/src/pages/AI.tsx:307 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AI.tsx:344 — interactive element without explicit ≥44px touch target
+     onClick={() => setAiImportOpen(true)}
+   apps/billing/src/pages/AI.tsx:370 — interactive element without explicit ≥44px touch target
+     onClick={copyPrompt}
+   apps/billing/src/pages/AI.tsx:377 — interactive element without explicit ≥44px touch target
+     onClick={() => navigate(-1)}
+   apps/billing/src/pages/AI.tsx:410 — interactive element without explicit ≥44px touch target
+     <button onClick={clearThread} className="text-xs text-slate-400 hover:text-crimson-600">{t('ai.clearThread', 'Clear')}</button>
+   apps/billing/src/pages/AI.tsx:433 — interactive element without explicit ≥44px touch target
+     <button onClick={sendThreadMessage} className="px-3 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50" disabled={!threadDraft.trim()}>
+   apps/billing/src/pages/AI.tsx:444 — interactive element without explicit ≥44px touch target
+     <button onClick={copyPrompt} className="flex items-center gap-1 text-xs text-crimson-600 hover:text-crimson-800">
+   apps/billing/src/pages/AI.tsx:454 — interactive element without explicit ≥44px touch target
+     onClick={() => setStep('paste')}
+   apps/billing/src/pages/AI.tsx:472 — interactive element without explicit ≥44px touch target
+     onClick={() => setRawJson(exampleJson(model))}
+   apps/billing/src/pages/AI.tsx:488 — interactive element without explicit ≥44px touch target
+     <button onClick={() => setStep('prompt')} className="px-4 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50">
+   apps/billing/src/pages/AI.tsx:492 — interactive element without explicit ≥44px touch target
+     onClick={handleParse}
+   apps/billing/src/pages/AI.tsx:533 — interactive element without explicit ≥44px touch target
+     <button onClick={() => setStep('paste')} className="px-4 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50">
+   apps/billing/src/pages/AI.tsx:536 — interactive element without explicit ≥44px touch target
+     <button onClick={toPreview} className="px-5 py-2 rounded-lg bg-crimson-600 text-white font-medium hover:bg-crimson-700 shadow-md">
+   apps/billing/src/pages/AI.tsx:596 — interactive element without explicit ≥44px touch target
+     onClick={() => removeRow(i)}
+   apps/billing/src/pages/AI.tsx:611 — interactive element without explicit ≥44px touch target
+     onClick={addRow}
+   apps/billing/src/pages/AI.tsx:616 — interactive element without explicit ≥44px touch target
+     <button onClick={() => setStep('validate')} className="px-4 py-2 rounded border border-slate-200 bg-white text-sm text-slate-700 hover:bg-slate-50">
+   apps/billing/src/pages/AI.tsx:620 — interactive element without explicit ≥44px touch target
+     onClick={handleExecute}
+   apps/billing/src/pages/AI.tsx:667 — interactive element without explicit ≥44px touch target
+     onClick={() => setStep('preview')}
+   apps/billing/src/pages/AI.tsx:673 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AccountMappings.tsx:366 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AccountMappings.tsx:385 — interactive element without explicit ≥44px touch target
+     onClick={() => {
+   apps/billing/src/pages/AccountMappings.tsx:460 — interactive element without explicit ≥44px touch target
+     onClick={create}
+   apps/billing/src/pages/AccountMappings.tsx:567 — interactive element without explicit ≥44px touch target
+     <LiquidButton onClick={() => toggleStatus(m)} variant="ghost" size="xs">
+   apps/billing/src/pages/AccountMappings.tsx:573 — interactive element without explicit ≥44px touch target
+     onClick={() => remove(m)}
+   apps/billing/src/pages/AccountMappings.tsx:617 — interactive element without explicit ≥44px touch target
+     onClick={() => startMapping(a)}
+   apps/billing/src/pages/Accounts.tsx:669 — interactive element without explicit ≥44px touch target
+     onClick={() => fileInputRef.current?.click()}
+   …and 884 more
+
+═══ Total findings: 918 ═══
+
+🛠 Fix motion.div:
+   import { MotionDiv } from "framer-motion"
+   Replace <motion.div> with <MotionDiv> for proper className support.
+🛠 Fix touch targets:
+   Add min-h-11 (44px) or h-11 to all interactive elements.
+   Ensure buttons on cards meet the 44px minimum touch target.

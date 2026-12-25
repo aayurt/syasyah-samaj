@@ -44,6 +44,8 @@ interface ReportLayoutProps {
   pdfTitle?: string
   pdfSubtitle?: string
   pdfMeta?: [string, string][]
+  /** Hide the page title/back button when printing (the report has its own cover). */
+  hideChromeOnPrint?: boolean
   children: ReactNode
 }
 
@@ -63,6 +65,7 @@ export default function ReportLayout({
   pdfTitle,
   pdfSubtitle,
   pdfMeta,
+  hideChromeOnPrint = false,
   children,
 }: ReportLayoutProps) {
   const navigate = useNavigate()
@@ -94,7 +97,7 @@ export default function ReportLayout({
   return (
     <div className="w-full pb-28">
       {/* ── Header ── */}
-      <div className="flex items-center justify-between py-4">
+      <div className={`flex items-center justify-between py-4 ${hideChromeOnPrint ? 'print:hidden' : ''}`}>
         <div className="flex items-center gap-3">
           {backTo && (
             <button onClick={() => navigate(backTo)} className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">

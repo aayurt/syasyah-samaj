@@ -100,6 +100,8 @@ export interface Config {
     'fund-ledger-entries': FundLedgerEntry;
     'bank-statements': BankStatement;
     'fixed-assets': FixedAsset;
+    'asset-categories': AssetCategory;
+    'depreciation-runs': DepreciationRun;
     'audit-logs': AuditLog;
     'recurring-schedules': RecurringSchedule;
     'expense-claims': ExpenseClaim;
@@ -177,6 +179,8 @@ export interface Config {
     'fund-ledger-entries': FundLedgerEntriesSelect<false> | FundLedgerEntriesSelect<true>;
     'bank-statements': BankStatementsSelect<false> | BankStatementsSelect<true>;
     'fixed-assets': FixedAssetsSelect<false> | FixedAssetsSelect<true>;
+    'asset-categories': AssetCategoriesSelect<false> | AssetCategoriesSelect<true>;
+    'depreciation-runs': DepreciationRunsSelect<false> | DepreciationRunsSelect<true>;
     'audit-logs': AuditLogsSelect<false> | AuditLogsSelect<true>;
     'recurring-schedules': RecurringSchedulesSelect<false> | RecurringSchedulesSelect<true>;
     'expense-claims': ExpenseClaimsSelect<false> | ExpenseClaimsSelect<true>;
@@ -586,6 +590,75 @@ export interface Tenant {
       | boolean
       | null;
     /**
+     * Company-scoped accounting framework and depreciation policy. Reporting under this policy is versioned with the company configuration; changing it never rewrites posted history. Financial depreciation and Nepal income-tax depreciation are separate books.
+     */
+    accountingPolicy?: {
+      /**
+       * Drives goodwill treatment and the framework wording on reports.
+       */
+      framework?: ('full-nfrs-2024' | 'nfrs-smes' | 'nas-npo' | 'other-gaap') | null;
+      /**
+       * Edition/year of the framework applied.
+       */
+      frameworkVersion?: string | null;
+      /**
+       * Name of the other framework (required when Other GAAP is selected).
+       */
+      frameworkName?: string | null;
+      defaultMethod?:
+        | ('straight-line' | 'declining-balance' | 'double-declining-balance' | 'units-of-production' | 'none')
+        | null;
+      defaultFrequency?: ('monthly' | 'quarterly' | 'annual') | null;
+      defaultConvention?: ('next-month' | 'full-month' | 'pro-rata-days') | null;
+      defaultUsefulLifeYears?: number | null;
+      defaultResidualPercent?: number | null;
+      /**
+       * Usually derived from the framework. Full NFRS is always impairment-only; changes require an explicit override reason.
+       */
+      goodwillTreatment?: ('amortise' | 'impairment-only') | null;
+      goodwillUsefulLifeYears?: number | null;
+      /**
+       * Record an explicit override of the framework treatment.
+       */
+      goodwillTreatmentOverride?: boolean | null;
+      goodwillOverrideReason?: string | null;
+      taxDepreciation?: {
+        /**
+         * Maintain a tax WDV book alongside financial depreciation. Tax depreciation never posts to the general ledger.
+         */
+        enabled?: boolean | null;
+        method?: ('declining-balance' | 'straight-line') | null;
+        classes?:
+          | {
+              code: string;
+              name: string;
+              ratePercent: number;
+              basis?: ('declining-balance' | 'straight-line') | null;
+              notes?: string | null;
+              id?: string | null;
+            }[]
+          | null;
+      };
+      /**
+       * Optional company default: cost / asset account.
+       */
+      assetAccount?: (number | null) | GlAccount;
+      /**
+       * Optional company default: accumulated depreciation/amortisation.
+       */
+      accumulatedDepreciationAccount?: (number | null) | GlAccount;
+      /**
+       * Optional company default: depreciation/amortisation expense.
+       */
+      depreciationExpenseAccount?: (number | null) | GlAccount;
+      goodwillCostAccount?: (number | null) | GlAccount;
+      accumulatedAmortisationAccount?: (number | null) | GlAccount;
+      amortisationExpenseAccount?: (number | null) | GlAccount;
+      impairmentLossAccount?: (number | null) | GlAccount;
+      revaluationSurplusAccount?: (number | null) | GlAccount;
+      disposalGainLossAccount?: (number | null) | GlAccount;
+    };
+    /**
      * Last preset applied (organisation type or custom).
      */
     configPreset?: string | null;
@@ -657,6 +730,285 @@ export interface Tenant {
      */
     longitude?: number | null;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gl-accounts".
+ */
+export interface GlAccount {
+  id: number;
+  code?: string | null;
+  name: string;
+  /**
+   * Optional note or heading/subheading context for this account.
+   */
+  description?: string | null;
+  group?: (number | null) | AccountGroup;
+  /**
+   * Parent account — creates a sub-account (parent → child) hierarchy.
+   */
+  parent?: (number | null) | GlAccount;
+  /**
+   * Hierarchy level (0 = root). Auto-computed from parent chain.
+   */
+  level?: number | null;
+  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+  /**
+   * Cash/bank accounts drive the cash & bank book and reconciliation.
+   */
+  class?: ('cash' | 'bank' | 'other') | null;
+  /**
+   * Deprecated — do not use. Single source of truth is the opening-balances collection.
+   */
+  openingBalance?: number | null;
+  active?: boolean | null;
+  allowManualPosting?: boolean | null;
+  /**
+   * Normal balance direction. Contra accounts (e.g. Accumulated Depreciation) carry a credit normal balance.
+   */
+  normalBalance?: ('debit' | 'credit') | null;
+  /**
+   * Year-end closing role. Marks the equity account that income/expense balances close into. Do not assume one hardcoded account; configure per tenant.
+   */
+  closingRole?: ('none' | 'retained_earnings' | 'accumulated_fund') | null;
+  /**
+   * System account — cannot be deleted, re-coded, re-typed or deactivated. Only descriptive fields may be edited.
+   */
+  isSystem?: boolean | null;
+  /**
+   * Active = new transactions allowed. Inactive/Blocked/Archived = no new postings; history remains readable.
+   */
+  status: 'active' | 'inactive' | 'blocked' | 'archived';
+  /**
+   * System-derived from account type where possible; editable override.
+   */
+  financialStatement?: ('balance-sheet' | 'income-statement') | null;
+  /**
+   * Balance-sheet / P&L presentation section. Nullable until classified; must agree with financialStatement when both are set.
+   */
+  statementSection?:
+    | (
+        | 'current_asset'
+        | 'non_current_asset'
+        | 'contra_asset'
+        | 'current_liability'
+        | 'non_current_liability'
+        | 'equity_capital'
+        | 'equity_retained_earnings'
+        | 'equity_accumulated_fund'
+        | 'equity_other'
+        | 'income'
+        | 'contra_income'
+        | 'cost_of_sales'
+        | 'contra_cost_of_sales'
+        | 'operating_expense'
+        | 'other_income'
+        | 'other_expense'
+      )
+    | null;
+  /**
+   * Whether direct journal postings are allowed. Non-posting accounts are headings/control accounts.
+   */
+  postingAllowed?: boolean | null;
+  /**
+   * Control (subledger) account — must reconcile with supporting party balances.
+   */
+  controlAccount?: boolean | null;
+  /**
+   * Periodic reconciliation required for this account.
+   */
+  reconciliationRequired?: boolean | null;
+  /**
+   * Cost centre dimension required on postings to this account.
+   */
+  costCentreRequired?: boolean | null;
+  /**
+   * Branch dimension required on postings to this account.
+   */
+  branchRequired?: boolean | null;
+  /**
+   * Account currency code (ISO). Defaults to NPR.
+   */
+  currencyCode?: string | null;
+  /**
+   * Date from which this account definition is effective.
+   */
+  effectiveFrom?: string | null;
+  /**
+   * Soft-delete timestamp. Set instead of hard delete when children or ledger activity exist.
+   */
+  deletedAt?: string | null;
+  /**
+   * COA template account this GL account was cloned from (clone-from-parent). Do not infer from code/name.
+   */
+  sourceTemplateAccount?: (number | null) | CoaTemplateAccount;
+  tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Classify GL accounts into groups. Supports a parent–child tree.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "account-groups".
+ */
+export interface AccountGroup {
+  id: number;
+  /**
+   * Short code for the group (auto-generated from name if empty).
+   */
+  code?: string | null;
+  name: string;
+  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+  /**
+   * Parent group for hierarchical tree structure.
+   */
+  parent?: (number | null) | AccountGroup;
+  /**
+   * Optional description of what this group contains.
+   */
+  description?: string | null;
+  /**
+   * Display order within the parent group.
+   */
+  sortOrder?: number | null;
+  /**
+   * Hierarchy level (0 = root). Auto-computed from parent chain.
+   */
+  level?: number | null;
+  tenant?: (number | null) | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Individual account templates. Clone from parent to create new GL accounts.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coa-template-accounts".
+ */
+export interface CoaTemplateAccount {
+  id: number;
+  /**
+   * Template account name
+   */
+  name: string;
+  /**
+   * Account code (unique per tenant)
+   */
+  code: string;
+  /**
+   * Account type
+   */
+  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+  /**
+   * Cash/bank classification
+   */
+  class?: ('cash' | 'bank' | 'other') | null;
+  /**
+   * Template group this account belongs to
+   */
+  parentTemplateGroup?: (number | null) | CoaTemplateGroup;
+  /**
+   * Original account id this template was cloned from
+   */
+  sourceTemplateAccountId?: string | null;
+  /**
+   * Hierarchy level
+   */
+  level?: number | null;
+  /**
+   * Parent tenant
+   */
+  tenant?: (number | null) | Tenant;
+  /**
+   * Display order
+   */
+  sortOrder?: number | null;
+  /**
+   * System template — only descriptive edits allowed
+   */
+  isSystem?: boolean | null;
+  active?: boolean | null;
+  /**
+   * Financial statement classification (mirrors gl-accounts).
+   */
+  financialStatement?: ('balance-sheet' | 'income-statement') | null;
+  /**
+   * Balance-sheet / P&L presentation section (mirrors gl-accounts).
+   */
+  statementSection?:
+    | (
+        | 'current_asset'
+        | 'non_current_asset'
+        | 'contra_asset'
+        | 'current_liability'
+        | 'non_current_liability'
+        | 'equity_capital'
+        | 'equity_retained_earnings'
+        | 'equity_accumulated_fund'
+        | 'equity_other'
+        | 'income'
+        | 'contra_income'
+        | 'cost_of_sales'
+        | 'contra_cost_of_sales'
+        | 'operating_expense'
+        | 'other_income'
+        | 'other_expense'
+      )
+    | null;
+  /**
+   * Normal balance direction (mirrors gl-accounts).
+   */
+  normalBalance?: ('debit' | 'credit') | null;
+  /**
+   * Currency code (mirrors gl-accounts).
+   */
+  currencyCode?: string | null;
+  /**
+   * Optional note or heading context
+   */
+  description?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Template groups classify template accounts. One group per parent tenant.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "coa-template-groups".
+ */
+export interface CoaTemplateGroup {
+  id: number;
+  /**
+   * Group name
+   */
+  name: string;
+  /**
+   * Account type for this group
+   */
+  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+  /**
+   * Parent group for hierarchical tree
+   */
+  parent?: (number | null) | CoaTemplateGroup;
+  /**
+   * Short code for the group (unique per tenant)
+   */
+  code: string;
+  /**
+   * Hierarchy level (0 = root)
+   */
+  level?: number | null;
+  /**
+   * Parent tenant this group belongs to
+   */
+  tenant?: (number | null) | Tenant;
+  /**
+   * Display order within parent group
+   */
+  sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1282,285 +1634,6 @@ export interface Ticket {
   checkedInAt?: string | null;
   attendeeName?: string | null;
   attendeeEmail?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Classify GL accounts into groups. Supports a parent–child tree.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "account-groups".
- */
-export interface AccountGroup {
-  id: number;
-  /**
-   * Short code for the group (auto-generated from name if empty).
-   */
-  code?: string | null;
-  name: string;
-  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
-  /**
-   * Parent group for hierarchical tree structure.
-   */
-  parent?: (number | null) | AccountGroup;
-  /**
-   * Optional description of what this group contains.
-   */
-  description?: string | null;
-  /**
-   * Display order within the parent group.
-   */
-  sortOrder?: number | null;
-  /**
-   * Hierarchy level (0 = root). Auto-computed from parent chain.
-   */
-  level?: number | null;
-  tenant?: (number | null) | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "gl-accounts".
- */
-export interface GlAccount {
-  id: number;
-  code?: string | null;
-  name: string;
-  /**
-   * Optional note or heading/subheading context for this account.
-   */
-  description?: string | null;
-  group?: (number | null) | AccountGroup;
-  /**
-   * Parent account — creates a sub-account (parent → child) hierarchy.
-   */
-  parent?: (number | null) | GlAccount;
-  /**
-   * Hierarchy level (0 = root). Auto-computed from parent chain.
-   */
-  level?: number | null;
-  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
-  /**
-   * Cash/bank accounts drive the cash & bank book and reconciliation.
-   */
-  class?: ('cash' | 'bank' | 'other') | null;
-  /**
-   * Deprecated — do not use. Single source of truth is the opening-balances collection.
-   */
-  openingBalance?: number | null;
-  active?: boolean | null;
-  allowManualPosting?: boolean | null;
-  /**
-   * Normal balance direction. Contra accounts (e.g. Accumulated Depreciation) carry a credit normal balance.
-   */
-  normalBalance?: ('debit' | 'credit') | null;
-  /**
-   * Year-end closing role. Marks the equity account that income/expense balances close into. Do not assume one hardcoded account; configure per tenant.
-   */
-  closingRole?: ('none' | 'retained_earnings' | 'accumulated_fund') | null;
-  /**
-   * System account — cannot be deleted, re-coded, re-typed or deactivated. Only descriptive fields may be edited.
-   */
-  isSystem?: boolean | null;
-  /**
-   * Active = new transactions allowed. Inactive/Blocked/Archived = no new postings; history remains readable.
-   */
-  status: 'active' | 'inactive' | 'blocked' | 'archived';
-  /**
-   * System-derived from account type where possible; editable override.
-   */
-  financialStatement?: ('balance-sheet' | 'income-statement') | null;
-  /**
-   * Balance-sheet / P&L presentation section. Nullable until classified; must agree with financialStatement when both are set.
-   */
-  statementSection?:
-    | (
-        | 'current_asset'
-        | 'non_current_asset'
-        | 'contra_asset'
-        | 'current_liability'
-        | 'non_current_liability'
-        | 'equity_capital'
-        | 'equity_retained_earnings'
-        | 'equity_accumulated_fund'
-        | 'equity_other'
-        | 'income'
-        | 'contra_income'
-        | 'cost_of_sales'
-        | 'contra_cost_of_sales'
-        | 'operating_expense'
-        | 'other_income'
-        | 'other_expense'
-      )
-    | null;
-  /**
-   * Whether direct journal postings are allowed. Non-posting accounts are headings/control accounts.
-   */
-  postingAllowed?: boolean | null;
-  /**
-   * Control (subledger) account — must reconcile with supporting party balances.
-   */
-  controlAccount?: boolean | null;
-  /**
-   * Periodic reconciliation required for this account.
-   */
-  reconciliationRequired?: boolean | null;
-  /**
-   * Cost centre dimension required on postings to this account.
-   */
-  costCentreRequired?: boolean | null;
-  /**
-   * Branch dimension required on postings to this account.
-   */
-  branchRequired?: boolean | null;
-  /**
-   * Account currency code (ISO). Defaults to NPR.
-   */
-  currencyCode?: string | null;
-  /**
-   * Date from which this account definition is effective.
-   */
-  effectiveFrom?: string | null;
-  /**
-   * Soft-delete timestamp. Set instead of hard delete when children or ledger activity exist.
-   */
-  deletedAt?: string | null;
-  /**
-   * COA template account this GL account was cloned from (clone-from-parent). Do not infer from code/name.
-   */
-  sourceTemplateAccount?: (number | null) | CoaTemplateAccount;
-  tenant: number | Tenant;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Individual account templates. Clone from parent to create new GL accounts.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "coa-template-accounts".
- */
-export interface CoaTemplateAccount {
-  id: number;
-  /**
-   * Template account name
-   */
-  name: string;
-  /**
-   * Account code (unique per tenant)
-   */
-  code: string;
-  /**
-   * Account type
-   */
-  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
-  /**
-   * Cash/bank classification
-   */
-  class?: ('cash' | 'bank' | 'other') | null;
-  /**
-   * Template group this account belongs to
-   */
-  parentTemplateGroup?: (number | null) | CoaTemplateGroup;
-  /**
-   * Original account id this template was cloned from
-   */
-  sourceTemplateAccountId?: string | null;
-  /**
-   * Hierarchy level
-   */
-  level?: number | null;
-  /**
-   * Parent tenant
-   */
-  tenant?: (number | null) | Tenant;
-  /**
-   * Display order
-   */
-  sortOrder?: number | null;
-  /**
-   * System template — only descriptive edits allowed
-   */
-  isSystem?: boolean | null;
-  active?: boolean | null;
-  /**
-   * Financial statement classification (mirrors gl-accounts).
-   */
-  financialStatement?: ('balance-sheet' | 'income-statement') | null;
-  /**
-   * Balance-sheet / P&L presentation section (mirrors gl-accounts).
-   */
-  statementSection?:
-    | (
-        | 'current_asset'
-        | 'non_current_asset'
-        | 'contra_asset'
-        | 'current_liability'
-        | 'non_current_liability'
-        | 'equity_capital'
-        | 'equity_retained_earnings'
-        | 'equity_accumulated_fund'
-        | 'equity_other'
-        | 'income'
-        | 'contra_income'
-        | 'cost_of_sales'
-        | 'contra_cost_of_sales'
-        | 'operating_expense'
-        | 'other_income'
-        | 'other_expense'
-      )
-    | null;
-  /**
-   * Normal balance direction (mirrors gl-accounts).
-   */
-  normalBalance?: ('debit' | 'credit') | null;
-  /**
-   * Currency code (mirrors gl-accounts).
-   */
-  currencyCode?: string | null;
-  /**
-   * Optional note or heading context
-   */
-  description?: string | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * Template groups classify template accounts. One group per parent tenant.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "coa-template-groups".
- */
-export interface CoaTemplateGroup {
-  id: number;
-  /**
-   * Group name
-   */
-  name: string;
-  /**
-   * Account type for this group
-   */
-  type: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
-  /**
-   * Parent group for hierarchical tree
-   */
-  parent?: (number | null) | CoaTemplateGroup;
-  /**
-   * Short code for the group (unique per tenant)
-   */
-  code: string;
-  /**
-   * Hierarchy level (0 = root)
-   */
-  level?: number | null;
-  /**
-   * Parent tenant this group belongs to
-   */
-  tenant?: (number | null) | Tenant;
-  /**
-   * Display order within parent group
-   */
-  sortOrder?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -2860,9 +2933,33 @@ export interface FixedAsset {
    */
   category?: ('vehicle' | 'equipment' | 'furniture' | 'computer' | 'building' | 'land' | 'other') | null;
   /**
+   * Company asset category. Supplies the default method, life, rate, frequency and GL accounts; the asset may override them.
+   */
+  categoryRef?: (number | null) | AssetCategory;
+  /**
+   * Tangible assets, intangibles and goodwill share one register but report separately.
+   */
+  assetType?: ('tangible' | 'intangible' | 'goodwill') | null;
+  /**
    * Date the asset was acquired. Depreciation starts the following month.
    */
   purchaseDate?: string | null;
+  /**
+   * Date the asset was available for use. Depreciation starts from this date under the selected convention.
+   */
+  availableForUseDate?: string | null;
+  /**
+   * Optional explicit first depreciation date (overrides the convention-derived date).
+   */
+  depreciationStartDate?: string | null;
+  /**
+   * Accumulated depreciation/amortisation brought forward when the asset was migrated in.
+   */
+  openingAccumulatedDepreciation?: number | null;
+  /**
+   * Date the opening accumulated depreciation is stated as at.
+   */
+  openingAsOfDate?: string | null;
   /**
    * Purchase / acquisition cost.
    */
@@ -2876,10 +2973,46 @@ export interface FixedAsset {
    */
   usefulLifeYears: number;
   /**
+   * Depreciation/amortisation method. Leave blank to inherit the company policy or the asset category.
+   */
+  method?: ('straight-line' | 'declining-balance' | 'double-declining-balance' | 'units-of-production' | 'none') | null;
+  /**
+   * WDV / DDB annual rate (%). Blank for straight-line.
+   */
+  annualRatePercent?: number | null;
+  /**
+   * Posting frequency for this asset.
+   */
+  frequency?: ('monthly' | 'quarterly' | 'annual') | null;
+  /**
+   * Partial-period convention.
+   */
+  convention?: ('next-month' | 'full-month' | 'pro-rata-days') | null;
+  /**
+   * Residual value as % of cost. Used when salvage value is not set.
+   */
+  residualPercent?: number | null;
+  /**
+   * Remaining useful life for an asset migrated with opening accumulated depreciation.
+   */
+  remainingLifeYears?: number | null;
+  /**
+   * Total estimated units (units-of-production method only).
+   */
+  unitsEstimatedTotal?: number | null;
+  /**
+   * Cumulative units produced/used to date.
+   */
+  unitsProduced?: number | null;
+  /**
+   * Units already charged before this system (migrated assets).
+   */
+  unitsAlreadyDepreciated?: number | null;
+  /**
    * Where the asset is kept.
    */
   location?: string | null;
-  status?: ('active' | 'disposed') | null;
+  status?: ('active' | 'under-construction' | 'inactive' | 'fully-depreciated' | 'disposed') | null;
   /**
    * Journal entries posted by the depreciation engine (read-only).
    */
@@ -2888,10 +3021,200 @@ export interface FixedAsset {
         date: string;
         amount: number;
         journalEntry?: (number | null) | JournalEntry;
+        /**
+         * Which depreciation book this posting belongs to.
+         */
+        book?: ('financial' | 'tax') | null;
+        /**
+         * Depreciation run id that created this row.
+         */
+        run?: string | null;
         id?: string | null;
       }[]
     | null;
+  description?: string | null;
+  supplier?: string | null;
+  invoiceNumber?: string | null;
+  /**
+   * Serial / registration / chassis number.
+   */
+  serialNumber?: string | null;
+  /**
+   * Optional branch that holds this asset within the company.
+   */
+  branch?: (number | null) | Tenant;
+  /**
+   * Purchase invoice, title deeds, valuation reports.
+   */
+  documents?: (number | Media)[] | null;
+  /**
+   * Cash-generating unit used for the annual goodwill impairment test.
+   */
+  goodwillCashGeneratingUnit?: string | null;
+  /**
+   * Cumulative impairment recognised against this asset.
+   */
+  impairmentLoss?: number | null;
+  lastImpairmentDate?: string | null;
+  /**
+   * Income Tax Act Schedule 2 block.
+   */
+  taxClass?: ('A' | 'B' | 'C' | 'D' | 'E') | null;
+  /**
+   * Tax method; independent of the financial method.
+   */
+  taxMethod?: ('declining-balance' | 'straight-line' | 'none') | null;
+  taxRatePercent?: number | null;
+  /**
+   * Tax accumulated depreciation brought forward (migrated assets).
+   */
+  taxOpeningAccumulated?: number | null;
+  assetAccount?: (number | null) | GlAccount;
+  accumulatedDepreciationAccount?: (number | null) | GlAccount;
+  depreciationExpenseAccount?: (number | null) | GlAccount;
+  disposalDate?: string | null;
+  disposalType?: ('sale' | 'retirement' | 'write-off' | 'donation') | null;
+  disposalProceeds?: number | null;
+  disposalGainLoss?: number | null;
+  disposalJournalEntry?: (number | null) | JournalEntry;
+  disposalRemarks?: string | null;
+  lastDepreciationRun?: (number | null) | DepreciationRun;
   tenant: number | Tenant;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "asset-categories".
+ */
+export interface AssetCategory {
+  id: number;
+  tenant: number | Tenant;
+  /**
+   * Stable short code, unique per company.
+   */
+  code: string;
+  name: string;
+  description?: string | null;
+  /**
+   * Drives whether the register reports a fixed asset, an intangible or goodwill.
+   */
+  assetType: 'tangible' | 'intangible' | 'goodwill';
+  method: 'straight-line' | 'declining-balance' | 'double-declining-balance' | 'units-of-production' | 'none';
+  /**
+   * 0 for land / non-depreciable assets.
+   */
+  usefulLifeYears: number;
+  /**
+   * Annual WDV/DDB rate. Left blank for straight-line, where it is 100 ÷ useful life.
+   */
+  annualRatePercent?: number | null;
+  /**
+   * Residual value as a percentage of cost.
+   */
+  residualPercent?: number | null;
+  frequency?: ('monthly' | 'quarterly' | 'annual') | null;
+  convention?: ('next-month' | 'full-month' | 'pro-rata-days') | null;
+  /**
+   * Nepal Income Tax Act Schedule 2 block for the tax book (optional).
+   */
+  taxClass?: ('A' | 'B' | 'C' | 'D' | 'E') | null;
+  taxRatePercent?: number | null;
+  /**
+   * Asset / cost control account for this category.
+   */
+  assetAccount?: (number | null) | GlAccount;
+  /**
+   * Accumulated depreciation / amortisation contra-asset.
+   */
+  accumulatedAccount?: (number | null) | GlAccount;
+  /**
+   * Depreciation / amortisation expense account.
+   */
+  expenseAccount?: (number | null) | GlAccount;
+  active?: boolean | null;
+  /**
+   * Created by the built-in category seed.
+   */
+  isDefault?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "depreciation-runs".
+ */
+export interface DepreciationRun {
+  id: number;
+  tenant: number | Tenant;
+  runNumber: string;
+  book: 'financial' | 'tax';
+  status: 'draft' | 'approved' | 'posted' | 'void';
+  frequency?: ('monthly' | 'quarterly' | 'annual') | null;
+  periodStart: string;
+  periodEnd: string;
+  asOfDate?: string | null;
+  fiscalYear?: (number | null) | FiscalYear;
+  /**
+   * tenant|book|frequency|periodStart|periodEnd
+   */
+  idempotencyKey?: string | null;
+  assetCount?: number | null;
+  lineCount?: number | null;
+  totalAmount?: number | null;
+  openingAccumulated?: number | null;
+  closingAccumulated?: number | null;
+  currency?: string | null;
+  notes?: string | null;
+  warnings?:
+    | {
+        message?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  lines?:
+    | {
+        asset?: (number | null) | FixedAsset;
+        code?: string | null;
+        name?: string | null;
+        assetType?: string | null;
+        method?: string | null;
+        ratePercent?: number | null;
+        periodStart?: string | null;
+        periodEnd?: string | null;
+        date?: string | null;
+        amount: number;
+        openingAccumulated?: number | null;
+        closingAccumulated?: number | null;
+        netBookValue?: number | null;
+        expenseAccount?: (number | null) | GlAccount;
+        accumulatedAccount?: (number | null) | GlAccount;
+        journalEntry?: (number | null) | JournalEntry;
+        warning?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  journalEntries?:
+    | {
+        journalEntry?: (number | null) | JournalEntry;
+        id?: string | null;
+      }[]
+    | null;
+  reversalEntries?:
+    | {
+        journalEntry?: (number | null) | JournalEntry;
+        id?: string | null;
+      }[]
+    | null;
+  preparedBy?: string | null;
+  preparedAt?: string | null;
+  approvedBy?: string | null;
+  approvedAt?: string | null;
+  postedBy?: string | null;
+  postedAt?: string | null;
+  voidedBy?: string | null;
+  voidedAt?: string | null;
+  voidReason?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -5170,6 +5493,14 @@ export interface PayloadLockedDocument {
         value: number | FixedAsset;
       } | null)
     | ({
+        relationTo: 'asset-categories';
+        value: number | AssetCategory;
+      } | null)
+    | ({
+        relationTo: 'depreciation-runs';
+        value: number | DepreciationRun;
+      } | null)
+    | ({
         relationTo: 'audit-logs';
         value: number | AuditLog;
       } | null)
@@ -6079,6 +6410,47 @@ export interface TenantsSelect<T extends boolean = true> {
               expenseClaimsThreshold?: T;
             };
         navigation?: T;
+        accountingPolicy?:
+          | T
+          | {
+              framework?: T;
+              frameworkVersion?: T;
+              frameworkName?: T;
+              defaultMethod?: T;
+              defaultFrequency?: T;
+              defaultConvention?: T;
+              defaultUsefulLifeYears?: T;
+              defaultResidualPercent?: T;
+              goodwillTreatment?: T;
+              goodwillUsefulLifeYears?: T;
+              goodwillTreatmentOverride?: T;
+              goodwillOverrideReason?: T;
+              taxDepreciation?:
+                | T
+                | {
+                    enabled?: T;
+                    method?: T;
+                    classes?:
+                      | T
+                      | {
+                          code?: T;
+                          name?: T;
+                          ratePercent?: T;
+                          basis?: T;
+                          notes?: T;
+                          id?: T;
+                        };
+                  };
+              assetAccount?: T;
+              accumulatedDepreciationAccount?: T;
+              depreciationExpenseAccount?: T;
+              goodwillCostAccount?: T;
+              accumulatedAmortisationAccount?: T;
+              amortisationExpenseAccount?: T;
+              impairmentLossAccount?: T;
+              revaluationSurplusAccount?: T;
+              disposalGainLossAccount?: T;
+            };
         configPreset?: T;
         configVersion?: T;
         configUpdatedAt?: T;
@@ -6430,10 +6802,25 @@ export interface FixedAssetsSelect<T extends boolean = true> {
   code?: T;
   name?: T;
   category?: T;
+  categoryRef?: T;
+  assetType?: T;
   purchaseDate?: T;
+  availableForUseDate?: T;
+  depreciationStartDate?: T;
+  openingAccumulatedDepreciation?: T;
+  openingAsOfDate?: T;
   purchaseCost?: T;
   salvageValue?: T;
   usefulLifeYears?: T;
+  method?: T;
+  annualRatePercent?: T;
+  frequency?: T;
+  convention?: T;
+  residualPercent?: T;
+  remainingLifeYears?: T;
+  unitsEstimatedTotal?: T;
+  unitsProduced?: T;
+  unitsAlreadyDepreciated?: T;
   location?: T;
   status?: T;
   depreciationRows?:
@@ -6442,9 +6829,134 @@ export interface FixedAssetsSelect<T extends boolean = true> {
         date?: T;
         amount?: T;
         journalEntry?: T;
+        book?: T;
+        run?: T;
         id?: T;
       };
+  description?: T;
+  supplier?: T;
+  invoiceNumber?: T;
+  serialNumber?: T;
+  branch?: T;
+  documents?: T;
+  goodwillCashGeneratingUnit?: T;
+  impairmentLoss?: T;
+  lastImpairmentDate?: T;
+  taxClass?: T;
+  taxMethod?: T;
+  taxRatePercent?: T;
+  taxOpeningAccumulated?: T;
+  assetAccount?: T;
+  accumulatedDepreciationAccount?: T;
+  depreciationExpenseAccount?: T;
+  disposalDate?: T;
+  disposalType?: T;
+  disposalProceeds?: T;
+  disposalGainLoss?: T;
+  disposalJournalEntry?: T;
+  disposalRemarks?: T;
+  lastDepreciationRun?: T;
   tenant?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "asset-categories_select".
+ */
+export interface AssetCategoriesSelect<T extends boolean = true> {
+  tenant?: T;
+  code?: T;
+  name?: T;
+  description?: T;
+  assetType?: T;
+  method?: T;
+  usefulLifeYears?: T;
+  annualRatePercent?: T;
+  residualPercent?: T;
+  frequency?: T;
+  convention?: T;
+  taxClass?: T;
+  taxRatePercent?: T;
+  assetAccount?: T;
+  accumulatedAccount?: T;
+  expenseAccount?: T;
+  active?: T;
+  isDefault?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "depreciation-runs_select".
+ */
+export interface DepreciationRunsSelect<T extends boolean = true> {
+  tenant?: T;
+  runNumber?: T;
+  book?: T;
+  status?: T;
+  frequency?: T;
+  periodStart?: T;
+  periodEnd?: T;
+  asOfDate?: T;
+  fiscalYear?: T;
+  idempotencyKey?: T;
+  assetCount?: T;
+  lineCount?: T;
+  totalAmount?: T;
+  openingAccumulated?: T;
+  closingAccumulated?: T;
+  currency?: T;
+  notes?: T;
+  warnings?:
+    | T
+    | {
+        message?: T;
+        id?: T;
+      };
+  lines?:
+    | T
+    | {
+        asset?: T;
+        code?: T;
+        name?: T;
+        assetType?: T;
+        method?: T;
+        ratePercent?: T;
+        periodStart?: T;
+        periodEnd?: T;
+        date?: T;
+        amount?: T;
+        openingAccumulated?: T;
+        closingAccumulated?: T;
+        netBookValue?: T;
+        expenseAccount?: T;
+        accumulatedAccount?: T;
+        journalEntry?: T;
+        warning?: T;
+        id?: T;
+      };
+  journalEntries?:
+    | T
+    | {
+        journalEntry?: T;
+        id?: T;
+      };
+  reversalEntries?:
+    | T
+    | {
+        journalEntry?: T;
+        id?: T;
+      };
+  preparedBy?: T;
+  preparedAt?: T;
+  approvedBy?: T;
+  approvedAt?: T;
+  postedBy?: T;
+  postedAt?: T;
+  voidedBy?: T;
+  voidedAt?: T;
+  voidReason?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -8026,6 +8538,26 @@ export interface BillingSetting {
    * Gain/Loss on Disposal account (balancing figure on disposal).
    */
   disposalGainLossAccount?: (number | null) | GlAccount;
+  /**
+   * Goodwill at cost control account (intangible register).
+   */
+  goodwillCostAccount?: (number | null) | GlAccount;
+  /**
+   * Accumulated amortisation / impairment of goodwill (contra-asset).
+   */
+  accumulatedAmortisationAccount?: (number | null) | GlAccount;
+  /**
+   * Amortisation of intangibles / goodwill expense.
+   */
+  amortisationExpenseAccount?: (number | null) | GlAccount;
+  /**
+   * Impairment loss expense for fixed assets, intangibles and goodwill.
+   */
+  impairmentLossAccount?: (number | null) | GlAccount;
+  /**
+   * Revaluation surplus (equity) for the revaluation model.
+   */
+  revaluationSurplusAccount?: (number | null) | GlAccount;
   donationPolicy?: {
     /**
      * How a restricted donation is credited. Restricted does NOT automatically mean liability — choose deliberately.
@@ -8385,6 +8917,11 @@ export interface BillingSettingsSelect<T extends boolean = true> {
   accumulatedDepreciationAccount?: T;
   fixedAssetCostAccount?: T;
   disposalGainLossAccount?: T;
+  goodwillCostAccount?: T;
+  accumulatedAmortisationAccount?: T;
+  amortisationExpenseAccount?: T;
+  impairmentLossAccount?: T;
+  revaluationSurplusAccount?: T;
   donationPolicy?:
     | T
     | {

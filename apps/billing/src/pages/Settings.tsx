@@ -50,6 +50,8 @@ import ImportPreviewModal from '../components/ImportPreviewModal'
 import { parseImportFile } from '../lib/importExport'
 import { nextSeriesNumber } from '../lib/numberSeries'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import AccountingPolicyPanel from '../components/fixedAssets/AccountingPolicyPanel'
+import AssetCategoryManager from '../components/fixedAssets/AssetCategoryManager'
 import { pushToast } from '../lib/toast'
 import { CURRENCIES } from '../lib/types'
 import {
@@ -3106,27 +3108,35 @@ export default function Settings() {
           )}
           icon={Building2}
         >
-          <div className="space-y-4">
-            <p className="text-sm text-slate-600">
-              {companyConfiguration.isModuleEnabled('fixedAssets')
-                ? t('settings.fixedAssetsOn', 'Fixed assets are enabled for this company.')
-                : t('settings.fixedAssetsOff', 'Fixed assets are disabled. Enable the module to register and depreciate assets.')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => navigate('/fixed-assets')}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-              >
-                {t('settings.openFixedAssets', 'Asset register')}
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate('/reports/depreciation-schedule')}
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
-              >
-                {t('settings.depreciationSchedule', 'Depreciation schedule')}
-              </button>
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <p className="text-sm text-slate-600">
+                {companyConfiguration.isModuleEnabled('fixedAssets')
+                  ? t('settings.fixedAssetsOn', 'Fixed assets are enabled for this company.')
+                  : t('settings.fixedAssetsOff', 'Fixed assets are disabled. Enable the module to register and depreciate assets.')}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/fixed-assets')}
+                  className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                >
+                  {t('settings.openFixedAssets', 'Asset register')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate('/reports/depreciation-schedule')}
+                  className="rounded-md border border-slate-300 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                >
+                  {t('settings.depreciationSchedule', 'Depreciation schedule')}
+                </button>
+              </div>
+            </div>
+            <div className="border-t border-slate-100 pt-5">
+              <AccountingPolicyPanel accounts={coaAccounts} />
+            </div>
+            <div className="border-t border-slate-100 pt-5">
+              <AssetCategoryManager tenantId={tenantId} accounts={coaAccounts} />
             </div>
           </div>
         </Section>

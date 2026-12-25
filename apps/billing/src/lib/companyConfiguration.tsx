@@ -23,6 +23,7 @@ import {
 import { api } from './api'
 import { useTenant } from './tenant'
 import { defaultNavigationLayout } from '@shared/navigation'
+import { DEFAULT_ACCOUNTING_POLICY } from '@shared/accountingFrameworks'
 
 /**
  * Company configuration context (Layers 1–4 on the client).
@@ -220,6 +221,9 @@ const EMPTY_CONFIGURATION: CompanyConfiguration = {
   rolePermissions: {},
   approvalRules: { expenseClaimsRequireApproval: false, expenseClaimsThreshold: 0 },
   navigation: defaultNavigationLayout(),
+  // Policy defaults mirror the server so a save made before the first GET
+  // resolves still round-trips a complete policy instead of clearing it.
+  accountingPolicy: DEFAULT_ACCOUNTING_POLICY,
 }
 
 export function CompanyConfigurationProvider({ children }: { children: React.ReactNode }) {
@@ -317,6 +321,10 @@ export function CompanyConfigurationProvider({ children }: { children: React.Rea
               // layout, so omitting it here made the customizer look like it
               // saved while nothing changed.
               navigation: merged.navigation,
+              // Fixed-asset / intangible / goodwill policy lives on the company
+              // configuration; omit it and a Settings save silently resets the
+              // framework to the server default.
+              accountingPolicy: merged.accountingPolicy,
             },
           },
         })

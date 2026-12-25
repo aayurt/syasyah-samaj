@@ -332,6 +332,15 @@ export const ACCOUNTING_NAV: readonly NavSection[] = [
         icon: Scale,
       },
       {
+        id: 'annual-financial-statement',
+        to: '/reports/annual-financial-statement',
+        label: 'Annual Financial Statement',
+        labelKey: 'nav.annualFinancialStatement',
+        icon: FileText,
+        centralOnly: true,
+        permission: { resource: 'reports', action: 'view' },
+      },
+      {
         id: 'fixed-asset-summary',
         to: '/reports/fixed-asset-summary',
         label: 'Fixed Asset Summary',

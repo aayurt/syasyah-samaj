@@ -272,6 +272,40 @@ export const JournalEntries: CollectionConfig = {
       },
     },
     {
+      path: '/annual-financial-statement',
+      method: 'get',
+      handler: async (req) => {
+        // Group-level annual statement: central users only, same posture as
+        // the consolidated statements.
+        if (!req.user || !isBillingUser(req.user)) {
+          return Response.json({ error: 'Unauthorized' }, { status: 401 })
+        }
+        if (!isCentralUser(req.user)) {
+          return Response.json({ error: 'Forbidden' }, { status: 403 })
+        }
+        const report = await import('@/utilities/annualFinancialReport')
+        try {
+          const { searchParams } = new URL(req.url || '/')
+          const compareParams = searchParams.getAll('compareFiscalYear')
+          const result = await report.computeAnnualFinancialReport(req.payload, req.user, {
+            fiscalYear: searchParams.get('fiscalYear') || undefined,
+            compareFiscalYear: compareParams.length > 0 ? compareParams : undefined,
+            priorFiscalYear: searchParams.get('priorFiscalYear') || undefined,
+          })
+          return Response.json(result)
+        } catch (err) {
+          const e = err as { message?: string; code?: string; status?: number }
+          if (err instanceof report.AnnualReportError) {
+            return Response.json({ error: e.message, code: e.code }, { status: e.status })
+          }
+          return Response.json(
+            { error: e.message || 'Failed to build annual financial statement', code: e.code },
+            { status: 400 },
+          )
+        }
+      },
+    },
+    {
       path: '/ledger',
       method: 'get',
       handler: async (req) => {
