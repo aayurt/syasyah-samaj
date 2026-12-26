@@ -16,6 +16,7 @@ import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import { useCompanyConfiguration } from '../lib/companyConfiguration'
 import { useT } from '../lib/i18n'
 import type { Account, Party } from '../lib/types'
 
@@ -42,6 +43,7 @@ export default function Parties() {
   const t = useT()
   const { cacheVersion } = useSyncState()
   const { tenantId } = useTenant()
+  const { can } = useCompanyConfiguration()
   const tenantQuery = useTenantQuery()
   const [parties, setParties] = useState<Party[]>([])
   const [error, setError] = useState('')
@@ -268,39 +270,47 @@ export default function Parties() {
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-900">{t('parties.title', 'Parties')}</h1>
         <div className="flex items-center gap-2">
-          <LiquidButton
-            onClick={() => fileInputRef.current?.click()}
-            variant="outline"
-            size="sm"
-          >
-            <Upload size={14} /> {t('import.button', 'Import')}
-          </LiquidButton>
-          <LiquidButton
-            onClick={() => setAiImportOpen(true)}
-            variant="outline"
-            size="sm"
-            title={t('parties.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
-          >
-            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
-          </LiquidButton>
-          <LiquidButton
-            onClick={() => downloadCsv('parties.csv', ['Name', 'Type', 'Phone', 'Email', 'Opening Balance'],
-              visible.map((p) => [p.name, p.type, p.phone || '', p.email || '', p.openingBalance || 0]))
-            }
-            disabled={visible.length === 0}
-            variant="outline"
-            size="sm"
-          >
-            <Download size={14} /> CSV
-          </LiquidButton>
-          <LiquidButton
-            onClick={openNew}
-            variant="accent"
-            size="sm"
-          >
-            <Plus size={14} />
-            {t('parties.newParty', 'New party')}
-          </LiquidButton>
+          {can('parties', 'create') && (
+            <LiquidButton
+              onClick={() => fileInputRef.current?.click()}
+              variant="outline"
+              size="sm"
+            >
+              <Upload size={14} /> {t('import.button', 'Import')}
+            </LiquidButton>
+          )}
+          {can('parties', 'create') && (
+            <LiquidButton
+              onClick={() => setAiImportOpen(true)}
+              variant="outline"
+              size="sm"
+              title={t('parties.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+            >
+              <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+            </LiquidButton>
+          )}
+          {can('parties', 'export') && (
+            <LiquidButton
+              onClick={() => downloadCsv('parties.csv', ['Name', 'Type', 'Phone', 'Email', 'Opening Balance'],
+                visible.map((p) => [p.name, p.type, p.phone || '', p.email || '', p.openingBalance || 0]))
+              }
+              disabled={visible.length === 0}
+              variant="outline"
+              size="sm"
+            >
+              <Download size={14} /> CSV
+            </LiquidButton>
+          )}
+          {can('parties', 'create') && (
+            <LiquidButton
+              onClick={openNew}
+              variant="accent"
+              size="sm"
+            >
+              <Plus size={14} />
+              {t('parties.newParty', 'New party')}
+            </LiquidButton>
+          )}
         </div>
       </div>
 
@@ -580,21 +590,27 @@ export default function Parties() {
                   })()}
                 </td>
                 <td className="px-4 py-2 text-right">
-                  <ActionMenu
+                  {(can('parties', 'edit') || can('parties', 'delete')) && (
+                    <ActionMenu
                     items={[
-                      {
-                        label: t('common.edit', 'Edit'),
-                        icon: <Pencil size={13} />,
-                        onClick: () => startEdit(p),
-                      },
-                      {
-                        label: t('common.delete', 'Delete'),
-                        icon: <Trash2 size={13} />,
-                        danger: true,
-                        onClick: () => remove(p.id),
-                      },
+                      ...(can('parties', 'edit')
+                        ? [{
+                            label: t('common.edit', 'Edit'),
+                            icon: <Pencil size={13} />,
+                            onClick: () => startEdit(p),
+                          }]
+                        : []),
+                      ...(can('parties', 'delete')
+                        ? [{
+                            label: t('common.delete', 'Delete'),
+                            icon: <Trash2 size={13} />,
+                            danger: true,
+                            onClick: () => remove(p.id),
+                          }]
+                        : []),
                     ]}
                   />
+                  )}
                 </td>
               </tr>
             ))}

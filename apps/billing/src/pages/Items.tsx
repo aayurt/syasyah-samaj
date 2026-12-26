@@ -17,6 +17,7 @@ import DataStatus from '../components/DataStatus'
 import { useCalendar } from '../lib/calendar'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import { useCompanyConfiguration } from '../lib/companyConfiguration'
 import { useT } from '../lib/i18n'
 import AccountSelect from '../components/AccountSelect'
 import type { Account, Item, StockLedgerRow, StockLevel, TaxType } from '../lib/types'
@@ -42,6 +43,7 @@ export default function Items() {
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const t = useT()
+  const { can } = useCompanyConfiguration()
   const { formatDate } = useCalendar()
   const [items, setItems] = useState<Item[]>([])
   const [levels, setLevels] = useState<StockLevel[]>([])
@@ -244,39 +246,47 @@ export default function Items() {
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-900">{t('items.title', 'Inventory')}</h1>
         <div className="flex items-center gap-2">
-          <LiquidButton
-            onClick={() => fileInputRef.current?.click()}
-            variant="outline"
-            size="sm"
-          >
-            <Upload size={14} /> {t('import.button', 'Import')}
-          </LiquidButton>
-          <LiquidButton
-            onClick={() => setAiImportOpen(true)}
-            variant="outline"
-            size="sm"
-            title={t('items.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
-          >
-            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
-          </LiquidButton>
-          <LiquidButton
-            onClick={() => downloadCsv('inventory.csv', [t('items.code', 'Code'), t('items.name', 'Name'), 'Unit', t('items.salePrice', 'Sale Price'), t('items.purchasePrice', 'Purchase Price'), t('items.reorderLevel', 'Reorder Level')],
-              visible.map((i) => [i.code || '', i.name, i.unit || '', i.salePrice || 0, i.purchasePrice || 0, i.reorderLevel || 0]))
-            }
-            disabled={visible.length === 0}
-            variant="outline"
-            size="sm"
-          >
-            <Download size={14} /> CSV
-          </LiquidButton>
-          <LiquidButton
-            onClick={openNew}
-            variant="accent"
-            size="sm"
-          >
-            <Plus size={14} />
-            {t('items.newItem', 'New item')}
-          </LiquidButton>
+          {can('items', 'create') && (
+            <LiquidButton
+              onClick={() => fileInputRef.current?.click()}
+              variant="outline"
+              size="sm"
+            >
+              <Upload size={14} /> {t('import.button', 'Import')}
+            </LiquidButton>
+          )}
+          {can('items', 'create') && (
+            <LiquidButton
+              onClick={() => setAiImportOpen(true)}
+              variant="outline"
+              size="sm"
+              title={t('items.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+            >
+              <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+            </LiquidButton>
+          )}
+          {can('items', 'export') && (
+            <LiquidButton
+              onClick={() => downloadCsv('inventory.csv', [t('items.code', 'Code'), t('items.name', 'Name'), 'Unit', t('items.salePrice', 'Sale Price'), t('items.purchasePrice', 'Purchase Price'), t('items.reorderLevel', 'Reorder Level')],
+                visible.map((i) => [i.code || '', i.name, i.unit || '', i.salePrice || 0, i.purchasePrice || 0, i.reorderLevel || 0]))
+              }
+              disabled={visible.length === 0}
+              variant="outline"
+              size="sm"
+            >
+              <Download size={14} /> CSV
+            </LiquidButton>
+          )}
+          {can('items', 'create') && (
+            <LiquidButton
+              onClick={openNew}
+              variant="accent"
+              size="sm"
+            >
+              <Plus size={14} />
+              {t('items.newItem', 'New item')}
+            </LiquidButton>
+          )}
         </div>
       </div>
 
@@ -501,7 +511,7 @@ export default function Items() {
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
             <LiquidButton
               type="submit"
-              disabled={saving}
+              disabled={saving || (editing ? !can('items', 'edit') : !can('items', 'create'))}
               variant="accent"
               size="sm"
               className="w-full sm:w-auto"
@@ -610,22 +620,26 @@ export default function Items() {
                     <td className="px-4 py-2 text-right">
                       <ActionMenu
                         items={[
-                          {
-                            label: t('common.edit', 'Edit'),
-                            icon: <Pencil size={13} />,
-                            onClick: () => startEdit(it),
-                          },
+                          ...(can('items', 'edit')
+                            ? [{
+                                label: t('common.edit', 'Edit'),
+                                icon: <Pencil size={13} />,
+                                onClick: () => startEdit(it),
+                              }]
+                            : []),
                           {
                             label: t('items.title', 'Stock ledger'),
                             icon: <TriangleAlert size={13} />,
                             onClick: () => showLedger(it),
                           },
-                          {
-                            label: t('common.delete', 'Delete'),
-                            icon: <Trash2 size={13} />,
-                            danger: true,
-                            onClick: () => remove(it.id),
-                          },
+                          ...(can('items', 'delete')
+                            ? [{
+                                label: t('common.delete', 'Delete'),
+                                icon: <Trash2 size={13} />,
+                                danger: true,
+                                onClick: () => remove(it.id),
+                              }]
+                            : []),
                         ]}
                       />
                     </td>

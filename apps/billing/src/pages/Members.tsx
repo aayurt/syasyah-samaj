@@ -7,6 +7,7 @@ import SearchSelect from '../components/SearchSelect'
 import { downloadCsv } from '../lib/csv'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import { useCompanyConfiguration, useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { pushToast } from '../lib/toast'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
@@ -646,6 +647,7 @@ function ApplicationForm({
   const { lang } = useLang()
   const L = MEMBER_FORM_LABELS[lang]
   const { tenantId } = useTenant()
+  const { can } = useOptionalCompanyConfiguration()
   const [editingMemberId, setEditingMemberId] = useState<number | null>(null)
   const [form, setForm] = useState<FormState>({ ...blankForm })
   // BUG-06: remember the last saved/loaded state so Cancel can warn when dirty.
@@ -1143,7 +1145,7 @@ function ApplicationForm({
           <div className="flex items-center gap-3 pt-2">
             <LiquidButton
               type="submit"
-              disabled={saving}
+              disabled={saving || (editingMemberId ? !can('members', 'edit') : !can('members', 'create'))}
               variant="accent"
               size="md"
             >
@@ -1210,6 +1212,7 @@ export default function Members() {
   const { cacheVersion } = useSyncState()
   const t = useT()
   const { tenantId } = useTenant()
+  const { can } = useCompanyConfiguration()
   const tenantQuery = useTenantQuery()
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(false)
@@ -1396,40 +1399,48 @@ export default function Members() {
         <div className="flex items-center gap-2">
           {viewMode === 'table' && (
             <>
-              <button
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
-              >
-                <Upload size={14} /> {t('import.button', 'Import')}
-              </button>
-              <button
-                onClick={() => setAiImportOpen(true)}
-                title={t('members.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
-                className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
-              >
-                <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
-              </button>
-              <button
-                onClick={() => downloadCsv('members.csv', [
-                  t('common.name', 'Name'),
-                  t('common.email', 'Email'),
-                  t('members.membershipTypeColumn', 'Membership Type'),
-                  t('members.paymentStatusColumn', 'Payment Status'),
-                  t('members.renewalDateColumn', 'Renewal Date'),
-                ],
-                  filtered.map((m) => [m.fullName, m.email, m.membershipType?.name || '', m.paymentStatus || '', m.renewalDate || '']))
-                }
-                disabled={filtered.length === 0}
-                className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
-              >
-                <Download size={14} /> CSV
-              </button>
-              <button
-                onClick={() => setViewMode('application')}
-                className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
-              >
-                <Plus size={14} /> {t('members.newMember', 'Add Member')}
-              </button>
+              {can('members', 'create') && (
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+                >
+                  <Upload size={14} /> {t('import.button', 'Import')}
+                </button>
+              )}
+              {can('members', 'create') && (
+                <button
+                  onClick={() => setAiImportOpen(true)}
+                  title={t('members.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+                  className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+                >
+                  <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+                </button>
+              )}
+              {can('members', 'export') && (
+                <button
+                  onClick={() => downloadCsv('members.csv', [
+                    t('common.name', 'Name'),
+                    t('common.email', 'Email'),
+                    t('members.membershipTypeColumn', 'Membership Type'),
+                    t('members.paymentStatusColumn', 'Payment Status'),
+                    t('members.renewalDateColumn', 'Renewal Date'),
+                  ],
+                    filtered.map((m) => [m.fullName, m.email, m.membershipType?.name || '', m.paymentStatus || '', m.renewalDate || '']))
+                  }
+                  disabled={filtered.length === 0}
+                  className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  <Download size={14} /> CSV
+                </button>
+              )}
+              {can('members', 'create') && (
+                <button
+                  onClick={() => setViewMode('application')}
+                  className="flex items-center gap-1.5 rounded bg-crimson-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-crimson-700"
+                >
+                  <Plus size={14} /> {t('members.newMember', 'Add Member')}
+                </button>
+              )}
               <SearchBox value={query} onChange={setQuery} placeholder={t('members.title', 'Search members…')} />
               <input
                 ref={fileInputRef}
@@ -1556,7 +1567,7 @@ export default function Members() {
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          {m.paymentStatus !== 'paid' && m.membershipType && (
+                          {can('members', 'edit') && m.paymentStatus !== 'paid' && m.membershipType && (
                             <button
                               onClick={() => handlePayFee(m)}
                               disabled={paying === m.id}
@@ -1595,18 +1606,22 @@ export default function Members() {
                                   >
                                     <FileText size={12} /> {t('common.view', 'View Details')}
                                   </button>
-                                  <button
-                                    onClick={() => startEdit(m)}
-                                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
-                                  >
-                                    <Edit3 size={12} /> {t('common.edit', 'Edit Member')}
-                                  </button>
-                                  <button
-                                    onClick={() => handleDelete(m)}
-                                    className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-red-600 hover:bg-red-50"
-                                  >
-                                    <Trash2 size={12} /> {t('common.delete', 'Delete Member')}
-                                  </button>
+                                  {can('members', 'edit') && (
+                                    <button
+                                      onClick={() => startEdit(m)}
+                                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
+                                    >
+                                      <Edit3 size={12} /> {t('common.edit', 'Edit Member')}
+                                    </button>
+                                  )}
+                                  {can('members', 'delete') && (
+                                    <button
+                                      onClick={() => handleDelete(m)}
+                                      className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-red-600 hover:bg-red-50"
+                                    >
+                                      <Trash2 size={12} /> {t('common.delete', 'Delete Member')}
+                                    </button>
+                                  )}
                                   {m.lastReceipt && (
                                     <button
                                       onClick={() => { setOpenMenu(null); window.open(`/print/receipt/${m.lastReceipt!.id}`, '_blank') }}
