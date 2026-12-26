@@ -38,6 +38,9 @@ type Member = {
   id: number
   fullName: string
   email: string
+  memberId?: string | null
+  memberCode?: string | null
+  membershipStatus?: string | null
   membershipType?: { id: number; name: string; fee: number } | null
   paymentStatus?: string
   renewalDate?: string | null
@@ -79,6 +82,8 @@ const blankForm = {
   fullName: '',
   email: '',
   phoneNumber: '',
+  memberId: '',
+  memberCode: '',
   membershipTypeId: '',
   bloodGroup: '',
   citizenshipNo: '',
@@ -111,6 +116,8 @@ function toFormState(m: Member): FormState {
     fullName: m.fullName || '',
     email: m.email || '',
     phoneNumber: (m as Record<string, unknown>).phoneNumber as string || '',
+    memberId: ((m as Record<string, unknown>).memberId as string) || '',
+    memberCode: ((m as Record<string, unknown>).memberCode as string) || '',
     membershipTypeId: m.membershipType ? String(m.membershipType.id) : '',
     bloodGroup: m.idCardDetails?.bloodGroup || '',
     citizenshipNo: m.application?.citizenshipNo || '',
@@ -270,9 +277,23 @@ function PhotoUpload({
   const { lang } = useLang()
   const L = MEMBER_FORM_LABELS[lang]
   const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState('')
   const inputRef = useRef<HTMLInputElement>(null)
 
+  // BUG-07: validate file type and size before upload, with a clear message.
+  const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+  const MAX_BYTES = 2 * 1024 * 1024
+
   const handleFile = async (file: File) => {
+    setUploadError('')
+    if (!ALLOWED_TYPES.includes(file.type)) {
+      setUploadError(t('members.photoTypeError', 'Use a JPG, PNG, WEBP or GIF image.'))
+      return
+    }
+    if (file.size > MAX_BYTES) {
+      setUploadError(t('members.photoSizeError', 'Photo must be 2 MB or smaller.'))
+      return
+    }
     setUploading(true)
     try {
       const formData = new FormData()
@@ -289,11 +310,9 @@ function PhotoUpload({
       onUpload(data.doc.id, data.doc.url)
       pushToast('success', t('members.photoUploaded', 'Photo uploaded'))
     } catch (err) {
-      pushToast(
-        'error',
-        t('members.uploadFailed', 'Upload failed'),
-        err instanceof Error ? err.message : String(err),
-      )
+      const msg = err instanceof Error ? err.message : String(err)
+      setUploadError(msg)
+      pushToast('error', t('members.uploadFailed', 'Upload failed'), msg)
     } finally {
       setUploading(false)
     }
@@ -323,10 +342,30 @@ function PhotoUpload({
         )}
       </div>
       <span className="text-[11px] font-medium text-slate-500">{L.photo}</span>
+      {/* BUG-07: clear upload trigger, file-type/size hint and inline error. */}
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        disabled={uploading}
+        className="inline-flex items-center gap-1.5 rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+      >
+        <Upload size={12} />
+        {uploading
+          ? t('members.uploading', 'Uploading…')
+          : imageUrl
+            ? t('members.changePhoto', 'Change photo')
+            : t('members.uploadPhoto', 'Upload photo')}
+      </button>
+      <span className="text-center text-[10px] text-slate-400">
+        {t('members.photoHint', 'JPG, PNG, WEBP or GIF · max 2 MB')}
+      </span>
+      {uploadError && (
+        <span role="alert" className="text-center text-[10px] font-medium text-red-600">{uploadError}</span>
+      )}
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp,image/gif"
         className="hidden"
         onChange={(e) => {
           const f = e.target.files?.[0]
@@ -591,6 +630,7 @@ function ApplicationForm({
   initialMemberId = null,
   onInitialMemberApplied,
   onSaved,
+  onCancel,
 }: {
   members: Member[]
   membershipTypes: { id: number; name: string; fee: number }[]
@@ -599,6 +639,8 @@ function ApplicationForm({
   /** Called after `initialMemberId` has been loaded, so the parent can clear it. */
   onInitialMemberApplied?: () => void
   onSaved: () => void
+  /** Goes back to the member list (used by Cancel). */
+  onCancel?: () => void
 }) {
   const t = useT()
   const { lang } = useLang()
@@ -606,6 +648,9 @@ function ApplicationForm({
   const { tenantId } = useTenant()
   const [editingMemberId, setEditingMemberId] = useState<number | null>(null)
   const [form, setForm] = useState<FormState>({ ...blankForm })
+  // BUG-06: remember the last saved/loaded state so Cancel can warn when dirty.
+  const baselineRef = useRef(JSON.stringify({ ...blankForm }))
+  const isDirty = JSON.stringify(form) !== baselineRef.current
   const [error, setError] = useState('')
   const [errors, setErrors] = useState<MemberApplicationErrors>({})
   const [saving, setSaving] = useState(false)
@@ -655,8 +700,10 @@ function ApplicationForm({
     : []
 
   const loadMember = (m: Member) => {
+    const next = toFormState(m)
     setEditingMemberId(m.id)
-    setForm(toFormState(m))
+    setForm(next)
+    baselineRef.current = JSON.stringify(next)
     setErrors({})
     setError('')
     setSearchMember('')
@@ -665,8 +712,18 @@ function ApplicationForm({
   const startNew = () => {
     setEditingMemberId(null)
     setForm({ ...blankForm })
+    baselineRef.current = JSON.stringify({ ...blankForm })
     setErrors({})
     setError('')
+  }
+
+  // BUG-06: discard unsaved edits (with confirm) and go back to the list.
+  const handleCancel = () => {
+    if (editingMemberId && isDirty) {
+      if (!window.confirm(t('members.discardChanges', 'Discard unsaved changes?'))) return
+    }
+    startNew()
+    onCancel?.()
   }
 
   // Opened from the table's "Edit" action: pre-load that member once the list
@@ -675,8 +732,10 @@ function ApplicationForm({
     if (initialMemberId == null) return
     const m = members.find((x) => x.id === initialMemberId)
     if (!m) return
+    const next = toFormState(m)
     setEditingMemberId(m.id)
-    setForm(toFormState(m))
+    setForm(next)
+    baselineRef.current = JSON.stringify(next)
     setSearchMember('')
     onInitialMemberApplied?.()
   }, [initialMemberId, members, onInitialMemberApplied])
@@ -749,6 +808,7 @@ function ApplicationForm({
       }
       setEditingMemberId(null)
       setForm({ ...blankForm })
+      baselineRef.current = JSON.stringify({ ...blankForm })
       onSaved()
     } catch (err) {
       setError(err instanceof Error ? err.message : t('members.saveFailed', 'Failed to save member'))
@@ -796,6 +856,28 @@ function ApplicationForm({
           <h2 className="text-base font-bold text-red-700 underline decoration-red-600 decoration-2 underline-offset-4">
             {L.title}
           </h2>
+        </div>
+
+        {/* BUG-05: MEMBER ID and FORM NO are auto-generated and read-only here. */}
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <FieldLabel label={t('members.memberId', 'Member ID')} />
+            <input
+              readOnly
+              value={form.memberId || form.memberCode || ''}
+              placeholder={t('members.autoGenerated', 'Auto-generated on save')}
+              className="w-full rounded border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600"
+            />
+          </div>
+          <div>
+            <FieldLabel label={t('members.formNo', 'Form No')} />
+            <input
+              readOnly
+              value={form.memberCode || ''}
+              placeholder={t('members.autoGenerated', 'Auto-generated on save')}
+              className="w-full rounded border border-slate-200 bg-slate-100 px-3 py-2 text-sm text-slate-600"
+            />
+          </div>
         </div>
 
         {/* ── Edit-existing picker ────────────────────────── */}
@@ -1076,6 +1158,16 @@ function ApplicationForm({
                 type="button"
                 variant="outline"
                 size="md"
+                onClick={handleCancel}
+              >
+                {t('common.cancel', 'Cancel')}
+              </LiquidButton>
+            )}
+            {editingMemberId && (
+              <LiquidButton
+                type="button"
+                variant="outline"
+                size="md"
                 onClick={() => handlePrint('data')}
               >
                 <Printer size={14} /> {t('members.printForm', 'Print form')}
@@ -1122,7 +1214,9 @@ export default function Members() {
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(false)
   const [paying, setPaying] = useState<number | null>(null)
-  const [openMenu, setOpenMenu] = useState<number | null>(null)
+  // BUG-14: store the button position so the menu renders in viewport coordinates
+  // and is not clipped by the table's overflow-x-auto wrapper.
+  const [openMenu, setOpenMenu] = useState<{ id: number; top: number; left: number } | null>(null)
   const [membershipTypes, setMembershipTypes] = useState<{ id: number; name: string; fee: number }[]>([])
   // Member the Application Form should open for editing (set by a row's Edit
   // action). The form applies it once and calls back to clear it.
@@ -1389,6 +1483,7 @@ export default function Members() {
           initialMemberId={editRequestId}
           onInitialMemberApplied={() => setEditRequestId(null)}
           onSaved={refreshMembers}
+          onCancel={() => setViewMode('table')}
         />
       )}
 
@@ -1405,17 +1500,18 @@ export default function Members() {
                   <tr>
                     <SortableTh label={t('common.name', 'Name')} sortKey="fullName" sort={sort} onSort={toggleSort} />
                     <th className="px-4 py-3 text-left">{t('members.memberId', 'Member ID')}</th>
+                    <th className="px-4 py-3 text-left">{t('members.contact', 'Contact')}</th>
                     <SortableTh label={t('common.email', 'Email')} sortKey="email" sort={sort} onSort={toggleSort} />
                     <SortableTh label={t('common.type', 'Type')} sortKey="membershipType" sort={sort} onSort={toggleSort} />
-                    <SortableTh label={t('common.status', 'Status')} sortKey="paymentStatus" sort={sort} onSort={toggleSort} />
                     <SortableTh label={t('members.renewal', 'Renewal')} sortKey="renewalDate" sort={sort} onSort={toggleSort} />
                     <SortableTh label={t('members.updated', 'Updated')} sortKey="updatedAt" sort={sort} onSort={toggleSort} />
+                    <SortableTh label={t('common.status', 'Status')} sortKey="paymentStatus" sort={sort} onSort={toggleSort} />
                     <th className="px-4 py-3 text-right">{t('settings.actions', 'Actions')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {pageRows.map((m) => {
-                    const mid = ((m as Record<string, unknown>).memberId as string) || ''
+                    const mid = ((m as Record<string, unknown>).memberId as string) || m.memberCode || ''
                     const locality = (m.application?.addressPermanent || '').split(/[,\n]/)[0].trim()
                     const contact = m.phoneNumber || m.application?.mobile || ''
                     return (
@@ -1423,11 +1519,8 @@ export default function Members() {
                         <td className="px-4 py-3">
                           <div className="flex flex-col gap-0.5">
                             <span className="font-medium text-slate-800">{m.fullName}</span>
-                            {(contact || locality) && (
-                              <span className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                {contact && <span className="text-slate-500">📞 {contact}</span>}
-                                {locality && <span className="text-slate-400">📍 {locality}</span>}
-                              </span>
+                            {locality && (
+                              <span className="text-[11px] text-slate-400">📍 {locality}</span>
                             )}
                           </div>
                         </td>
@@ -1436,9 +1529,14 @@ export default function Members() {
                             <span className="rounded bg-crimson-50 px-1.5 py-0.5 font-mono text-xs font-medium text-crimson-700">{mid}</span>
                           ) : '—'}
                         </td>
+                        <td className="px-4 py-3 text-slate-600">{contact || '—'}</td>
                         <td className="px-4 py-3 text-slate-600">{m.email}</td>
                       <td className="px-4 py-3 text-slate-600">
                         {m.membershipType?.name || '—'}
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{m.renewalDate || '—'}</td>
+                      <td className="px-4 py-3 text-xs text-slate-400">
+                        {(m as Record<string, unknown>).updatedAt ? new Date((m as Record<string, unknown>).updatedAt as string).toLocaleDateString() : '—'}
                       </td>
                       <td className="px-4 py-3">
                         <span
@@ -1451,18 +1549,10 @@ export default function Members() {
                           }`}
                         >
                           {t(
-                            m.paymentStatus === 'paid'
-                              ? 'status.paid'
-                              : m.paymentStatus === 'overdue'
-                                ? 'members.overdue'
-                                : 'status.unpaid',
-                            m.paymentStatus || 'unpaid',
+                            `members.status.${m.membershipStatus || 'inactive'}`,
+                            m.membershipStatus || 'inactive',
                           )}
                         </span>
-                      </td>
-                      <td className="px-4 py-3 text-slate-600">{m.renewalDate || '—'}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">
-                        {(m as Record<string, unknown>).updatedAt ? new Date((m as Record<string, unknown>).updatedAt as string).toLocaleDateString() : '—'}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
@@ -1478,16 +1568,27 @@ export default function Members() {
                           )}
                           <div className="relative">
                             <button
-                              onClick={() => setOpenMenu(openMenu === m.id ? null : m.id)}
+                              onClick={(e) => {
+                                const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
+                                setOpenMenu(
+                                  openMenu?.id === m.id
+                                    ? null
+                                    : { id: m.id, top: r.bottom + 4, left: Math.max(8, r.right - 176) },
+                                )
+                              }}
                               className="rounded border border-slate-200 p-1.5 text-slate-400 hover:bg-slate-50 hover:text-slate-600"
                               aria-label={t('settings.actions', 'Actions')}
+                              aria-expanded={openMenu?.id === m.id}
                             >
                               <MoreVertical size={14} />
                             </button>
-                            {openMenu === m.id && (
+                            {openMenu?.id === m.id && (
                               <>
-                                <div className="fixed inset-0 z-10" onClick={() => setOpenMenu(null)} />
-                                <div className="absolute right-0 z-20 mt-1 w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg">
+                                <div className="fixed inset-0 z-40" onClick={() => setOpenMenu(null)} />
+                                <div
+                                  className="fixed z-50 w-44 rounded-lg border border-slate-200 bg-white py-1 shadow-lg"
+                                  style={{ top: openMenu.top, left: openMenu.left }}
+                                >
                                   <button
                                     onClick={() => { setOpenMenu(null); setViewingMember(m) }}
                                     className="flex w-full items-center gap-2 px-3 py-1.5 text-left text-sm text-slate-700 hover:bg-slate-50"
@@ -1532,7 +1633,7 @@ export default function Members() {
                   })}
                   {pageRows.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-400">
+                      <td colSpan={9} className="px-4 py-8 text-center text-sm text-slate-400">
                         {query ? t('members.noMembers', 'No members match your search.') : t('members.noMembers', 'No members yet.')}
                       </td>
                     </tr>

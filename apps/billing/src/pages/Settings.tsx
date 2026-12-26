@@ -1106,8 +1106,9 @@ export default function Settings() {
 
   useEffect(() => {
     if (companyConfiguration.loading) return
+    // BUG-16: use the stored module flags (not availability) so a toggle matches what is saved.
     setModuleDraft(
-      Object.fromEntries(MODULES.map((m) => [m.key, companyConfiguration.isModuleEnabled(m.key)])),
+      Object.fromEntries(MODULES.map((m) => [m.key, !!companyConfiguration.configuration.modules[m.key]])),
     )
     setTransactionDraft(
       Object.fromEntries(
@@ -1119,7 +1120,7 @@ export default function Settings() {
   }, [companyConfiguration.loading, companyConfiguration.tenantId, companyConfiguration.configuration])
 
   const moduleDirty = MODULES.some(
-    (m) => !!moduleDraft[m.key] !== companyConfiguration.isModuleEnabled(m.key),
+    (m) => !!moduleDraft[m.key] !== !!companyConfiguration.configuration.modules[m.key],
   )
   const transactionDirty = TRANSACTIONS.filter((tr) => !tr.hidden).some(
     (tr) => !!transactionDraft[tr.key] !== companyConfiguration.isTransactionEnabled(tr.key),
@@ -1133,10 +1134,27 @@ export default function Settings() {
   const saveModules = async () => {
     setModuleSaving(true)
     try {
+      const stored = companyConfiguration.configuration.modules
+      // BUG-16: cascade module dependencies before saving. Turning a module on
+      // also turns its dependencies on; turning one off also turns its
+      // dependents off. Without this, the server rejects the save with
+      // DEPENDENCY_DISABLED.
+      const desired: Record<string, boolean> = Object.fromEntries(
+        MODULES.map((m) => [m.key, !!(moduleDraft[m.key] ?? stored[m.key])]),
+      )
+      for (const m of MODULES) {
+        if (desired[m.key]) {
+          for (const dep of m.dependencies) desired[dep] = true
+        } else {
+          for (const other of MODULES) {
+            if (other.dependencies.includes(m.key)) desired[other.key] = false
+          }
+        }
+      }
       let next = companyConfiguration.configuration
       for (const m of MODULES) {
-        if (!!moduleDraft[m.key] !== companyConfiguration.isModuleEnabled(m.key)) {
-          next = withModuleEnabled(next, m.key, !!moduleDraft[m.key])
+        if (!!desired[m.key] !== !!stored[m.key]) {
+          next = withModuleEnabled(next, m.key, !!desired[m.key])
         }
       }
       await companyConfiguration.saveConfiguration({
@@ -1144,6 +1162,7 @@ export default function Settings() {
         transactions: next.transactions,
         preset: 'custom',
       })
+      setModuleDraft(desired)
       pushToast('success', t('settings.modulesSaved', 'Modules updated for this company'))
       window.dispatchEvent(new Event('billing-settings-changed'))
     } catch (err) {
@@ -1683,14 +1702,18 @@ export default function Settings() {
   }
 
   const persistCompany = (): boolean => {
-    if (!companyName.trim()) {
+    // BUG-12: the company name is printed on every voucher header. Collapse
+    // stray spaces and trim so the header reads cleanly from Company Profile.
+    const cleanCompanyName = companyName.trim().replace(/\s+/g, ' ')
+    if (!cleanCompanyName) {
       pushToast('error', 'Company name is required', 'Enter the organisation name before saving.')
       return false
     }
+    if (cleanCompanyName !== companyName) setCompanyName(cleanCompanyName)
     // Slug drives URL paths; derive it from the name when left blank, matching
     // the company modal's behaviour.
     const computedSlug =
-      (companySlug.trim() || companyName.trim())
+      (companySlug.trim() || cleanCompanyName)
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '') || String((activeOrgTenant as any)?.slug || '')
@@ -1708,7 +1731,7 @@ export default function Settings() {
       pushToast('error', 'Slug already in use', `Another company already uses the slug ${computedSlug}.`)
       return false
     }
-    const body = { companyName, companyPan, companyContact, companyEmail, companyAddress, companyLogo, defaultCurrency: companyCurrency, isProfitMaking }
+    const body = { companyName: cleanCompanyName, companyPan, companyContact, companyEmail, companyAddress, companyLogo, defaultCurrency: companyCurrency, isProfitMaking }
     try {
       const cached = JSON.parse(localStorage.getItem('billing.settingsCache') || '{}')
       localStorage.setItem(
@@ -1741,7 +1764,7 @@ export default function Settings() {
         method: 'PATCH',
         immediate: true,
         body: {
-          name: companyName.trim(),
+          name: cleanCompanyName,
           code: profileCode || null,
           slug: computedSlug,
           active: companyActive,
@@ -2722,9 +2745,20 @@ export default function Settings() {
                         type="checkbox"
                         checked={!!moduleDraft[m.key]}
                         disabled={locked || !companyConfiguration.canConfigure}
-                        onChange={(e) =>
-                          setModuleDraft((prev) => ({ ...prev, [m.key]: e.target.checked }))
-                        }
+                        onChange={(e) => {
+                          const checked = e.target.checked
+                          setModuleDraft((prev) => {
+                            const next = { ...prev, [m.key]: checked }
+                            if (checked) {
+                              for (const dep of m.dependencies) next[dep] = true
+                            } else {
+                              for (const other of MODULES) {
+                                if (other.dependencies.includes(m.key)) next[other.key] = false
+                              }
+                            }
+                            return next
+                          })
+                        }}
                         className="mt-0.5 h-4 w-4 accent-crimson-600"
                       />
                       <div className="min-w-0">

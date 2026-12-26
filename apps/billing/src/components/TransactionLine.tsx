@@ -14,13 +14,13 @@
  *   - Emits { key, ...patch } on every change for the parent to own state
  * ================================================================ */
 
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Plus, Search, Trash2, ChevronDown, X, Users, Building2, Wallet, CreditCard } from 'lucide-react'
 import { api } from '../lib/api'
 import { calcLine, type LineInput, type LineResult } from '../lib/transactionCalc'
 import AccountSelect from './AccountSelect'
 import { useT } from '../lib/i18n'
-import type { Account, Item, Party, TaxType } from '../lib/types'
+import type { Account, Item, Party, StockLevel, TaxType } from '../lib/types'
 
 interface TransactionLineProps {
   line: LineInput
@@ -30,6 +30,8 @@ interface TransactionLineProps {
   accounts: Account[]
   taxTypes: TaxType[]
   transactionType: 'sales' | 'purchase' | 'payment' | 'receipt' | 'journal' | 'other'
+  /** Per-item stock levels for the current company (BUG-08/10 stock badge). */
+  stockLevels?: StockLevel[]
   disabled?: boolean
   showSubledger?: boolean
   onTabLast?: () => void
@@ -78,6 +80,7 @@ export default function TransactionLine({
   accounts,
   taxTypes,
   transactionType,
+  stockLevels = [],
   disabled = false,
   showSubledger = false,
   onTabLast,
@@ -90,11 +93,15 @@ export default function TransactionLine({
   const [createdItems, setCreatedItems] = useState<Item[]>([])
   const allItems = useMemo(() => items.concat(createdItems), [items, createdItems])
   const selectedItem = allItems.find((it) => String(it.id) === itemKey)
+  const selectedStock = selectedItem
+    ? stockLevels.find((lv) => String(lv.item?.id ?? lv.item) === String(selectedItem.id))
+    : undefined
   const accountKey = String(line.account || '')
   const selectedAccount = accounts.find((a) => String(a.id) === accountKey)
   const taxKey = String(line.taxType || '')
   const selectedTaxType = taxTypes.find((t) => String(t.id) === taxKey)
 
+  const nameInputRef = useRef<HTMLInputElement>(null)
   const [subledgerOpen, setSubledgerOpen] = useState(false)
   const [subledgerQuery, setSubledgerQuery] = useState('')
   const [itemDropdownOpen, setItemDropdownOpen] = useState(false)
@@ -124,6 +131,7 @@ export default function TransactionLine({
       if (!it) return
       const acct = resolveAccountForItem(it, transactionType)
       const tax = resolveTaxForItem(it, transactionType)
+      const taxDef = taxTypes.find((tx) => String(tx.id) === String(tax))
       const patch: Partial<LineInput> = {
         item: id,
         description: it.defaultDescription || it.name,
@@ -132,14 +140,15 @@ export default function TransactionLine({
         amount: '',
         account: acct ? String(acct) : '',
         taxType: tax ? String(tax) : '',
-        taxRate: '',
+        // BUG-08: auto-fill the tax rate from the item's tax code so the line is not tax-less after picking an item.
+        taxRate: taxDef ? String(taxDef.rate ?? '') : '',
         // Clear subaccount when item auto-resolves to a different account —
         // a subaccount valid for the old account may be invalid for the new one.
         ...(acct && String(acct) !== String(line.account || '') ? { subAccount: '' } : {}),
       }
       onChange(line.key, patch)
     },
-    [allItems, transactionType, line.key, onChange],
+    [allItems, transactionType, taxTypes, line.key, onChange],
   )
 
   // Re-resolve defaults when transactionType changes (e.g. sales→purchase).
@@ -239,10 +248,11 @@ export default function TransactionLine({
     <tr key={line.key} className="border-b border-slate-50">
       <td className="px-2 py-2 text-center text-slate-400">{index + 1}</td>
 
-      {/* Item / description */}
-      <td className="min-w-[220px] px-2 py-2">
+      {/* Item / description — pinned to the left edge (BUG-08/10). */}
+      <td className="sticky left-0 z-10 min-w-[190px] bg-white px-2 py-2">
         <div className="relative">
           <input
+            ref={nameInputRef}
             type="text"
             value={selectedItem ? selectedItem.name : (line.description || '')}
             onChange={(e) => {
@@ -258,15 +268,14 @@ export default function TransactionLine({
             onBlur={() => {
               setTimeout(() => setItemDropdownOpen(false), 200)
             }}
-            placeholder={t('vouchers.enterItemName', 'Enter item')}
+            placeholder={t('vouchers.itemPickerPlaceholder', 'Search item by name or code…')}
             className="w-full rounded border border-slate-200 px-2 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
             disabled={disabled}
           />
           <button
             type="button"
-            onClick={() => {}}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 disabled:opacity-40"
-            disabled
+            onClick={() => { setItemDropdownOpen(true); nameInputRef.current?.focus() }}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
             aria-label={t('vouchers.searchItems', 'Search items')}
           >
             <Search size={14} />
@@ -314,6 +323,18 @@ export default function TransactionLine({
             <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
               {t('vouchers.itemType', 'Type')}: {selectedItem.itemType === 'inventory' ? t('items.inventoryItem', 'Inventory') : t('items.nonInventoryItem', 'Non-inventory')}
             </span>
+            {selectedItem.unit && (
+              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
+                {t('items.unit', 'Unit')}: {selectedItem.unit}
+              </span>
+            )}
+            {selectedStock && (
+              <span className={`rounded px-1.5 py-0.5 font-medium ${
+                selectedStock.onHand <= 0 ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'
+              }`}>
+                {t('vouchers.inStock', 'In stock')}: {selectedStock.onHand}{selectedItem.unit ? ` ${selectedItem.unit}` : ''}
+              </span>
+            )}
             {selectedAccount && (
               <span className="rounded bg-blue-50 px-1.5 py-0.5 font-medium text-blue-700">
                 {t('vouchers.account', 'Account')}: {selectedAccount.code ? `${selectedAccount.code} · ` : ''}{selectedAccount.name}
@@ -432,7 +453,7 @@ export default function TransactionLine({
       </td>
 
       {/* Tax code */}
-      <td className="px-2 py-2">
+      <td className="min-w-[110px] px-2 py-2">
         <AccountSelect
           accounts={taxTypes.map((t) => ({ id: t.id, code: t.code, name: t.name, type: 'expense' as const }))}
           value={String(line.taxType ?? '')}
@@ -465,13 +486,13 @@ export default function TransactionLine({
         {calc.taxAmt.toFixed(2)}
       </td>
 
-      {/* Total */}
-      <td className="px-2 py-2 text-right font-medium font-mono text-xs">
+      {/* Total — pinned to the right edge (BUG-08/10). */}
+      <td className="sticky right-10 z-10 bg-white px-2 py-2 text-right font-medium font-mono text-xs">
         {calc.total.toFixed(2)}
       </td>
 
       {/* Remove */}
-      <td className="px-2 py-2 text-center">
+      <td className="sticky right-0 z-10 bg-white px-2 py-2 text-center">
         <button
           type="button"
           onClick={() => onRemove(line.key)}

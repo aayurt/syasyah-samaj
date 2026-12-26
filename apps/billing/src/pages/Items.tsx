@@ -18,7 +18,8 @@ import { useCalendar } from '../lib/calendar'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
-import type { Item, StockLedgerRow, StockLevel } from '../lib/types'
+import AccountSelect from '../components/AccountSelect'
+import type { Account, Item, StockLedgerRow, StockLevel, TaxType } from '../lib/types'
 
 const emptyForm = {
   name: '',
@@ -44,6 +45,8 @@ export default function Items() {
   const { formatDate } = useCalendar()
   const [items, setItems] = useState<Item[]>([])
   const [levels, setLevels] = useState<StockLevel[]>([])
+  const [accounts, setAccounts] = useState<Account[]>([])
+  const [taxTypes, setTaxTypes] = useState<TaxType[]>([])
   const [error, setError] = useState('')
   const [form, setForm] = useState(emptyForm)
   const [saving, setSaving] = useState(false)
@@ -63,14 +66,18 @@ export default function Items() {
   const load = async () => {
     setLoading(true)
     try {
-      const [i, l] = await Promise.all([
+      const [i, l, a, tx] = await Promise.all([
         list<Item>('items', { depth: 0, sort: 'name', ...tenantQuery }),
         api<{ docs: StockLevel[] }>('/items/stock-levels', {
           query: { ...tenantQuery },
         }),
+        list<Account>('gl-accounts', { depth: 0, sort: 'code', limit: 1000, ...tenantQuery }),
+        list<TaxType>('tax-types', { depth: 0, sort: 'name', ...tenantQuery }),
       ])
       setItems(i.docs)
       setLevels(l.docs)
+      setAccounts(a.docs)
+      setTaxTypes(tx.docs)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('items.loadFailed', 'Failed to load items'))
     } finally {
@@ -178,7 +185,7 @@ export default function Items() {
         purchasePrice: form.purchasePrice ? Number(form.purchasePrice) : undefined,
         ...(tenantId ? { tenant: tenantId } : {}),
       }
-      if (!editing || !stockLocked) {
+      if (form.itemType === 'inventory' && (!editing || !stockLocked)) {
         body.openingStock = form.openingStock ? Number(form.openingStock) : 0
       }
       if (editing) {
@@ -363,49 +370,62 @@ export default function Items() {
                 <option value="non-inventory">{t('items.nonInventoryItem', 'Non-Inventory Item')}</option>
               </select>
             </label>
+            {/* BUG-15: searchable Code · Name pickers instead of raw numeric IDs. */}
+            <div className="text-sm text-slate-700">
+              {t('items.salesAccount', 'Sales account')}
+              <div className="mt-1">
+                <AccountSelect
+                  accounts={accounts}
+                  value={form.salesAccount}
+                  onChange={(id) => setForm({ ...form, salesAccount: id })}
+                  types={['income']}
+                  postingOnly
+                  placeholder={t('items.selectSalesAccount', 'Search sales / income account…')}
+                />
+              </div>
+            </div>
+            <div className="text-sm text-slate-700">
+              {t('items.purchaseAccount', 'Purchase account')}
+              <div className="mt-1">
+                <AccountSelect
+                  accounts={accounts}
+                  value={form.purchaseAccount}
+                  onChange={(id) => setForm({ ...form, purchaseAccount: id })}
+                  types={['asset', 'expense']}
+                  postingOnly
+                  placeholder={t('items.selectPurchaseAccount', 'Search asset / expense account…')}
+                />
+              </div>
+            </div>
             <label className="text-sm text-slate-700">
-              {t('items.salesAccount', 'Sales account (ID)')}
-              <input
-                type="number"
-                min="0"
-                value={form.salesAccount}
-                onChange={(e) => setForm({ ...form, salesAccount: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder={t('items.glAccountIdPlaceholder', 'GL account id')}
-              />
-            </label>
-            <label className="text-sm text-slate-700">
-              {t('items.purchaseAccount', 'Purchase account (ID)')}
-              <input
-                type="number"
-                min="0"
-                value={form.purchaseAccount}
-                onChange={(e) => setForm({ ...form, purchaseAccount: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder={t('items.glAccountIdPlaceholder', 'GL account id')}
-              />
-            </label>
-            <label className="text-sm text-slate-700">
-              {t('items.salesTaxCode', 'Sales tax code (ID)')}
-              <input
-                type="number"
-                min="0"
+              {t('items.salesTaxCode', 'Sales tax code')}
+              <select
                 value={form.salesTaxCode}
                 onChange={(e) => setForm({ ...form, salesTaxCode: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder={t('items.taxTypeIdPlaceholder', 'Tax type id')}
-              />
+                className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500"
+              >
+                <option value="">{t('items.noTaxCode', '— No tax —')}</option>
+                {taxTypes.filter((tx) => tx.active !== false).map((tx) => (
+                  <option key={tx.id} value={String(tx.id)}>
+                    {tx.code ? `${tx.code} · ` : ''}{tx.name} ({tx.rate}%)
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="text-sm text-slate-700">
-              {t('items.purchaseTaxCode', 'Purchase tax code (ID)')}
-              <input
-                type="number"
-                min="0"
+              {t('items.purchaseTaxCode', 'Purchase tax code')}
+              <select
                 value={form.purchaseTaxCode}
                 onChange={(e) => setForm({ ...form, purchaseTaxCode: e.target.value })}
-                className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
-                placeholder={t('items.taxTypeIdPlaceholder', 'Tax type id')}
-              />
+                className="mt-1 w-full rounded border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500"
+              >
+                <option value="">{t('items.noTaxCode', '— No tax —')}</option>
+                {taxTypes.filter((tx) => tx.active !== false).map((tx) => (
+                  <option key={tx.id} value={String(tx.id)}>
+                    {tx.code ? `${tx.code} · ` : ''}{tx.name} ({tx.rate}%)
+                  </option>
+                ))}
+              </select>
             </label>
             <label className="text-sm text-slate-700">
               {t('items.defaultDescription', 'Default description')}
@@ -415,6 +435,7 @@ export default function Items() {
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
               />
             </label>
+            {form.itemType === 'inventory' && (
             <label className="text-sm text-slate-700">
               {t('items.openingStock', 'Opening stock')}
               <input
@@ -434,6 +455,7 @@ export default function Items() {
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-100 disabled:text-slate-400"
               />
             </label>
+            )}
             <label className="text-sm text-slate-700">
               {t('items.purchasePrice', 'Purchase price')}
               <input
@@ -460,6 +482,7 @@ export default function Items() {
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
               />
             </label>
+            {form.itemType === 'inventory' && (
             <label className="text-sm text-slate-700">
               {t('items.reorderLevel', 'Reorder level')}
               <input
@@ -473,6 +496,7 @@ export default function Items() {
                 className="mt-1 w-full rounded border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-500"
               />
             </label>
+            )}
           </div>
           <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row">
             <LiquidButton

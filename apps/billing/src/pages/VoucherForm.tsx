@@ -663,6 +663,39 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       .catch(() => { })
     return () => { alive = false }
   }, [tenantId])
+  // BUG-01: active sub-ledgers for the payee dropdown — members and employees.
+  const [memberPayees, setMemberPayees] = useState<{ id: number; name: string; code?: string; phone?: string; email?: string }[]>([])
+  const [employeePayees, setEmployeePayees] = useState<{ id: number; name: string; code?: string; phone?: string }[]>([])
+  useEffect(() => {
+    let alive = true
+    api<{ docs: any[] }>('/members', { query: { limit: 100, depth: 0, ...tenantQuery } })
+      .then((res) => {
+        if (!alive) return
+        setMemberPayees(
+          (res.docs || [])
+            .map((m) => ({
+              id: m.id,
+              name: m.fullName || '',
+              code: m.memberCode || m.memberId || '',
+              phone: m.phoneNumber || m.application?.mobile || '',
+              email: m.email || '',
+            }))
+            .filter((m) => m.name),
+        )
+      })
+      .catch(() => { })
+    api<{ docs: any[] }>('/employees', { query: { limit: 100, depth: 0, ...tenantQuery } })
+      .then((res) => {
+        if (!alive) return
+        setEmployeePayees(
+          (res.docs || [])
+            .map((e) => ({ id: e.id, name: e.name || '', code: e.employeeId || '', phone: e.phone || '' }))
+            .filter((e) => e.name),
+        )
+      })
+      .catch(() => { })
+    return () => { alive = false }
+  }, [tenantId])
   const [saving, setSaving] = useState(false)
   const [posted, setPosted] = useState(false)
   const [error, setError] = useState('')
@@ -847,6 +880,12 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   // 3-field layout (Party, Amount, Cash/Bank account); the line-item / tax
   // clutter is opt-in via the "Detailed Line Items" toggle.
   const [cashDetailed, setCashDetailed] = useState(false)
+  // BUG-02: per-line posting choice in Detailed Line Items mode.
+  const [lineKinds, setLineKinds] = useState<Record<string, 'ledger' | 'bill'>>({})
+  // BUG-01: inline one-time / walk-in payee.
+  const [walkInOpen, setWalkInOpen] = useState(false)
+  const [walkInName, setWalkInName] = useState('')
+  const [walkInSaving, setWalkInSaving] = useState(false)
   const cashAmountRef = useRef<HTMLInputElement>(null)
   // Counter-cashier flow: land the cursor straight in the Amount field.
   // isCash is declared later (derived from docType); compute it inline here.
@@ -1015,8 +1054,29 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
   }, [docType])
 
   const isTaxable = ['sales-invoice', 'purchase-invoice', 'payment-voucher', 'receipt-voucher'].includes(docType)
-  const bankAccounts = accounts.filter((a) => a.class === 'bank')
-  const cashBankAccounts = accounts.filter((a) => a.class === 'cash' || a.class === 'bank')
+  const dedupeAccounts = (list: typeof accounts) => {
+    const seen = new Set<string>()
+    return list.filter((a) => {
+      const key = `${a.class || 'other'}|${a.name.trim().toLowerCase()}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  }
+  const bankAccounts = dedupeAccounts(accounts.filter((a) => a.class === 'bank'))
+  const cashAccounts = dedupeAccounts(accounts.filter((a) => a.class === 'cash'))
+  const cashBankAccounts = dedupeAccounts(accounts.filter((a) => a.class === 'cash' || a.class === 'bank'))
+  // BUG-02: ledgers a detailed cash line can post to (not cash/bank and not the AR/AP control accounts).
+  const ledgerAccounts = dedupeAccounts(
+    accounts.filter(
+      (a) =>
+        a.class !== 'cash' &&
+        a.class !== 'bank' &&
+        !/receivable|payable|debtor|creditor/i.test(a.name || ''),
+    ),
+  )
+  // Account list follows the selected payment method (BUG-03).
+  const paymentMethodAccounts = paymentMethod === 'cash' ? cashAccounts : bankAccounts
   const taxOptions = taxTypes.filter((t) => isCash ? t.nature === 'withholding' : true)
 
   const filteredParties = useMemo(() => {
@@ -1031,7 +1091,97 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       (p.taxId || '').toLowerCase().includes(q))
   }, [parties, partySearch])
 
+  /** BUG-01: payee category — Member/Donor and Statutory are derived from flags/names. */
+  const payeeCategory = (p: Party): 'customer' | 'vendor' | 'both' | 'donor' | 'statutory' => {
+    if ((p as Party & { donor?: boolean }).donor) return 'donor'
+    if (/\b(ird|inland revenue|tax office|vat office|statutory|government|municipality|ward office)\b/i.test(p.name || '')) return 'statutory'
+    return p.type === 'vendor' || p.type === 'both' ? p.type : 'customer'
+  }
+  const PAYEE_GROUPS: { key: ReturnType<typeof payeeCategory>; label: string; badge: string; cls: string }[] = [
+    { key: 'vendor', label: t('payees.vendors', 'Vendors'), badge: 'Vendor', cls: 'bg-amber-50 text-amber-700' },
+    { key: 'customer', label: t('payees.customers', 'Customers'), badge: 'Customer', cls: 'bg-blue-50 text-blue-700' },
+    { key: 'both', label: t('payees.both', 'Customers & Vendors'), badge: 'Customer & Vendor', cls: 'bg-slate-100 text-slate-600' },
+    { key: 'donor', label: t('payees.donors', 'Members / Donors'), badge: 'Member / Donor', cls: 'bg-emerald-50 text-emerald-700' },
+    { key: 'statutory', label: t('payees.statutory', 'Statutory bodies'), badge: 'Tax / IRD', cls: 'bg-purple-50 text-purple-700' },
+  ]
+  const createWalkInPayee = async () => {
+    const nm = walkInName.trim().replace(/\s+/g, ' ')
+    if (!nm) return
+    setWalkInSaving(true)
+    try {
+      const res = await api<{ doc: Party }>('/parties', {
+        method: 'POST',
+        body: { name: nm, type: 'vendor', ...(tenantId ? { tenant: tenantId } : {}) },
+      })
+      const created = res.doc
+      setParties((prev) => [...prev, created].sort((a, b) => (a.name || '').localeCompare(b.name || '')))
+      setParty(String(created.id))
+      setPartySearch(created.name)
+      setWalkInOpen(false)
+      setWalkInName('')
+      setShowPartyDropdown(false)
+      pushToast('success', t('vouchers.walkInCreated', 'Payee added'), created.name)
+    } catch (err) {
+      pushToast('error', t('parties.createFailed', 'Failed to create party'), err instanceof Error ? err.message : String(err))
+    } finally {
+      setWalkInSaving(false)
+    }
+  }
+
   /** Locality hint for a party: first comma segment of the address. */
+  // BUG-01: sub-ledger payees (members, employees, statutory bodies) are not
+  // always party rows yet. Pick one and link or create its party record so
+  // posting keeps a real sub-ledger.
+  const STATUTORY_PAYEES: { name: string }[] = [
+    { name: 'Inland Revenue Department (IRD)' },
+    { name: 'VAT Office' },
+  ]
+  const selectExternalPayee = async (
+    name: string,
+    type: 'vendor' | 'customer' | 'both',
+    extra: Record<string, unknown> = {},
+  ) => {
+    const nm = name.trim().replace(/\s+/g, ' ')
+    if (!nm) return
+    setWalkInSaving(true)
+    try {
+      const existing = parties.find((p) => (p.name || '').trim().toLowerCase() === nm.toLowerCase())
+      let target: Party | undefined = existing
+      if (!target) {
+        const body: Record<string, unknown> = { name: nm, type, ...extra }
+        if (tenantId) body.tenant = tenantId
+        const res = await api<{ doc: Party }>('/parties', { method: 'POST', body })
+        target = res.doc
+        setParties((prev) => [...prev, target as Party].sort((a, b) => (a.name || '').localeCompare(b.name || '')))
+      }
+      setParty(String(target.id))
+      setPartySearch(target.name)
+      setShowPartyDropdown(false)
+      setWalkInOpen(false)
+      setWalkInName('')
+    } catch (err) {
+      pushToast('error', t('parties.createFailed', 'Failed to create party'), err instanceof Error ? err.message : String(err))
+    } finally {
+      setWalkInSaving(false)
+    }
+  }
+  const partyNames = new Set(parties.map((p) => (p.name || '').trim().toLowerCase()))
+  const payeeQuery = partySearch.trim().toLowerCase()
+  const filteredMembers = memberPayees.filter((m) => {
+    if (partyNames.has(m.name.trim().toLowerCase())) return false
+    if (!payeeQuery) return true
+    return m.name.toLowerCase().includes(payeeQuery) || (m.code || '').toLowerCase().includes(payeeQuery) || (m.phone || '').includes(payeeQuery)
+  })
+  const filteredEmployees = employeePayees.filter((e) => {
+    if (partyNames.has(e.name.trim().toLowerCase())) return false
+    if (!payeeQuery) return true
+    return e.name.toLowerCase().includes(payeeQuery) || (e.code || '').toLowerCase().includes(payeeQuery) || (e.phone || '').includes(payeeQuery)
+  })
+  const filteredStatutory = STATUTORY_PAYEES.filter((s) => {
+    if (partyNames.has(s.name.toLowerCase())) return false
+    return !payeeQuery || s.name.toLowerCase().includes(payeeQuery)
+  })
+
   const partyLocality = (p: Party): string => {
     const addr = (p.address || '').trim()
     if (!addr) return ''
@@ -1127,7 +1277,9 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     }
     items.push({ label: t('common.date', 'Date'), filled: !!date })
     if (isItem) {
-      items.push({ label: t('vouchers.items', 'Items'), filled: lines.some((l) => (l.item || l.description) && (Number(l.qty) || 0) > 0) })
+      // BUG-08: count valid non-empty lines so the counter matches Save & post gating.
+      const validLines = lines.filter((l) => (l.item || l.description) && (Number(l.qty) || 0) > 0).length
+      items.push({ label: `${t('vouchers.items', 'Items')} (${validLines})`, filled: validLines > 0 })
     }
     if (isCash) {
       items.push({ label: t('vouchers.paymentMethod', 'Payment Method'), filled: !!paymentMethod })
@@ -1142,6 +1294,17 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     setLines((ls) => ls.map((l) => l.key === key ? { ...l, ...patch } : l))
   const setJLine = (key: string, patch: Partial<JLineDraft>) =>
     setJournalLines((ls) => ls.map((l) => l.key === key ? { ...l, ...patch } : l))
+
+  // BUG-09: add a balancing line for the open difference (debit-heavy → credit line, and reverse).
+  const autoBalanceJournal = () => {
+    const diff = jTotals.debit - jTotals.credit
+    if (Math.abs(diff) < 0.001) return
+    if (diff > 0) {
+      setJournalLines((ls) => [...ls, { ...emptyJLine(), credit: String(Number(diff.toFixed(2))), memo: 'Auto-balance' }])
+    } else {
+      setJournalLines((ls) => [...ls, { ...emptyJLine(), debit: String(Number(Math.abs(diff).toFixed(2))), memo: 'Auto-balance' }])
+    }
+  }
   const removeLine = (key: string) => setLines((ls) => ls.length > 1 ? ls.filter((l) => l.key !== key) : ls)
   const removeJLine = (key: string) => setJournalLines((ls) => ls.length > 2 ? ls.filter((l) => l.key !== key) : ls)
 
@@ -1279,10 +1442,17 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           : lines.filter((l) => l.amount !== '' && (Number(l.amount) || 0) > 0)
         if (filled.length > 0 && filled.some((l) => l.amount)) {
           const amt = filled.reduce((s, l) => s + (Number(l.amount) || 0), 0)
-          base.lines = filled.map((l) => ({
-            description: l.description || (docType === 'receipt-voucher' ? 'Receipt' : 'Payment'),
-            amount: Number(l.amount), qty: 1, rate: Number(l.amount),
-          }))
+          base.lines = filled.map((l) => {
+            const kind = lineKinds[l.key!] || 'ledger'
+            const acctId = !cashSimple && kind === 'ledger' ? safeRelId(l.account) : undefined
+            return {
+              description: l.description || (docType === 'receipt-voucher' ? 'Receipt' : 'Payment'),
+              amount: Number(l.amount), qty: 1, rate: Number(l.amount),
+              // An explicit account makes the server post this line to that
+              // ledger; a line without an account settles the party's AP/AR.
+              ...(acctId !== undefined ? { account: acctId } : {}),
+            }
+          })
           // Pre-supply totals so the optimistic (pre-sync) row renders the real
           // amount — without them the offline cache row shows Rs 0 until the
           // server echo lands. Matches the server's recompute (net = sum of
@@ -1323,6 +1493,22 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
         if (!l.item && l.account) {
           const hasChildren = accounts.some((a) => a.parent !== null && Number(a.parent) === Number(l.account))
           if (hasChildren && !l.subAccount) { setError('Select a Sub-account for this Account'); setSaving(false); return }
+        }
+      }
+    }
+    // BUG-02: detailed cash lines must say where they post. Ledger lines need
+    // an account; bill settlement lines need a party to settle against.
+    if (isCash && !isItem && !cashSimple) {
+      for (const l of lines) {
+        if (!l.amount || Number(l.amount) <= 0) continue
+        const kind = lineKinds[l.key!] || 'ledger'
+        if (kind === 'ledger' && !l.account) {
+          setError('Select an expense / ledger account for each ledger line, or choose open bill / invoice settlement.')
+          setSaving(false); return
+        }
+        if (kind === 'bill' && !party) {
+          setError('Select a party for open bill / invoice settlement lines.')
+          setSaving(false); return
         }
       }
     }
@@ -1379,6 +1565,166 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     } catch (err: unknown) { setError(err instanceof Error ? err.message : 'Failed to save') }
     setSaving(false)
   }
+
+  // BUG-01: one payee picker for both simple and detailed cash modes. It is
+  // grouped by type, searchable, and includes active sub-ledgers (members,
+  // employees, statutory bodies) plus inline add and walk-in payee actions.
+  const renderPartyPicker = (label: string, required: boolean) => (
+    <div ref={partyRef} className="relative">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-medium text-slate-700">
+          {label}{' '}
+          {required && <span className="text-crimson-600 font-bold ml-0.5">*</span>}
+        </label>
+        {selectedParty && (
+          <span className="text-xs text-slate-500 font-mono">
+            {selectedParty.type === 'customer' ? 'Customer' : selectedParty.type === 'both' ? 'Customer & Vendor' : 'Vendor'}
+            {selectedParty.taxId ? ` · PAN: ${selectedParty.taxId}` : ''}
+          </span>
+        )}
+      </div>
+      <div className="relative mt-1">
+        <input
+          type="text"
+          value={showPartyDropdown ? partySearch : (selectedParty?.name || partySearch)}
+          onChange={(e) => { setPartySearch(e.target.value); setShowPartyDropdown(true); setParty('') }}
+          onFocus={() => { setShowPartyDropdown(true); setPartySearch('') }}
+          placeholder={t('vouchers.searchParty', 'Search payee by name, phone, PAN or code')}
+          className="w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 pr-8 text-sm outline-none focus:border-slate-500"
+        />
+        <ChevronDown className="pointer-events-none absolute right-2.5 top-[11px] h-4 w-4 text-slate-400" />
+      </div>
+      {showPartyDropdown && (
+        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto overscroll-y-contain rounded-lg border border-slate-200 bg-white shadow-lg">
+          {filteredParties.length === 0 && filteredMembers.length === 0 && filteredEmployees.length === 0 && filteredStatutory.length === 0 && (
+            <div className="px-3 py-2 text-sm text-slate-400">{t('vouchers.noPartiesFound', 'No payees found')}</div>
+          )}
+          {PAYEE_GROUPS.map((group) => {
+            const groupParties = filteredParties.filter((p) => payeeCategory(p) === group.key)
+            if (groupParties.length === 0) return null
+            return (
+              <div key={group.key}>
+                <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{group.label}</div>
+                {groupParties.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => { setParty(String(p.id)); setPartySearch(p.name); setShowPartyDropdown(false) }}
+                    className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50 ${String(p.id) === party ? 'bg-crimson-50' : ''}`}
+                  >
+                    <span className="flex w-full items-center justify-between gap-2 text-sm">
+                      <span className={`truncate font-medium ${String(p.id) === party ? 'text-crimson-700' : 'text-slate-800'}`}>{p.name}</span>
+                      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide ${group.cls}`}>
+                        [{group.badge}]
+                      </span>
+                    </span>
+                    {(p.phone || partyLocality(p)) && (
+                      <span className="flex w-full flex-wrap items-center gap-1.5">
+                        {p.phone && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">📞 {p.phone}</span>
+                        )}
+                        {partyLocality(p) && (
+                          <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] text-blue-700">📍 {partyLocality(p)}</span>
+                        )}
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )
+          })}
+          {filteredMembers.length > 0 && (
+            <div>
+              <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('payees.members', 'Members')}</div>
+              {filteredMembers.map((m) => (
+                <button
+                  key={`member-${m.id}`}
+                  type="button"
+                  onClick={() => void selectExternalPayee(m.name, 'both', { phone: m.phone || undefined, email: m.email || undefined, donor: true })}
+                  className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50"
+                >
+                  <span className="flex w-full items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-medium text-slate-800">{m.name}</span>
+                    <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-emerald-700">{t('payees.memberBadge', 'Member')}</span>
+                  </span>
+                  {(m.code || m.phone) && (
+                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      {m.code && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{m.code}</span>}
+                      {m.phone && <span className="rounded bg-slate-100 px-1.5 py-0.5">📞 {m.phone}</span>}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          {filteredEmployees.length > 0 && (
+            <div>
+              <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('payees.employees', 'Employees')}</div>
+              {filteredEmployees.map((e) => (
+                <button
+                  key={`employee-${e.id}`}
+                  type="button"
+                  onClick={() => void selectExternalPayee(e.name, 'vendor', { phone: e.phone || undefined })}
+                  className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50"
+                >
+                  <span className="flex w-full items-center justify-between gap-2 text-sm">
+                    <span className="truncate font-medium text-slate-800">{e.name}</span>
+                    <span className="shrink-0 rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-indigo-700">{t('payees.employeeBadge', 'Employee')}</span>
+                  </span>
+                  {(e.code || e.phone) && (
+                    <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      {e.code && <span className="rounded bg-slate-100 px-1.5 py-0.5 font-mono">{e.code}</span>}
+                      {e.phone && <span className="rounded bg-slate-100 px-1.5 py-0.5">📞 {e.phone}</span>}
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+          {filteredStatutory.length > 0 && (
+            <div>
+              <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('payees.statutory', 'Statutory bodies')}</div>
+              {filteredStatutory.map((s) => (
+                <button
+                  key={`statutory-${s.name}`}
+                  type="button"
+                  onClick={() => void selectExternalPayee(s.name, 'vendor')}
+                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                >
+                  <span className="truncate font-medium text-slate-800">{s.name}</span>
+                  <span className="shrink-0 rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-purple-700">{t('payees.statutoryBadge', 'Tax / IRD')}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" onClick={() => { setShowPartyPopup(true); setShowPartyDropdown(false) }}
+            className="w-full border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-emerald-600 hover:bg-emerald-50">
+            {t('vouchers.addNewPayee', '+ Add new payee')}
+          </button>
+          <button type="button" onClick={() => setWalkInOpen((o) => !o)}
+            className="w-full border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-slate-600 hover:bg-slate-50">
+            {t('vouchers.walkInPayee', '+ One-time / walk-in payee')}
+          </button>
+          {walkInOpen && (
+            <div className="flex items-center gap-2 border-t border-slate-100 px-3 py-2">
+              <input
+                autoFocus
+                value={walkInName}
+                onChange={(e) => setWalkInName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void createWalkInPayee() } }}
+                placeholder={t('vouchers.walkInName', 'Payee name')}
+                className="min-w-0 flex-1 rounded border border-slate-300 px-2 py-1.5 text-sm outline-none focus:border-slate-500"
+              />
+              <button type="button" disabled={walkInSaving || !walkInName.trim()} onClick={() => void createWalkInPayee()}
+                className="shrink-0 rounded bg-emerald-600 px-2.5 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50">
+                {walkInSaving ? t('common.saving', 'Saving…') : t('common.save', 'Save')}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  )
 
   /* ── Render ─────────────────────────────────────────────────── */
   // No recognisable type in the URL: ask which transaction to create before
@@ -1569,65 +1915,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             {/* Party — hidden in simple cash mode (the cash panel has its own) */}
             {(isItem || isCash) && !cashSimple && (
               <div className="sm:col-span-2">
-                <div ref={partyRef} className="relative">
-                  <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium text-slate-700">
-                      {t('vouchers.partyLabel', 'Party')}{' '}
-                      {docType !== 'petty-cash-voucher' && (
-                        <span className="text-crimson-600 font-bold ml-0.5">*</span>
-                      )}
-                    </label>
-                    {selectedParty && (
-                      <span className="text-xs text-slate-500 font-mono">
-                        {selectedParty.type === 'customer' ? 'Customer' : 'Vendor'}
-                        {selectedParty.taxId ? ` · PAN: ${selectedParty.taxId}` : ''}
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative mt-1">
-                    <input
-                      type="text"
-                      value={showPartyDropdown ? partySearch : (selectedParty?.name || partySearch)}
-                      onChange={(e) => { setPartySearch(e.target.value); setShowPartyDropdown(true); setParty('') }}
-                      onFocus={() => { setShowPartyDropdown(true); setPartySearch('') }}
-                      placeholder={t('vouchers.searchParty', 'Search for party')}
-                      className="w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 pr-8 text-sm outline-none focus:border-slate-500"
-                    />
-                    <ChevronDown className="pointer-events-none absolute right-2.5 top-[11px] h-4 w-4 text-slate-400" />
-                  </div>
-                  {showPartyDropdown && (
-                    <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto overscroll-y-contain rounded-lg border border-slate-200 bg-white shadow-lg">
-                      {filteredParties.length === 0 && <div className="px-3 py-2 text-sm text-slate-400">{t('vouchers.noPartiesFound', 'No parties found')}</div>}
-                      <button type="button" onClick={() => { setShowPartyPopup(true); setShowPartyDropdown(false) }}
-                        className="w-full border-t border-slate-100 px-3 py-2 text-left text-sm font-medium text-emerald-600 hover:bg-emerald-50">
-                        {t('vouchers.addNewParty', '+ Add new party')}
-                      </button>
-                      {filteredParties.map((p) => (
-                        <button
-                          key={p.id}
-                          type="button"
-                          onClick={() => { setParty(String(p.id)); setPartySearch(p.name); setShowPartyDropdown(false) }}
-                          className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50 ${String(p.id) === party ? 'bg-crimson-50' : ''}`}
-                        >
-                          <span className="flex w-full items-center justify-between gap-2 text-sm">
-                            <span className={`truncate font-medium ${String(p.id) === party ? 'text-crimson-700' : 'text-slate-800'}`}>{p.name}</span>
-                            <span className="shrink-0 text-xs text-slate-400">{p.type}</span>
-                          </span>
-                          {(p.phone || partyLocality(p)) && (
-                            <span className="flex w-full flex-wrap items-center gap-1.5">
-                              {p.phone && (
-                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">📞 {p.phone}</span>
-                              )}
-                              {partyLocality(p) && (
-                                <span className="rounded bg-blue-50 px-1.5 py-0.5 text-[11px] text-blue-700">📍 {partyLocality(p)}</span>
-                              )}
-                            </span>
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                {renderPartyPicker(t('vouchers.partyLabel', 'Party'), docType !== 'petty-cash-voucher')}
               </div>
             )}
 
@@ -1670,15 +1958,16 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           {/* ── Item Lines Table ────────────────────────────────── */}
           {isItem && (
             <EntryCard title={t('vouchers.itemLines', 'Item Lines')} subtitle={meta}>
+              <p className="px-4 pt-2 text-[11px] text-slate-400">{t('vouchers.scrollHint', 'Scroll sideways to see all columns. Name and Total stay pinned.')} →</p>
               <div className="overflow-x-auto overscroll-x-contain">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
                         <th className="w-10 px-2 py-3 text-center">#</th>
-                        <th className="min-w-[220px] px-2 py-3">{t('common.name', 'Name')} <span className="text-crimson-600 font-bold ml-0.5">*</span></th>
-                        <th className="min-w-[180px] px-2 py-3 text-left">{t('vouchers.account', 'Account')}</th>
+                        <th className="sticky left-0 z-10 min-w-[190px] bg-white px-2 py-3">{t('common.name', 'Name')} <span className="text-crimson-600 font-bold ml-0.5">*</span></th>
+                        <th className="min-w-[150px] px-2 py-3 text-left">{t('vouchers.account', 'Account')}</th>
                         {showSubledgerCol && (
-                          <th className="min-w-[140px] px-2 py-3 text-left">{t('vouchers.subAccount', 'Sub-account')}</th>
+                          <th className="min-w-[110px] px-2 py-3 text-left">{t('vouchers.subAccount', 'Sub-account')}</th>
                         )}
                         <th className="w-20 px-2 py-3 text-right">{t('vouchers.qty', 'Qty')}</th>
                         <th className="w-28 px-2 py-3 text-right">{t('vouchers.rate', 'Rate')}</th>
@@ -1693,11 +1982,11 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                           </div>
                         </th>
                         <th className="w-24 px-2 py-3 text-right">{t('common.amount', 'Amount')}</th>
-                        <th className="min-w-[140px] px-2 py-3 text-left">{t('vouchers.taxCode', 'Tax Code')}</th>
+                        <th className="min-w-[110px] px-2 py-3 text-left">{t('vouchers.taxCode', 'Tax Code')}</th>
                         <th className="w-20 px-2 py-3 text-right">{t('vouchers.taxRate', 'Tax %')}</th>
                         <th className="w-24 px-2 py-3 text-right">{t('vouchers.taxAmount', 'Tax Amt')}</th>
-                        <th className="w-24 px-2 py-3 text-right">{t('common.total', 'Total')}</th>
-                        <th className="w-10 px-2 py-3"></th>
+                        <th className="sticky right-10 z-10 w-24 bg-white px-2 py-3 text-right">{t('common.total', 'Total')}</th>
+                        <th className="sticky right-0 z-10 w-10 bg-white px-2 py-3"></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1712,6 +2001,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                           taxTypes={taxTypes}
                           transactionType={resolvedTxType}
                           showSubledger={showSubledgerCol}
+                          stockLevels={levels}
                           onTabLast={i === lines.length - 1 ? () => setLines((ls) => [...ls, emptyLine()]) : undefined}
                           onChange={(key, patch) => key && setLine(key, patch)}
                           onRemove={(key) => key && removeLine(key)}
@@ -1724,8 +2014,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                         <td className="px-2 py-3 text-right font-mono font-semibold text-slate-800">{fmt(lineTotals)}</td>
                         <td colSpan={2}></td>
                         <td className="px-2 py-3 text-right font-mono font-semibold text-slate-800">{fmt(docCalc.taxTotal)}</td>
-                        <td className="px-2 py-3 text-right font-mono font-bold text-slate-900">{fmt(lineTotals + docCalc.taxTotal)}</td>
-                        <td></td>
+                        <td className="sticky right-10 z-10 bg-slate-50 px-2 py-3 text-right font-mono font-bold text-slate-900">{fmt(lineTotals + docCalc.taxTotal)}</td>
+                        <td className="sticky right-0 z-10 bg-slate-50"></td>
                       </tr>
                     </tfoot>
                   </table>
@@ -2054,6 +2344,12 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 <span className={journalBalanced ? 'text-emerald-600' : 'text-red-600'}>
                   {journalBalanced ? '✓ balanced' : `diff ${fmt(jTotals.diff)}`}
                 </span>
+                {!journalBalanced && (journalLines.some((l) => Number(l.debit) > 0 || Number(l.credit) > 0)) && (
+                  <button type="button" onClick={autoBalanceJournal}
+                    className="rounded border border-slate-300 bg-white px-2 py-0.5 text-xs font-medium text-slate-700 hover:bg-slate-50">
+                    {t('vouchers.autoBalance', 'Auto-balance')}
+                  </button>
+                )}
               </div>
             </div>
           </EntryCard>
@@ -2068,7 +2364,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 <select value={fromAccount} onChange={(e) => setFromAccount(e.target.value)}
                   className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
                   <option value="">— select —</option>
-                  {cashBankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  {cashBankAccounts.filter((a) => String(a.id) !== String(toAccount)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </label>
               <label className="text-sm text-slate-700">
@@ -2076,7 +2372,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 <select value={toAccount} onChange={(e) => setToAccount(e.target.value)}
                   className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
                   <option value="">— select —</option>
-                  {cashBankAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  {cashBankAccounts.filter((a) => String(a.id) !== String(fromAccount)).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                 </select>
               </label>
               <label className="text-sm text-slate-700">
@@ -2114,22 +2410,12 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             {cashSimple && (
               <div className="mt-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  <label className="text-sm text-slate-700">
-                    {docType === 'receipt-voucher'
+                  {renderPartyPicker(
+                    docType === 'receipt-voucher'
                       ? t('vouchers.receivedFrom', 'Received From')
-                      : t('vouchers.paidTo', 'Paid To')}
-                    <span className="text-crimson-600 font-bold ml-0.5">*</span>
-                    <select value={party} onChange={(e) => {
-                      const pid = e.target.value
-                      setParty(pid)
-                      const found = parties.find((x) => String(x.id) === pid)
-                      setPartySearch(found?.name || '')
-                    }}
-                      className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
-                      <option value="">— {t('vouchers.selectParty', 'select party')} —</option>
-                      {parties.map((p) => <option key={p.id} value={String(p.id)}>{p.name}</option>)}
-                    </select>
-                  </label>
+                      : t('vouchers.paidTo', 'Paid To'),
+                    true,
+                  )}
                   <label className="text-sm text-slate-700">
                     {t('common.amount', 'Amount')} <span className="text-crimson-600 font-bold ml-0.5">*</span>
                     <div className="relative mt-1">
@@ -2197,6 +2483,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     <thead>
                       <tr className="border-b border-slate-200/80 text-left text-xs uppercase tracking-wide text-slate-700">
                         <th className="w-10 px-2 py-2 text-center">#</th>
+                        <th className="w-44 px-2 py-2">{t('vouchers.postTo', 'Post to')}</th>
+                        <th className="w-48 px-2 py-2">{t('vouchers.accountOrBill', 'Account / Bill')}</th>
                         <th className="px-2 py-2">{t('common.description', 'Description')}</th>
                         <th className="w-28 px-2 py-2 text-right">{t('common.amount', 'Amount')}</th>
                         <th className="w-10 px-2 py-2"></th>
@@ -2207,9 +2495,43 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                         <tr key={l.key} className="anim-enter-row border-b border-slate-100">
                           <td className="px-2 py-2 text-center text-slate-400">{i + 1}</td>
                           <td className="px-2 py-2">
+                            <select
+                              value={lineKinds[l.key!] || 'ledger'}
+                              onChange={(e) => {
+                                const kind = e.target.value as 'ledger' | 'bill'
+                                setLineKinds((prev) => ({ ...prev, [l.key!]: kind }))
+                                if (kind === 'bill') setLine(l.key!, { account: '' })
+                              }}
+                              aria-label={`Line ${i + 1} posting type`}
+                              className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500"
+                            >
+                              <option value="ledger">{t('vouchers.lineKindLedger', 'Expense / CoA ledger')}</option>
+                              <option value="bill">{t('vouchers.lineKindBill', 'Open bill / invoice settlement')}</option>
+                            </select>
+                          </td>
+                          <td className="px-2 py-2">
+                            {(lineKinds[l.key!] || 'ledger') === 'ledger' ? (
+                              <select
+                                value={l.account || ''}
+                                onChange={(e) => setLine(l.key!, { account: e.target.value })}
+                                aria-label={`Line ${i + 1} ledger account`}
+                                className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500"
+                              >
+                                <option value="">— {t('vouchers.selectAccount', 'select account')} —</option>
+                                {ledgerAccounts.map((a) => <option key={a.id} value={String(a.id)}>{a.name}</option>)}
+                              </select>
+                            ) : (
+                              <span className="text-xs text-slate-400">
+                                {t('vouchers.billSettledViaParty', 'AP / AR via party · bill ref in description')}
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-2 py-2">
                             <input type="text" value={l.description}
                               onChange={(e) => setLine(l.key!, { description: e.target.value })}
-                              placeholder={t('vouchers.lineDescription', 'e.g. rent, salary, utility…')}
+                              placeholder={(lineKinds[l.key!] || 'ledger') === 'bill'
+                                ? t('vouchers.billRefPlaceholder', 'Bill / invoice no. or reference')
+                                : t('vouchers.lineDescription', 'e.g. rent, salary, utility…')}
                               className="w-full rounded border border-slate-200 px-2 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500" />
                           </td>
                           <td className="px-2 py-2">
@@ -2237,8 +2559,16 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                   </button>
                 </div>
                 <div className="mt-3 flex items-center justify-between border-t border-slate-200/80 pt-3">
-                  <span className="text-sm font-medium text-slate-600">{t('vouchers.total', 'Total')}</span>
-                  <span className="font-mono text-base font-bold text-slate-900">Rs. {fmt(lineTotals)}</span>
+                  <span className="text-sm font-medium text-slate-600">
+                    {t('vouchers.total', 'Total')}
+                    <span className="ml-2 text-xs font-normal text-slate-400">
+                      (lines {fmt(lineTotals)}
+                      {globalDiscountAmount > 0 && <> − disc {fmt(globalDiscountAmount)}</>}
+                      {vatTotal > 0 && <> + tax {fmt(vatTotal)}</>}
+                      {tdsAmount > 0 && <> − TDS {fmt(tdsAmount)}</>})
+                    </span>
+                  </span>
+                  <span className="font-mono text-base font-bold text-slate-900">Rs. {fmt(grandTotal)}</span>
                 </div>
               </div>
             )}
@@ -2249,7 +2579,7 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   <label className="text-sm text-slate-700">
                     {t('vouchers.paymentMethod', 'Payment Method')}
-                    <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)}
+                    <select value={paymentMethod} onChange={(e) => { setPaymentMethod(e.target.value); setCashAccountId(''); setBankAccount('') }}
                       className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
                       <option value="bank">{t('vouchers.bankOption', 'Bank')}</option><option value="cash">{t('vouchers.cashOption', 'Cash')}</option>
                     </select>
@@ -2259,15 +2589,19 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     <select value={cashAccountId} onChange={(e) => {
                       const acctId = e.target.value
                       setCashAccountId(acctId)
-                      const acct = accounts.find((a) => String(a.id) === acctId)
-                      const cls = acct?.class
-                      setPaymentMethod(cls === 'bank' ? 'bank' : 'cash')
-                      if (cls === 'bank') setBankAccount(acctId)
+                      if (paymentMethod === 'bank') setBankAccount(acctId)
                     }}
                       className="mt-1 w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 text-sm outline-none focus:border-slate-500">
                       <option value="">{paymentMethod === 'bank' ? t('vouchers.defaultBankAccount', '— default bank —') : t('vouchers.cashInHandOption', 'Cash in hand')}</option>
-                      {cashBankAccounts.map((a) => <option key={a.id} value={String(a.id)}>{a.name}</option>)}
+                      {paymentMethodAccounts.map((a) => <option key={a.id} value={String(a.id)}>{a.name}</option>)}
                     </select>
+                    {paymentMethodAccounts.length === 0 && (
+                      <span className="mt-1 block text-xs text-amber-700">
+                        {paymentMethod === 'cash'
+                          ? t('vouchers.noCashAccounts', 'No cash accounts found. Add one in the Chart of Accounts.')
+                          : t('vouchers.noBankAccounts', 'No bank accounts found. Add one in the Chart of Accounts.')}
+                      </span>
+                    )}
                   </label>
                   <label className="text-sm text-slate-700">
                     {t('vouchers.taxVatGst', 'Tax (VAT / GST)')}

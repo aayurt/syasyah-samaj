@@ -781,14 +781,41 @@ async function buildPostingLines(
         credit: gross,
       })
       break
-    case 'payment-voucher':
-      // AP ← Cash / Bank. The payable leg uses the full amount (net); when
-      // TDS (withholding) is present the cash leg is net of TDS and the TDS
-      // is credited to its payable ledger.
-      lines.push({
-        account: await apAccount(),
-        debit: net,
-      })
+    case 'payment-voucher': {
+      // Lines that carry an explicit account post to that expense/CoA ledger.
+      // Lines without an account settle the party's payable (AP). Without any
+      // ledger line the whole voucher posts to AP, as before (BUG-02).
+      const cashLines = (doc.lines || []).filter((l: any) => toNum(l.amount) > 0)
+      const ledgerLines = cashLines.filter((l: any) => l.account)
+      let apTotal = net
+      if (ledgerLines.length > 0) {
+        let ledgerTotal = 0
+        for (const l of ledgerLines) {
+          const amt = toNum(l.amount)
+          ledgerTotal += amt
+          lines.push({
+            account: accId(l.account),
+            debit: amt,
+            memo: l.description || undefined,
+          })
+        }
+        apTotal = round2(Math.max(net - ledgerTotal, 0))
+      }
+      if (apTotal > 0) {
+        lines.push({ account: await apAccount(), debit: apTotal })
+      }
+      // Additive input tax on the purchase side is debited to its tax ledger.
+      for (const [taxIndex, tl] of taxLines.entries()) {
+        if (tl.nature === 'withholding') continue
+        const amount = toNum(tl.amount)
+        if (amount > 0) {
+          lines.push({
+            account: taxAccountFor(tl, 'purchase', taxIndex),
+            debit: amount,
+            memo: `Tax ${tl.nature}`,
+          })
+        }
+      }
       if (withheld > 0) {
         const tds = (doc.taxLines || []).find(
           (tl: any) => tl.nature === 'withholding' && toNum(tl.amount) > 0,
@@ -800,29 +827,53 @@ async function buildPostingLines(
             memo: 'TDS payable',
           })
         }
-        lines.push({
-          account: pickCashOrBank(doc, settings, type),
-          credit: round2(net - withheld),
-        })
-      } else {
-        lines.push({
-          account: pickCashOrBank(doc, settings, type),
-          credit: gross,
-        })
       }
+      // Cash paid = gross total (net + additive tax - TDS withheld).
+      lines.push({
+        account: pickCashOrBank(doc, settings, type),
+        credit: gross,
+      })
       break
-    case 'receipt-voucher':
-      // Cash / Bank ← AR. The receivable leg uses the full amount (net);
-      // when TDS (withholding) is present the cash leg is net of TDS and the
-      // TDS is debited to its receivable ledger.
+    }
+    case 'receipt-voucher': {
+      // Lines that carry an explicit account credit that ledger (income/CoA).
+      // Lines without an account settle the party's receivable (AR). Without
+      // any ledger line the whole voucher credits AR, as before (BUG-02).
+      const cashLines = (doc.lines || []).filter((l: any) => toNum(l.amount) > 0)
+      const ledgerLines = cashLines.filter((l: any) => l.account)
+      let arTotal = net
+      if (ledgerLines.length > 0) {
+        let ledgerTotal = 0
+        for (const l of ledgerLines) {
+          const amt = toNum(l.amount)
+          ledgerTotal += amt
+          lines.push({
+            account: accId(l.account),
+            credit: amt,
+            memo: l.description || undefined,
+          })
+        }
+        arTotal = round2(Math.max(net - ledgerTotal, 0))
+      }
+      if (arTotal > 0) {
+        lines.push({ account: await arAccount(), credit: arTotal })
+      }
+      // Additive output tax on the sales side is credited to its tax ledger.
+      for (const [taxIndex, tl] of taxLines.entries()) {
+        if (tl.nature === 'withholding') continue
+        const amount = toNum(tl.amount)
+        if (amount > 0) {
+          lines.push({
+            account: taxAccountFor(tl, 'sales', taxIndex),
+            credit: amount,
+            memo: `Tax ${tl.nature}`,
+          })
+        }
+      }
       if (withheld > 0) {
         const tds = (doc.taxLines || []).find(
           (tl: any) => tl.nature === 'withholding' && toNum(tl.amount) > 0,
         )
-        lines.push({
-          account: pickCashOrBank(doc, settings, type),
-          debit: round2(net - withheld),
-        })
         if (tds) {
           lines.push({
             account: taxAccountFor(tds, 'sales'),
@@ -830,21 +881,14 @@ async function buildPostingLines(
             memo: 'TDS receivable',
           })
         }
-        lines.push({
-          account: await arAccount(),
-          credit: net,
-        })
-      } else {
-        lines.push({
-          account: pickCashOrBank(doc, settings, type),
-          debit: gross,
-        })
-        lines.push({
-          account: await arAccount(),
-          credit: gross,
-        })
       }
+      // Cash received = gross total (net + additive tax - TDS withheld).
+      lines.push({
+        account: pickCashOrBank(doc, settings, type),
+        debit: gross,
+      })
       break
+    }
     case 'membership-receipt': {
       // Cash / Bank ← Membership fees, honouring the deferral policy from
       // Billing Settings → Membership policy.

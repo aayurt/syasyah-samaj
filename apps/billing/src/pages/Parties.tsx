@@ -56,11 +56,13 @@ export default function Parties() {
   const [filter, setFilter] = useState('')
   const [loading, setLoading] = useState(false)
   const [accounts, setAccounts] = useState<Account[]>([])
+  const [globalAr, setGlobalAr] = useState('')
+  const [globalAp, setGlobalAp] = useState('')
 
   const load = async () => {
     setLoading(true)
     try {
-      const [res, glRes] = await Promise.all([
+      const [res, glRes, settingsRes] = await Promise.all([
         list<Party>('parties', { depth: 0, sort: 'name', ...tenantQuery }),
         list<Account>('gl-accounts', {
           depth: 0,
@@ -69,14 +71,34 @@ export default function Parties() {
           where: { type: { in: ['asset', 'liability'] } } as unknown as string,
           ...tenantQuery,
         }),
+        api<{ receivableAccount?: unknown; payableAccount?: unknown }>('/globals/billing-settings', {
+          query: { depth: 0 },
+        }).catch(() => null),
       ])
       setParties(res.docs)
       setAccounts(glRes.docs)
+      const idOf = (v: unknown) =>
+        v && typeof v === 'object' && 'id' in v ? String((v as { id: number }).id) : v ? String(v) : ''
+      setGlobalAr(idOf(settingsRes?.receivableAccount))
+      setGlobalAp(idOf(settingsRes?.payableAccount))
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : t('parties.loadFailed', 'Failed to load parties'))
     } finally {
       setLoading(false)
     }
+  }
+
+  // BUG-04: only show control accounts in AR/AP selectors — never cash, bank
+  // or other asset accounts. Prefer accounts named Receivable/Payable (or
+  // Debtor/Creditor) when the chart has them.
+  const controlAccounts = (kind: 'ar' | 'ap') => {
+    const wantedType = kind === 'ar' ? 'asset' : 'liability'
+    const pool = accounts.filter(
+      (a) => a.type === wantedType && a.class !== 'cash' && a.class !== 'bank',
+    )
+    const pattern = kind === 'ar' ? /receiv|debtor|\bAR\b/i : /payab|creditor|\bAP\b/i
+    const named = pool.filter((a) => pattern.test(a.name))
+    return named.length > 0 ? named : pool
   }
 
   useEffect(() => {
@@ -109,9 +131,25 @@ export default function Parties() {
     setShowForm(true)
   }
 
+  const cleanName = (v: string) => v.trim().replace(/\s+/g, ' ')
+
   const validateForm = (): boolean => {
     const errs: Record<string, string> = {}
-    if (!form.name.trim()) errs.name = t('parties.nameRequired', 'Name is required')
+    const name = cleanName(form.name)
+    if (!name) errs.name = t('parties.nameRequired', 'Name is required')
+    else {
+      // BUG-04: trim, collapse spaces and block duplicate names / PAN (case-insensitive).
+      const pan = form.taxId.trim().toLowerCase()
+      const dup = parties.find(
+        (p) =>
+          p.id !== editing &&
+          (cleanName(p.name || '').toLowerCase() === name.toLowerCase() ||
+            (!!pan && !!p.taxId && p.taxId.trim().toLowerCase() === pan)),
+      )
+      if (dup) {
+        errs.name = t('parties.duplicate', 'A party with this name or PAN already exists') + ` (${dup.name})`
+      }
+    }
     if (!form.type) errs.type = t('parties.typeRequired', 'Type is required')
     // Conditional AR/AP mandatory by party type
     if (form.type === 'customer' && !form.receivableAccount)
@@ -142,10 +180,10 @@ export default function Parties() {
     try {
       const body = {
         type: form.type,
-        name: form.name,
+        name: cleanName(form.name),
         email: form.email || undefined,
         phone: form.phone || undefined,
-        taxId: form.taxId || undefined,
+        taxId: form.taxId.trim() || undefined,
         address: form.address || undefined,
         openingBalance: form.openingBalance ? Number(form.openingBalance) : 0,
         receivableAccount: form.receivableAccount || undefined,
@@ -382,7 +420,10 @@ export default function Parties() {
               />
             </label>
             <label className="text-sm text-slate-700">
-              {t('parties.arAccount', 'AR account (optional)')}
+              {t('parties.arAccount', 'AR account')}{' '}
+              {(form.type === 'customer' || form.type === 'both') && (
+                <span className="text-crimson-600 font-bold ml-0.5">*</span>
+              )}
               <select
                 value={form.receivableAccount}
                 onChange={(e) => setForm({ ...form, receivableAccount: e.target.value })}
@@ -390,8 +431,9 @@ export default function Parties() {
                   formErrors.receivableAccount ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 text-slate-700 focus:border-slate-500'
                 }`}
               >
-                <option value="">{t('parties.defaultAr', 'Default (global AR)')}</option>
-                {accounts.map((a) => (
+                {!!globalAr && <option value="">{t('parties.defaultAr', 'Default (global AR)')}</option>}
+                {!globalAr && <option value="">{t('parties.selectAr', '— Select receivable control account —')}</option>}
+                {controlAccounts('ar').map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.code ? `${a.code} — ` : ''}{a.name}
                   </option>
@@ -400,7 +442,10 @@ export default function Parties() {
               {formErrors.receivableAccount && <span className="mt-1 text-xs text-red-600">{formErrors.receivableAccount}</span>}
             </label>
             <label className="text-sm text-slate-700">
-              {t('parties.apAccount', 'AP account (optional)')}
+              {t('parties.apAccount', 'AP account')}{' '}
+              {(form.type === 'vendor' || form.type === 'both') && (
+                <span className="text-crimson-600 font-bold ml-0.5">*</span>
+              )}
               <select
                 value={form.payableAccount}
                 onChange={(e) => setForm({ ...form, payableAccount: e.target.value })}
@@ -408,8 +453,9 @@ export default function Parties() {
                   formErrors.payableAccount ? 'border-red-300 bg-red-50 text-red-700' : 'border-slate-300 text-slate-700 focus:border-slate-500'
                 }`}
               >
-                <option value="">{t('parties.defaultAp', 'Default (global AP)')}</option>
-                {accounts.map((a) => (
+                {!!globalAp && <option value="">{t('parties.defaultAp', 'Default (global AP)')}</option>}
+                {!globalAp && <option value="">{t('parties.selectAp', '— Select payable control account —')}</option>}
+                {controlAccounts('ap').map((a) => (
                   <option key={a.id} value={a.id}>
                     {a.code ? `${a.code} — ` : ''}{a.name}
                   </option>
