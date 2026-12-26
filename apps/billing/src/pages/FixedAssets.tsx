@@ -220,6 +220,7 @@ export default function FixedAssetsPage() {
   const tenantQuery = useTenantQuery()
   const t = useT()
   const companyConfiguration = useOptionalCompanyConfiguration()
+  const can = companyConfiguration.can
 
   const policy = useMemo(
     () => policyFromConfiguration(companyConfiguration.configuration),
@@ -850,7 +851,7 @@ export default function FixedAssetsPage() {
                   </td>
                   <td className="px-3 py-2">
                     <div className="flex items-center justify-end gap-1">
-                      {r.status === 'active' && (
+                      {can('fixed-assets', 'edit') && r.status === 'active' && (
                         <LiquidButton
                           onClick={() => openDisposal(r)}
                           variant="outline"
@@ -862,21 +863,27 @@ export default function FixedAssetsPage() {
                           {t('fixedAssets.dispose', 'Dispose')}
                         </LiquidButton>
                       )}
-                      <ActionMenu
+                                              {(can('fixed-assets', 'edit') || can('fixed-assets', 'delete')) && (
+                        <ActionMenu
                         items={[
-                          {
-                            label: t('common.edit', 'Edit'),
-                            icon: <Pencil size={13} />,
-                            onClick: () => openEdit(r),
-                          },
-                          {
-                            label: t('common.delete', 'Delete'),
-                            danger: true,
-                            icon: <Trash2 size={13} />,
-                            onClick: () => void remove(r),
-                          },
+                          ...(can('fixed-assets', 'edit')
+                            ? [{
+                                label: t('common.edit', 'Edit'),
+                                icon: <Pencil size={13} />,
+                                onClick: () => openEdit(r),
+                              }]
+                            : []),
+                          ...(can('fixed-assets', 'delete')
+                            ? [{
+                                label: t('common.delete', 'Delete'),
+                                danger: true,
+                                icon: <Trash2 size={13} />,
+                                onClick: () => void remove(r),
+                              }]
+                            : []),
                         ]}
                       />
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -1666,33 +1673,39 @@ export default function FixedAssetsPage() {
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             {t('common.refresh', 'Refresh')}
           </LiquidButton>
-          <LiquidButton
-            onClick={activeTab === 'reports' ? exportReconciliationCsv : exportRegisterCsv}
-            variant="outline"
-            size="sm"
-            disabled={activeTab === 'reports' ? reconciliation.length === 0 : visible.length === 0}
-          >
-            <Download size={14} /> {t('common.csv', 'CSV')}
-          </LiquidButton>
-          <LiquidButton
-            onClick={() => setAiImportOpen(true)}
-            variant="outline"
-            size="sm"
-            disabled={activeTab !== 'register'}
-            title={t('fixedAssets.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
-          >
-            <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
-          </LiquidButton>
-          <LiquidButton
-            onClick={() => openNew(activeTab === 'intangibles' ? 'intangible' : 'tangible')}
-            variant="accent"
-            size="sm"
-            disabled={!canCreateHere}
-            data-testid="new-asset"
-          >
-            <Plus size={14} />
-            {t('fixedAssets.newAsset', 'New asset')}
-          </LiquidButton>
+          {can('fixed-assets', 'export') && (
+            <LiquidButton
+              onClick={activeTab === 'reports' ? exportReconciliationCsv : exportRegisterCsv}
+              variant="outline"
+              size="sm"
+              disabled={activeTab === 'reports' ? reconciliation.length === 0 : visible.length === 0}
+            >
+              <Download size={14} /> {t('common.csv', 'CSV')}
+            </LiquidButton>
+          )}
+          {can('fixed-assets', 'create') && (
+            <LiquidButton
+              onClick={() => setAiImportOpen(true)}
+              variant="outline"
+              size="sm"
+              disabled={activeTab !== 'register'}
+              title={t('fixedAssets.aiImportHint', 'Generate a prompt, paste AI data, review and import')}
+            >
+              <Sparkles size={14} /> {t('common.aiImport', 'AI Import')}
+            </LiquidButton>
+          )}
+          {can('fixed-assets', 'create') && (
+            <LiquidButton
+              onClick={() => openNew(activeTab === 'intangibles' ? 'intangible' : 'tangible')}
+              variant="accent"
+              size="sm"
+              disabled={!canCreateHere}
+              data-testid="new-asset"
+            >
+              <Plus size={14} />
+              {t('fixedAssets.newAsset', 'New asset')}
+            </LiquidButton>
+          )}
         </div>
       </div>
 
