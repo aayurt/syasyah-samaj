@@ -1120,8 +1120,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/App.tsx": {
-    "mtime": 1798182216.6875272,
-    "ast_hash": "d507295c4a0ff2e3ab9f607d613e95f2",
+    "mtime": 1798292251.6163323,
+    "ast_hash": "643cd1818ac57bd600f03bdad299bafa",
     "semantic_hash": ""
   },
   "apps/billing/src/components/AIWorkspaceModal.tsx": {
@@ -1665,13 +1665,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/en.ts": {
-    "mtime": 1798264774.508611,
-    "ast_hash": "d5bb9b5b09d171af8862f8dbe9bf3457",
+    "mtime": 1798292252.3495693,
+    "ast_hash": "298f47cc2586bf9f6fb6506741c0ac7d",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne.ts": {
-    "mtime": 1798264775.5721896,
-    "ast_hash": "368d103663cd92718cc9e36b99b439fd",
+    "mtime": 1798292253.3499014,
+    "ast_hash": "d8aa1265e7dcd3763db180c7a2d7d413",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.execute.test.ts": {
@@ -3245,8 +3245,8 @@
     "semantic_hash": ""
   },
   "src/collections/Users/index.ts": {
-    "mtime": 1796356345.9479592,
-    "ast_hash": "e82b4968022098b04fde7805ff9d53eb",
+    "mtime": 1798292190.2801702,
+    "ast_hash": "767e4a5796dd07204817d425bfe986e1",
     "semantic_hash": ""
   },
   "src/components/AdminBar/index.tsx": {
@@ -7140,13 +7140,13 @@
     "semantic_hash": ""
   },
   "src/endpoints/companyUsers/index.test.ts": {
-    "mtime": 1796363937.8867514,
-    "ast_hash": "99df695859a6d27ac80ca947e3fa7d37",
+    "mtime": 1798293300.235415,
+    "ast_hash": "caa286f280a1aee52f73d3e2d1dd3253",
     "semantic_hash": ""
   },
   "src/endpoints/companyUsers/index.ts": {
-    "mtime": 1796364103.6343658,
-    "ast_hash": "f7bb1085e260721e34be388c5024c99d",
+    "mtime": 1798292188.9947433,
+    "ast_hash": "9cb31ca6dbbe49f1e05d7c0b1515ea63",
     "semantic_hash": ""
   },
   "docs/plans/settings-reorganisation/add-user-dialog.png": {
@@ -8865,8 +8865,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne-extra.ts": {
-    "mtime": 1798190155.7910147,
-    "ast_hash": "6d65e8aad7c9affc1314dec756f6c7d3",
+    "mtime": 1798292844.2739968,
+    "ast_hash": "e82b97a7e38c1fd1a6afd671544723d5",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne-parts/coa.ts": {
@@ -8910,8 +8910,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/navigation.tsx": {
-    "mtime": 1798182216.6879303,
-    "ast_hash": "30eb800b2c5f2b5ee2d92a6af11472ce",
+    "mtime": 1798292250.989,
+    "ast_hash": "123b29d22bf95a64cbaf1ccec808780d",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/reportExcel.test.ts": {
@@ -9085,13 +9085,13 @@
     "semantic_hash": ""
   },
   "src/lib/navigation.test.ts": {
-    "mtime": 1796704935.8005006,
-    "ast_hash": "a1cc0d455222d4776492f3b81629f2f0",
+    "mtime": 1798292844.9001796,
+    "ast_hash": "dc46dcda187feae9a76f07a19f4eceea",
     "semantic_hash": ""
   },
   "src/lib/navigation.ts": {
-    "mtime": 1798181313.5025277,
-    "ast_hash": "bcfb4c82e08997f040b96f526cd7eb41",
+    "mtime": 1798292249.3841877,
+    "ast_hash": "c04bef1c0427f72e34affb5cdb20fa56",
     "semantic_hash": ""
   },
   "src/lib/transactionCatalog.ts": {
@@ -9670,23 +9670,23 @@
     "semantic_hash": ""
   },
   "docs/BUG_LIST.md": {
-    "mtime": 1798267171.4962223,
-    "ast_hash": "558361da45342031e8ed8c6f55a2eb52",
+    "mtime": 1798267478.1998491,
+    "ast_hash": "8ca604dddbfff67c663fe95204980cd0",
     "semantic_hash": ""
   },
   "memory/2026-12-25.md": {
-    "mtime": 1798201235.1411276,
+    "mtime": 1798267692.9288447,
     "ast_hash": "045d45325cb485baf71071ae42d31618",
     "semantic_hash": ""
   },
   "docs/BUG_FIX_REPORT.md": {
-    "mtime": 1798267172.4074755,
-    "ast_hash": "ec5a1894a11446b5b2d336776991c95f",
+    "mtime": 1798267477.5495281,
+    "ast_hash": "6d6be43fcba761d4cb433ebe5d371a92",
     "semantic_hash": ""
   },
   "docs/BUG_FIX_REPORT.pdf": {
-    "mtime": 1798267197.175857,
-    "ast_hash": "a047fccf612346060f7baf295c149e96",
+    "mtime": 1798267499.8401902,
+    "ast_hash": "574f6be3143231268d4ae75d82cb7eff",
     "semantic_hash": ""
   },
   "docs/qa/proof/bug-01-payee-dropdown.png": {
@@ -9757,6 +9757,21 @@
   "docs/qa/proof/bug-16-feature-toggles.png": {
     "mtime": 1798264943.8692255,
     "ast_hash": "b8fc8ea9fcb3dce47cd5ce0fc1f12e23",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/Users.test.tsx": {
+    "mtime": 1798293158.0650742,
+    "ast_hash": "28c6c860f07005c88df6fd65cd552506",
+    "semantic_hash": ""
+  },
+  "apps/billing/src/pages/Users.tsx": {
+    "mtime": 1798293298.636454,
+    "ast_hash": "8adecb93b206223635dc297a17cfb706",
+    "semantic_hash": ""
+  },
+  "memory/2026-12-26.md": {
+    "mtime": 1798267709.4979308,
+    "ast_hash": "4ed791cbeb65ff8aa7b41919395ceb8a",
     "semantic_hash": ""
   }
 }

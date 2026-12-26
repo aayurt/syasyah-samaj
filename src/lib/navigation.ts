@@ -69,6 +69,7 @@ export const NAVIGATION_ITEM_IDS = [
   'consolidated-balance-sheet',
   'consolidated-profit-loss',
   'approvals',
+  'users',
   'audit',
   'data-management',
   'company-books',
@@ -160,7 +161,7 @@ export const DEFAULT_NAVIGATION_SECTIONS: ReadonlyArray<{
   },
   {
     id: 'administration',
-    items: ['approvals', 'audit', 'data-management', 'company-books', 'ai-import'],
+    items: ['approvals', 'users', 'audit', 'data-management', 'company-books', 'ai-import'],
   },
 ]
 

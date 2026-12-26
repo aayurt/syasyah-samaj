@@ -64,6 +64,8 @@ export interface NavItem {
   feature?: string
   /** Only rendered for the central/parent company. */
   centralOnly?: boolean
+  /** Only rendered for global super admins (e.g. user management). */
+  superAdminOnly?: boolean
   /**
    * Extra permission requirement, resolved by the company permission
    * resolver. Used only where hiding the entry is safe: the server enforces
@@ -441,6 +443,14 @@ export const ACCOUNTING_NAV: readonly NavSection[] = [
         disabled: true,
       },
       {
+        id: 'users',
+        to: '/users',
+        label: 'Users',
+        labelKey: 'nav.users',
+        icon: Users,
+        superAdminOnly: true,
+      },
+      {
         id: 'audit',
         to: '/audit',
         label: 'Audit Log',
@@ -479,11 +489,14 @@ export interface NavEntitlementContext {
   features: Record<string, boolean>
   isCentral: boolean
   can: (resource: string, action: PermissionAction) => boolean
+  /** Global super-admin flag; gates superAdminOnly entries. */
+  isSuperAdmin?: boolean
 }
 
 export function isItemEntitled(item: NavItem, ctx: NavEntitlementContext): boolean {
   if (item.feature && !ctx.features[item.feature]) return false
   if (item.centralOnly && !ctx.isCentral) return false
+  if (item.superAdminOnly && !ctx.isSuperAdmin) return false
   if (item.permission && !ctx.can(item.permission.resource, item.permission.action)) return false
   return true
 }

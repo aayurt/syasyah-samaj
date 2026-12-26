@@ -149,8 +149,10 @@ export const Users: CollectionConfig = {
           data.role = 'user'
         }
         if (operation === 'create') {
-          // Only apply if tenants array is missing or empty
-          if (!data.tenants || data.tenants.length === 0) {
+          // Only apply if tenants array is missing or empty. Super-admin
+          // creation may explicitly create a global user with no company.
+          const skipDefaultTenant = Boolean((req as any)?.context?.skipDefaultTenant)
+          if (!skipDefaultTenant && (!data.tenants || data.tenants.length === 0)) {
             const getTenant = await req.payload.find({
               collection: 'tenants',
               where: {

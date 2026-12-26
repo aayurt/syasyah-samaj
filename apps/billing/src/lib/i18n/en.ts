@@ -100,6 +100,7 @@ export const en = {
     administration: 'Administration',
     admin: 'Admin',
     auditLog: 'Audit Log',
+    users: 'Users',
     dataManagement: 'Data Management',
     companyBooks: 'Company Books',
     approvals: 'Approvals',

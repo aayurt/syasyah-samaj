@@ -131,7 +131,14 @@ describe('normaliseNavigationLayout', () => {
     })
     const admin = layout.sections.find((s) => s.id === 'administration')
     expect(admin?.hidden).toBe(true)
-    expect(admin?.items).toEqual(['ai-import', 'audit', 'approvals', 'data-management', 'company-books'])
+    expect(admin?.items).toEqual([
+      'ai-import',
+      'audit',
+      'approvals',
+      'users',
+      'data-management',
+      'company-books',
+    ])
   })
 
   it('appends sections a saved layout predates, in default order', () => {

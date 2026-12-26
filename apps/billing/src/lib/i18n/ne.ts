@@ -101,6 +101,7 @@ export const ne = {
     administration: 'प्रशासकीय',
     admin: 'प्रशासन',
     auditLog: 'लेखा अभिलेख',
+    users: 'प्रयोगकर्ताहरू',
     dataManagement: 'डाटा व्यवस्थापन',
     companyBooks: 'कम्पनी बही',
     approvals: 'अनुमतिहरू',

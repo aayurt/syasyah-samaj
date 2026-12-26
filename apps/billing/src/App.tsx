@@ -93,6 +93,7 @@ import DataManagement from './pages/DataManagement'
 import CompanyBooks from './pages/CompanyBooks'
 import SetupWizard from './pages/SetupWizard'
 import AIPage from './pages/AI'
+import UsersPage from './pages/Users'
 
 /**
  * The payroll workspace keeps its own nav. It is deliberately outside the
@@ -325,7 +326,7 @@ function Shell({ email }: { email: string }) {
   const t = useT()
   // Setup gate — drives the full-page /setup wizard for fresh tenants.
   const setup = useSetupStatus()
-  const { tenantId, isCentral } = useTenant()
+  const { tenantId, isCentral, isSuperAdmin } = useTenant()
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem('sidebar-collapsed') === '1',
   )
@@ -432,8 +433,9 @@ function Shell({ email }: { email: string }) {
         // "All Companies" is a consolidated view, so it keeps HQ-only entries.
         isCentral: isCentral || !tenantId,
         can: companyConfiguration.can,
+        isSuperAdmin,
       }),
-    [navigationLayout, features, isCentral, tenantId, companyConfiguration.can],
+    [navigationLayout, features, isCentral, tenantId, companyConfiguration.can, isSuperAdmin],
   )
 
   const activeNavGroups: SidebarGroup[] = inPayroll
@@ -756,6 +758,7 @@ function Shell({ email }: { email: string }) {
             <Route path="/payroll/reports" element={<PayrollReports />} />
             <Route path="/payroll/registers" element={<PayrollRegisters />} />
             <Route path="/payroll/settings" element={<PayrollSettingsPage />} />
+            <Route path="/users" element={<UsersPage />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/settings/:section" element={<Settings />} />
             <Route path="/setup" element={<SetupWizard />} />
