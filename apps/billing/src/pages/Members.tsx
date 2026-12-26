@@ -7,7 +7,7 @@ import SearchSelect from '../components/SearchSelect'
 import { downloadCsv } from '../lib/csv'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
-import { useCompanyConfiguration, useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { pushToast } from '../lib/toast'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
@@ -1212,7 +1212,7 @@ export default function Members() {
   const { cacheVersion } = useSyncState()
   const t = useT()
   const { tenantId } = useTenant()
-  const { can } = useCompanyConfiguration()
+  const { can } = useOptionalCompanyConfiguration()
   const tenantQuery = useTenantQuery()
   const [members, setMembers] = useState<Member[]>([])
   const [loading, setLoading] = useState(false)

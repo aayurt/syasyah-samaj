@@ -17,7 +17,7 @@ import DataStatus from '../components/DataStatus'
 import { useCalendar } from '../lib/calendar'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
-import { useCompanyConfiguration } from '../lib/companyConfiguration'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useT } from '../lib/i18n'
 import AccountSelect from '../components/AccountSelect'
 import type { Account, Item, StockLedgerRow, StockLevel, TaxType } from '../lib/types'
@@ -43,7 +43,7 @@ export default function Items() {
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const t = useT()
-  const { can } = useCompanyConfiguration()
+  const { can } = useOptionalCompanyConfiguration()
   const { formatDate } = useCalendar()
   const [items, setItems] = useState<Item[]>([])
   const [levels, setLevels] = useState<StockLevel[]>([])

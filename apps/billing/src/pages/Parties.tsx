@@ -16,7 +16,7 @@ import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
-import { useCompanyConfiguration } from '../lib/companyConfiguration'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useT } from '../lib/i18n'
 import type { Account, Party } from '../lib/types'
 
@@ -43,7 +43,7 @@ export default function Parties() {
   const t = useT()
   const { cacheVersion } = useSyncState()
   const { tenantId } = useTenant()
-  const { can } = useCompanyConfiguration()
+  const { can } = useOptionalCompanyConfiguration()
   const tenantQuery = useTenantQuery()
   const [parties, setParties] = useState<Party[]>([])
   const [error, setError] = useState('')

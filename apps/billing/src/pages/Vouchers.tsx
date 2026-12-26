@@ -55,12 +55,12 @@ import { useSetupStatus } from '../lib/setup'
 import { usePagination } from '../lib/usePagination'
 import { useCalendar } from '../lib/calendar'
 import { useTenant, useTenantQuery } from '../lib/tenant'
+import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useFiscalYear } from '../lib/fiscalYear'
 import { exportInvoicePdf, isTemporaryReceipt } from '../lib/pdf'
 import PrintVoucher from '../components/PrintVoucher'
 import { DOC_TYPE_META } from './VoucherForm'
 import { MOST_USED } from '../components/NewTransactionChooser'
-import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { downloadCsv } from '../lib/csv'
 import { parseImportFile, type ValidationError } from '../lib/importExport'
 import ImportPreviewModal from '../components/ImportPreviewModal'
@@ -199,6 +199,7 @@ export default function Vouchers() {
   const isTypeEnabled = companyConfiguration.isTransactionEnabled
   const enabledDocTypes = DOC_TYPES.filter((dt) => isTypeEnabled(dt.value))
   const { tenantId } = useTenant()
+  const can = companyConfiguration.can
   const tenantQuery = useTenantQuery()
   const { selectedYear } = useFiscalYear()
   const isClosedYear = selectedYear?.status === 'closed'
@@ -1105,24 +1106,26 @@ export default function Vouchers() {
             {t('vouchers.listSubtitle', 'Browse, filter, and open every voucher in this fiscal year.')}
           </p>
         </div>
-        <button
-          data-tour="new-voucher"
-          type="button"
-          disabled={isClosedYear}
-          onClick={() => !isClosedYear && navigate('/vouchers/new')}
-          title={
-            isClosedYear
-              ? t(
-                  'vouchers.closedYearCannotCreate',
-                  t('vouchers.importClosedYear', 'Cannot create transactions in a closed fiscal year. Switch to an active year in the header or reopen it in Settings.'),
-                )
-              : undefined
-          }
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-crimson-600 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          <Plus size={15} strokeWidth={2.5} />
-          {t('vouchers.newTransaction', 'New transaction')}
-        </button>
+        {can('documents', 'create') && (
+          <button
+            data-tour="new-voucher"
+            type="button"
+            disabled={isClosedYear}
+            onClick={() => !isClosedYear && navigate('/vouchers/new')}
+            title={
+              isClosedYear
+                ? t(
+                    'vouchers.closedYearCannotCreate',
+                    t('vouchers.importClosedYear', 'Cannot create transactions in a closed fiscal year. Switch to an active year in the header or reopen it in Settings.'),
+                  )
+                : undefined
+            }
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-crimson-600 px-3.5 text-sm font-medium text-white shadow-sm hover:bg-crimson-700 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus size={15} strokeWidth={2.5} />
+            {t('vouchers.newTransaction', 'New transaction')}
+          </button>
+        )}
       </div>
 
       <div className="mt-3">
@@ -1304,29 +1307,33 @@ export default function Vouchers() {
                 </div>
 
                 {/* CSV export / import */}
-                <button
-                  type="button"
-                  onClick={exportTransactionsCsv}
-                  disabled={visible.length === 0}
-                  title={t(
-                    'vouchers.exportCsvHint',
-                    t('vouchers.downloadCsvTitle', 'Download the filtered transactions as CSV'),
-                  )}
-                  className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  <Download size={13} /> {t('vouchers.exportCsv', 'Export CSV')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => importInputRef.current?.click()}
-                  title={t(
-                    'vouchers.importCsvHint',
-                    'Import transactions from a CSV file — rows are created as drafts',
-                  )}
-                  className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Upload size={13} /> {t('vouchers.importCsv', 'Import CSV')}
-                </button>
+                {can('documents', 'export') && (
+                  <button
+                    type="button"
+                    onClick={exportTransactionsCsv}
+                    disabled={visible.length === 0}
+                    title={t(
+                      'vouchers.exportCsvHint',
+                      t('vouchers.downloadCsvTitle', 'Download the filtered transactions as CSV'),
+                    )}
+                    className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    <Download size={13} /> {t('vouchers.exportCsv', 'Export CSV')}
+                  </button>
+                )}
+                {can('documents', 'create') && (
+                  <button
+                    type="button"
+                    onClick={() => importInputRef.current?.click()}
+                    title={t(
+                      'vouchers.importCsvHint',
+                      'Import transactions from a CSV file — rows are created as drafts',
+                    )}
+                    className="flex h-[34px] items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <Upload size={13} /> {t('vouchers.importCsv', 'Import CSV')}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={() => setAiImportOpen(true)}
