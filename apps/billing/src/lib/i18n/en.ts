@@ -710,6 +710,7 @@ export const en = {
     createNoteAndVoid: 'Create Credit/Debit Note & Void',
     voidAmountNote: 'will be created for this amount.',
     noPartiesFound: 'No parties found',
+    noItemsMatch: 'No items match',
     invoiceNo: 'Invoice No',
     additiveTaxes: 'Additive taxes',
     addItem: 'Add Item',

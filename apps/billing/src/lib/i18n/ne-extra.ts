@@ -692,6 +692,7 @@ export const neExtra: Record<string, string> = {
 
   // ── Voucher form copy (labels, table cells, buttons) ──
   'vouchers.noPartiesFound': 'कुनै पक्ष भेटिएन',
+  'vouchers.noItemsMatch': 'कुनै वस्तु मिलेन',
   'vouchers.discount': 'छुट',
   'vouchers.taxableAmount': 'करयोग्य रकम',
   'vouchers.taxVat': 'कर (भ्याट)',

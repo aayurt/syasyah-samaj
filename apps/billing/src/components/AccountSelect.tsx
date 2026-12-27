@@ -33,6 +33,8 @@ export default function AccountSelect({
   const resolvedPlaceholder = placeholder || t('accountSelect.selectAccount')
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [highlight, setHighlight] = useState(0)
+  const listRef = useRef<HTMLDivElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
 
@@ -62,6 +64,18 @@ export default function AccountSelect({
     const code = a.code ? String(a.code).toLowerCase() : ''
     return a.name.toLowerCase().includes(q) || code.includes(q)
   })
+
+  // Start at the first match when the popup opens or the query changes.
+  useEffect(() => {
+    setHighlight(0)
+  }, [open, query])
+
+  // Keep the highlighted row visible inside the scrollable list.
+  useEffect(() => {
+    if (!open) return
+    const el = listRef.current?.children[highlight] as HTMLElement | undefined
+    el?.scrollIntoView?.({ block: 'nearest' })
+  }, [highlight, open])
 
   const TYPE_COLORS: Record<string, string> = {
     asset: 'bg-blue-50 text-blue-600',
@@ -120,6 +134,24 @@ export default function AccountSelect({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                setHighlight((i) => Math.min(i + 1, Math.max(0, filtered.length - 1)))
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setHighlight((i) => Math.max(0, i - 1))
+              } else if (e.key === 'Enter') {
+                const pick = filtered[highlight] ?? filtered[0]
+                if (pick) {
+                  e.preventDefault()
+                  onChange(String(pick.id))
+                  setOpen(false)
+                }
+              } else if (e.key === 'Escape') {
+                setOpen(false)
+              }
+            }}
             placeholder={t('accountSelect.searchAccounts')}
             className="flex-1 bg-transparent text-sm text-slate-700 outline-none placeholder:text-slate-400"
           />
@@ -149,17 +181,18 @@ export default function AccountSelect({
         )}
 
         {/* Options */}
-        <div className="max-h-56 overflow-y-auto overscroll-y-contain">
+        <div ref={listRef} className="max-h-56 overflow-y-auto overscroll-y-contain">
           {filtered.length === 0 ? (
             <p className="px-3 py-3 text-center text-xs text-slate-400">
               {t('accountSelect.noAccountsMatch')}
             </p>
           ) : (
-            filtered.map((a) => (
+            filtered.map((a, i) => (
               <button
                 key={a.id}
                 type="button"
                 disabled={disabled}
+                onMouseEnter={() => setHighlight(i)}
                 onClick={() => {
                   if (!disabled) {
                     onChange(String(a.id))
@@ -169,7 +202,9 @@ export default function AccountSelect({
                 className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors ${
                   String(a.id) === String(value)
                     ? 'bg-crimson-50 text-crimson-700'
-                    : 'text-slate-700 hover:bg-slate-50'
+                    : i === highlight
+                      ? 'bg-slate-100 text-slate-700'
+                      : 'text-slate-700 hover:bg-slate-50'
                 } ${disabled ? 'cursor-not-allowed opacity-50' : ''}`}
               >
                 {a.code && (

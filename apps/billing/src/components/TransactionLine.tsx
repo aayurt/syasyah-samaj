@@ -14,7 +14,7 @@
  *   - Emits { key, ...patch } on every change for the parent to own state
  * ================================================================ */
 
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Plus, Search, Trash2, ChevronDown, X, Users, Building2, Wallet, CreditCard } from 'lucide-react'
 import { api } from '../lib/api'
 import { calcLine, type LineInput, type LineResult } from '../lib/transactionCalc'
@@ -108,6 +108,8 @@ export default function TransactionLine({
   const [subledgerOpen, setSubledgerOpen] = useState(false)
   const [subledgerQuery, setSubledgerQuery] = useState('')
   const [itemDropdownOpen, setItemDropdownOpen] = useState(false)
+  const [itemHighlight, setItemHighlight] = useState(0)
+  const itemListRef = useRef<HTMLDivElement>(null)
   const [showAddItem, setShowAddItem] = useState(false)
   const [creating, setCreating] = useState(false)
   const [addItemError, setAddItemError] = useState('')
@@ -124,6 +126,28 @@ export default function TransactionLine({
     salePrice: '',
     purchasePrice: '',
   })
+
+  // Item list for the picker popup: an empty query lists every item, and
+  // typing filters by name or code. The list scrolls, so no hard cap here.
+  const itemQuery = (line.description || '').trim().toLowerCase()
+  const itemMatches = useMemo(() => {
+    if (!itemQuery) return allItems
+    return allItems.filter(
+      (it) => it.name.toLowerCase().includes(itemQuery) || Boolean(it.code && it.code.toLowerCase().includes(itemQuery)),
+    )
+  }, [allItems, itemQuery])
+
+  // Start at the first match when the popup opens or the query changes.
+  useEffect(() => {
+    setItemHighlight(0)
+  }, [itemQuery, itemDropdownOpen])
+
+  // Keep the highlighted row visible inside the scrollable popup.
+  useEffect(() => {
+    if (!itemDropdownOpen) return
+    const el = itemListRef.current?.children[itemHighlight] as HTMLElement | undefined
+    el?.scrollIntoView?.({ block: 'nearest' })
+  }, [itemHighlight, itemDropdownOpen])
 
   const subledgerKind = useMemo(() => subledgerSelectorForAccount(selectedAccount, true), [selectedAccount])
 
@@ -271,13 +295,41 @@ export default function TransactionLine({
             onBlur={() => {
               setTimeout(() => setItemDropdownOpen(false), 200)
             }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') {
+                e.preventDefault()
+                if (!itemDropdownOpen) { setItemDropdownOpen(true); return }
+                setItemHighlight((i) => Math.min(i + 1, Math.max(0, itemMatches.length - 1)))
+              } else if (e.key === 'ArrowUp') {
+                e.preventDefault()
+                setItemHighlight((i) => Math.max(0, i - 1))
+              } else if (e.key === 'Enter') {
+                if (!itemDropdownOpen) return
+                const pick = itemMatches[itemHighlight]
+                if (pick) {
+                  e.preventDefault()
+                  setItemDropdownOpen(false)
+                  handleItemChange(String(pick.id))
+                }
+              } else if (e.key === 'Escape') {
+                setItemDropdownOpen(false)
+              }
+            }}
             placeholder={t('vouchers.itemPickerPlaceholder', 'Search item by name or code…')}
             className="w-full rounded border border-slate-200 px-2 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
             disabled={disabled}
           />
           <button
             type="button"
-            onClick={() => { setItemDropdownOpen(true); nameInputRef.current?.focus() }}
+            // Keep focus in the input, else the blur timer closes the popup
+            // right after this click opens it.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              if (selectedItem) onChange(line.key, { item: '', description: '', account: '' })
+              setSubledgerOpen(false)
+              setItemDropdownOpen(true)
+              nameInputRef.current?.focus()
+            }}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-600"
             aria-label={t('vouchers.searchItems', 'Search items')}
           >
@@ -285,46 +337,49 @@ export default function TransactionLine({
           </button>
           {/* Item results dropdown (portal, so the table scroll box does not clip it) */}
           <Popover
-            open={itemDropdownOpen && !selectedItem && !!line.description && line.description.length > 0}
+            open={itemDropdownOpen && !selectedItem}
             onClose={() => setItemDropdownOpen(false)}
             anchorRef={itemDropdownAnchorRef}
             minWidth={240}
             className="overflow-hidden"
           >
-            <div className="max-h-44 overflow-y-auto overscroll-y-contain">
-              {allItems
-                .filter((it) => {
-                  const q = line.description!.toLowerCase()
-                  return it.name.toLowerCase().includes(q) || (it.code && it.code.toLowerCase().includes(q))
-                })
-                .slice(0, 8)
-                .map((it) => (
+            <div ref={itemListRef} className="max-h-60 overflow-y-auto overscroll-y-contain">
+              {itemMatches.length === 0 ? (
+                <p className="px-3 py-3 text-center text-xs text-slate-400">
+                  {t('vouchers.noItemsMatch', 'No items match')}
+                </p>
+              ) : (
+                itemMatches.map((it, i) => (
                   <button
                     key={it.id}
                     type="button"
                     onMouseDown={(e) => e.preventDefault()}
+                    onMouseEnter={() => setItemHighlight(i)}
                     onClick={() => {
                       setItemDropdownOpen(false)
                       handleItemChange(String(it.id))
                     }}
-                    className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50"
+                    className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors ${
+                      i === itemHighlight ? 'bg-slate-100' : 'hover:bg-slate-50'
+                    }`}
                   >
                     {it.code ? <span className="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs text-slate-500">{it.code}</span> : null}
                     <span className="flex-1 truncate">{it.name}</span>
                   </button>
-                ))}
-              <button
-                type="button"
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => {
-                  setItemDropdownOpen(false)
-                  setShowAddItem(true)
-                }}
-                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50 border-t border-slate-100"
-              >
-                <Plus size={14} /> {t('vouchers.addItem', 'Add Item')}
-              </button>
+                ))
+              )}
             </div>
+            <button
+              type="button"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                setItemDropdownOpen(false)
+                setShowAddItem(true)
+              }}
+              className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm text-blue-600 hover:bg-blue-50 border-t border-slate-100"
+            >
+              <Plus size={14} /> {t('vouchers.addItem', 'Add Item')}
+            </button>
           </Popover>
         </div>
         {selectedItem && (

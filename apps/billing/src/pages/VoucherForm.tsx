@@ -865,6 +865,8 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
 
   // Party search dropdown
   const [showPartyDropdown, setShowPartyDropdown] = useState(false)
+  const [partyHighlight, setPartyHighlight] = useState(0)
+  const partyListRef = useRef<HTMLDivElement>(null)
   const partyRef = useRef<HTMLDivElement>(null)
 
   // Discount mode
@@ -1014,6 +1016,19 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [])
+
+  /* ── Party picker keyboard highlight ────────────────────────── */
+  // Start at the first match when the list opens or the search changes.
+  useEffect(() => {
+    setPartyHighlight(0)
+  }, [partySearch, showPartyDropdown])
+
+  // Keep the highlighted payee visible inside the scrollable list.
+  useEffect(() => {
+    if (!showPartyDropdown) return
+    const el = partyListRef.current?.querySelector(`[data-payee-idx="${partyHighlight}"]`) as HTMLElement | null
+    el?.scrollIntoView?.({ block: 'nearest' })
+  }, [partyHighlight, showPartyDropdown])
 
   /* ── Derived ────────────────────────────────────────────────── */
   const meta = docTypeLabels[docType] || DOC_TYPE_LABELS[docType] || docType
@@ -1566,6 +1581,32 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     setSaving(false)
   }
 
+  // Flat list of payees in the same order they render, so arrow keys and
+  // Enter can move through the grouped list.
+  const payeeOptions: { key: string; select: () => void }[] = [
+    ...PAYEE_GROUPS.flatMap((group) =>
+      filteredParties
+        .filter((p) => payeeCategory(p) === group.key)
+        .map((p) => ({
+          key: `party-${p.id}`,
+          select: () => { setParty(String(p.id)); setPartySearch(p.name); setShowPartyDropdown(false) },
+        })),
+    ),
+    ...filteredMembers.map((m) => ({
+      key: `member-${m.id}`,
+      select: () => void selectExternalPayee(m.name, 'both', { phone: m.phone || undefined, email: m.email || undefined, donor: true }),
+    })),
+    ...filteredEmployees.map((e) => ({
+      key: `employee-${e.id}`,
+      select: () => void selectExternalPayee(e.name, 'vendor', { phone: e.phone || undefined }),
+    })),
+    ...filteredStatutory.map((s) => ({
+      key: `statutory-${s.name}`,
+      select: () => void selectExternalPayee(s.name, 'vendor'),
+    })),
+  ]
+  const payeeIndexByKey = new Map(payeeOptions.map((o, i) => [o.key, i]))
+
   // BUG-01: one payee picker for both simple and detailed cash modes. It is
   // grouped by type, searchable, and includes active sub-ledgers (members,
   // employees, statutory bodies) plus inline add and walk-in payee actions.
@@ -1589,13 +1630,32 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
           value={showPartyDropdown ? partySearch : (selectedParty?.name || partySearch)}
           onChange={(e) => { setPartySearch(e.target.value); setShowPartyDropdown(true); setParty('') }}
           onFocus={() => { setShowPartyDropdown(true); setPartySearch('') }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowDown') {
+              e.preventDefault()
+              if (!showPartyDropdown) { setShowPartyDropdown(true); return }
+              setPartyHighlight((i) => Math.min(i + 1, Math.max(0, payeeOptions.length - 1)))
+            } else if (e.key === 'ArrowUp') {
+              e.preventDefault()
+              setPartyHighlight((i) => Math.max(0, i - 1))
+            } else if (e.key === 'Enter') {
+              if (!showPartyDropdown) return
+              const pick = payeeOptions[partyHighlight]
+              if (pick) {
+                e.preventDefault()
+                pick.select()
+              }
+            } else if (e.key === 'Escape') {
+              setShowPartyDropdown(false)
+            }
+          }}
           placeholder={t('vouchers.searchParty', 'Search payee by name, phone, PAN or code')}
           className="w-full rounded border border-slate-300 px-3 min-h-[40px] py-2.5 pr-8 text-sm outline-none focus:border-slate-500"
         />
         <ChevronDown className="pointer-events-none absolute right-2.5 top-[11px] h-4 w-4 text-slate-400" />
       </div>
       {showPartyDropdown && (
-        <div className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto overscroll-y-contain rounded-lg border border-slate-200 bg-white shadow-lg">
+        <div ref={partyListRef} className="absolute z-20 mt-1 max-h-60 w-full overflow-y-auto overscroll-y-contain rounded-lg border border-slate-200 bg-white shadow-lg">
           {filteredParties.length === 0 && filteredMembers.length === 0 && filteredEmployees.length === 0 && filteredStatutory.length === 0 && (
             <div className="px-3 py-2 text-sm text-slate-400">{t('vouchers.noPartiesFound', 'No payees found')}</div>
           )}
@@ -1605,12 +1665,16 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
             return (
               <div key={group.key}>
                 <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{group.label}</div>
-                {groupParties.map((p) => (
+                {groupParties.map((p) => {
+                  const oi = payeeIndexByKey.get(`party-${p.id}`) ?? -1
+                  return (
                   <button
                     key={p.id}
                     type="button"
+                    data-payee-idx={oi}
+                    onMouseEnter={() => { if (oi >= 0) setPartyHighlight(oi) }}
                     onClick={() => { setParty(String(p.id)); setPartySearch(p.name); setShowPartyDropdown(false) }}
-                    className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50 ${String(p.id) === party ? 'bg-crimson-50' : ''}`}
+                    className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left ${oi === partyHighlight ? 'bg-slate-100' : 'hover:bg-slate-50'} ${String(p.id) === party ? 'bg-crimson-50' : ''}`}
                   >
                     <span className="flex w-full items-center justify-between gap-2 text-sm">
                       <span className={`truncate font-medium ${String(p.id) === party ? 'text-crimson-700' : 'text-slate-800'}`}>{p.name}</span>
@@ -1629,19 +1693,24 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                       </span>
                     )}
                   </button>
-                ))}
+                  )
+                })}
               </div>
             )
           })}
           {filteredMembers.length > 0 && (
             <div>
               <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('payees.members', 'Members')}</div>
-              {filteredMembers.map((m) => (
+              {filteredMembers.map((m) => {
+                const oi = payeeIndexByKey.get(`member-${m.id}`) ?? -1
+                return (
                 <button
                   key={`member-${m.id}`}
                   type="button"
+                  data-payee-idx={oi}
+                  onMouseEnter={() => { if (oi >= 0) setPartyHighlight(oi) }}
                   onClick={() => void selectExternalPayee(m.name, 'both', { phone: m.phone || undefined, email: m.email || undefined, donor: true })}
-                  className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50"
+                  className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left ${oi === partyHighlight ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
                 >
                   <span className="flex w-full items-center justify-between gap-2 text-sm">
                     <span className="truncate font-medium text-slate-800">{m.name}</span>
@@ -1654,18 +1723,23 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     </span>
                   )}
                 </button>
-              ))}
+                )
+              })}
             </div>
           )}
           {filteredEmployees.length > 0 && (
             <div>
               <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('payees.employees', 'Employees')}</div>
-              {filteredEmployees.map((e) => (
+              {filteredEmployees.map((e) => {
+                const oi = payeeIndexByKey.get(`employee-${e.id}`) ?? -1
+                return (
                 <button
                   key={`employee-${e.id}`}
                   type="button"
+                  data-payee-idx={oi}
+                  onMouseEnter={() => { if (oi >= 0) setPartyHighlight(oi) }}
                   onClick={() => void selectExternalPayee(e.name, 'vendor', { phone: e.phone || undefined })}
-                  className="flex w-full flex-col gap-0.5 px-3 py-2 text-left hover:bg-slate-50"
+                  className={`flex w-full flex-col gap-0.5 px-3 py-2 text-left ${oi === partyHighlight ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
                 >
                   <span className="flex w-full items-center justify-between gap-2 text-sm">
                     <span className="truncate font-medium text-slate-800">{e.name}</span>
@@ -1678,23 +1752,29 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                     </span>
                   )}
                 </button>
-              ))}
+                )
+              })}
             </div>
           )}
           {filteredStatutory.length > 0 && (
             <div>
               <div className="px-3 pt-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{t('payees.statutory', 'Statutory bodies')}</div>
-              {filteredStatutory.map((s) => (
+              {filteredStatutory.map((s) => {
+                const oi = payeeIndexByKey.get(`statutory-${s.name}`) ?? -1
+                return (
                 <button
                   key={`statutory-${s.name}`}
                   type="button"
+                  data-payee-idx={oi}
+                  onMouseEnter={() => { if (oi >= 0) setPartyHighlight(oi) }}
                   onClick={() => void selectExternalPayee(s.name, 'vendor')}
-                  className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-slate-50"
+                  className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm ${oi === partyHighlight ? 'bg-slate-100' : 'hover:bg-slate-50'}`}
                 >
                   <span className="truncate font-medium text-slate-800">{s.name}</span>
                   <span className="shrink-0 rounded bg-purple-50 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-purple-700">{t('payees.statutoryBadge', 'Tax / IRD')}</span>
                 </button>
-              ))}
+                )
+              })}
             </div>
           )}
           <button type="button" onClick={() => { setShowPartyPopup(true); setShowPartyDropdown(false) }}
