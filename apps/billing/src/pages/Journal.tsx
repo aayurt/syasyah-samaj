@@ -101,11 +101,20 @@ export default function Journal() {
     }))
   }
 
+  // An entry needs at least 2 lines. Above that, remove the row. At 2 lines,
+  // clear the row's data instead so the user can still empty it.
   const removeLine = (key: string) => {
     setForm((f) =>
-      f.lines.length > 1
+      f.lines.length > 2
         ? { ...f, lines: f.lines.filter((l) => l.key !== key) }
-        : f,
+        : {
+            ...f,
+            lines: f.lines.map((l) =>
+              l.key === key
+                ? { ...l, account: '', debit: '', credit: '', memo: '' }
+                : l,
+            ),
+          },
     )
   }
 
