@@ -1867,6 +1867,7 @@ export const en = {
     rowPendingHint: 'Saved on this device. It will sync to the server automatically.',
     rowConflict: 'Needs review',
     rowConflictHint: 'The server could not accept this change. Open the sync menu to review it.',
+    rowConflictInfo: 'Open Needs review to see how to fix this change.',
     offline: 'Offline',
     savedLocally: 'Saved locally',
     offlineHint: 'Offline — your changes are saved on this device and will sync automatically when you reconnect.',

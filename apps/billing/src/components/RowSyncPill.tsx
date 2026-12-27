@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CloudOff, TriangleAlert } from 'lucide-react'
+import { CloudOff, Info, TriangleAlert } from 'lucide-react'
 import { getEngine, useSyncState } from '../lib/api'
 import { useT } from '../lib/i18n'
 import type { SyncOperation } from '../lib/sync/StorageAdapter'
@@ -94,6 +94,21 @@ export function RowSyncPill({
       >
         <TriangleAlert size={10} />
         {t('sync.rowConflict', 'Needs review')}
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation()
+            window.dispatchEvent(new CustomEvent('afno:open-conflicts'))
+          }}
+          title={t(
+            'sync.rowConflictInfo',
+            'Open Needs review to see how to fix this change.',
+          )}
+          className="ml-0.5 inline-flex items-center rounded-full text-orange-700 hover:bg-orange-100"
+          aria-label={t('sync.rowConflictInfo', 'Open Needs review to see how to fix this change.')}
+        >
+          <Info size={9} />
+        </button>
       </span>
     )
   }

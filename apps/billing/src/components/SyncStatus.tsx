@@ -1,4 +1,4 @@
-import { useState, memo } from 'react'
+import { useEffect, useState, memo } from 'react'
 import { Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { getEngine, useSyncState } from '../lib/api'
 import { useT } from '../lib/i18n'
@@ -17,6 +17,13 @@ function SyncStatus() {
   const state = useSyncState()
   const [syncing, setSyncing] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+
+  // Let row-level "Needs review" pills open this drawer directly.
+  useEffect(() => {
+    const onOpen = () => setDrawerOpen(true)
+    window.addEventListener('afno:open-conflicts', onOpen)
+    return () => window.removeEventListener('afno:open-conflicts', onOpen)
+  }, [])
 
   const syncNow = async () => {
     setSyncing(true)
