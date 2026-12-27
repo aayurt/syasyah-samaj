@@ -605,6 +605,28 @@ export function clampDateToFiscalYear(
   return date
 }
 
+/**
+ * Default date for a new voucher. Use today when either the selected or the
+ * active fiscal year contains it; otherwise clamp to the active year (the
+ * server's posting period) before the selected year. Clamping to an old
+ * selected year produced the last day of a frozen year (e.g. 2026-07-16),
+ * which the server then rejected on posting.
+ */
+export function defaultVoucherDate(
+  today: string,
+  selectedYear: { startDate?: string | null; endDate?: string | null } | null | undefined,
+  activeYear: { startDate?: string | null; endDate?: string | null } | null | undefined,
+): string {
+  const fits = (y: { startDate?: string | null; endDate?: string | null } | null | undefined) => {
+    if (!y?.startDate || !y?.endDate) return false
+    const s = String(y.startDate).slice(0, 10)
+    const e = String(y.endDate).slice(0, 10)
+    return today >= s && today <= e
+  }
+  if (fits(selectedYear) || fits(activeYear)) return today
+  return clampDateToFiscalYear(today, activeYear || selectedYear)
+}
+
 export default function VoucherForm({ mode, embedded = false, onSuccess }: Props) {
   const t = useT()
   const navigate = useNavigate()
@@ -630,8 +652,11 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     'journal-voucher': t('docType.journalVoucher', 'Journal Entry'),
     contra: t('docType.contra', 'Contra Entry'),
   }
-  const { selectedYear } = useFiscalYear()
+  const { selectedYear, activeYear } = useFiscalYear()
   const isClosedYear = selectedYear?.status === 'closed'
+  // Earliest date the server allows posting: the active fiscal year's start
+  // (the legacy global freeze date falls back to the same rule).
+  const freezeDate = activeYear?.startDate ? String(activeYear.startDate).slice(0, 10) : null
   const setup = useSetupStatus()
   const setupBlocked = !setup.loading && !setup.complete
   const { cacheVersion } = useSyncState()
@@ -752,15 +777,15 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     }
   }
 
-  const [date, setDate] = useState(() => clampDateToFiscalYear(todayAD(), selectedYear))
+  const [date, setDate] = useState(() => defaultVoucherDate(todayAD(), selectedYear, activeYear))
   // The selected fiscal year is loaded asynchronously; if the form mounts before
   // it resolves, pull the default date into the period once it arrives — unless
   // the user already picked a date themselves.
   const dateTouched = useRef(false)
   useEffect(() => {
     if (id || dateTouched.current) return
-    setDate((current) => clampDateToFiscalYear(current, selectedYear))
-  }, [id, selectedYear])
+    setDate((current) => defaultVoucherDate(current, selectedYear, activeYear))
+  }, [id, selectedYear, activeYear])
   const [currency, setCurrency] = useState<Currency>('NPR')
   const [exchangeRate, setExchangeRate] = useState<number | null>(null)
   const [party, setParty] = useState('')
@@ -1503,6 +1528,12 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
       setError(`The fiscal year ${selectedYear?.label || 'selected'} is closed — transactions in this period are read-only.`)
       return
     }
+    // Same rule as the server's journal-entry freeze guard. Block before the
+    // write so the user does not get a stuck "Queued post" conflict later.
+    if (post && freezeDate && date && date < freezeDate) {
+      setError(t('vouchers.freezeDateHint', 'Entries cannot be posted before the freeze date ({d}).').replace('{d}', freezeDate))
+      return
+    }
     setSaving(true); setError('')
     // Validate: each line needs Item or Account; parent Account without Item needs Sub-account.
     // Only item-based document types use `lines` as their primary line entry with item/account.
@@ -1996,6 +2027,11 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
                   setDate(v)
                 }}
               />
+              {date && freezeDate && date < freezeDate && (
+                <p className="mt-1 text-xs text-amber-700">
+                  {t('vouchers.freezeDateHint', 'Entries cannot be posted before the freeze date ({d}).').replace('{d}', freezeDate)}
+                </p>
+              )}
             </div>
 
             {/* Party — hidden in simple cash mode (the cash panel has its own) */}

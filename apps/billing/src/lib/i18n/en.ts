@@ -740,6 +740,7 @@ export const en = {
     seriesManualNotice: 'This series uses manual numbering — type the document number above.',
     seriesDisabledNotice:
       'The number series for this document type is disabled — type the document number above.',
+    freezeDateHint: 'Entries cannot be posted before the freeze date ({d}).',
     autoLabel: 'Auto',
     nameRequired: 'Name *',
     enterItemName: 'Enter Item name',
@@ -1821,6 +1822,7 @@ export const en = {
   // ── SyncStatus pill + button ──
   sync: {
     queuedCreate: 'Queued create',
+    queuedPost: 'Queued post',
     queuedUpdate: 'Queued update',
     queuedDelete: 'Queued delete',
     couldNotSync: 'could not sync',
@@ -1876,6 +1878,14 @@ export const en = {
     drawerFooter: 'Saved locally — nothing is lost',
     queuedAt: 'Queued {d}',
     queuedDraft: 'Queued draft',
+    fixButton: 'How to fix',
+    fixTitle: 'How to fix this',
+    fixFreezeBody: 'This voucher was not posted because its date is before the freeze date ({d}).',
+    fixStep1: 'Open the draft voucher.',
+    fixStep2: 'Change the date to {d} or later.',
+    fixStep3: 'Click Save & post again.',
+    fixOpenDraft: 'Open draft',
+    fixNoDraft: 'Could not find the saved draft. Discard this entry, then open the voucher from the Vouchers list.',
     close: 'Close',
     retryTitle: 'Clear the conflict and try syncing again',
     discardTitle: 'Remove this queued change permanently',

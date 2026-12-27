@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import {
   CloudOff,
   Eye,
+  HelpCircle,
   Pencil,
   RefreshCw,
   Trash2,
@@ -31,9 +32,13 @@ const COLLECTION_LABELS: Record<string, string> = {
   items: 'Item',
 }
 
-/** Map an HTTP method to the appropriate sync translation key. */
-function queuedLabel(method: string): string {
-  if (method === 'POST') return 'sync.queuedCreate'
+/** Map a queued op to the appropriate sync translation key. */
+function queuedLabel(method: string, body?: unknown): string {
+  if (method === 'POST') {
+    const action = (body as Record<string, unknown> | undefined)?._action
+    if (action === 'post') return 'sync.queuedPost'
+    return 'sync.queuedCreate'
+  }
   if (method === 'PATCH') return 'sync.queuedUpdate'
   return 'sync.queuedDelete'
 }
@@ -42,6 +47,20 @@ function queuedLabel(method: string): string {
 function collectionLabel(path: string): string {
   const slug = path.replace(/^\/+|\/+$/g, '').split('/')[0]
   return COLLECTION_LABELS[slug] ?? slug
+}
+
+/** True for a queued document action such as /documents/:id/post. */
+function isDocumentPost(entry: OutboxEntry): boolean {
+  return (
+    entry.method === 'POST' &&
+    (entry.body as Record<string, unknown> | undefined)?._action === 'post'
+  )
+}
+
+/** Pull the date out of a freeze-date rejection message, if present. */
+function freezeDateFrom(entry: OutboxEntry): string | null {
+  const match = /freeze date \(([^)]+)\)/i.exec(entry.conflict?.message || '')
+  return match ? match[1] : null
 }
 
 /** Render one queued write's request body as a readable draft. */
@@ -187,6 +206,8 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
   const [conflicts, setConflicts] = useState<OutboxEntry[]>([])
   const [viewEntry, setViewEntry] = useState<OutboxEntry | null>(null)
   const [resolveEntry, setResolveEntry] = useState<OutboxEntry | null>(null)
+  const [helpEntry, setHelpEntry] = useState<OutboxEntry | null>(null)
+  const [helpError, setHelpError] = useState('')
 
   const loadConflicts = async () => {
     try {
@@ -202,14 +223,16 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
     void loadConflicts()
   }, [state.conflicts])
 
-  // Close on Escape.
+  // Close on Escape. The help dialog closes first when it is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+      if (e.key !== 'Escape') return
+      if (helpEntry) setHelpEntry(null)
+      else onClose()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+  }, [onClose, helpEntry])
 
   const syncNow = async () => {
     setSyncing(true)
@@ -231,6 +254,30 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
     } finally {
       await loadConflicts()
     }
+  }
+
+  // Open the saved draft voucher behind a rejected post. The post entry only
+  // carries the local id, so resolve it to the server id the create mapped to.
+  const openDraft = async (entry: OutboxEntry) => {
+    setHelpError('')
+    const rawId = entry.path.replace(/^\/+|\/+$/g, '').split('/')[1] || ''
+    let id = rawId
+    if (rawId.startsWith('local-')) {
+      const mapped = await getEngine().resolveLocalId(rawId).catch(() => null)
+      id = mapped != null ? String(mapped) : ''
+    }
+    if (!id) {
+      setHelpError(
+        t(
+          'sync.fixNoDraft',
+          'Could not find the saved draft. Discard this entry, then open the voucher from the Vouchers list.',
+        ),
+      )
+      return
+    }
+    setHelpEntry(null)
+    onClose()
+    navigate(`/vouchers/edit/${id}`)
   }
 
   const editDraft = (seq: number) => {
@@ -298,7 +345,7 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
                     <TriangleAlert size={14} className="mt-0.5 shrink-0 text-orange-500" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-medium text-slate-800">
-                        {t(queuedLabel(c.method))} · {collectionLabel(c.path)}
+                        {t(queuedLabel(c.method, c.body))} · {collectionLabel(c.path)}
                       </div>
                       <div className="mt-0.5 break-words text-xs text-slate-500">
                         {c.conflict?.message ?? t('sync.serverRejected')}
@@ -320,6 +367,18 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
                       <Eye size={11} />
                       {t('sync.resolve', 'Resolve')}
                     </button>
+                    {isDocumentPost(c) && freezeDateFrom(c) && (
+                      <button
+                        onClick={() => {
+                          setHelpError('')
+                          setHelpEntry(c)
+                        }}
+                        className="flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+                      >
+                        <HelpCircle size={11} />
+                        {t('sync.fixButton', 'How to fix')}
+                      </button>
+                    )}
                     {canEdit(c) && (
                       <button
                         onClick={() => editDraft(c.seq)}
@@ -433,6 +492,74 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
           }}
         />
       )}
+      {helpEntry &&
+        (() => {
+          const d = freezeDateFrom(helpEntry) || ''
+          return (
+            <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+              <div
+                className="fixed inset-0 bg-slate-900/50"
+                onClick={() => setHelpEntry(null)}
+              />
+              <div
+                role="dialog"
+                aria-label={t('sync.fixTitle', 'How to fix this')}
+                className="relative z-10 w-full max-w-md rounded-xl bg-white p-5 shadow-2xl"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <HelpCircle size={17} className="shrink-0 text-amber-600" />
+                    <div className="text-base font-semibold text-slate-900">
+                      {t('sync.fixTitle', 'How to fix this')}
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setHelpEntry(null)}
+                    className="rounded p-1 text-slate-400 hover:text-slate-700"
+                    aria-label={t('sync.close', 'Close')}
+                  >
+                    <X size={18} />
+                  </button>
+                </div>
+                <p className="mt-3 text-sm text-slate-700">
+                  {t(
+                    'sync.fixFreezeBody',
+                    'This voucher was not posted because its date is before the freeze date ({d}).',
+                  ).replace('{d}', d)}
+                </p>
+                <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-slate-700">
+                  <li>{t('sync.fixStep1', 'Open the draft voucher.')}</li>
+                  <li>
+                    {t('sync.fixStep2', 'Change the date to {d} or later.').replace(
+                      '{d}',
+                      d,
+                    )}
+                  </li>
+                  <li>{t('sync.fixStep3', 'Click Save & post again.')}</li>
+                </ol>
+                {helpError && (
+                  <p className="mt-3 rounded bg-red-50 px-3 py-2 text-xs text-red-700">
+                    {helpError}
+                  </p>
+                )}
+                <div className="mt-5 flex justify-end gap-2">
+                  <button
+                    onClick={() => setHelpEntry(null)}
+                    className="rounded border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+                  >
+                    {t('sync.close', 'Close')}
+                  </button>
+                  <button
+                    onClick={() => void openDraft(helpEntry)}
+                    className="rounded bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+                  >
+                    {t('sync.fixOpenDraft', 'Open draft')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )
+        })()}
     </>
   )
 }

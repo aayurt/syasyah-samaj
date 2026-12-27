@@ -48,7 +48,7 @@ export default function Journal() {
   const { cacheVersion } = useSyncState()
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
-  const { selectedYear } = useFiscalYear()
+  const { selectedYear, activeYear } = useFiscalYear()
   const [entries, setEntries] = useState<JournalEntry[]>([])
   const [voucher, setVoucher] = useState<Document | null>(null)
   const [accounts, setAccounts] = useState<Account[]>([])
@@ -148,6 +148,11 @@ export default function Journal() {
   const submit = async (status: 'draft' | 'posted') => {
     if (status === 'draft' && Math.abs(totals.diff) >= 0.001) return
     if (status === 'posted' && Math.abs(totals.diff) >= 0.001) return
+    const freezeDate = activeYear?.startDate ? String(activeYear.startDate).slice(0, 10) : null
+    if (status === 'posted' && freezeDate && form.date && form.date < freezeDate) {
+      setError(t('vouchers.freezeDateHint', 'Entries cannot be posted before the freeze date ({d}).').replace('{d}', freezeDate))
+      return
+    }
     setSaving(true)
     setError('')
     try {

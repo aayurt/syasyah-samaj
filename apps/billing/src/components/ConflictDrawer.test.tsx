@@ -13,6 +13,7 @@ const listConflicts = vi.hoisted(() => vi.fn())
 const retryMock = vi.hoisted(() => vi.fn())
 const discardMock = vi.hoisted(() => vi.fn())
 const syncAll = vi.hoisted(() => vi.fn())
+const resolveLocalIdMock = vi.hoisted(() => vi.fn())
 const navigateMock = vi.hoisted(() => vi.fn())
 let syncState: SyncState = {
   online: true,
@@ -25,7 +26,7 @@ let syncState: SyncState = {
 } as SyncState
 
 vi.mock('../lib/api', () => ({
-  getEngine: () => ({ listConflicts, retry: retryMock, discard: discardMock, syncAll }),
+  getEngine: () => ({ listConflicts, retry: retryMock, discard: discardMock, syncAll, resolveLocalId: resolveLocalIdMock }),
   useSyncState: () => syncState,
   fmt: (n: number | undefined | null) => (n ?? 0).toFixed(2),
   api: vi.fn(),
@@ -45,6 +46,7 @@ const onClose = vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks()
+  resolveLocalIdMock.mockResolvedValue(169)
   syncState = {
     online: true,
     pending: 0,
@@ -72,6 +74,18 @@ const partyConflict: OutboxEntry = {
   queuedAt: '2026-10-01T11:00:00.000Z',
   body: { name: 'Kiran', address: 'Bhaktapur' },
   conflict: { message: 'Validation failed', at: '2026-10-01T11:01:00.000Z' },
+}
+
+const postConflict: OutboxEntry = {
+  seq: 5,
+  method: 'POST',
+  path: '/documents/local-abc123',
+  queuedAt: '2026-10-01T12:00:00.000Z',
+  body: { _action: 'post' },
+  conflict: {
+    message: 'Entries cannot be posted before the freeze date (2026-07-17).',
+    at: '2026-10-01T12:01:00.000Z',
+  },
 }
 
 describe('ConflictDrawer', () => {
@@ -187,5 +201,36 @@ describe('ConflictDrawer', () => {
     listConflicts.mockRejectedValue(new Error('idb broken'))
     renderEn(<ConflictDrawer onClose={onClose} />)
     expect(await screen.findByText('Nothing needs review.')).toBeInTheDocument()
+  })
+
+  it('explains the freeze-date error and opens the saved draft', async () => {
+    listConflicts.mockResolvedValue([postConflict])
+    renderEn(<ConflictDrawer onClose={onClose} />)
+
+    expect(await screen.findByText('Queued post · Transaction')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /How to fix/ }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'How to fix this' })
+    expect(dialog).toHaveTextContent('before the freeze date (2026-07-17)')
+    expect(dialog).toHaveTextContent('Change the date to 2026-07-17 or later.')
+
+    fireEvent.click(screen.getByRole('button', { name: /Open draft/ }))
+    await waitFor(() => expect(resolveLocalIdMock).toHaveBeenCalledWith('local-abc123'))
+    expect(navigateMock).toHaveBeenCalledWith('/vouchers/edit/169')
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('explains the draft is missing when the local id did not map', async () => {
+    resolveLocalIdMock.mockResolvedValue(null)
+    listConflicts.mockResolvedValue([postConflict])
+    renderEn(<ConflictDrawer onClose={onClose} />)
+    await screen.findByText('Queued post · Transaction')
+
+    fireEvent.click(screen.getByRole('button', { name: /How to fix/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /Open draft/ }))
+    expect(
+      await screen.findByText(/Could not find the saved draft/),
+    ).toBeInTheDocument()
+    expect(navigateMock).not.toHaveBeenCalled()
   })
 })

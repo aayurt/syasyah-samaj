@@ -1175,13 +1175,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/ConflictDrawer.test.tsx": {
-    "mtime": 1793534198.214303,
-    "ast_hash": "a13b0996ac52adcd824f3809af74704e",
+    "mtime": 1798374973.937357,
+    "ast_hash": "80292b759068ce98f3ff3831dad21a89",
     "semantic_hash": ""
   },
   "apps/billing/src/components/ConflictDrawer.tsx": {
-    "mtime": 1796717512.854471,
-    "ast_hash": "805397885096eba1f591494be04123e5",
+    "mtime": 1798374905.1598108,
+    "ast_hash": "88f582f4a8266591cba2937c71022f4c",
     "semantic_hash": ""
   },
   "apps/billing/src/components/ConflictResolutionModal.test.tsx": {
@@ -1665,13 +1665,13 @@
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/en.ts": {
-    "mtime": 1798366357.3571572,
-    "ast_hash": "3912c63abca4b7b08b82d9898775c8f2",
+    "mtime": 1798374907.0328715,
+    "ast_hash": "9ae9e759f99411cd3eaf11881867ef6a",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/i18n/ne.ts": {
-    "mtime": 1798363979.267095,
-    "ast_hash": "0a4ab3a749499b28c59dbed8964ed292",
+    "mtime": 1798374907.9211164,
+    "ast_hash": "0019a5909b71c636395d670a0359a5a9",
     "semantic_hash": ""
   },
   "apps/billing/src/lib/importExport.execute.test.ts": {
@@ -1900,8 +1900,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Journal.tsx": {
-    "mtime": 1798372790.4638567,
-    "ast_hash": "4dfe1a9979bf7e2998404a34467dcc14",
+    "mtime": 1798374156.9459689,
+    "ast_hash": "140ee90a363ed4e808e33d37d64341b1",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Login.test.tsx": {
@@ -2020,8 +2020,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/pages/VoucherForm.tsx": {
-    "mtime": 1798372789.1340806,
-    "ast_hash": "da945703a8a4290b77d885c86550ade9",
+    "mtime": 1798374154.6174684,
+    "ast_hash": "aa105d385d785749472ef7ef0df4262b",
     "semantic_hash": ""
   },
   "apps/billing/src/pages/Vouchers.tsx": {
@@ -9775,8 +9775,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-27.md": {
-    "mtime": 1798372484.9517765,
-    "ast_hash": "d7f7bf47254627a0c8c4acbb9fdbced0",
+    "mtime": 1798375016.0049396,
+    "ast_hash": "b2e13df6ce224a734768cc665511d01a",
     "semantic_hash": ""
   },
   "apps/billing/src/components/RowSyncPill.tsx": {
