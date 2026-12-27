@@ -272,8 +272,10 @@ export default function MembershipForm({ mode }: MembershipFormProps) {
           isLifetime: validity.isLifetime,
           status: 'active',
         }
-        if (tenantId) body.tenant = tenantId
-        const createdMember = await api<{ doc: MemberRecord }>('/members', { method: 'POST', body })
+        if (tenantId) body.tenant = Number(tenantId) || tenantId
+        // Immediate so the fee transaction below gets the real member id
+        // instead of an unsynced local id.
+        const createdMember = await api<{ doc: MemberRecord }>('/members', { method: 'POST', body, immediate: true })
         memberId = String(createdMember.doc.id)
       }
 
@@ -299,21 +301,33 @@ export default function MembershipForm({ mode }: MembershipFormProps) {
         idempotencyKey:
           typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `mt-${Date.now()}`,
       }
-      if (tenantId) body.tenant = tenantId
+      if (tenantId) body.tenant = Number(tenantId) || tenantId
       if (grossOverride !== '' && grossOverride !== String(resolved?.fee ?? '')) {
         body.grossFeeOverride = true
         body.grossFeeOverrideReason = overrideReason.trim() || 'Manual fee override'
       }
-      const txRes = await api<{ doc: MembershipTransaction }>('/membership-transactions', { method: 'POST', body })
+      // Immediate: membership-transactions is not on the offline sync
+      // allow-list, and the post/submit call needs the real server id.
+      const txRes = await api<{ doc: MembershipTransaction }>('/membership-transactions', {
+        method: 'POST',
+        body,
+        immediate: true,
+      })
       const txnId = String(txRes.doc.id)
 
       /* 3. Advance the lifecycle: post directly or submit for approval. */
+      let receipt = txRes.doc.receiptNumber
       if (needsApproval) {
-        await api(`/membership-transactions/${txnId}/submit`, { method: 'POST', body: {} })
+        await api(`/membership-transactions/${txnId}/submit`, { method: 'POST', body: {}, immediate: true })
       } else {
-        await api(`/membership-transactions/${txnId}/post`, { method: 'POST', body: {} })
+        const posted = await api<{ receiptNumber?: string }>(`/membership-transactions/${txnId}/post`, {
+          method: 'POST',
+          body: {},
+          immediate: true,
+        })
+        receipt = posted?.receiptNumber ?? receipt
       }
-      setCreated({ txnId, receipt: txRes.doc.receiptNumber })
+      setCreated({ txnId, receipt })
       pushToast(
         'success',
         needsApproval

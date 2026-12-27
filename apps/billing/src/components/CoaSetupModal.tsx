@@ -527,7 +527,7 @@ export default function CoaSetupModal({
                 variant="outline"
                 size="sm"
                 type="button"
-                onClick={() => api('/coa-template-groups', { method: 'POST' })}
+                onClick={() => api('/coa-template-groups', { method: 'POST', immediate: true })}
                 disabled={loading}
                 className="gap-1.5"
               >

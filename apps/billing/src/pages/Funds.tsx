@@ -217,13 +217,15 @@ export default function Funds() {
       status: form.status,
       notes: form.notes.trim() || undefined,
     }
-    if (tenantId) body.tenant = tenantId
+    if (tenantId) body.tenant = Number(tenantId) || tenantId
     try {
+      // `funds` is not on the offline sync allow-list, so a queued write would
+      // stay in the cache and never reach the server.
       if (editingId) {
-        await api(`/funds/${editingId}`, { method: 'PATCH', body })
+        await api(`/funds/${editingId}`, { method: 'PATCH', body, immediate: true })
         pushToast('success', t('funds.updated', 'Fund updated'), form.name.trim())
       } else {
-        await api('/funds', { method: 'POST', body })
+        await api('/funds', { method: 'POST', body, immediate: true })
         pushToast('success', t('funds.created', 'Fund created'), form.name.trim())
       }
       fundsState.setDocs((prev) =>
@@ -245,7 +247,7 @@ export default function Funds() {
   const handleDelete = async (f: FundRecord) => {
     if (!confirm(t('funds.deleteConfirm', 'Delete fund "{name}"? Its ledger history is kept.').replace('{name}', f.name))) return
     try {
-      await api(`/funds/${f.id}`, { method: 'DELETE' })
+      await api(`/funds/${f.id}`, { method: 'DELETE', immediate: true })
       fundsState.setDocs((prev) => prev.filter((x) => String(x.id) !== String(f.id)))
       pushToast('success', t('funds.deleted', 'Fund deleted'), f.name)
     } catch (err) {

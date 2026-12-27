@@ -177,7 +177,9 @@ export default function ExpenseClaims() {
     try {
       const res = await api<{ invoiceId: number; netTotal: number; claimsCount: number }>(
         '/expense-claims/bill-to-customer',
-        { method: 'POST', body: { party: Number(billingParty) } },
+        // A 2-segment action path would be queued as a create on the
+        // collection if left to the outbox — run it on the server now.
+        { method: 'POST', body: { party: Number(billingParty) }, immediate: true },
       )
       pushToast('success', 'Invoice created', `#${res.invoiceId} — ${fmt(res.netTotal)} (${res.claimsCount} claims)`)
       setBillingParty(''); load()

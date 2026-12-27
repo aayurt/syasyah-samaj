@@ -179,6 +179,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
     try {
       await api('/employees', {
         method: 'POST',
+        immediate: true,
         body: {
           employeeId:
             form.employeeId.trim() || `EMP-${Date.now().toString(36).toUpperCase()}`,
@@ -198,7 +199,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
               amount: Number(d.amount),
               ...(d.accountId ? { account: Number(d.accountId) } : {}),
             })),
-          ...(tenantId ? { tenant: tenantId } : {}),
+          ...(tenantId ? { tenant: Number(tenantId) || tenantId } : {}),
         },
       })
       setShowForm(false)

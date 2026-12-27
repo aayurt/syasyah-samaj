@@ -197,13 +197,15 @@ export default function FeeConfiguration() {
       status: form.status,
       notes: form.notes.trim() || undefined,
     }
-    if (tenantId) body.tenant = tenantId
+    if (tenantId) body.tenant = Number(tenantId) || tenantId
     try {
+      // `membership-fee-schedules` is not on the offline sync allow-list, so a
+      // queued write would stay in the cache and never reach the server.
       if (editingId) {
-        await api(`/membership-fee-schedules/${editingId}`, { method: 'PATCH', body })
+        await api(`/membership-fee-schedules/${editingId}`, { method: 'PATCH', body, immediate: true })
         pushToast('success', t('feeConfig.updated', 'Fee schedule updated'))
       } else {
-        await api('/membership-fee-schedules', { method: 'POST', body })
+        await api('/membership-fee-schedules', { method: 'POST', body, immediate: true })
         pushToast('success', t('feeConfig.created', 'Fee schedule created'))
       }
       setDrawerOpen(false)
@@ -223,7 +225,7 @@ export default function FeeConfiguration() {
   const handleDelete = async (s: MembershipFeeSchedule) => {
     if (!confirm(t('feeConfig.deleteConfirm', 'Delete this fee schedule? Existing payments keep their rate.'))) return
     try {
-      await api(`/membership-fee-schedules/${s.id}`, { method: 'DELETE' })
+      await api(`/membership-fee-schedules/${s.id}`, { method: 'DELETE', immediate: true })
       schedulesState.setDocs((prev) => prev.filter((x) => String(x.id) !== String(s.id)))
       pushToast('success', t('feeConfig.deleted', 'Fee schedule deleted'))
     } catch (err) {

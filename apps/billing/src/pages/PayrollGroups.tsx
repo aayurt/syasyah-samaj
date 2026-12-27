@@ -53,6 +53,7 @@ export default function PayrollGroups() {
     try {
       await api('/pay-groups', {
         method: 'POST',
+        immediate: true,
         body: { name: name.trim(), frequency },
       })
       setName('')
@@ -69,6 +70,7 @@ export default function PayrollGroups() {
     try {
       await api(`/pay-groups/${group.id}/generate-periods`, {
         method: 'POST',
+        immediate: true,
         body: { tenant: group.tenant },
       })
       pushToast('success', t('payroll.periodsGenerated', 'Periods generated'), `${group.name} — ${group.frequency}`)
@@ -84,7 +86,7 @@ export default function PayrollGroups() {
   const handleDelete = async (id: number) => {
     if (!window.confirm(t('payroll.deletePayGroupConfirm', 'Delete this pay group? This removes its periods too.'))) return
     try {
-      await api(`/pay-groups/${id}`, { method: 'DELETE' })
+      await api(`/pay-groups/${id}`, { method: 'DELETE', immediate: true })
       await load()
       pushToast('success', t('payroll.payGroupDeleted', 'Pay group deleted'))
     } catch {

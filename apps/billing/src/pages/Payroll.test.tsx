@@ -220,7 +220,7 @@ describe('Payroll — employees tab', () => {
             employeeId: 'EMP-002',
             name: 'Hari Thapa',
             basicSalary: 20000,
-            tenant: '9',
+            tenant: 9,
             deductions: [expect.objectContaining({ label: 'PF', amount: 1000 })],
           }),
         }),
