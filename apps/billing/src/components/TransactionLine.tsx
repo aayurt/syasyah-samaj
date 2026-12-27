@@ -316,7 +316,7 @@ export default function TransactionLine({
               }
             }}
             placeholder={t('vouchers.itemPickerPlaceholder', 'Search item by name or code…')}
-            className="w-full rounded border border-slate-200 px-2 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
+            className="w-full rounded border border-slate-200 pl-2 pr-8 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
             disabled={disabled}
           />
           <button
