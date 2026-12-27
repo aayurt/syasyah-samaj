@@ -8,6 +8,7 @@ import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { todayAD } from '../lib/nepaliDate'
 import { pushToast } from '../lib/toast'
 import type { Account, Employee, PayrollRun } from '../lib/types'
+import PageGuide from '../components/PageGuide'
 
 /**
  * Payroll (MVP payroll run).
@@ -218,6 +219,15 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
 
   return (
     <div className="p-4 sm:p-6 w-full">
+    <PageGuide
+      storageKey="payroll-page"
+      title={t('payroll.guideTitle', 'Payroll Guide')}
+      description="Manage employees, salary structures and payroll runs."
+      tips={[
+        "Add employees with salary components.",
+        "Run payroll and generate payslips.",
+      ]}
+    />
       <div className="mb-4 flex items-center justify-between">
         <h1 className="flex items-center gap-2 text-xl font-semibold text-slate-900">
           <Banknote size={20} className="text-crimson-600" />

@@ -20,6 +20,7 @@ import Drawer from '../components/Drawer'
 import StatusPill from '../components/StatusPill'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 interface FormState {
   name: string
@@ -147,6 +148,15 @@ export default function MembershipCategories() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="membershipCategories-page"
+      title={t('membershipCategories.guideTitle', 'Membership Categories Guide')}
+      description="Categories define validity rules and the default fee."
+      tips={[
+        "Define categories with validity period and default fee.",
+        "Assign categories to members during registration.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-800">{t('membership.categoriesTitle', 'Membership categories')}</h1>

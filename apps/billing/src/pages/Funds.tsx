@@ -26,6 +26,7 @@ import AccountSelect from '../components/AccountSelect'
 import DataStatus from '../components/DataStatus'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 interface FundReconciliation {
   fundId: number | string
@@ -262,6 +263,15 @@ export default function Funds() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="funds-page"
+      title={t('funds.guideTitle', 'Funds Guide')}
+      description="Restricted and unrestricted designations, their derived balances and reconciliation."
+      tips={[
+        "Create funds for restricted/unrestricted money.",
+        "Reconcile fund balances against donations and expenses.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-800">{t('funds.title', 'Funds')}</h1>

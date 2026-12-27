@@ -39,6 +39,7 @@ import StatusPill from '../components/StatusPill'
 import DataStatus from '../components/DataStatus'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 const TYPE_OPTIONS: { value: DonationType; label: string }[] = [
   { value: 'monetary', label: 'Monetary' },
@@ -203,6 +204,16 @@ export default function Donations() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="donations-page"
+      title={t('donations.guideTitle', 'Donations Guide')}
+      description="Record and track monetary and in-kind donations, restricted funds and receipts."
+      tips={[
+        "Click 'New donation' to record a donation and issue a receipt.",
+        "Link donations to funds and donors for reporting.",
+        "Export CSV for donation registers.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-800">

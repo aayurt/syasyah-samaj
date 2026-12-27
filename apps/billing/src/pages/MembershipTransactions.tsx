@@ -27,6 +27,7 @@ import ExportFormatBar from '../components/ExportFormatBar'
 import StatusPill from '../components/StatusPill'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 const STATUSES = ['all', 'draft', 'submitted', 'approved', 'posted', 'rejected', 'reversed', 'cancelled'] as const
 const FEE_TYPES = ['all', 'new-registration', 'renewal', 'lifetime', 'other'] as const
@@ -131,6 +132,15 @@ export default function MembershipTransactions() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="membershipTransactions-page"
+      title={t('membershipTransactions.guideTitle', 'Membership Payments Guide')}
+      description="Every membership fee collection and its lifecycle."
+      tips={[
+        "Collect fees and issue receipts.",
+        "Track pending, paid and overdue memberships.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-800">{t('membership.transactionsTitle', 'Membership payments')}</h1>

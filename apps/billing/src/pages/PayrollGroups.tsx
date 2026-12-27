@@ -12,6 +12,7 @@ import { pushToast } from '../lib/toast'
 import { useT } from '../lib/i18n'
 import type { PayrollGroup } from '../lib/types'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
+import PageGuide from '../components/PageGuide'
 
 export default function PayrollGroups() {
   const t = useT()
@@ -98,6 +99,15 @@ export default function PayrollGroups() {
 
   return (
     <div className="p-4 sm:p-6 w-full">
+    <PageGuide
+      storageKey="payrollGroups-page"
+      title={t('payrollGroups.guideTitle', 'Payroll Groups Guide')}
+      description="Pay frequencies that drive pay period generation."
+      tips={[
+        "Create groups with pay frequency.",
+        "Groups generate periods for the fiscal year.",
+      ]}
+    />
       <div className="mb-4 sm:mb-6 flex items-center justify-between">
         <h1 className="text-lg sm:text-xl font-semibold text-slate-900">
           <RefreshCw size={20} className="mr-2 text-crimson-600" />

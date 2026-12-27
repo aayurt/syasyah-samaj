@@ -20,6 +20,7 @@ import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useT } from '../lib/i18n'
 import type { Account, Party } from '../lib/types'
+import PageGuide from '../components/PageGuide'
 
 const TYPES: Party['type'][] = ['customer', 'vendor', 'both']
 const TYPE_LABELS: Record<string, string> = {
@@ -269,6 +270,16 @@ export default function Parties() {
 
   return (
     <div className="w-full">
+    <PageGuide
+      storageKey="parties-page"
+      title={t('parties.guideTitle', 'Parties Guide')}
+      description="Manage customers, vendors and other parties used across vouchers, donations and memberships."
+      tips={[
+        "Use the filter chips to switch between All, Customer and Vendor.",
+        "Click 'New party' to add a party with contact and tax details.",
+        "Import/Export CSV for bulk party management.",
+      ]}
+    />
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-900">{t('parties.title', 'Parties')}</h1>
         <div className="flex items-center gap-2">

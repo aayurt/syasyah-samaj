@@ -28,6 +28,7 @@ import StatusPill from '../components/StatusPill'
 import DataStatus from '../components/DataStatus'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 interface DonorForm {
   name: string
@@ -210,6 +211,15 @@ export default function DonorManagement() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="donorManagement-page"
+      title={t('donorManagement.guideTitle', 'Donor Management Guide')}
+      description="Maintain donor records used by donation receipts and reports."
+      tips={[
+        "Add donors with contact and PAN details.",
+        "Donors link to donation receipts for traceability.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-800">{t('donors.title', 'Donor Management')}</h1>

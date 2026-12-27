@@ -29,6 +29,7 @@ import NepaliDateInput from '../components/NepaliDateInput'
 import StatusPill from '../components/StatusPill'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 interface FormState {
   category: string
@@ -237,6 +238,15 @@ export default function FeeConfiguration() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="feeConfiguration-page"
+      title={t('feeConfiguration.guideTitle', 'Fee Configuration Guide')}
+      description="Effective-dated fee schedules per membership category."
+      tips={[
+        "Set fee schedules with effective dates.",
+        "Inactive schedules are hidden by default.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-800">{t('feeConfig.title', 'Fee configuration')}</h1>

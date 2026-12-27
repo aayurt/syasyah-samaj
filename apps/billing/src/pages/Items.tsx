@@ -22,6 +22,7 @@ import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
 import { useT } from '../lib/i18n'
 import AccountSelect from '../components/AccountSelect'
 import type { Account, Item, StockLedgerRow, StockLevel, TaxType } from '../lib/types'
+import PageGuide from '../components/PageGuide'
 
 const emptyForm = {
   name: '',
@@ -245,6 +246,16 @@ export default function Items() {
 
   return (
     <div className="w-full">
+    <PageGuide
+      storageKey="items-page"
+      title={t('items.guideTitle', 'Inventory Guide')}
+      description="Manage stock items, units, reorder levels and valuation."
+      tips={[
+        "Add items with unit, rate and reorder level.",
+        "Use search to find items quickly in vouchers.",
+        "Import/Export CSV for bulk item management.",
+      ]}
+    />
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-900">{t('items.title', 'Inventory')}</h1>
         <div className="flex items-center gap-2">

@@ -12,6 +12,7 @@ import SearchSelect from '../components/SearchSelect'
 import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
+import PageGuide from '../components/PageGuide'
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-600',
@@ -205,6 +206,15 @@ export default function ExpenseClaims() {
 
   return (
     <div className="space-y-4">
+    <PageGuide
+      storageKey="expenseClaims-page"
+      title={t('expenseClaims.guideTitle', 'Expense Claims Guide')}
+      description="Submit, approve and reimburse employee expense claims."
+      tips={[
+        "Create claims with receipts and amounts.",
+        "Approve or reject claims and reimburse.",
+      ]}
+    />
       <div className="flex items-center justify-between">
         <h1 className="text-lg font-semibold text-slate-800">
           <Receipt size={18} className="mr-1.5 inline text-slate-400" />

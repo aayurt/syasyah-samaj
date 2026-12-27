@@ -23,6 +23,7 @@ import DataStatus from '../components/DataStatus'
 import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import SearchBox from '../components/SearchBox'
 import { TableSkeleton } from '../components/Skeleton'
+import PageGuide from '../components/PageGuide'
 
 interface Mapping {
   id: number
@@ -355,6 +356,15 @@ export default function AccountMappings() {
 
   return (
     <div className="w-full">
+    <PageGuide
+      storageKey="accountMappings-page"
+      title={t('accountMappings.guideTitle', 'Account Mappings Guide')}
+      description="Map branch accounts to parent template accounts for consolidation."
+      tips={[
+        "Select a company to view its mappings.",
+        "Map each branch account to a parent account.",
+      ]}
+    />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-lg font-semibold text-slate-900">

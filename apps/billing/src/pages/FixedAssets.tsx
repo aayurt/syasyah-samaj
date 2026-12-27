@@ -56,6 +56,8 @@ import {
   type DepreciationRunRecord,
 } from '../lib/fixedAssetsApi'
 
+import PageGuide from '../components/PageGuide'
+
 /** One row of the asset register, as returned by GET /fixed-assets/register. */
 export interface FixedAssetRegisterRow {
   id: number
@@ -1190,6 +1192,15 @@ export default function FixedAssetsPage() {
 
       {voidTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+    <PageGuide
+      storageKey="fixedAssets-page"
+      title={t('fixedAssets.guideTitle', 'Fixed Assets Guide')}
+      description="Register, depreciate and track fixed assets and intangibles."
+      tips={[
+        "Add assets with cost, date and depreciation method.",
+        "Run depreciation schedules and reports.",
+      ]}
+    />
           <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
             <h2 className="text-lg font-semibold text-slate-900">
               {t('fa.voidRun', 'Void depreciation run')} — {voidTarget.runNumber}
