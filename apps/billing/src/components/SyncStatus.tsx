@@ -31,6 +31,12 @@ function SyncStatus() {
 
   const offline = !state.online
   const hasConflicts = state.conflicts > 0
+  const lastTime = state.lastSyncAt
+    ? new Date(state.lastSyncAt).toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    : ''
 
   let pill: React.ReactNode
   if (offline) {
@@ -68,7 +74,11 @@ function SyncStatus() {
       <button
         onClick={() => void syncNow()}
         disabled={syncing}
-        title={t('sync.pendingHint', 'Changes waiting to sync. Click to sync now.')}
+        title={
+          lastTime
+            ? `${t('sync.pendingHint', 'Changes waiting to sync. Click to sync now.')} · ${t('sync.lastSyncLabel', 'last sync')} ${lastTime}`
+            : t('sync.pendingHint', 'Changes waiting to sync. Click to sync now.')
+        }
         className="flex items-center gap-1.5 rounded border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100 disabled:opacity-50"
       >
         <RefreshCw
@@ -78,6 +88,12 @@ function SyncStatus() {
         {state.pending > 0
           ? t('sync.pendingSync', '{n} pending sync').replace('{n}', String(state.pending))
           : t('sync.syncing', 'Syncing…')}
+        {lastTime && state.pending > 0 && (
+          <span className="hidden text-amber-600/80 lg:inline">
+            {' · '}
+            {t('sync.lastSyncLabel', 'last sync')} {lastTime}
+          </span>
+        )}
       </button>
     )
   } else {

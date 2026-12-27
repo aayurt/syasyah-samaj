@@ -25,6 +25,7 @@ import {
 } from '../lib/membership'
 import ExportFormatBar from '../components/ExportFormatBar'
 import StatusPill from '../components/StatusPill'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
 
 const STATUSES = ['all', 'draft', 'submitted', 'approved', 'posted', 'rejected', 'reversed', 'cancelled'] as const
@@ -32,6 +33,7 @@ const FEE_TYPES = ['all', 'new-registration', 'renewal', 'lifetime', 'other'] as
 
 export default function MembershipTransactions() {
   const t = useT()
+  const rowSync = useRowSyncStates('membership-transactions')
   const navigate = useNavigate()
   const tenantQuery = useTenantQuery()
   const { data: settings } = useCachedGlobals<BillingSettings>('/globals/billing-settings')
@@ -233,7 +235,12 @@ export default function MembershipTransactions() {
                       {txn.paymentDate ?? '—'}
                       {txn.paymentDateBs ? <div className="text-[10px] text-slate-400">BS {txn.paymentDateBs}</div> : null}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-slate-500">{txn.receiptNumber || '—'}</td>
+                    <td className="px-3 py-2 font-mono text-xs text-slate-500">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span>{txn.receiptNumber || '—'}</span>
+                        <RowSyncPill state={rowSync(txn.id)} />
+                      </span>
+                    </td>
                     <td className="px-3 py-2">
                       {memberId ? (
                         <Link to={`/members/${memberId}`} className="text-slate-700 hover:text-sky-700 hover:underline">

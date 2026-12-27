@@ -20,6 +20,7 @@ import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import { LiquidButton } from '../components/ui/LiquidButton'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import SearchBox from '../components/SearchBox'
 import { TableSkeleton } from '../components/Skeleton'
 
@@ -95,6 +96,7 @@ const idOf = (v: unknown): number | undefined => {
 
 export default function AccountMappings() {
   const t = useT()
+  const rowSync = useRowSyncStates('account-mappings')
   const { tenantId, tenants } = useTenant()
   const tenantQuery = useTenantQuery()
 
@@ -525,7 +527,10 @@ export default function AccountMappings() {
                   return (
                     <tr key={m.id} className="border-b border-slate-50 align-top">
                       <td className="px-4 py-2 font-medium text-slate-800">
-                        {accountLabel(m.sourceAccount)}
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span>{accountLabel(m.sourceAccount)}</span>
+                          <RowSyncPill state={rowSync(m.id)} />
+                        </span>
                       </td>
                       <td className="px-4 py-2 text-slate-700">
                         {templateLabel(m.parentTemplateAccount)}

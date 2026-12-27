@@ -4,6 +4,7 @@ import { api, fmt } from '../lib/api'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useT } from '../lib/i18n'
 import Drawer from '../components/Drawer'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { todayAD } from '../lib/nepaliDate'
 import { pushToast } from '../lib/toast'
 import type { Account, Employee, PayrollRun } from '../lib/types'
@@ -58,6 +59,7 @@ const STATUS_LABELS: Record<string, string> = {
 
 export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = {}) {
   const t = useT()
+  const rowSync = useRowSyncStates('employees')
   const tenantQuery = useTenantQuery()
   const { tenantId } = useTenant()
 
@@ -632,7 +634,12 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                     return (
                       <tr key={emp.id} className="border-b border-slate-100 last:border-0">
                         <td className="px-3 py-2 font-mono text-xs">{emp.employeeId}</td>
-                        <td className="px-3 py-2 font-medium text-slate-800">{emp.name}</td>
+                        <td className="px-3 py-2 font-medium text-slate-800">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <span>{emp.name}</span>
+                            <RowSyncPill state={rowSync(emp.id)} />
+                          </span>
+                        </td>
                         <td className="px-3 py-2 text-slate-600">{emp.position || '—'}</td>
                         <td className="px-3 py-2 text-right">{fmt(emp.basicSalary)}</td>
                         <td className="px-3 py-2 text-right text-emerald-700">

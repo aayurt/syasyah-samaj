@@ -24,6 +24,7 @@ import Drawer from '../components/Drawer'
 import StatusPill from '../components/StatusPill'
 import AccountSelect from '../components/AccountSelect'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
 
 interface FundReconciliation {
@@ -79,6 +80,7 @@ const inputClass = 'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm'
 export default function Funds() {
   const navigate = useNavigate()
   const t = useT()
+  const rowSync = useRowSyncStates('funds')
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const fundsState = useCachedList<FundRecord>('funds', { sort: 'code', limit: 500, ...tenantQuery })
@@ -371,9 +373,12 @@ export default function Funds() {
                   <tr key={String(f.id)} className="border-t border-slate-100 hover:bg-slate-50">
                     <td className="px-3 py-2 font-mono text-xs text-slate-500">{f.code || '—'}</td>
                     <td className="px-3 py-2">
-                      <Link to={`/funds/${f.id}/ledger`} className="font-medium text-slate-700 hover:text-slate-900">
-                        {f.name}
-                      </Link>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <Link to={`/funds/${f.id}/ledger`} className="font-medium text-slate-700 hover:text-slate-900">
+                          {f.name}
+                        </Link>
+                        <RowSyncPill state={rowSync(f.id)} />
+                      </span>
                       <div className="text-[11px] capitalize text-slate-400">
                         {f.fundType ?? 'general'} · {f.status ?? 'active'}
                       </div>

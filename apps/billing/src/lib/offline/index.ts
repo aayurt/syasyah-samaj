@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { getCompanyContextHeaders } from '../companyHeaders'
 import { SyncEngine as NewSyncEngine } from '../sync/SyncEngine'
-import type { StorageAdapter } from '../sync/StorageAdapter'
+import type { StorageAdapter, SyncOperation } from '../sync/StorageAdapter'
 import { IndexedDbAdapter } from '../sync/adapters/IndexedDbAdapter'
 import { SqliteAdapter } from '../sync/adapters/SqliteAdapter'
 import type { SyncState } from '../sync/SyncEngine'
@@ -119,6 +119,12 @@ class CompatibilityEngine {
   }
 
   // ── SyncState ─────────────────────────────────────────────────
+
+  /** All outbox entries (pending + conflicted) for per-row sync badges. */
+  async getOutboxEntries(): Promise<SyncOperation[]> {
+    await this.ensure()
+    return this.adapter!.getAll()
+  }
 
   getState(): OldSyncState {
     if (!this.inner) {

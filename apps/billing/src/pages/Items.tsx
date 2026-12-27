@@ -14,6 +14,7 @@ import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { useCalendar } from '../lib/calendar'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
@@ -43,6 +44,7 @@ export default function Items() {
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const t = useT()
+  const rowSync = useRowSyncStates('items')
   const { can } = useOptionalCompanyConfiguration()
   const { formatDate } = useCalendar()
   const [items, setItems] = useState<Item[]>([])
@@ -582,13 +584,16 @@ export default function Items() {
                 return (
                   <tr key={it.id} className="border-b border-slate-50">
                     <td className="px-4 py-2">
-                      <button
-                        onClick={() => showLedger(it)}
-                        className="text-left font-medium text-slate-800 hover:text-blue-700 hover:underline"
-                      >
-                        {it.code ? `${it.code} · ` : ''}
-                        {it.name}
-                      </button>
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <button
+                          onClick={() => showLedger(it)}
+                          className="text-left font-medium text-slate-800 hover:text-blue-700 hover:underline"
+                        >
+                          {it.code ? `${it.code} · ` : ''}
+                          {it.name}
+                        </button>
+                        <RowSyncPill state={rowSync(it.id)} />
+                      </span>
                     </td>
                     <td className="px-4 py-2 text-slate-500">{it.unit || '—'}</td>
                     <td className="px-4 py-2 text-right font-mono text-slate-700">

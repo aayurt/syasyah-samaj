@@ -27,6 +27,7 @@ import {
 import Drawer from '../components/Drawer'
 import NepaliDateInput from '../components/NepaliDateInput'
 import StatusPill from '../components/StatusPill'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
 
 interface FormState {
@@ -65,6 +66,7 @@ const EMPTY: FormState = {
 
 export default function FeeConfiguration() {
   const t = useT()
+  const rowSync = useRowSyncStates('membership-fee-schedules')
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const schedulesState = useCachedList<MembershipFeeSchedule>('membership-fee-schedules', {
@@ -348,7 +350,12 @@ export default function FeeConfiguration() {
             <tbody>
               {rows.map((s) => (
                 <tr key={String(s.id)} className="border-t border-slate-100 hover:bg-slate-50">
-                  <td className="px-3 py-2 text-slate-700">{relName(s.category, relId(s.category) ?? '')}</td>
+                  <td className="px-3 py-2 text-slate-700">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span>{relName(s.category, relId(s.category) ?? '')}</span>
+                      <RowSyncPill state={rowSync(s.id)} />
+                    </span>
+                  </td>
                   <td className="px-3 py-2 whitespace-nowrap text-slate-600">
                     {String(s.effectiveFrom ?? '').slice(0, 10)}
                     {s.effectiveTo ? ` → ${String(s.effectiveTo).slice(0, 10)}` : ` → ${t('feeConfig.openEnded', 'open')}`}

@@ -31,6 +31,7 @@ const { syncState, tStable, queryCache } = vi.hoisted(() => ({
 vi.mock('../lib/api', () => ({
   api: apiMock,
   useSyncState: () => syncState,
+  getEngine: () => ({}),
 }))
 
 vi.mock('../lib/useCachedList', () => ({

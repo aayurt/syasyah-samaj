@@ -11,6 +11,7 @@ import Drawer from '../components/Drawer'
 import SearchSelect from '../components/SearchSelect'
 import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 
 const STATUS_COLORS: Record<string, string> = {
   draft: 'bg-slate-100 text-slate-600',
@@ -27,6 +28,7 @@ type LineDraft = { description: string; amount: string; accountId: string }
 export default function ExpenseClaims() {
   const tenantQuery = useTenantQuery()
   const t = useT()
+  const rowSync = useRowSyncStates('expense-claims')
   const { isCentral } = useTenant()
 
   // ── List ───────────────────────────────────────────────────────
@@ -375,7 +377,12 @@ export default function ExpenseClaims() {
               {filtered.map((c) => (
                 <tr key={c.id} className="hover:bg-slate-50">
                   <td className="px-4 py-3 font-mono text-xs text-slate-600">{c.claimNumber}</td>
-                  <td className="px-4 py-3 text-slate-800">{c.claimant}</td>
+                  <td className="px-4 py-3 text-slate-800">
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <span>{c.claimant}</span>
+                      <RowSyncPill state={rowSync(c.id)} />
+                    </span>
+                  </td>
                   <td className="px-4 py-3 text-slate-600">{c.date}</td>
                   <td className="px-4 py-3 text-right font-mono text-slate-700">{fmt(c.totalAmount || 0)}</td>
                   <td className="px-4 py-3 text-xs text-slate-500">

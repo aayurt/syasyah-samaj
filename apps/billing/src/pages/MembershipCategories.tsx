@@ -18,6 +18,7 @@ import {
 } from '../lib/membership'
 import Drawer from '../components/Drawer'
 import StatusPill from '../components/StatusPill'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
 
 interface FormState {
@@ -45,6 +46,7 @@ const EMPTY: FormState = {
 
 export default function MembershipCategories() {
   const t = useT()
+  const rowSync = useRowSyncStates('membership-types')
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const categoriesState = useCachedList<MembershipCategory>('membership-types', {
@@ -195,7 +197,10 @@ export default function MembershipCategories() {
               {rows.map((c) => (
                 <tr key={String(c.id)} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-3 py-2">
-                    <p className="font-medium text-slate-700">{c.name}</p>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-medium text-slate-700">{c.name}</p>
+                      <RowSyncPill state={rowSync(c.id)} />
+                    </span>
                     {c.description ? <p className="text-[11px] text-slate-400">{c.description}</p> : null}
                   </td>
                   <td className="px-3 py-2 font-mono text-xs text-slate-500">{c.code || '—'}</td>

@@ -15,7 +15,6 @@ import {
   ChevronDown,
   Download,
   Printer,
-  RefreshCw,
   Sparkles,
   Upload,
   Trash2,
@@ -50,6 +49,7 @@ import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { Pagination } from '../components/ui/Pagination'
 import { useSetupStatus } from '../lib/setup'
 import { usePagination } from '../lib/usePagination'
@@ -192,6 +192,7 @@ const emptyForm = (): FormState => ({
 
 export default function Vouchers() {
   const t = useT()
+  const rowSync = useRowSyncStates('documents')
   const navigate = useNavigate()
   const { cacheVersion } = useSyncState()
   // Settings → Transactions decides which document types exist.
@@ -1535,12 +1536,7 @@ export default function Vouchers() {
                             </span>
                           )}
                           <StatusPill status={orderStatusOf(d) ?? d.status} />
-                          {'_pendingSync' in d && (d as { _pendingSync?: boolean })._pendingSync && (
-                            <span title={t('vouchers.pendingSyncHint', 'Pending sync to server')} className="inline-flex items-center gap-0.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">
-                              <RefreshCw size={10} className="animate-spin" />
-                              {t('vouchers.syncShort', 'sync')}
-                            </span>
-                          )}
+                          <RowSyncPill state={rowSync(d.id)} />
                         </span>
                       </td>
                       <td className="px-4 py-2 text-center">

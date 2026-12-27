@@ -29,6 +29,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import ActionMenu from '../components/ActionMenu'
 import { TableSkeleton } from '../components/Skeleton'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
@@ -219,6 +220,7 @@ export default function FixedAssetsPage() {
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const t = useT()
+  const rowSync = useRowSyncStates('fixed-assets')
   const companyConfiguration = useOptionalCompanyConfiguration()
   const can = companyConfiguration.can
 
@@ -819,7 +821,10 @@ export default function FixedAssetsPage() {
                 <tr key={r.id} className="hover:bg-slate-50">
                   <td className="px-3 py-2 font-mono text-xs text-slate-500">{r.code || '—'}</td>
                   <td className="px-3 py-2">
-                    <div className="font-medium text-slate-800">{r.name}</div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="font-medium text-slate-800">{r.name}</span>
+                      <RowSyncPill state={rowSync(r.id)} />
+                    </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {r.location && <span className="text-xs text-slate-400">{r.location}</span>}
                       {r.method && (

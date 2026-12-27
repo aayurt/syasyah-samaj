@@ -37,6 +37,7 @@ import {
 import SearchSelect from '../components/SearchSelect'
 import StatusPill from '../components/StatusPill'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
 
 const TYPE_OPTIONS: { value: DonationType; label: string }[] = [
@@ -117,6 +118,7 @@ function KpiCard({
 export default function Donations() {
   const navigate = useNavigate()
   const t = useT()
+  const rowSync = useRowSyncStates('documents')
   const tenantQuery = useTenantQuery()
   const [filters, setFilters] = useState<DonationFilters>(EMPTY_FILTERS)
 
@@ -437,7 +439,12 @@ export default function Donations() {
                     className="cursor-pointer border-t border-slate-100 hover:bg-slate-50"
                   >
                     <td className="whitespace-nowrap px-3 py-2 text-slate-600">{r.date || '—'}</td>
-                    <td className="px-3 py-2 font-medium text-slate-700">{r.number || 'Draft'}</td>
+                    <td className="px-3 py-2 font-medium text-slate-700">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span>{r.number || t('vouchers.draft', 'Draft')}</span>
+                        <RowSyncPill state={rowSync(r.id)} />
+                      </span>
+                    </td>
                     <td className="px-3 py-2 text-slate-700">
                       <div className="font-medium">{r.donorName || '—'}</div>
                       <div className="text-[11px] capitalize text-slate-400">{r.category}</div>

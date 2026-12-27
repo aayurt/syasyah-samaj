@@ -12,6 +12,7 @@ import { pushToast } from '../lib/toast'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { useT, useLang } from '../lib/i18n'
 import { type SortState, useSortSearch } from '../lib/useSortSearch'
 import { usePagination } from '../lib/usePagination'
@@ -1211,6 +1212,7 @@ function ApplicationForm({
 export default function Members() {
   const { cacheVersion } = useSyncState()
   const t = useT()
+  const rowSync = useRowSyncStates('members')
   const { tenantId } = useTenant()
   const { can } = useOptionalCompanyConfiguration()
   const tenantQuery = useTenantQuery()
@@ -1529,7 +1531,10 @@ export default function Members() {
                       <tr key={m.id} className="hover:bg-slate-50">
                         <td className="px-4 py-3">
                           <div className="flex flex-col gap-0.5">
-                            <span className="font-medium text-slate-800">{m.fullName}</span>
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="font-medium text-slate-800">{m.fullName}</span>
+                              <RowSyncPill state={rowSync(m.id)} />
+                            </span>
                             {locality && (
                               <span className="text-[11px] text-slate-400">📍 {locality}</span>
                             )}

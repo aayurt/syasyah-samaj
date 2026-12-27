@@ -14,6 +14,7 @@ import SearchBox from '../components/SearchBox'
 import SortableTh from '../components/SortableTh'
 import { TableSkeleton } from '../components/Skeleton'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { useSearchParams } from 'react-router-dom'
 import { useTenant, useTenantQuery } from '../lib/tenant'
 import { useOptionalCompanyConfiguration } from '../lib/companyConfiguration'
@@ -41,6 +42,7 @@ const emptyForm = {
 
 export default function Parties() {
   const t = useT()
+  const rowSync = useRowSyncStates('parties')
   const { cacheVersion } = useSyncState()
   const { tenantId } = useTenant()
   const { can } = useOptionalCompanyConfiguration()
@@ -565,7 +567,10 @@ export default function Parties() {
             {visible.map((p) => (
               <tr key={p.id} className="border-b border-slate-50">
                 <td className="px-4 py-2 font-medium text-slate-800">
-                  {p.name}
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span>{p.name}</span>
+                    <RowSyncPill state={rowSync(p.id)} />
+                  </span>
                 </td>
                 <td className="px-4 py-2 text-slate-500">
                   {t(`parties.${p.type}`, TYPE_LABELS[p.type] || p.type)}

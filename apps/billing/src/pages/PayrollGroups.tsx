@@ -11,9 +11,11 @@ import { useTenantQuery } from '../lib/tenant'
 import { pushToast } from '../lib/toast'
 import { useT } from '../lib/i18n'
 import type { PayrollGroup } from '../lib/types'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 
 export default function PayrollGroups() {
   const t = useT()
+  const rowSync = useRowSyncStates('pay-groups')
   const tenantQuery = useTenantQuery()
   const [groups, setGroups] = useState<PayrollGroup[]>([])
   const [loading, setLoading] = useState(false)
@@ -183,7 +185,12 @@ export default function PayrollGroups() {
               <tbody>
                 {groups.map((g) => (
                   <tr key={g.id} className="border-b border-slate-100 last:border-0">
-                    <td className="px-2 sm:px-4 py-2 sm:py-3 font-medium text-slate-800">{g.name}</td>
+                    <td className="px-2 sm:px-4 py-2 sm:py-3 font-medium text-slate-800">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span>{g.name}</span>
+                        <RowSyncPill state={rowSync(g.id)} />
+                      </span>
+                    </td>
                     <td className="px-2 sm:px-4 py-2 sm:py-3 text-slate-600">
                       {t(`payroll.freq_${g.frequency}`, FREQUENCY_LABELS[g.frequency])}
                     </td>

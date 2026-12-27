@@ -13,6 +13,8 @@ vi.mock('../lib/api', () => ({
   api: apiMock,
   fmt: (n: number | undefined | null) =>
     (n ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+  useSyncState: () => ({ online: true, pending: 0, conflicts: 0, lastSyncAt: null, cacheVersion: 0, syncingCount: 0 }),
+  getEngine: () => ({}),
 }))
 
 vi.mock('../lib/tenant', () => ({

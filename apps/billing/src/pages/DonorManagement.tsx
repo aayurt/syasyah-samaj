@@ -26,6 +26,7 @@ import {
 import Drawer from '../components/Drawer'
 import StatusPill from '../components/StatusPill'
 import DataStatus from '../components/DataStatus'
+import { RowSyncPill, useRowSyncStates } from '../components/RowSyncPill'
 import { TableSkeleton } from '../components/Skeleton'
 
 interface DonorForm {
@@ -63,6 +64,7 @@ function fieldClass(): string {
 export default function DonorManagement() {
   const navigate = useNavigate()
   const t = useT()
+  const rowSync = useRowSyncStates('parties')
   const { tenantId } = useTenant()
   const tenantQuery = useTenantQuery()
   const { cacheVersion } = useSyncState()
@@ -303,12 +305,15 @@ export default function DonorManagement() {
                 <tr key={String(d.id)} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-3 py-2 font-mono text-xs text-slate-500">{d.donorCode || '—'}</td>
                   <td className="px-3 py-2">
-                    <button
-                      onClick={() => navigate(`/donations?donorId=${d.id}`)}
-                      className="text-left font-medium text-slate-700 hover:text-slate-900"
-                    >
-                      {d.name}
-                    </button>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <button
+                        onClick={() => navigate(`/donations?donorId=${d.id}`)}
+                        className="text-left font-medium text-slate-700 hover:text-slate-900"
+                      >
+                        {d.name}
+                      </button>
+                      <RowSyncPill state={rowSync(d.id)} />
+                    </span>
                     <div className="text-[11px] capitalize text-slate-400">{d.donorType}</div>
                   </td>
                   <td className="px-3 py-2 capitalize text-slate-600">{d.donorType ?? '—'}</td>
