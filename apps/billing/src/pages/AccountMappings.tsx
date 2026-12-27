@@ -529,7 +529,7 @@ export default function AccountMappings() {
                       <td className="px-4 py-2 font-medium text-slate-800">
                         <span className="flex flex-wrap items-center gap-1.5">
                           <span>{accountLabel(m.sourceAccount)}</span>
-                          <RowSyncPill state={rowSync(m.id)} />
+                          <RowSyncPill state={rowSync(m.id)} collection="account-mappings" rowId={m.id} />
                         </span>
                       </td>
                       <td className="px-4 py-2 text-slate-700">

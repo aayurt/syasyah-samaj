@@ -312,7 +312,7 @@ export default function DonorManagement() {
                       >
                         {d.name}
                       </button>
-                      <RowSyncPill state={rowSync(d.id)} />
+                      <RowSyncPill state={rowSync(d.id)} collection="parties" rowId={d.id} />
                     </span>
                     <div className="text-[11px] capitalize text-slate-400">{d.donorType}</div>
                   </td>

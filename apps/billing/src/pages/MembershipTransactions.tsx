@@ -238,7 +238,7 @@ export default function MembershipTransactions() {
                     <td className="px-3 py-2 font-mono text-xs text-slate-500">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span>{txn.receiptNumber || '—'}</span>
-                        <RowSyncPill state={rowSync(txn.id)} />
+                        <RowSyncPill state={rowSync(txn.id)} collection="membership-transactions" rowId={txn.id} />
                       </span>
                     </td>
                     <td className="px-3 py-2">

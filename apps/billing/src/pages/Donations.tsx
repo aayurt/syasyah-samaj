@@ -442,7 +442,7 @@ export default function Donations() {
                     <td className="px-3 py-2 font-medium text-slate-700">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span>{r.number || t('vouchers.draft', 'Draft')}</span>
-                        <RowSyncPill state={rowSync(r.id)} />
+                        <RowSyncPill state={rowSync(r.id)} collection="documents" rowId={r.id} />
                       </span>
                     </td>
                     <td className="px-3 py-2 text-slate-700">

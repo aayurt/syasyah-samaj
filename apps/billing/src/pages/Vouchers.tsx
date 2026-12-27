@@ -1536,7 +1536,7 @@ export default function Vouchers() {
                             </span>
                           )}
                           <StatusPill status={orderStatusOf(d) ?? d.status} />
-                          <RowSyncPill state={rowSync(d.id)} />
+                          <RowSyncPill state={rowSync(d.id)} collection="documents" rowId={d.id} />
                         </span>
                       </td>
                       <td className="px-4 py-2 text-center">

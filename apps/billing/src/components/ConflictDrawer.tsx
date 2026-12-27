@@ -57,6 +57,21 @@ function isDocumentPost(entry: OutboxEntry): boolean {
   )
 }
 
+/** Match a queued conflict to the row that triggered it. */
+function rowMatches(
+  entry: OutboxEntry,
+  collection: string,
+  rowId: unknown,
+): boolean {
+  const slug = entry.path.replace(/^\/+|\/+$/g, '').split('/')[0]
+  if (slug !== collection) return false
+  const key = String(rowId)
+  const pathId = entry.path.replace(/^\/+|\/+$/g, '').split('/')[1] || ''
+  if (pathId === key) return true
+  if (entry.localId != null && String(entry.localId) === key) return true
+  return false
+}
+
 /** Pull the date out of a freeze-date rejection message, if present. */
 function freezeDateFrom(entry: OutboxEntry): string | null {
   const match = /freeze date \(([^)]+)\)/i.exec(entry.conflict?.message || '')
@@ -197,7 +212,13 @@ function DraftBody({ entry, formatDate }: { entry: OutboxEntry; formatDate: (d: 
   )
 }
 
-export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
+export default function ConflictDrawer({
+  onClose,
+  helpTarget,
+}: {
+  onClose: () => void
+  helpTarget?: { collection: string; rowId: unknown } | null
+}) {
   const t = useT()
   const state = useSyncState()
   const { formatDateTime, formatDate } = useCalendar()
@@ -222,6 +243,19 @@ export default function ConflictDrawer({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     void loadConflicts()
   }, [state.conflicts])
+
+  // When a row's info button asks for help, open the how-to-fix dialog for
+  // the matching conflict as soon as its entry is loaded.
+  useEffect(() => {
+    if (!helpTarget) return
+    const entry = conflicts.find((c) =>
+      rowMatches(c, helpTarget.collection, helpTarget.rowId),
+    )
+    if (entry && freezeDateFrom(entry)) {
+      setHelpError('')
+      setHelpEntry(entry)
+    }
+  }, [helpTarget, conflicts])
 
   // Close on Escape. The help dialog closes first when it is open.
   useEffect(() => {

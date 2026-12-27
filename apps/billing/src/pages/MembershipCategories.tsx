@@ -199,7 +199,7 @@ export default function MembershipCategories() {
                   <td className="px-3 py-2">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <p className="font-medium text-slate-700">{c.name}</p>
-                      <RowSyncPill state={rowSync(c.id)} />
+                      <RowSyncPill state={rowSync(c.id)} collection="membership-types" rowId={c.id} />
                     </span>
                     {c.description ? <p className="text-[11px] text-slate-400">{c.description}</p> : null}
                   </td>

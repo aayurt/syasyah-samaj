@@ -569,7 +569,7 @@ export default function Parties() {
                 <td className="px-4 py-2 font-medium text-slate-800">
                   <span className="flex flex-wrap items-center gap-1.5">
                     <span>{p.name}</span>
-                    <RowSyncPill state={rowSync(p.id)} />
+                    <RowSyncPill state={rowSync(p.id)} collection="parties" rowId={p.id} />
                   </span>
                 </td>
                 <td className="px-4 py-2 text-slate-500">

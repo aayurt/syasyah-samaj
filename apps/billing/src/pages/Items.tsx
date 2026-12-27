@@ -592,7 +592,7 @@ export default function Items() {
                           {it.code ? `${it.code} · ` : ''}
                           {it.name}
                         </button>
-                        <RowSyncPill state={rowSync(it.id)} />
+                        <RowSyncPill state={rowSync(it.id)} collection="items" rowId={it.id} />
                       </span>
                     </td>
                     <td className="px-4 py-2 text-slate-500">{it.unit || '—'}</td>

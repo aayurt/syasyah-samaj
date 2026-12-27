@@ -76,9 +76,13 @@ export function useRowSyncStates(
 export function RowSyncPill({
   state,
   className = '',
+  collection,
+  rowId,
 }: {
   state: RowSyncState | null
   className?: string
+  collection?: string
+  rowId?: unknown
 }) {
   const t = useT()
   if (!state) return null
@@ -98,7 +102,15 @@ export function RowSyncPill({
           type="button"
           onClick={(e) => {
             e.stopPropagation()
-            window.dispatchEvent(new CustomEvent('afno:open-conflicts'))
+            if (collection != null && rowId != null) {
+              window.dispatchEvent(
+                new CustomEvent('afno:open-conflict-help', {
+                  detail: { collection, rowId },
+                }),
+              )
+            } else {
+              window.dispatchEvent(new CustomEvent('afno:open-conflicts'))
+            }
           }}
           title={t(
             'sync.rowConflictInfo',

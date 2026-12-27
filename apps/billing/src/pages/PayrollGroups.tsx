@@ -188,7 +188,7 @@ export default function PayrollGroups() {
                     <td className="px-2 sm:px-4 py-2 sm:py-3 font-medium text-slate-800">
                       <span className="flex flex-wrap items-center gap-1.5">
                         <span>{g.name}</span>
-                        <RowSyncPill state={rowSync(g.id)} />
+                        <RowSyncPill state={rowSync(g.id)} collection="pay-groups" rowId={g.id} />
                       </span>
                     </td>
                     <td className="px-2 sm:px-4 py-2 sm:py-3 text-slate-600">

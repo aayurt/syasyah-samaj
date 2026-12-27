@@ -380,7 +380,7 @@ export default function ExpenseClaims() {
                   <td className="px-4 py-3 text-slate-800">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span>{c.claimant}</span>
-                      <RowSyncPill state={rowSync(c.id)} />
+                      <RowSyncPill state={rowSync(c.id)} collection="expense-claims" rowId={c.id} />
                     </span>
                   </td>
                   <td className="px-4 py-3 text-slate-600">{c.date}</td>

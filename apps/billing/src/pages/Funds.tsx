@@ -377,7 +377,7 @@ export default function Funds() {
                         <Link to={`/funds/${f.id}/ledger`} className="font-medium text-slate-700 hover:text-slate-900">
                           {f.name}
                         </Link>
-                        <RowSyncPill state={rowSync(f.id)} />
+                        <RowSyncPill state={rowSync(f.id)} collection="funds" rowId={f.id} />
                       </span>
                       <div className="text-[11px] capitalize text-slate-400">
                         {f.fundType ?? 'general'} · {f.status ?? 'active'}

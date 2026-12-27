@@ -17,12 +17,34 @@ function SyncStatus() {
   const state = useSyncState()
   const [syncing, setSyncing] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [helpTarget, setHelpTarget] = useState<{
+    collection: string
+    rowId: unknown
+  } | null>(null)
+
+  const closeDrawer = () => {
+    setDrawerOpen(false)
+    setHelpTarget(null)
+  }
 
   // Let row-level "Needs review" pills open this drawer directly.
   useEffect(() => {
     const onOpen = () => setDrawerOpen(true)
     window.addEventListener('afno:open-conflicts', onOpen)
-    return () => window.removeEventListener('afno:open-conflicts', onOpen)
+    const onHelp = (e: Event) => {
+      const detail = (e as CustomEvent).detail as
+        | { collection?: string; rowId?: unknown }
+        | undefined
+      if (detail?.collection != null && detail?.rowId != null) {
+        setHelpTarget({ collection: String(detail.collection), rowId: detail.rowId })
+      }
+      setDrawerOpen(true)
+    }
+    window.addEventListener('afno:open-conflict-help', onHelp)
+    return () => {
+      window.removeEventListener('afno:open-conflicts', onOpen)
+      window.removeEventListener('afno:open-conflict-help', onHelp)
+    }
   }, [])
 
   const syncNow = async () => {
@@ -146,7 +168,9 @@ function SyncStatus() {
           {syncing ? t('sync.resyncing', 'Resyncing…') : t('sync.resync', 'Resync')}
         </span>
       </button>
-      {drawerOpen && <ConflictDrawer onClose={() => setDrawerOpen(false)} />}
+      {drawerOpen && (
+        <ConflictDrawer onClose={closeDrawer} helpTarget={helpTarget} />
+      )}
     </span>
   )
 }

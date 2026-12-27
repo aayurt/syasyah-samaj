@@ -1533,7 +1533,7 @@ export default function Members() {
                           <div className="flex flex-col gap-0.5">
                             <span className="flex flex-wrap items-center gap-1.5">
                               <span className="font-medium text-slate-800">{m.fullName}</span>
-                              <RowSyncPill state={rowSync(m.id)} />
+                              <RowSyncPill state={rowSync(m.id)} collection="members" rowId={m.id} />
                             </span>
                             {locality && (
                               <span className="text-[11px] text-slate-400">📍 {locality}</span>

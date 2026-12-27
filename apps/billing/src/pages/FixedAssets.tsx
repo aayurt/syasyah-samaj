@@ -823,7 +823,7 @@ export default function FixedAssetsPage() {
                   <td className="px-3 py-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="font-medium text-slate-800">{r.name}</span>
-                      <RowSyncPill state={rowSync(r.id)} />
+                      <RowSyncPill state={rowSync(r.id)} collection="fixed-assets" rowId={r.id} />
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {r.location && <span className="text-xs text-slate-400">{r.location}</span>}

@@ -353,7 +353,7 @@ export default function FeeConfiguration() {
                   <td className="px-3 py-2 text-slate-700">
                     <span className="flex flex-wrap items-center gap-1.5">
                       <span>{relName(s.category, relId(s.category) ?? '')}</span>
-                      <RowSyncPill state={rowSync(s.id)} />
+                      <RowSyncPill state={rowSync(s.id)} collection="membership-fee-schedules" rowId={s.id} />
                     </span>
                   </td>
                   <td className="px-3 py-2 whitespace-nowrap text-slate-600">

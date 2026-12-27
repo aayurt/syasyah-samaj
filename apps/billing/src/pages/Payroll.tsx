@@ -637,7 +637,7 @@ export default function Payroll({ initialTab = 'runs' }: { initialTab?: Tab } = 
                         <td className="px-3 py-2 font-medium text-slate-800">
                           <span className="flex flex-wrap items-center gap-1.5">
                             <span>{emp.name}</span>
-                            <RowSyncPill state={rowSync(emp.id)} />
+                            <RowSyncPill state={rowSync(emp.id)} collection="employees" rowId={emp.id} />
                           </span>
                         </td>
                         <td className="px-3 py-2 text-slate-600">{emp.position || '—'}</td>
