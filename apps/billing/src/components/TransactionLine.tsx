@@ -19,6 +19,7 @@ import { Plus, Search, Trash2, ChevronDown, X, Users, Building2, Wallet, CreditC
 import { api } from '../lib/api'
 import { calcLine, type LineInput, type LineResult } from '../lib/transactionCalc'
 import AccountSelect from './AccountSelect'
+import Popover from './Popover'
 import { useT } from '../lib/i18n'
 import type { Account, Item, Party, StockLevel, TaxType } from '../lib/types'
 
@@ -102,6 +103,8 @@ export default function TransactionLine({
   const selectedTaxType = taxTypes.find((t) => String(t.id) === taxKey)
 
   const nameInputRef = useRef<HTMLInputElement>(null)
+  const itemDropdownAnchorRef = useRef<HTMLDivElement>(null)
+  const subledgerAnchorRef = useRef<HTMLDivElement>(null)
   const [subledgerOpen, setSubledgerOpen] = useState(false)
   const [subledgerQuery, setSubledgerQuery] = useState('')
   const [itemDropdownOpen, setItemDropdownOpen] = useState(false)
@@ -250,7 +253,7 @@ export default function TransactionLine({
 
       {/* Item / description — pinned to the left edge (BUG-08/10). */}
       <td className="sticky left-0 z-10 min-w-[190px] bg-white px-2 py-2">
-        <div className="relative">
+        <div ref={itemDropdownAnchorRef} className="relative">
           <input
             ref={nameInputRef}
             type="text"
@@ -280,9 +283,15 @@ export default function TransactionLine({
           >
             <Search size={14} />
           </button>
-          {/* Item results dropdown (show matches by name or code) */}
-          {(itemDropdownOpen && !selectedItem && line.description && line.description.length > 0) && (
-            <div className="absolute z-10 mt-1 max-h-44 w-full overflow-y-auto overscroll-y-contain rounded border border-slate-200 bg-white shadow-lg">
+          {/* Item results dropdown (portal, so the table scroll box does not clip it) */}
+          <Popover
+            open={itemDropdownOpen && !selectedItem && !!line.description && line.description.length > 0}
+            onClose={() => setItemDropdownOpen(false)}
+            anchorRef={itemDropdownAnchorRef}
+            minWidth={240}
+            className="overflow-hidden"
+          >
+            <div className="max-h-44 overflow-y-auto overscroll-y-contain">
               {allItems
                 .filter((it) => {
                   const q = line.description!.toLowerCase()
@@ -316,7 +325,7 @@ export default function TransactionLine({
                 <Plus size={14} /> {t('vouchers.addItem', 'Add Item')}
               </button>
             </div>
-          )}
+          </Popover>
         </div>
         {selectedItem && (
           <div className="mt-1 flex flex-wrap items-center gap-1 text-[11px]">
@@ -357,49 +366,60 @@ export default function TransactionLine({
       {/* Conditional subledger selector */}
       {showSubledger && (
         <td className="min-w-[140px] px-2 py-2">
-          {subledgerKind ? (
-            subledgerOpen ? (
-              <div className="relative">
-                <input
-                  type="text"
-                  value={subledgerQuery}
-                  onChange={(e) => setSubledgerQuery(e.target.value)}
-                  placeholder={t('vouchers.selectSubledger', 'Select subledger')}
-                  className="w-full rounded border border-slate-200 px-2 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
-                  disabled={disabled}
-                />
-                <div className="absolute z-10 mt-1 max-h-44 w-full overflow-y-auto overscroll-y-contain rounded border border-slate-200 bg-white shadow-lg">
-                  {subledgerOptions.length === 0 ? (
-                    <p className="px-3 py-3 text-center text-xs text-slate-400">{t('vouchers.noSubledgerMatch', 'No matches')}</p>
-                  ) : (
-                    subledgerOptions.map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        onClick={() => handleSubledgerChange(String(o.id))}
-                        className="flex w-full items-center px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50"
-                      >
-                        <span className="flex-1 truncate">{o.label}</span>
-                      </button>
-                    ))
-                  )}
-                </div>
-              </div>
+          <div ref={subledgerAnchorRef}>
+            {subledgerKind ? (
+              <>
+                {subledgerOpen ? (
+                  <input
+                    type="text"
+                    value={subledgerQuery}
+                    onChange={(e) => setSubledgerQuery(e.target.value)}
+                    placeholder={t('vouchers.selectSubledger', 'Select subledger')}
+                    className="w-full rounded border border-slate-200 px-2 py-2 text-sm outline-none focus:border-slate-500 disabled:bg-slate-50 disabled:text-slate-400"
+                    disabled={disabled}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setSubledgerOpen(true)}
+                    disabled={disabled}
+                    className="flex items-center gap-1 px-2 py-2 rounded border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-40"
+                  >
+                    {subledgerKind === 'party' ? <Users size={12} /> : subledgerKind === 'item' ? <Building2 size={12} /> : <Wallet size={12} />}
+                    <span>{selectedSubAccountName || (subledgerKind === 'party' ? t('vouchers.party', 'Party') : subledgerKind === 'item' ? t('vouchers.item', 'Item') : t('vouchers.project', 'Project'))}</span>
+                    <ChevronDown size={10} className="ml-0.5" />
+                  </button>
+                )}
+                {/* Portal dropdown, so the table scroll box does not clip it */}
+                <Popover
+                  open={subledgerOpen}
+                  onClose={() => setSubledgerOpen(false)}
+                  anchorRef={subledgerAnchorRef}
+                  minWidth={220}
+                  className="overflow-hidden"
+                >
+                  <div className="max-h-44 overflow-y-auto overscroll-y-contain">
+                    {subledgerOptions.length === 0 ? (
+                      <p className="px-3 py-3 text-center text-xs text-slate-400">{t('vouchers.noSubledgerMatch', 'No matches')}</p>
+                    ) : (
+                      subledgerOptions.map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          onClick={() => handleSubledgerChange(String(o.id))}
+                          className="flex w-full items-center px-3 py-2 text-left text-sm transition-colors hover:bg-slate-50"
+                        >
+                          <span className="flex-1 truncate">{o.label}</span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </Popover>
+              </>
             ) : (
-              <button
-                type="button"
-                onClick={() => setSubledgerOpen(true)}
-                disabled={disabled}
-                className="flex items-center gap-1 px-2 py-2 rounded border border-slate-200 text-xs text-slate-500 hover:bg-slate-50 disabled:opacity-40"
-              >
-                {subledgerKind === 'party' ? <Users size={12} /> : subledgerKind === 'item' ? <Building2 size={12} /> : <Wallet size={12} />}
-                <span>{selectedSubAccountName || (subledgerKind === 'party' ? t('vouchers.party', 'Party') : subledgerKind === 'item' ? t('vouchers.item', 'Item') : t('vouchers.project', 'Project'))}</span>
-                <ChevronDown size={10} className="ml-0.5" />
-              </button>
-            )
-          ) : (
-            <span className="text-slate-300 text-xs">—</span>
-          )}
+              <span className="text-slate-300 text-xs">—</span>
+            )}
+          </div>
         </td>
       )}
 

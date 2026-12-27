@@ -5055,8 +5055,8 @@
     "semantic_hash": ""
   },
   "apps/billing/src/components/TransactionLine.tsx": {
-    "mtime": 1798265593.4157026,
-    "ast_hash": "da47e6513cc99d1b765c8cc108c97081",
+    "mtime": 1798365510.9472704,
+    "ast_hash": "8aedaca4ad7cc68b6eb7abd01fb59e6d",
     "semantic_hash": ""
   },
   "apps/billing/src/components/VoucherNotesCard.tsx": {
@@ -9775,8 +9775,8 @@
     "semantic_hash": ""
   },
   "memory/2026-12-27.md": {
-    "mtime": 1798363028.9211206,
-    "ast_hash": "d843083d6669b91709207fdd8e8ca211",
+    "mtime": 1798364491.6182084,
+    "ast_hash": "9bfb4d8502776fa4be70d6de5a103c62",
     "semantic_hash": ""
   },
   "apps/billing/src/components/RowSyncPill.tsx": {
