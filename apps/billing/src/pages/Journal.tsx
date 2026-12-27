@@ -101,14 +101,20 @@ export default function Journal() {
     }))
   }
 
-  // Delete always removes the clicked row. An entry needs at least 2 lines,
-  // so add blank lines when the list would drop below 2.
+  // An entry needs at least 2 lines. Above that, remove the row. At 2 lines,
+  // clear the row's data so the user can still empty it.
   const removeLine = (key: string) => {
-    setForm((f) => {
-      const left = f.lines.filter((l) => l.key !== key)
-      while (left.length < 2) left.push(emptyLine())
-      return { ...f, lines: left }
-    })
+    setForm((f) => ({
+      ...f,
+      lines:
+        f.lines.length > 2
+          ? f.lines.filter((l) => l.key !== key)
+          : f.lines.map((l) =>
+              l.key === key
+                ? { ...l, account: '', debit: '', credit: '', memo: '' }
+                : l,
+            ),
+    }))
   }
 
   // Keyboard grid nav: Enter in the last column appends a row and focuses its

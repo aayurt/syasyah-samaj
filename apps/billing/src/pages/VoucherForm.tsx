@@ -1321,7 +1321,13 @@ export default function VoucherForm({ mode, embedded = false, onSuccess }: Props
     }
   }
   const removeLine = (key: string) => setLines((ls) => ls.length > 1 ? ls.filter((l) => l.key !== key) : ls)
-  const removeJLine = (key: string) => setJournalLines((ls) => ls.length > 2 ? ls.filter((l) => l.key !== key) : ls)
+  // Journal needs at least 2 lines. Above that, remove the row. At 2 lines,
+  // clear the row's data so the user can still empty it.
+  const removeJLine = (key: string) => setJournalLines((ls) =>
+    ls.length > 2
+      ? ls.filter((l) => l.key !== key)
+      : ls.map((l) => (l.key === key ? { ...l, account: '', debit: '', credit: '', memo: '' } : l)),
+  )
 
   const toggleDiscountMode = () => {
     const next = discountMode === 'pct' ? 'amt' : 'pct'
