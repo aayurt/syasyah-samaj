@@ -215,6 +215,12 @@ export async function POST(req: NextRequest) {
           if (results.conflicts.some((c) => c.index === i)) continue
 
           try {
+            // Relationship validation expects the numeric tenant id; the
+            // company header arrives as a string, so a raw string here makes
+            // Payload reject every synced create/update with "invalid Tenant".
+            const tenantValue = /^\d+$/.test(String(verifiedActiveCompanyId))
+              ? Number(verifiedActiveCompanyId)
+              : verifiedActiveCompanyId
             // Inject verified company context into operation data for create operations
             let processedOp = op
             if (op.op === 'create' && TENANT_SCOPED_COLLECTIONS.has(op.collection) && op.data) {
@@ -222,7 +228,20 @@ export async function POST(req: NextRequest) {
                 ...op,
                 data: {
                   ...op.data,
-                  tenant: verifiedActiveCompanyId, // Force tenant to verified active company
+                  tenant: tenantValue, // Force tenant to verified active company
+                },
+              }
+            } else if (
+              op.op === 'update' &&
+              TENANT_SCOPED_COLLECTIONS.has(op.collection) &&
+              op.data &&
+              op.data.tenant !== undefined
+            ) {
+              processedOp = {
+                ...op,
+                data: {
+                  ...op.data,
+                  tenant: tenantValue,
                 },
               }
             }
